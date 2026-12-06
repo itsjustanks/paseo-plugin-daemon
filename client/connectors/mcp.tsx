@@ -1,3 +1,4 @@
+import { EnvCatalogue } from "./env-catalog";
 /** Connectors (MCP servers): their settings, health and sign-ins, kept together per connector. */
 import type { PluginSurfaceProps, PluginWorkspacePanelProps } from "@getpaseo/plugin/client";
 import { useRpc, useWorkspace } from "@getpaseo/plugin/client";
@@ -1864,6 +1865,11 @@ function McpBody({
         <QuietLine icon="Info">{WHAT_CONNECTORS_ARE}</QuietLine>
         <OverviewGuide apps={appNames(destinations)} open={ready && ownServers.length === 0} onAdd={() => go("servers", { server: null })} onCopy={() => setCopyOpen(true)} />
       </View>
+      <Accordion>
+        <AccordionItem icon="KeyRound" title="Environment catalogue">
+          <EnvCatalogue hostId={host.id} />
+        </AccordionItem>
+      </Accordion>
       <AiRouterCard />
     </View>
   );
