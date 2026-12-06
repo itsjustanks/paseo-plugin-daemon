@@ -10,7 +10,7 @@ import { Transfers } from "./transfers";
 const FEATURES: Record<Exclude<TabId, "overview">, string> = {
   host: "Check memory, disk space and watched services. Review problems on this computer.",
   processes: "Find CPU and memory usage by process, review heavy jobs and inspect browser sessions.",
-  workspaces: "Browse projects, open running apps and review disk use by workspace.",
+  workspaces: "Find a project by name or folder, see its workspace skills and open a chat.",
   connections: "Connect computers, manage agent access and set up private links or SSH recovery.",
   connectors: "Browse the MCP gallery, sign in and choose which projects can use each server.",
   skills: "Browse and install agent skills. See where they are available and how often they run.",
@@ -20,7 +20,7 @@ const FEATURES: Record<Exclude<TabId, "overview">, string> = {
 
 export function ToolsOverview({ theme, compact, hostId, checks, go, fold, openPairing }: {
   theme: PluginTheme; compact: boolean; hostId: string; checks: readonly SetupCheck[];
-  go(tab: TabId): void; fold: { id: Fold | null; asked: number }; openPairing(): void;
+  go(tab: TabId, fold?: Fold): void; fold: { id: Fold | null; asked: number }; openPairing(): void;
 }) {
   const summary = (["ready", "pending", "error", "optional"] as const).map(state => {
     const count = checks.filter(check => check.state === state).length;
@@ -42,7 +42,7 @@ export function ToolsOverview({ theme, compact, hostId, checks, go, fold, openPa
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: SPACE.sm }}>
         {TAB_IDS.filter(id => id !== "overview").map(id => (
           <Pressable key={id} accessibilityRole="button" accessibilityLabel={TAB_LABELS[id]} accessibilityHint={FEATURES[id]}
-            onPress={() => go(id)} style={({ pressed }) => ({
+            onPress={() => id === "workspaces" ? go(id, "tree") : go(id)} style={({ pressed }) => ({
               flexBasis: compact ? "100%" : "45%", flexGrow: 1, minWidth: 0, flexDirection: "row", alignItems: "flex-start",
               gap: SPACE.row, padding: SPACE.md, borderRadius: RADIUS.control, borderWidth: 1,
               borderColor: theme.colors.border, backgroundColor: pressed ? theme.colors.surface2 : theme.colors.surface1,

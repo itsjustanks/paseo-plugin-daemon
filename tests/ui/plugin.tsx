@@ -11,7 +11,7 @@ import { createPortal } from "react-dom";
 import { HOUSEKEEPING_DEFAULTS } from "../../shared/housekeeping";
 import { matchesProcess, processOrder } from "../../shared/processes";
 import { inventory, findings } from "../../shared/memories/contracts";
-import { skillsInventory } from "../../shared/memories/skill-contracts";
+import { skillsInventory, skillsWorkspace } from "../../shared/memories/skill-contracts";
 import { DiskReportSchema } from "../../shared/disk";
 import { clearItem, workspaceUsage } from "../resource-table-fixtures";
 import { composeAskMessage } from "../../shared/ask";
@@ -104,6 +104,9 @@ const stub = async (name: string, input: any) => {
     const result = await response.json(); if (!response.ok) throw new Error(result.error); return result;
   }
   const checkedAt = "2026-12-06T10:00:00Z";
+  if (name === skillsWorkspace.name) return { directory: "/projects/website", used: [], agents: [{ agent: "claude", skills: [
+    { skillId: "sk_0123456789abcdef01234567", name: "layout-review", description: "Review spacing and usability", scope: "project", state: "on", shadows: [] },
+  ] }], notes: [] };
   if (name === skillsInventory.name) return skillsInventory.output.parse({
     checkedAt, skills: [], usage: { state: "off" }, counts: { skills: 0, places: 0, projects: 0, accounts: 0 },
   });
@@ -257,8 +260,9 @@ const fakeAgents = [
 const sent: unknown[] = [];
 (window as any).__fixtureSent = sent;
 const paseo = params.has("noagents") ? null : {
-  agents: { list: async () => ({ entries: fakeAgents.map((agent) => ({ agent })), pageInfo: { hasMore: false } }), ref: (id: string) => ({ send: async (text: string, options: unknown) => { sent.push({ id, text, options }); } }) },
-  workspaces: { ref: (id: string) => ({ agents: { create: async (input: unknown) => { sent.push({ workspace: id, input }); return { id: "new" }; } } }) },
+  projects: { list: async () => ({ projects: Array.from({ length: 14 }, (_, i) => ({ projectId: String(i), projectDisplayName: i ? "Project " + i : "Website", projectRootPath: "/projects/" + (i || "website") })) }) },
+  agents: { list: async () => ({ entries: fakeAgents.map((agent) => ({ agent: { ...agent, labels: {} } })), pageInfo: { hasMore: false } }), ref: (id: string) => ({ send: async (text: string, options: unknown) => { sent.push({ id, text, options }); } }) },
+  workspaces: { list: async () => ({ entries: [{ id: "ws-fixture", projectId: "0", name: "Checkout", workspaceDirectory: "/projects/website" }], pageInfo: { hasMore: false } }), ref: (id: string) => ({ agents: { create: async (input: unknown) => { sent.push({ workspace: id, input }); return { id: "new" }; } } }) },
   terminals: { create: async () => ({ id: "term-1" }) },
 };
 export function useHosts() { return fixtureHosts; }

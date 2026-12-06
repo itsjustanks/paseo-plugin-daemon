@@ -1,12 +1,16 @@
-import { useState, useRef } from "react";
+import { useMemo, useState, useRef } from "react";
 import { Pressable, Text, View } from "react-native";
 import type { PaseoApi } from "@getpaseo/client";
 import type { PluginSurfaceProps } from "@getpaseo/plugin/client";
 import { useQuery } from "@tanstack/react-query";
 import { useOptionalPaseo } from "./ask";
 import { Button, Meta, Row, SPACE, TYPE } from "./kit";
-import { workspaceTree, type TreeItem } from "./workspace-tree-model";
+import { searchTree, workspaceTree, type TreeItem } from "./workspace-tree-model";
 
+import { ResourceToolbar } from "./resource-table";
+import { WorkspaceSkillFinder } from "./workspace-skill-finder";
+
+const PAGE = 8;
 type Page<T> = { entries: T[]; pageInfo: { hasMore: boolean; nextCursor?: string | null } };
 async function pages<T>(read: (cursor?: string) => Promise<Page<T>>) {
   const entries: T[] = [];
@@ -46,6 +50,11 @@ export function WorkspaceTree({ theme, host, navigation }: Props) {
   const [expanded, setExpanded] = useState(new Set<string>());
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState("");
+  const [query, setQuery] = useState("");
+  const [limits, setLimits] = useState<Record<string, number>>({});
+  const [skillWorkspace, setSkillWorkspace] = useState<string | null>(null);
+  const searching = Boolean(query.trim());
+  const results = useMemo(() => tree.data && searching ? searchTree(tree.data, query) : tree.data?.get(null) ?? [], [tree.data, searching, query]);
   const creating = useRef(false);
   if (!api) return <Meta theme={theme}>Workspace navigation is unavailable on this client.</Meta>;
 
@@ -69,6 +78,30 @@ export function WorkspaceTree({ theme, host, navigation }: Props) {
     }
   }
 
+  function page(items: TreeItem[], key: string, depth: number): React.ReactNode {
+    const limit = limits[key] ?? PAGE;
+    return <>{items.slice(0, limit).map(item => renderRow(item, depth))}
+      {items.length > limit && <Button theme={theme} label={`Show ${Math.min(PAGE, items.length - limit)} more (${items.length - limit} left)`} onPress={() => setLimits(old => ({ ...old, [key]: limit + PAGE }))} />}
+    </>;
+  }
+  function reveal(item: TreeItem) {
+    const children = tree.data;
+    if (!children) return;
+    const byKey = new Map([...children.values()].flat().map(row => [row.key, row]));
+    const visible = new Set(expanded);
+    const nextLimits = { ...limits };
+    let row: TreeItem | undefined = item;
+    while (row) {
+      visible.add(row.key);
+      const siblings = children.get(row.parent) ?? [];
+      const key = row.parent ?? "roots";
+      nextLimits[key] = Math.max(nextLimits[key] ?? PAGE, siblings.indexOf(row) + 1);
+      row = row.parent ? byKey.get(row.parent) : undefined;
+    }
+    setQuery("");
+    setExpanded(visible);
+    setLimits(nextLimits);
+  }
   function renderRow(item: TreeItem, depth: number): React.ReactNode {
     const nodes = tree.data?.get(item.key) ?? [];
     const open = expanded.has(item.key);
@@ -78,24 +111,29 @@ export function WorkspaceTree({ theme, host, navigation }: Props) {
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={icon + " " + item.title}
           onPress={() => setExpanded(old => { const next = new Set(old); if (open) next.delete(item.key); else next.add(item.key); return next; })}>
           <Text style={{ ...TYPE.body, color: theme.colors.foreground }}>{open ? "▾ " : "▸ "}{item.title}</Text>
-          <Meta theme={theme}>{item.chat ? icon + " · " + item.chat.status : icon}</Meta>
+          <Meta theme={theme}>{item.chat ? icon + " · " + item.chat.status : item.directory ? icon + " · " + item.directory : icon}</Meta>
         </Pressable>
         {open && <Row>
+          {searching && nodes.length > 0 && <Button theme={theme} label="Show in tree" onPress={() => reveal(item)} />}
           {item.kind === "workspace" && navigation?.openWorkspace && <Button theme={theme} label="Open workspace" onPress={() => navigation.openWorkspace!({ workspaceId: item.id, serverId: host.id })} />}
+          {item.kind === "workspace" && <Button theme={theme} label={skillWorkspace === item.id ? "Hide skills" : "Find skills"} onPress={() => setSkillWorkspace(skillWorkspace === item.id ? null : item.id)} />}
           {item.chat && navigation?.openAgent && <Button theme={theme} label="Open chat" onPress={() => navigation.openAgent!({ agentId: item.id, serverId: host.id })} />}
           {item.chat?.workspaceId && item.chat.model && navigation?.openAgent && <Button theme={theme} label="New subthread" disabled={pending} onPress={() => void newChild(item)} />}
           {!nodes.length && item.kind === "project" && <Meta theme={theme}>No active workspaces</Meta>}
         </Row>}
       </View>
-      {open && nodes.map(node => renderRow(node, depth + 1))}
+      {open && item.kind === "workspace" && skillWorkspace === item.id && <WorkspaceSkillFinder theme={theme} hostId={host.id} workspaceId={item.id} />}
+      {open && !searching && page(nodes, item.key, depth + 1)}
     </View>;
   }
   const roots = tree.data?.get(null) ?? [];
   return <View style={{ gap: SPACE.sm }}>
+    <ResourceToolbar theme={theme} label="Search projects, folders or chats" search={query} onSearch={value => { setQuery(value); setLimits({}); }} />
     <Row><Button theme={theme} label="Refresh tree" busy={tree.isFetching} onPress={() => void tree.refetch()} /></Row>
     {tree.isError && <Meta theme={theme}>Could not load this host’s workspace tree.</Meta>}
     {notice ? <Meta theme={theme}>{notice}</Meta> : null}
     {tree.isSuccess && !roots.length && <Meta theme={theme}>No projects, workspaces or chats on this host.</Meta>}
-    {roots.map(item => renderRow(item, 0))}
+    {tree.isSuccess && searching && <Meta theme={theme}>{results.length ? `${results.length} matches` : "No matches on this host."}</Meta>}
+    {page(results, searching ? "matches" : "roots", 0)}
   </View>;
 }

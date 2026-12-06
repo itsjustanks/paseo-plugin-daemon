@@ -313,6 +313,7 @@ function combine(states: string[]): string {
 // ------------------------------------------------------------------ provenance and access
 
 const NOT_TOGGLED: Record<string, string> = {
+  "tools-library": "Managed in Tools. Remove the imported copy to stop offering it.",
   paseo: "Paseo manages its own skills and puts them back when it starts; choose which ones agents get in Paseo's settings.",
   "claude-plugin": "Part of a Claude Code plugin; turn the plugin off in Claude Code instead.",
   "claude-ai": "Synced from your claude.ai account; turn it off there.",
@@ -330,6 +331,8 @@ export function findingId(kind: string, ...parts: string[]): string {
 
 function rootProvenance(kind: RootKind): string | null {
   switch (kind) {
+    case "tools-library":
+      return "tools-library";
     case "claude-synced":
       return "claude-ai";
     case "claude-plugin":
@@ -571,6 +574,12 @@ export async function discoverSkills(paseo: Paseo | null, { refresh = false } = 
     skill.listing.claude = skill.readBy.includes("claude") ? claudeListingChars(skill.name, skill.header, claudeState === "mixed" ? "on" : claudeState) : 0;
     skill.listing.codex = skill.readBy.includes("codex") && skill.state.codex !== "off" ? codexListingChars(skill.folder, skill.description, skill.skillMd) : 0;
 
+    if (provenance === "tools-library") {
+      // The launch hook advertises one short name, independent of provider-native settings.
+      skill.state = { claude: "on", codex: "on" };
+      skill.listing = { claude: skill.folder.length + 2, codex: skill.folder.length + 2 };
+    }
+
     // Turn off.
     const blocked = NOT_TOGGLED[provenance];
     if (blocked) skill.can.turnOffReason = blocked;
@@ -589,7 +598,7 @@ export async function discoverSkills(paseo: Paseo | null, { refresh = false } = 
     }
 
     // Remove.
-    if ((provenance === "added-here" || provenance === "npx-skills" || provenance === "by-hand") && home.userFolder) skill.can.remove = true;
+    if ((provenance === "tools-library" || provenance === "added-here" || provenance === "npx-skills" || provenance === "by-hand") && home.userFolder) skill.can.remove = true;
     else if (provenance === "project") skill.can.removeReason = "It lives in the project's own folder; remove it there.";
     else skill.can.removeReason = skill.reason ?? "This skill isn't one this plugin may remove.";
   }
@@ -665,6 +674,7 @@ export function skillMdPaths(skill: Pick<InternalSkill, "skillMd" | "locations">
 
 function claudeListingFor(skill: InternalSkill, overrides: ClaudeOverrides): number {
   if (!skill.readBy.includes("claude")) return 0;
+  if (skill.homeRoot?.kind === "tools-library") return skill.listing.claude;
   const value = skill.homeRoot?.kind === "claude-plugin" ? undefined : overrides[skill.name];
   const state: ClaudeListing = value === "off" || value === "name-only" || value === "user-invocable-only" ? value : "on";
   return claudeListingChars(skill.name, skill.header, state);

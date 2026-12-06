@@ -109,19 +109,29 @@ export function AddSkill({ hostId, mode, onMode, onOpen, compact }: { hostId: st
     <>
       <Segmented<AddMode> options={(["catalog", "github", "write"] as const).map((value) => ({ value, label: S.add.modes[value]! }))} value={mode} onChange={onMode} />
       {error ? <Notice tone="error"><Text style={t.text.body}>{error}</Text></Notice> : null}
-      {mode === "catalog" ? <CatalogList hostId={hostId} busy={busy ? source?.id ?? null : null} onPreview={(id) => void check({ kind: "catalog", id })} compact={Boolean(compact)} /> : null}
+      {mode === "catalog" ? <CatalogList hostId={hostId} busy={busy ? source?.id ?? null : null} onPreview={(id, kind = "catalog") => void check({ kind, id })} compact={Boolean(compact)} /> : null}
       {mode === "github" ? <GithubForm busy={busy} onPreview={(link) => void check({ kind: "github", link })} /> : null}
       {mode === "write" ? <WriteForm busy={busy} onPreview={(fields) => void check({ kind: "write", ...fields })} /> : null}
     </>
   );
 }
 
-function CatalogList({ hostId, busy, onPreview, compact }: { hostId: string; busy: string | null; onPreview: (id: string) => void; compact: boolean }) {
+function CatalogList({ hostId, busy, onPreview, compact }: { hostId: string; busy: string | null; onPreview: (id: string, kind?: "catalog" | "bb") => void; compact: boolean }) {
   const t = useTokens();
   const catalog = useSkillsCatalog(hostId);
+  const [query, setQuery] = useState("");
+  const [limit, setLimit] = useState(5);
+  const terms = query.trim().toLowerCase().split(/[\s-]+/);
+  const matches = (catalog.data?.bbSkills ?? []).filter(name => terms.every(term => name.includes(term)));
   if (!catalog.data) return <QueryState query={catalog} what="the list" />;
   return (
     <>
+      {Boolean(catalog.data.bbSkills?.length) && <Card title="BB skills on this host" icon="Sparkles">
+        <Field label="Find a BB skill" value={query} onChangeText={value => { setQuery(value); setLimit(5); }} placeholder="Search by name" />
+        <Meta>{matches.length ? `Showing ${Math.min(limit, matches.length)} of ${matches.length}` : "No matching BB skills."}</Meta>
+        {matches.slice(0, limit).map(name => <Row key={name} title={name} trailing={<Button label={S.add.preview} loading={busy === name} onPress={() => onPreview(name, "bb")} />} />)}
+        {matches.length > limit && <Button label="Show more BB skills" onPress={() => setLimit(limit + 5)} />}
+      </Card>}
       <Meta>{S.add.catalogNote}</Meta>
       <Card padded={false}>
         {catalog.data.entries.map((entry, index) => (
@@ -200,7 +210,7 @@ function PreviewCard({ preview, busy, confirmed, onConfirmed, onAdd, onBack, onP
   }
   const links = preview.targets.filter((target) => target.kind === "link").length;
   const where = plain
-    ? [preview.targets.some((target) => target.kind === "canonical") ? A.whereShared : "", links ? A.whereClaude(links) : "", preview.targets.some((target) => target.kind === "lock") ? A.whereList : ""].filter(Boolean)
+    ? [preview.source === "BB user skills" ? "The Tools skills library on this host" : preview.targets.some((target) => target.kind === "canonical") ? A.whereShared : "", links ? A.whereClaude(links) : "", preview.targets.some((target) => target.kind === "lock") ? A.whereList : ""].filter(Boolean)
     : preview.targets.map((target) => `${target.kind}: ${target.path}`);
   // The reasons it can run commands go in the code confirm; a version off the main line is a decision too; the rest are quiet facts.
   const commandReasons = preview.warnings.filter((warning) => warning.startsWith(RUNS_COMMANDS));

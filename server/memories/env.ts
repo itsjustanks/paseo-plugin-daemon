@@ -21,6 +21,11 @@ export function pluginDataDir(): string {
   return join(paseoHome(), "plugin-data", "paseo-memories");
 }
 
+/** Selected BB imports are owned by Tools, outside provider folders managed by BB. */
+export function toolsSkillsDir(): string {
+  return join(pluginDataDir(), "library", "skills");
+}
+
 export function daemonEnv(): Record<string, string | undefined> {
   return process.env;
 }

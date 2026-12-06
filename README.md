@@ -25,6 +25,21 @@ The plugin requires Paseo 0.11.1 or newer. Existing installations use the `daemo
 *Actual plugin components rendered with fictional data. Every screenshot in this repository uses
 an isolated preview: no real accounts, host addresses, project names, credentials, or conversations.*
 
+## Find a project or a skill
+
+Choose **Workspaces** from the Tools overview, or use **Find a project or workspace** in Command Center.
+Search by project, folder or chat name. Open a workspace row and choose **Find skills** to search skills
+available there. The first results favor project skills and recent use. Opening a skill shows its
+instructions and provider-specific commands.
+
+Open **Skills → Add a skill → BB skills on this host** to preview a BB skill and its references. Tools saves
+the selected copy in its private library. Local agents on hosts with launch hooks receive a short list of
+selected names. Copy a skill's prompt into an existing chat to use it there.
+
+Tools reads the host's BB user library and optional private exports under
+`~/.local/share/paseo-tools/bb-library/<name>/SKILL.md`. Each import is a snapshot. Project skills follow
+their checkout.
+
 ## Workspace browser
 
 Select the always-on remote host and open the workspace **Tools Browser** panel. Press **Open browser**

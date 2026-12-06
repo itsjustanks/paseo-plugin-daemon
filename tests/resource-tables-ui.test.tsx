@@ -200,7 +200,7 @@ describe("readable host navigation", () => {
     for (const [label, id] of [["Host", "host"], ["Processes", "processes"], ["Workspaces", "workspaces"], ["Machines", "connections"],
       ["Connectors", "connectors"], ["Skills", "skills"], ["Memories", "memories"], ["Help", "help"]] as const) {
       await press(renderer, label);
-      expect(go).toHaveBeenLastCalledWith(id);
+      expect(go.mock.lastCall).toEqual(id === "workspaces" ? [id, "tree"] : [id]);
     }
   });
   it("retains all labels in a horizontal scroller on compact screens", async () => {

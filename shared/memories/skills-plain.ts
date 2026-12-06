@@ -42,6 +42,8 @@ export function skillLitTab(page: SkillPageId): SkillTabId {
 /** Where a skill came from, as a person would say it. */
 export function plainProvenance(provenance: string, detail?: string): string {
   switch (provenance) {
+    case "tools-library":
+      return "Imported from BB into Tools";
     case "paseo":
       return "Comes with Paseo";
     case "npx-skills":
@@ -66,6 +68,7 @@ export function plainProvenance(provenance: string, detail?: string): string {
 /** The same, in the file-level words of the technical view. */
 export function technicalProvenance(provenance: string, detail?: string): string {
   const base: Record<string, string> = {
+    "tools-library": "Tools private skill library",
     paseo: "Paseo-managed (.paseo-managed-files.json)",
     "npx-skills": "npx skills lock entry",
     "added-here": "Added by this plugin",

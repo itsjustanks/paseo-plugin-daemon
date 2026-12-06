@@ -11,6 +11,7 @@ import { FindingSchema, NextStepSchema, WriteResultSchema } from "./contracts";
 
 /** Known `Skill.provenance` values. */
 export const SKILL_PROVENANCE = [
+  "tools-library",
   "paseo", // a `.paseo-managed-files.json` marker: Paseo rewrites it at daemon start
   "npx-skills", // an entry in `npx skills`' lock file
   "added-here", // added by this plugin
@@ -23,7 +24,7 @@ export const SKILL_PROVENANCE = [
 ] as const;
 
 /** Known `SkillLocation.root` values. */
-export const SKILL_ROOTS = ["shared", "claude-user", "claude-synced", "claude-plugin", "claude-managed", "codex-user", "codex-system", "codex-admin", "pi-user", "project-claude", "project-agents", "project-codex", "project-pi"] as const;
+export const SKILL_ROOTS = ["tools-library", "shared", "claude-user", "claude-synced", "claude-plugin", "claude-managed", "codex-user", "codex-system", "codex-admin", "pi-user", "project-claude", "project-agents", "project-codex", "project-pi"] as const;
 
 /** Known finding kinds (`Finding.kind`) for skills. */
 export const SKILL_FINDING_KINDS = ["broken-link", "empty-folder", "stray-file", "invalid", "duplicate", "unused", "over-budget", "paseo-orphan", "lock-missing"] as const;
@@ -245,7 +246,7 @@ export const CatalogCardSchema = z.object({
 export const skillsCatalog = defineRpc({
   name: "paseo-memories.skills-catalog",
   input: z.object({}),
-  output: z.object({ entries: z.array(CatalogCardSchema), note: z.string().default("") }),
+  output: z.object({ bbSkills: z.array(z.string()).optional(), entries: z.array(CatalogCardSchema), note: z.string().default("") }),
 });
 
 /** kind: catalog (`id`) | github (`link`) | write (`name`, `whenToUse`, `instructions`). */

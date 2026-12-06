@@ -78,6 +78,7 @@ export function SkillsList({ hostId, skillId, onOpen, onGo }: { hostId: string; 
   const inventory = useSkillsInventory(hostId);
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
+  const [limits, setLimits] = useState<Record<string, number>>({});
   const inv = inventory.data;
   if (!inv) return <QueryState query={inventory} what="your agents' skills" />;
   if (skillId) {
@@ -88,7 +89,7 @@ export function SkillsList({ hostId, skillId, onOpen, onGo }: { hostId: string; 
   const words = query.trim().toLowerCase();
   const shown = inv.skills
     .filter((skill) => filter === "all" || skill.readBy.includes(filter))
-    .filter((skill) => !words || skill.name.toLowerCase().includes(words) || skill.description.toLowerCase().includes(words))
+    .filter((skill) => words.split(/\s+/).every(term => (skill.name + " " + skill.description).toLowerCase().includes(term)))
     .sort((a, b) => a.name.localeCompare(b.name));
   // By where they apply: yours (every project), then each project's own, then those looked after elsewhere.
   const projects = [...new Set(shown.map(groupOf).filter((id) => id.startsWith("project:")))].sort((a, b) => folderName(a).localeCompare(folderName(b)));
@@ -96,12 +97,15 @@ export function SkillsList({ hostId, skillId, onOpen, onGo }: { hostId: string; 
   const other = groups.find((group) => group.id === "other");
   const shadows = shadowsFor(inv.skills);
   const heading = (id: string) => (id === "everywhere" ? SCOPE_WORDS.everywhere : SCOPE_WORDS.project(folderName(id.slice("project:".length))));
-  const list = (skills: Skill[]) => (
+  const list = (id: string, skills: Skill[]) => (
+    <>
     <Card padded={false}>
-      {skills.map((skill, index) => (
+      {skills.slice(0, limits[id] ?? 8).map((skill, index) => (
         <SkillRow key={skill.id} skill={skill} first={index === 0} shadows={shadows.get(skill.id)} onOpen={() => onOpen(skill.id)} />
       ))}
     </Card>
+    {skills.length > (limits[id] ?? 8) && <Button label="Show more skills" onPress={() => setLimits(old => ({ ...old, [id]: (old[id] ?? 8) + 8 }))} />}
+    </>
   );
   return (
     <>
@@ -115,9 +119,9 @@ export function SkillsList({ hostId, skillId, onOpen, onGo }: { hostId: string; 
             { value: "codex", label: "Codex" },
           ]}
           value={filter}
-          onChange={setFilter}
+          onChange={value => { setFilter(value); setLimits({}); }}
         />
-        <Field value={query} onChangeText={setQuery} placeholder={S.list.search} />
+        <Field value={query} onChangeText={value => { setQuery(value); setLimits({}); }} placeholder={S.list.search} />
       </View>
       {groups.length === 0 ? <Meta>{S.list.none}</Meta> : null}
       {groups
@@ -126,13 +130,13 @@ export function SkillsList({ hostId, skillId, onOpen, onGo }: { hostId: string; 
           <View key={group.id} style={{ gap: t.space.sm }}>
             <Text style={t.text.section}>{`${heading(group.id)} (${group.skills.length})`}</Text>
             <Meta>{group.id === "everywhere" ? SCOPE_WORDS.everywhereLead : SCOPE_WORDS.projectLead}</Meta>
-            {list(group.skills)}
+            {list(group.id, group.skills)}
           </View>
         ))}
       <Accordion>
         {other ? (
           <AccordionItem key={`other-${words}-${filter}`} icon="Lock" title={`${S.list.groups.other} (${other.skills.length})`} summary={S.more.otherSummary}>
-            {list(other.skills)}
+            {list(other.id, other.skills)}
           </AccordionItem>
         ) : null}
         {inv.checked.length || inv.notes.length ? (
@@ -229,7 +233,8 @@ function SkillDetail({ hostId, skill, home, shadows, onBack }: { hostId: string;
   const files = detail.data?.fileList ?? [];
   const usage = skill.usage;
   const say = (text: string) => (plain ? plainSkillMessage(text) : text);
-  const commands = skillCommands(skill);
+  const toolsPrompt = skill.provenance === "tools-library" ? `Use the ${skill.name} skill. Read ${skill.path}/SKILL.md and follow its instructions for this task.` : null;
+  const commands = toolsPrompt ? [] : skillCommands(skill);
   const scope = scopeLabel(skill);
   const shadow = shadowLine(shadows, plainAgent, scopeKind(skill));
   return (
@@ -253,6 +258,7 @@ function SkillDetail({ hostId, skill, home, shadows, onBack }: { hostId: string;
           <Fact label={D.who} value={plainReaders(skill.readBy)} />
           {listCost ? <Fact label={D.listCost} value={words(listCost)} /> : null}
           <Fact label={plain ? "Files" : "Folder"} value={plain ? (skill.scripts ? D.filesWithCode(skill.files, skill.scripts) : D.files(skill.files)) : `${skill.files} files · ${formatBytes(skill.bytes)}${skill.scripts ? ` · ${skill.scripts} non-markdown` : ""}`} />
+          {toolsPrompt && <Fact label="Use in a chat" value={<CopyLink text={toolsPrompt} accessibilityLabel="Copy skill prompt" label="Copy skill prompt" />} />}
           {commands.length ? <Fact label={D.start} value={<Commands commands={commands} scope={scope} shadows={shadows} />} /> : null}
           {skill.runsCommands ? <Fact label={D.runs} value={say(skill.runsCommands)} /> : null}
           <Fact label="Use" value={usage ? (usage.total ? `${D.used(usage.total, sinceText(usage.lastUsed))}${usage.estimated ? ` ${D.estimated}` : ""}` : D.neverUsed) : S.rows.countingOff} />

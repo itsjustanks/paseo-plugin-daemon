@@ -32,3 +32,11 @@ it("keeps siblings sharing a checkout independent and preserves recoverable orph
   expect(all).not.toContain("a:old");
   expect(all).not.toContain("a:hidden-chat");
 });
+
+it("finds nested projects by label and checkout path with closed parents", async () => {
+  const { searchTree } = await import("../client/workspace-tree-model");
+  const tree = workspaceTree([project("Main", "/apps"), project("Payments", "/apps/billing")],
+    [workspace("Audit", "/apps/billing/review", "Payments")], [], "host");
+  expect(searchTree(tree, "BILLING review").map(row => row.title)).toEqual(["Audit"]);
+  expect(searchTree(tree, "payments").map(row => row.title)).toEqual(["Payments"]);
+});
