@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Linking, Text, View, type LayoutChangeEvent } from "react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
+import { openSkillEditor } from "./memories/skills-nav";
 import type { Fold, TabId } from "../shared/tabs";
 import { Accordion, AccordionItem, Button, Divider, HostIcon, IconBadge, Link, Meta, RADIUS, Row, SectionTitle, SPACE, TYPE, tint, toneColor } from "./kit";
 
@@ -362,6 +363,14 @@ export function helpQuestions(minutes: string, shortcuts: boolean): Question[] {
 export function HelpTab({ theme, compact, go, minutes, shortcuts }: { theme: Theme; compact: boolean; go: Go; minutes: string; shortcuts: boolean }) {
   return (
     <Accordion theme={theme}>
+      <AccordionItem theme={theme} compact={compact} icon="BookOpen" title="Introduce Tools or create a skill" summary="Commands for this chat and guides for authors">
+        <Meta theme={theme}>In a chat, run /tools-intro to send an introduction, or /burn to see its usage. Run /create-skill to open the skill editor.</Meta>
+        <Row>
+          <Button theme={theme} label="Write a skill" onPress={() => openSkillEditor()} />
+          <Link theme={theme} label="Skill creator guide" onPress={() => { void Linking.openURL("https://github.com/itsjustanks/paseo-tools/blob/main/skills/tools-skill-creator/SKILL.md"); }} />
+          <Link theme={theme} label="Plugin author guide" onPress={() => { void Linking.openURL("https://github.com/itsjustanks/paseo-tools/blob/main/skills/tools-plugin-author/SKILL.md"); }} />
+        </Row>
+      </AccordionItem>
       <AccordionItem theme={theme} compact={compact} icon="LifeBuoy" title="How do I work with my laptop closed?" summary="Watch a remote browser, connect hosts, or recover an offline target">
         <Text style={{ ...TYPE.body, color: theme.colors.foreground }}>Select an always-on remote host in Paseo. Processes → Browsers observes its existing Agent Browser sessions inside Paseo; the browser keeps running on the selected host. Hosts does not install or start a browser. A sleeping laptop cannot keep its own local host running.</Text>
         <Text style={{ ...TYPE.body, color: theme.colors.foreground }}>Agent access under Machines shares full daemon authority only after explicit confirmation; it is separate from private app and file grants. For an offline target, select an online helper and open Recover another host. Saved SSH connections never run automatically.</Text>

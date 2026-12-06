@@ -19,6 +19,10 @@ import { makeQuickHealth, makeStatusTrailing } from "./client/quick";
 import { HostsSettings } from "./client/settings";
 import { WorkspacePanel } from "./client/workspace-panel";
 
+import { ChatBurn } from "./client/chat-burn";
+import { toolsIntro } from "./shared/tools-guide";
+import { openSkillEditor } from "./client/memories/skills-nav";
+
 const MAIN_SCREEN = "daemon-link";
 
 export default function contribute(client: PluginClientContext) {
@@ -30,6 +34,18 @@ export default function contribute(client: PluginClientContext) {
   const shortcuts = typeof client.addSlashCommand === "function";
   client.addWorkspacePanel({ id: "hosts-browser", title: "Tools Browser", icon: "Globe", context: "workspace", locations: ["workspace", "explorer"], Component: browserNavigation.wrap(WorkspaceBrowserPanel) });
   client.addCommandCenterItem({ id: "open-hosts-browser", title: "Open Tools Browser", icon: "Globe", context: "workspace", keywords: ["browser", "agent-browser", "remote", "live", "hosts"], onSelect({ openPanel }) { openPanel("hosts-browser"); } });
+  client.addWorkspacePanel({ id: "chat-burn", title: "Chat usage", icon: "Flame", context: "agent", locations: ["workspace", "explorer"], Component: ChatBurn });
+  client.addCommandCenterItem({ id: "chat-burn", title: "Show this chat's usage", icon: "Flame", context: "agent", keywords: ["burn", "tokens", "cost"], onSelect({ openPanel }) { openPanel("chat-burn"); } });
+  client.addCommandCenterItem({ id: "tools-introduction", title: "Send the Tools introduction to this chat", icon: "BookOpen", context: "agent",
+    async onSelect({ paseo, agent }) { await paseo.agents.ref(agent.id).send(toolsIntro); },
+  });
+  if (shortcuts) {
+    client.addSlashCommand({ name: "burn", description: "Show provider cost and tokens for this chat", argumentHint: "", context: "agent", onSubmit({ openPanel }) { openPanel("chat-burn"); } });
+    client.addSlashCommand({ name: "create-skill", description: "Write and preview a reusable skill", argumentHint: "", context: "agent", onSubmit() { openSkillEditor(); } });
+    client.addSlashCommand({ name: "tools-intro", description: "Send the Tools introduction to this chat", argumentHint: "", context: "agent",
+      async onSubmit({ paseo, agent }) { await paseo.agents.ref(agent.id).send(toolsIntro); },
+    });
+  }
   const openConnectors = workspaceConnectorOpener(client);
   const Surface = (props: PluginSurfaceProps & { params?: Record<string, string> }) => <DaemonSurface {...props} openConnectors={openConnectors} shortcuts={shortcuts} onWatchBrowser={onWatchBrowser} />;
   // A screen and the app's own sidebar row on Paseo 0.11 apps; the surface and sidebar item before.

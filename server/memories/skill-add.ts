@@ -301,7 +301,7 @@ async function clashFor(discovery: SkillsDiscovery, name: string, targets: Targe
     const siblings = await fs.readdir(dirname(target.path)).catch(() => [] as string[]);
     if (siblings.some((entry) => nameKey(entry) === key)) return { name, skillId: "" };
   }
-  if (discovery.lock.read.ok && Object.keys(discovery.lock.read.lock.skills).some((entry) => nameKey(entry) === key)) return { name, skillId: "" };
+  if (targets.some(target => target.kind === "lock") && discovery.lock.read.ok && Object.keys(discovery.lock.read.lock.skills).some((entry) => nameKey(entry) === key)) return { name, skillId: "" };
   return null;
 }
 

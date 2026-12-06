@@ -1,0 +1,7 @@
+export const toolsIntro = [
+  "Introduce me to Tools for this Paseo workspace in a short reply.",
+  "Explain how to find a project, see host memory and processes, open Machines, and copy a project.",
+  "Cover Connectors for MCP and sign-in, Skills for reusable instructions and Memories for workspace guidance.",
+  "Mention /burn for this chat’s provider usage and /create-skill for the skill editor.",
+  "Use only the features available on this host. This is an introduction and requires no configuration changes.",
+].join(" ");
