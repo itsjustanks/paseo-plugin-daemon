@@ -10,6 +10,8 @@ let forwards: { id: string; peerId: string; remotePort: number; localPort: numbe
 import { createPortal } from "react-dom";
 import { HOUSEKEEPING_DEFAULTS } from "../../shared/housekeeping";
 import { matchesProcess, processOrder } from "../../shared/processes";
+import { inventory, findings } from "../../shared/memories/contracts";
+import { skillsInventory } from "../../shared/memories/skill-contracts";
 import { DiskReportSchema } from "../../shared/disk";
 import { clearItem, workspaceUsage } from "../resource-table-fixtures";
 import { composeAskMessage } from "../../shared/ask";
@@ -101,8 +103,17 @@ const stub = async (name: string, input: any) => {
     const response = await fetch("/__managed-browser/rpc", { method: "POST", headers: { "Content-Type": "application/json", "x-hosts-fixture": "owned-browser-test" }, body: JSON.stringify({ name, input }) });
     const result = await response.json(); if (!response.ok) throw new Error(result.error); return result;
   }
+  const checkedAt = "2026-12-06T10:00:00Z";
+  if (name === skillsInventory.name) return skillsInventory.output.parse({
+    checkedAt, skills: [], usage: { state: "off" }, counts: { skills: 0, places: 0, projects: 0, accounts: 0 },
+  });
+  if (name === inventory.name) return inventory.output.parse({
+    checkedAt, accounts: [], sources: [], counts: { claudeMemoryFolders: 0, claudeMemoryFiles: 0, codexHomes: 0, projects: 0, sources: 0, bytes: 0 },
+  });
+  if (name === findings.name) return findings.output.parse({
+    checkedAt, findings: [], nextStep: { title: "No findings", detail: "" }, symbolScan: { state: "off" },
+  });
   if (name.startsWith("paseo-mcp.")) {
-    const checkedAt = "2026-12-06T10:00:00Z";
     switch (name) {
       case "paseo-mcp.matrix": return { servers: [], destinations: [] };
       case "paseo-mcp.auth": return { accounts: [], projectServers: [] };
