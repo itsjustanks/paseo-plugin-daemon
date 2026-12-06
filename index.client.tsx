@@ -21,7 +21,7 @@ import { WorkspacePanel } from "./client/workspace-panel";
 
 import { ChatBurn } from "./client/chat-burn";
 import { toolsIntro } from "./shared/tools-guide";
-import { openSkills } from "./client/memories/skills-nav";
+import { openSkillEditor } from "./client/memories/skills-nav";
 
 const MAIN_SCREEN = "daemon-link";
 
@@ -41,7 +41,7 @@ export default function contribute(client: PluginClientContext) {
   });
   if (shortcuts) {
     client.addSlashCommand({ name: "burn", description: "Show provider cost and tokens for this chat", argumentHint: "", context: "agent", onSubmit({ openPanel }) { openPanel("chat-burn"); } });
-    client.addSlashCommand({ name: "create-skill", description: "Write and preview a reusable skill", argumentHint: "", context: "agent", onSubmit() { openSkills({ tab: "add", add: "write" }); } });
+    client.addSlashCommand({ name: "create-skill", description: "Write and preview a reusable skill", argumentHint: "", context: "agent", onSubmit() { openSkillEditor(); } });
     client.addSlashCommand({ name: "tools-intro", description: "Send the Tools introduction to this chat", argumentHint: "", context: "agent",
       async onSubmit({ paseo, agent }) { await paseo.agents.ref(agent.id).send(toolsIntro); },
     });

@@ -79,3 +79,7 @@ export function onSkillsPlace(listener: (place: SkillsPlace) => void): () => voi
   listeners.add(heard);
   return () => listeners.delete(heard);
 }
+
+export function openSkillEditor(): void {
+  openSkills({ tab: "add", add: "write" });
+}
