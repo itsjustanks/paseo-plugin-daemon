@@ -49,7 +49,7 @@ export function DaemonSurface(props: DaemonProps) {
 }
 
 /** The page header: the plugin's icon and name, one line on this host with a coloured dot, and the page's one Refresh link (0.12.1). */
-export function PageHeader({ theme, title = "Hosts", host, tone, line, onRefresh, refreshing }: { theme: PluginSurfaceProps["theme"]; title?: string; host: string; tone: Tone; line: string; onRefresh?: () => void; refreshing?: boolean }) {
+export function PageHeader({ theme, title = "Tools", host, tone, line, onRefresh, refreshing }: { theme: PluginSurfaceProps["theme"]; title?: string; host: string; tone: Tone; line: string; onRefresh?: () => void; refreshing?: boolean }) {
   const t = useTokens();
   const dot = tone === "success" ? t.color.success : tone === "warning" ? t.color.warning : tone === "danger" ? t.color.danger : t.color.muted;
   return (

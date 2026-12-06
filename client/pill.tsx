@@ -45,7 +45,7 @@ export function createHealthPill(store: VerdictStore) {
     return (
       <>
         <Icon name={critical ? "CircleAlert" : text ? "TriangleAlert" : "Server"} size={14} color={color} />
-        <Text numberOfLines={1} style={{ color: theme.colors.foregroundMuted, flexShrink: 1 }}>{text ?? "Hosts"}</Text>
+        <Text numberOfLines={1} style={{ color: theme.colors.foregroundMuted, flexShrink: 1 }}>{text ?? "Tools"}</Text>
       </>
     );
   };
@@ -121,11 +121,11 @@ export function registerHealthPills(client: PluginClientContext): () => void {
       if (buttons) {
         const registration = (client as unknown as PillButtonsClient).addComposerPill({
           id: "host-health", workspaceId: agent.workspaceId, agentId: agent.id,
-          button: { title: "Open Hosts for this workspace", icon: face.icon, label: face.label, behavior: { kind: "action", onPress } },
+          button: { title: "Open Tools for this workspace", icon: face.icon, label: face.label, behavior: { kind: "action", onPress } },
         });
         return { update: (next) => registration.update({ label: next.label, icon: next.icon }), remove: () => registration.remove() };
       }
-      const remove = (client as unknown as { addComposerPill(contribution: { id: string; title: string; workspaceId: string; agentId: string; Component: typeof HealthPill; onPress(): void }): () => void }).addComposerPill({ id: "host-health", title: "Open Hosts for this workspace", workspaceId: agent.workspaceId, agentId: agent.id, Component: HealthPill, onPress });
+      const remove = (client as unknown as { addComposerPill(contribution: { id: string; title: string; workspaceId: string; agentId: string; Component: typeof HealthPill; onPress(): void }): () => void }).addComposerPill({ id: "host-health", title: "Open Tools for this workspace", workspaceId: agent.workspaceId, agentId: agent.id, Component: HealthPill, onPress });
       return { update: () => undefined, remove };
     },
     readSettings: () => readSettings(client),

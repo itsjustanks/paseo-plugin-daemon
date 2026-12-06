@@ -47,7 +47,7 @@ export function heroState(verdict: HealthVerdict | undefined, setupDone: boolean
     const more = issues.length > 1 ? ` Plus ${issues.length - 1} more: see the rows below and Processes.` : "";
     return { tone: critical ? "danger" : "warning", icon: critical ? "CircleAlert" : "TriangleAlert", title: issues.length === 1 ? "Something needs attention" : `${issues.length} things need attention`, lead: `${issueText(issues[0]!, verdict.load)}${more}` };
   }
-  if (!setupDone) return { tone: "neutral", icon: "ListChecks", title: "One step left: let Hosts read your projects", lead: "Load and processes are being watched. Open Hosts on this host once after the daemon starts, so dev servers and workspace names can be matched to your Paseo projects." };
+  if (!setupDone) return { tone: "neutral", icon: "ListChecks", title: "One step left: let Tools read your projects", lead: "Load and processes are being watched. Open Tools on this host once after the daemon starts, so dev servers and workspace names can be matched to your Paseo projects." };
   return { tone: "success", icon: "CircleCheck", title: "All good: this host is calm", lead: `Memory and CPU are comfortable${verdict.watched?.length ? " and your watched services answer" : ""}.` };
 }
 

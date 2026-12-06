@@ -30,23 +30,28 @@ export default function contribute(client: PluginClientContext) {
   const Surface = (props: PluginSurfaceProps & { params?: Record<string, string> }) => <DaemonSurface {...props} shortcuts={shortcuts} onWatchBrowser={onWatchBrowser} />;
   // A screen and the app's own sidebar row on Paseo 0.11 apps; the surface and sidebar item before.
   // On 0.11 the row also carries a status dot; pressing it opens a quick health check.
-  registerMainScreen(client, { id: MAIN_SCREEN, title: "Hosts", screenTitle: (params) => tabTitle(resolveTab(params.tab, params.open).tab), icon: "Network", Component: Surface, Trailing: makeStatusTrailing(makeQuickHealth(MAIN_SCREEN)) });
+  registerMainScreen(client, { id: MAIN_SCREEN, title: "Tools", screenTitle: (params) => tabTitle(resolveTab(params.tab, params.open).tab), icon: "Network", Component: Surface, Trailing: makeStatusTrailing(makeQuickHealth(MAIN_SCREEN)) });
   client.addWorkspacePanel({
-    id: "daemon-link", title: "Hosts", icon: "Network", context: "workspace",
+    id: "daemon-link", title: "Tools", icon: "Network", context: "workspace",
     // `locations` defaults to ["workspace"] alone; without "explorer" the tab never shows in Projects.
     locations: ["workspace", "explorer"],
     Component: (props) => <WorkspacePanel {...props} onWatchBrowser={onWatchBrowser} />,
   });
-  client.addSettingsScreen({ id: "hosts", title: "Hosts", icon: "Network", Component: HostsSettings });
+  client.addSettingsScreen({ id: "hosts", title: "Tools", icon: "Network", Component: HostsSettings });
   client.addCommandCenterItem({
-    id: "configure-hosts", title: "Configure Hosts", icon: "Settings", context: "global",
+    id: "configure-hosts", title: "Configure Tools", icon: "Settings", context: "global",
     keywords: ["hosts", "settings", "daemon link", "panel", "tunnel", "archive", "interval", "watch", "health url", "heavy jobs"],
     onSelect({ openSettings }) { openSettings("hosts"); },
   });
   client.addCommandCenterItem({
-    id: "open-daemon-link", title: "Open Hosts", icon: "Network", context: "global",
+    id: "open-daemon-link", title: "Open Tools", icon: "Network", context: "global",
     keywords: ["hosts", "sync", "daemon link", "daemon-link", "monitor", "ports", "dev server", "tunnel", "ssh"],
     onSelect(command) { openMainScreen(command, MAIN_SCREEN); },
+  });
+  client.addCommandCenterItem({
+    id: "show-machines", title: "Show machines", icon: "Network", context: "global",
+    keywords: ["hosts", "computers", "machines", "connections", "agent access"],
+    onSelect(command) { openMainScreen(command, MAIN_SCREEN, { tab: "connections" }); },
   });
   client.addCommandCenterItem({ id: "recover-host", title: "Recover another host", icon: "LifeBuoy", context: "global", keywords: ["hosts", "recovery", "offline", "ssh", "restart"], onSelect(command) { openMainScreen(command, MAIN_SCREEN, { tab: "connections", open: "recovery" }); } });
   client.addCommandCenterItem({
@@ -80,7 +85,7 @@ export default function contribute(client: PluginClientContext) {
   if (shortcuts) {
     // 0.12.1: named after what people see ("Hosts"). The SDK has no hidden aliases, so `/daemon-link` is gone.
     client.addSlashCommand({
-      name: "hosts", description: "Open Hosts for this workspace: its dev servers, links and problems",
+      name: "hosts", description: "Open Tools for this workspace: its dev servers, links and problems",
       argumentHint: "", context: "workspace",
       onSubmit({ openPanel }) { openPanel("daemon-link"); },
     });
@@ -90,7 +95,7 @@ export default function contribute(client: PluginClientContext) {
       onSubmit(command) { openMainScreen(command, MAIN_SCREEN, { tab: "processes" }); },
     });
     client.addSlashCommand({
-      name: "check-host", description: "Check this host's health now, then show this workspace's Hosts tab",
+      name: "check-host", description: "Check this host's health now, then show this workspace's Tools tab",
       argumentHint: "", context: "workspace",
       async onSubmit(command) {
         await checkNow(command);
@@ -111,7 +116,7 @@ export default function contribute(client: PluginClientContext) {
   // 0.12.0: "Hosts" in the message box's attach menu (Paseo 0.8+, feature-detected).
   const removeAttachments = typeof client.addAttachmentSource === "function"
     ? client.addAttachmentSource({
-      id: "hosts", title: "Hosts", icon: "Network", pickerTitle: "Attach from Hosts",
+      id: "hosts", title: "Tools", icon: "Network", pickerTitle: "Attach from Tools",
       searchPlaceholder: "Heavy processes, a dev server's output, a watched service, the disk report…", search: hostsAttachmentSearch,
     })
     : () => {};

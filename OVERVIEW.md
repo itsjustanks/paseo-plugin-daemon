@@ -1,4 +1,4 @@
-# Hosts
+# Tools
 
 See CPU, memory, disk use and dev servers on the selected Paseo host. Processes offers All processes,
 Heavy jobs, Browsers and Housekeeping views. Review a process tree before stopping it; protected agents
@@ -18,10 +18,10 @@ project and port scope; inventory alone does not authorise automatic stops.
   The browser keeps running on the selected host. Browser cards and a shortcut connect this view to chats.
 - Watch external Agent Browser sessions separately. This observer checks process and endpoint ownership
   and does not control, navigate or close an independently launched browser.
-- Connections guides optional agent access across computers, off by default. Explicit confirmation shares
+- Machines lists your paired computers and guides optional agent access across computers, off by default. Explicit confirmation shares
   full daemon authority between opted-in hosts, separately from restricted app and file access.
   Turning it off does not revoke pairing links already shared.
-- Recover another host from Overview or Command Center → Connections. Select an online helper, save a
+- Recover another host from Overview or Command Center → Machines. Select an online helper, save a
   hostname/SSH alias and local SSH config/key reference, then test or review a fixed recovery action.
   Remove deletes only the saved connection. No startup SSH, automatic recovery or credential setup.
 

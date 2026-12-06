@@ -1,6 +1,7 @@
 {
   "id": "daemon-link",
-  "description": "Hosts: see what's slowing this computer down and stop runaway jobs safely, open your dev servers in a browser, and ask an agent to fix what breaks.",
+  "name": "Tools",
+  "description": "Tools: see what's slowing this computer down and stop runaway jobs safely, open your dev servers in a browser, and ask an agent to fix what breaks.",
   "requirements": {
     "paseo": ">=0.11.1"
   },

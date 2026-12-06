@@ -1,4 +1,4 @@
-# Daemon Link for Paseo
+# Tools for Paseo
 
 **Keep a Paseo host healthy, and open its dev servers in one press.**
 
@@ -11,7 +11,7 @@ with a preview and history.
 Supports Paseo 0.7 through 0.11 (current releases need 0.9 or newer; see
 [Paseo compatibility](#paseo-compatibility)).
 
-The plugin is **Daemon Link**; its sidebar entry is **Hosts**, matching Paseo's host terminology.
+Open **Tools → Machines** to see your paired computers and their agent-access settings. The existing plugin ID is `daemon-link`.
 
 [Install](#install) · [One-press Open](#open-a-dev-server-in-one-press) ·
 [Private connection](#your-first-private-connection) · [Screenshots](#inside-the-plugin) ·
@@ -67,7 +67,7 @@ browser](https://github.com/omercnet/paseo-plugins/tree/504b5907a3b44d72c0a15757
   they have run and which workspace or dev server they belong to, groups each build or test run with
   everything it started, and flags runaways: a process holding a full CPU core for minutes, memory
   near the container's limit, or more heavy jobs at once than your limit (4 by default).
-- **Memory against the real limit.** Inside a container, Daemon Link reads the container's own
+- **Memory against the real limit.** Inside a container, Tools reads the container's own
   memory limit (cgroups), so "6.9 GB of 7.3 GB" is judged against what actually stops processes,
   not the 64 GB machine. On macOS it uses the whole machine.
 - **A safe stop.** Select processes, see exactly what will stop (children included) and what won't,
@@ -119,9 +119,9 @@ browser](https://github.com/omercnet/paseo-plugins/tree/504b5907a3b44d72c0a15757
 - **Guidance where you need it.** Five tabs, technical parts folded into rows you open in place, and
   a Help tab of plain questions with live setup checks on Overview.
 
-Agent Browser is not required. Daemon Link forwards traffic; your normal browser renders the app. The
+Agent Browser is not required. Tools forwards traffic; your normal browser renders the app. The
 app cannot be rendered inside Paseo itself: the plugin SDK has no WebView and no plugin HTTP route,
-so a browser link, a paired-host forward, or an SSH forward is always the mechanism. Daemon Link's
+so a browser link, a paired-host forward, or an SSH forward is always the mechanism. the plugin’s
 job is to make that one press.
 
 ## Install
@@ -149,8 +149,8 @@ paseo plugin update daemon-link
 
 ## Open a dev server in one press
 
-With the remote host selected, open **Hosts → Workspaces** (or the **Hosts** tab of the workspace
-the server runs in) and press **Open in browser** on its card. Daemon Link reserves a browser tab,
+With the remote host selected, open **Tools → Workspaces** (or the **Tools** tab of the workspace
+the server runs in) and press **Open in browser** on its card. Tools reserves a browser tab,
 starts a temporary HTTPS link to that port (or reuses the live one), and sends the tab there once the
 link is connected. The card reads **Starting link**, then **Link ready · 2 h left**, or **Link
 failed** with the reason. Press **Extend** to renew a live link without a new URL, or **Close link**
@@ -168,7 +168,7 @@ app; the laptop receives a local port. You can manage either through Paseo's hos
 
 ```text
 Development server                         Your laptop
-Paseo + Daemon Link                         Paseo + Daemon Link
+Paseo + Tools                         Paseo + Tools
 Project app on port 3000  <── encrypted ──  Local forward on port 3000
                              relay                   ↑
                                            Browser: localhost:3000
@@ -183,13 +183,13 @@ project's terminal. For example:
 npm run dev
 ```
 
-Keep that terminal running. Open **Hosts → Workspaces** with the server selected.
+Keep that terminal running. Open **Tools → Workspaces** with the server selected.
 Recognized apps appear automatically with their project, framework, and listening port.
 The plugin discovers an existing server; opening the panel does not start your project for you.
 
 ### 2. Pair the two hosts
 
-On the development server, open **Hosts → Connections → Private apps and project files → Pair hosts
+On the development server, open **Tools → Machines → Private apps and project files → Pair hosts
 → Create pairing code**.
 Use Paseo's host picker to select your **laptop's daemon**, then paste the code under **Pair host**.
 
@@ -201,7 +201,7 @@ in the other direction if both computers will host apps.
 
 Keep your laptop selected. Choose the paired development server and press **Create local link**
 beside its app. **Copy local URL** and open it on your laptop, or use **Open in this browser**
-when this browser runs on that same computer. If the preferred local port is occupied, Daemon Link
+when this browser runs on that same computer. If the preferred local port is occupied, Tools
 chooses a free one instead.
 
 **A local port belongs to the selected daemon's computer.** Selecting the remote daemon does not
@@ -291,7 +291,7 @@ first, and a busy chat is steered rather than interrupted. **Hosts** is also in 
 attach menu (heavy processes, what needs attention, a dev server's output, a watched service), and
 each dev server's card can **Open a terminal here** in its folder.
 
-The common actions are also commands. In the Command Center: **Open Hosts**, **Show heavy
+The common actions are also commands. In the Command Center: **Open Tools**, **Show heavy
 processes**, **Check host now**, **Check disk space**, **Clean up disk space** and **Configure
 Hosts**. In a chat's message box (when the app supports slash commands): `/hosts`,
 `/heavy-processes`, `/check-host` and `/disk` (`/disk clean` asks an agent to clean up). There is no sidebar
@@ -299,7 +299,7 @@ footer item: the sidebar row's dot already says the same thing on every app that
 
 ### Settings: Hosts
 
-Open **Settings → Plugins → Daemon Link → Hosts**, or run **Configure Hosts** from the Command
+Open **Settings → Plugins → Tools → Tools**, or run **Configure Tools** from the Command
 Center. Settings are saved per host and shared by every client of that host.
 
 | Setting | Default | Effect |
@@ -335,7 +335,7 @@ last run, and the latest 20 redacted results and reasons. It starts enabled **in
 when upgrading an existing host. Preview records decisions and audit state; it does not change
 processes, caches, browser profiles or helper scripts. Turn off **Preview only** to review the live-mode
 warning. Cancel is the default; only **Turn on live Housekeeping** authorizes automation. The same
-controls, schedules and numeric limits live in **Settings → Hosts → Housekeeping**, per selected host.
+controls, schedules and numeric limits live in **Settings → Tools → Housekeeping**, per selected host.
 
 Live mode works while the app is closed. Its default schedules are:
 
@@ -456,7 +456,7 @@ Under **Connections**, restricted **Private apps and project files**, **SSH port
 
 | Method | Best fit | What it requires |
 | --- | --- | --- |
-| **Private localhost** | Two Paseo computers; HMR, WebSockets, SSE | Daemon Link on both hosts and one-time pairing |
+| **Private localhost** | Two Paseo computers; HMR, WebSockets, SSE | Tools on both hosts and one-time pairing |
 | **Browser link** | Phone or guest device; another network route; one press | Explicit helper setup on the app host |
 | **SSH forward** | Existing SSH workflow; private `127.0.0.1:PORT` | SSH keys/agent and a trusted known host |
 
@@ -572,12 +572,12 @@ the dot beside **Hosts** in the sidebar opens the same check without leaving you
 
 ### For other plugins: the host summary
 
-Other plugins can read this host's health without depending on Daemon Link's internals:
+Other plugins can read this host's health without depending on the plugin’s internals:
 
 - `daemon-link.host.summary` (version 1), for anything holding a Paseo daemon client:
   `invokePluginRpc("daemon-link", "daemon-link.host.summary", {})`;
 - `$PASEO_HOME/daemon-link/host-summary.json`, rewritten after every health check, for another
-  plugin's server on the same daemon. A missing file means Daemon Link isn't installed or hasn't
+  plugin's server on the same daemon. A missing file means Tools isn't installed or hasn't
   checked yet.
 
 Both carry the status, plain issue sentences, memory and heavy-job figures and watched services; never
@@ -585,7 +585,7 @@ paths, commands, URLs or tokens.
 
 ## Scope, privacy, and limits
 
-Daemon Link verifies project directories and workspaces through Paseo's SDK, then matches them
+Tools verifies project directories and workspaces through Paseo's SDK, then matches them
 against the server's process working directories. A dev server started manually inside a registered
 project can qualify too; the plugin does not claim every matching process was launched by Paseo.
 
@@ -625,7 +625,7 @@ to an older one. The `/hosts` composer shortcut appears only when the host provi
 | Open does nothing | Allow pop-ups for Paseo. The card reads Starting link, then Link ready; Link failed shows why. |
 | Link expired mid-session | Press Extend before it runs out; after 24 hours of life, Close it and press Open again. |
 | Custom server is missing | Configure it as a Paseo service script with its listening port. |
-| Project access is unavailable | Open Hosts on that host after restart; refresh project access. |
+| Project access is unavailable | Open Tools on that host after restart; refresh project access. |
 | Localhost opens the wrong app | Select your receiving daemon and use the exact URL beside its forward. |
 | Private connection fails | Keep both plugins running; check the peer and outbound relay access. |
 | Phone has no Paseo daemon | Create a temporary browser link on the app host. |
@@ -636,7 +636,7 @@ to an older one. The `/hosts` composer shortcut appears only when the host provi
 | Next.js blocks a dev resource | Use the displayed localhost URL; custom hostnames need explicit `allowedDevOrigins`. |
 | Live updates fail on a browser link | Use private forwarding for SSE; check app URLs and cookie settings. |
 
-Daemon Link does not patch project configuration. Applications with absolute URLs, OAuth callbacks,
+Tools does not patch project configuration. Applications with absolute URLs, OAuth callbacks,
 custom cookie domains, or HTTPS-only upstreams may need their own settings. Temporary browser links
 currently target HTTP services on IPv4 loopback.
 
@@ -675,7 +675,7 @@ Use `paseo plugin reload daemon-link` after source changes; a daemon restart is 
 
 The selected-project, preview, and history workflow draws on
 [itsjustanks/paseo-plugin-sync](https://github.com/itsjustanks/paseo-plugin-sync).
-The transfer implementation here uses Daemon Link's relay and separate per-project permissions.
+The transfer implementation here uses the plugin’s relay and separate per-project permissions.
 
 ## License
 

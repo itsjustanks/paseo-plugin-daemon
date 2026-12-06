@@ -1,6 +1,6 @@
 {
   "name": "paseo-plugin-daemon",
-  "description": "Daemon Link for Paseo: Hosts: private localhost links, reviewed Git project transfers, and project-scoped monitoring.",
+  "description": "Tools for Paseo: private localhost links, reviewed Git project transfers, and project-scoped monitoring.",
   "private": true,
   "type": "module",
   "version": "0.22.0",
