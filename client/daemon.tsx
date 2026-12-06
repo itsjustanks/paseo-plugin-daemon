@@ -1,4 +1,5 @@
 import { RecoverySection } from "./recovery";
+import { WorkspaceTree } from "./workspace-tree";
 import { ServiceTable } from "./service-table";
 import { CrossDaemonSection } from "./cross-daemon/section";
 import { BrowserSessions } from "./browser-sessions";
@@ -204,6 +205,11 @@ function DaemonBody(props: DaemonProps) {
         </Accordion>
       </View> : null}
       {tab === "workspaces" && <View style={{ gap: t.space.xl }}>
+        <Accordion theme={theme}>
+          <AccordionItem key={foldKey("tree")} theme={theme} compact={layout.compact} icon="FolderTree" title="Workspace tree" open={foldOpen("tree")}>
+            <WorkspaceTree key={props.host.id} theme={theme} host={props.host} navigation={props.navigation} />
+          </AccordionItem>
+        </Accordion>
         <ServiceTable theme={theme} compact={layout.compact} services={local.data?.services ?? []} processes={hubProcesses.data?.processes ?? []} workspaces={disk.report?.workspaces ?? []} actions={actions} loading={local.isPending} failed={local.isError} renderOpen={(app) => {
           const ports = app.project?.shareable && !app.protectedReason ? app.ports.filter((port) => !app.project?.shareablePorts || app.project.shareablePorts.includes(port)) : [];
           return ports.length ? <OpenRow concise theme={theme} ports={ports} tunnels={tunnels} minutes={minutes} available={available} opener={opener} onSetup={() => opener.installLinks()} installing={opener.installing} onPrivate={privateRoute} /> : <Text style={t.text.caption}>Opening is unavailable: this app has no verified shareable project port.</Text>;

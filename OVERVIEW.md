@@ -11,6 +11,9 @@ Same-user apps can appear outside registered projects and without an active chat
 ownership and the process tree with Cancel selected by default. Open and sharing still require verified
 project and port scope; inventory alone does not authorise automatic stops.
 
+Open Workspaces → Workspace tree to browse nested folders and chats on the selected host. Expand a chat to open it
+or start an empty subthread with its provider and model. Children appear under their parent, including across worktrees.
+
 Machines shows cached CPU, memory and free disk space for each online computer running Tools.
 You can read these measurements with agent access off.
 
