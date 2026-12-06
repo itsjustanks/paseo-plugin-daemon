@@ -110,6 +110,10 @@ export function AddSkill({ hostId, mode, onMode, onOpen, compact }: { hostId: st
       <Segmented<AddMode> options={(["catalog", "github", "write"] as const).map((value) => ({ value, label: S.add.modes[value]! }))} value={mode} onChange={onMode} />
       {error ? <Notice tone="error"><Text style={t.text.body}>{error}</Text></Notice> : null}
       {mode === "catalog" ? <CatalogList hostId={hostId} busy={busy ? source?.id ?? null : null} onPreview={(id, kind = "catalog") => void check({ kind, id })} compact={Boolean(compact)} /> : null}
+      {mode === "catalog" && <Card title="Tools authoring guides" icon="BookOpen">
+        {([["tools-skill-creator", "Create a skill"], ["tools-plugin-author", "Author a Tools plugin feature"]] as const).map(([id, label]) =>
+          <Row key={id} title={label} trailing={<Button label={S.add.preview} disabled={busy} onPress={() => void check({ kind: "github", link: "https://github.com/itsjustanks/paseo-tools/tree/f8f17970a256e25b7af3ff45b965c46eff790951/skills/" + id })} />} />)}
+      </Card>}
       {mode === "github" ? <GithubForm busy={busy} onPreview={(link) => void check({ kind: "github", link })} /> : null}
       {mode === "write" ? <WriteForm busy={busy} onPreview={(fields) => void check({ kind: "write", ...fields })} /> : null}
     </>

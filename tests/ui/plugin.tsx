@@ -103,6 +103,10 @@ const stub = async (name: string, input: any) => {
     const response = await fetch("/__managed-browser/rpc", { method: "POST", headers: { "Content-Type": "application/json", "x-hosts-fixture": "owned-browser-test" }, body: JSON.stringify({ name, input }) });
     const result = await response.json(); if (!response.ok) throw new Error(result.error); return result;
   }
+  if (name === "daemon-link.sandboxes.list") return [];
+  if (name === "daemon-link.sandboxes.account") return { connected: true };
+  if (name === "daemon-link.credentials.list") return { available: true, entries: [{ name: "DEMO_LOGIN", kind: "login" }] };
+  if (name === "daemon-link.guest.status") return { active: false, state: "closed", url: null, prompts: [] };
   const checkedAt = "2026-12-06T10:00:00Z";
   if (name === skillsWorkspace.name) return { directory: "/projects/website", used: [], agents: [{ agent: "claude", skills: [
     { skillId: "sk_0123456789abcdef01234567", name: "layout-review", description: "Review spacing and usability", scope: "project", state: "on", shadows: [] },
