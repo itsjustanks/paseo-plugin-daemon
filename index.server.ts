@@ -1,3 +1,4 @@
+import { registerZeroSubUsage } from "./server/zerosub-usage";
 import { adoptToolSettings } from "./server/adopt-tool-settings";
 import contributeMemories from "./server/memories/entry";
 import contributeConnectors from "./server/connectors/register";
@@ -157,6 +158,7 @@ export default function contribute(server: PluginServerContext) {
   server.handle(peer.peerServices, ({ id }, context) => runtime.withContext(context, () => runtime.peers.services(id)));
   server.handle(peer.peerForward, ({ id, port }, context) => runtime.withContext(context, () => runtime.peers.forward(id, port)));
   server.handle(peer.peerDisconnect, ({ id }, context) => runtime.withContext(context, () => runtime.peers.disconnect(id)));
+  registerZeroSubUsage(server);
   const closeMemories = contributeMemories(server);
   const closeConnectors = contributeConnectors(server);
   return () => stopActiveWork({
