@@ -11,7 +11,8 @@ with a preview and history.
 Supports Paseo 0.7 through 0.11 (current releases need 0.9 or newer; see
 [Paseo compatibility](#paseo-compatibility)).
 
-Open **Tools → Machines** to see your paired computers and their agent-access settings. The existing plugin ID is `daemon-link`.
+Open **Tools → Machines** to see your paired computers and their agent-access settings.
+The existing plugin ID is `daemon-link`.
 
 [Install](#install) · [One-press Open](#open-a-dev-server-in-one-press) ·
 [Private connection](#your-first-private-connection) · [Screenshots](#inside-the-plugin) ·

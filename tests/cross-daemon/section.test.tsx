@@ -105,3 +105,24 @@ it("guides an empty inventory without a credential input or invented Paste actio
   expect(matching(renderer, "TextInput")).toEqual([]);
   expect(matching(renderer, "Pressable").find((node) => node.props.accessibilityLabel === "Setup guide and example task")!.props.accessibilityState.expanded).toBe(true);
 });
+
+it("shows each online computer's own measurements with agent access off", async () => {
+  const first = fixture.ports[0];
+  first.resources = vi.fn(async () => ({ checkedAt: 1000, load: { cpuPercent: 12, memoryUsedBytes: 1e9, memoryLimitBytes: 2e9, memoryBasis: "machine" }, disk: { freeBytes: 4e9 } }));
+  fixture.hosts.push({ serverId: "mini", label: "Mac mini", status: "online" }, { serverId: "air", label: "Air", status: "offline" });
+  const second = { ...first, status: async () => ({ serverId: "mini", switchedOn: false }), resources: vi.fn(async () => { throw new Error("unavailable"); }) };
+  const offline = { ...first, status: async () => ({ serverId: "air", switchedOn: false }), resources: vi.fn() };
+  fixture.ports.push(second, offline);
+  const renderer = await render();
+  await act(flush);
+  const text = output(renderer);
+  expect(text).toContain("CPU 12%");
+  expect(text).toContain("RAM");
+  expect(text).toContain("disk free");
+  expect(text).toContain("Resource readings unavailable");
+  expect(first.resources).toHaveBeenCalledTimes(1);
+  expect(second.resources).toHaveBeenCalledTimes(1);
+  expect(offline.resources).not.toHaveBeenCalled();
+  expect(first.describe).not.toHaveBeenCalled();
+  expect(first.setSwitch).not.toHaveBeenCalled();
+});

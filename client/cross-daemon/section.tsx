@@ -11,6 +11,8 @@ import { useCrossDaemonHosts } from "./hosts.client";
 import { describeDaemons, type DaemonReading as Daemon } from "./readings.client";
 import { listRegisteredDaemons, requestPeerSync } from "./sync-scheduler.client";
 
+import { MachineResources, machineResourceKey } from "./machine-resources";
+
 const KEY = ["hosts-cross-daemon", "daemons"];
 const describeAll = () => describeDaemons(listRegisteredDaemons());
 
@@ -46,8 +48,8 @@ export function CrossDaemonSection({ theme, layout }: Pick<PluginSurfaceProps, "
     <ItemTitle theme={theme}>Your computers</ItemTitle>
     {!hosts ? <Text accessibilityRole="alert" style={{ ...TYPE.body, color: theme.colors.foregroundMuted }}>Update Paseo to use connected-host discovery.</Text> : null}
     {daemons.isPending && hosts ? <Meta theme={theme}>Checking connected hosts…</Meta> : null}
-    {daemons.isError || (daemons.data?.failedCount ?? 0) > 0 ? <Note theme={theme} tone="warning">Some hosts could not be checked. Reconnect them and check that Paseo and Hosts are up to date.</Note> : null}
-    {hosts?.length === 0 ? <Note theme={theme}>No computers are configured in this app. Add your computers with the pairing steps below, install Hosts on each, then refresh.</Note> : null}
+    {daemons.isError || (daemons.data?.failedCount ?? 0) > 0 ? <Note theme={theme} tone="warning">Some hosts could not be checked. Reconnect them and check that Paseo and Tools are up to date.</Note> : null}
+    {hosts?.length === 0 ? <Note theme={theme}>No computers are configured in this app. Add your computers with the pairing steps below, install Tools on each, then refresh.</Note> : null}
     <ResourceTable compact={layout.compact}>{(narrow) => <>
       {rows.map((row) => {
         const daemon = daemons.data?.daemons.find((candidate) => candidate.serverId === row.serverId);
@@ -55,7 +57,9 @@ export function CrossDaemonSection({ theme, layout }: Pick<PluginSurfaceProps, "
         const connection = hosts?.find((host) => host.serverId === row.serverId)?.status;
         return <View key={row.serverId} style={{ paddingVertical: SPACE.row, borderBottomWidth: 1, borderBottomColor: theme.colors.border }}>
           <ResourceCells theme={theme} columns={columns} compact={narrow} cells={{
-            computer: <View><ItemTitle theme={theme}>{safeCrossDaemonText(row.label)}</ItemTitle><Meta theme={theme}>{connection === "online" ? "Connected to Paseo" : connection === "connecting" ? "Connecting to Paseo…" : "Not connected to Paseo"}</Meta></View>,
+            computer: <View><ItemTitle theme={theme}>{safeCrossDaemonText(row.label)}</ItemTitle><Meta theme={theme}>{connection === "online" ? "Connected to Paseo" : connection === "connecting" ? "Connecting to Paseo…" : "Not connected to Paseo"}</Meta>
+              {connection === "online" && daemon ? <MachineResources theme={theme} serverId={row.serverId} port={daemon.port} /> : null}
+            </View>,
             status: <View><ItemTitle theme={theme}>{row.state === "on" ? "On" : row.state === "off" ? "Off" : row.state === "checking" ? "Checking" : "Unavailable"}</ItemTitle><Meta theme={theme}>{safeCrossDaemonText(row.detail)}</Meta></View>,
             actions: <Pressable accessibilityRole="switch" accessibilityLabel={`Cross-daemon for ${safeCrossDaemonText(row.label)}`} accessibilityState={{ checked: row.state === "on", disabled }} disabled={disabled}
               onPress={() => { if (!daemon) return; if (row.state === "on") toggle.mutate({ daemon, enabled: false }); else { toggle.reset(); setConfirm({ daemon, label: row.label }); } }}
@@ -67,7 +71,7 @@ export function CrossDaemonSection({ theme, layout }: Pick<PluginSurfaceProps, "
       })}
     </>}</ResourceTable>
     {toggle.isError ? <Note theme={theme} tone="warning">The change could not be confirmed. Check the refreshed host status before trying again.</Note> : null}
-    <Row><Button theme={theme} label="Refresh computers" accessibilityLabel="Refresh cross-daemon hosts" onPress={() => { requestPeerSync(); void daemons.refetch(); }} /></Row>
+    <Row><Button theme={theme} label="Refresh computers" accessibilityLabel="Refresh cross-daemon hosts" onPress={() => { requestPeerSync(); void daemons.refetch(); void queries.invalidateQueries({ queryKey: machineResourceKey }); }} /></Row>
     <Meta theme={theme}>Turning off clears local peers and pending deliveries. It does not revoke full-control links already shared; rotate pairing credentials separately to revoke access.</Meta>
     <Disclosure theme={theme} label="Setup guide and example task" initiallyOpen={!hosts || hosts.length < 2} quiet>
     <View style={{ gap: SPACE.sm, padding: SPACE.md, borderWidth: 1, borderColor: theme.colors.border, borderRadius: 10 }}>

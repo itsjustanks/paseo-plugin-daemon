@@ -28,10 +28,10 @@ export function buildDaemonRows(hosts: readonly PluginHostSummary[], readings: D
     if (!readings) return { serverId, label, state: "checking", detail: "Waiting for this computer's agent-access status." };
     const daemon = readings.daemons.find((candidate) => candidate.serverId === serverId);
     if (!daemon && readings.failedCount > 0) {
-      return { serverId, label, state: "unavailable", detail: "Could not read this host. Reconnect it and check that Paseo and Hosts are up to date." };
+      return { serverId, label, state: "unavailable", detail: "Could not read this host. Reconnect it and check that Paseo and Tools are up to date." };
     }
     if (!daemon) {
-      return { serverId, label, state: "unavailable", detail: "Cross-daemon is unavailable. Check that Paseo and Hosts are up to date." };
+      return { serverId, label, state: "unavailable", detail: "Cross-daemon is unavailable. Check that Paseo and Tools are up to date." };
     }
     if (daemon.available === false) return { serverId, label, state: "unavailable", detail: "Update Paseo on this host to use cross-daemon." };
     if (!daemon.switchedOn) return { serverId, label, state: "off", detail: "Off: no links are shared. Previously shared links are not revoked." };
