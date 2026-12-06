@@ -32,10 +32,13 @@ Search by project, folder or chat name. Open a workspace row and choose **Find s
 available there. The first results favor project skills and recent use. Opening a skill shows its
 instructions and provider-specific commands.
 
-On a host with BB user skills, open **Skills → Add a skill → BB skills on this host**. Preview a skill to
-see its files and install it for local agents. Tools copies the selected skill and references from the
-host's BB user library. Subsequent BB edits stay in the source copy. Project skills continue to follow their
-checkout.
+Open **Skills → Add a skill → BB skills on this host** to preview a BB skill and its references. Tools saves
+the selected copy in its private library. Local agents on hosts with launch hooks receive a short list of
+selected names. Copy a skill's prompt into an existing chat to use it there.
+
+Tools reads the host's BB user library and optional private exports under
+`~/.local/share/paseo-tools/bb-library/<name>/SKILL.md`. Each import is a snapshot. Project skills follow
+their checkout.
 
 ## Workspace browser
 

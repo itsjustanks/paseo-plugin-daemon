@@ -3,22 +3,32 @@ import fs from "node:fs/promises";
 import { join } from "node:path";
 import { ADD_LIMITS, fileKind, safeRelativePath, type PlannedFile } from "../../shared/memories/skill-files";
 import { skillNameOk } from "../../shared/memories/skill-md";
-import { userHome } from "./env";
+import { toolsSkillsDir, userHome } from "./env";
 import { sha256 } from "./files";
 
-const root = () => join(userHome(), ".bb", "skills");
+/** A host-local export also works on a paired computer with a hub-only BB library. */
+const libraries = (home: string) => [join(home, ".bb", "skills"), join(home, ".local", "share", "paseo-tools", "bb-library")];
 
 export async function bbSkillNames() {
-  const folders = await fs.readdir(root(), { withFileTypes: true }).catch(() => []);
-  const names = folders.filter(f => f.isDirectory() && skillNameOk(f.name)).map(f => f.name);
-  const files = await Promise.all(names.map(async name => (await fs.lstat(join(root(), name, "SKILL.md")).catch(() => null))?.isFile() ? name : null));
-  return files.filter((name): name is string => name !== null).sort();
+  const result = new Set<string>();
+  for (const root of libraries(userHome())) {
+    const folders = await fs.readdir(root, { withFileTypes: true }).catch(() => []);
+    const names = folders.filter(f => f.isDirectory() && skillNameOk(f.name)).map(f => f.name);
+    const files = await Promise.all(names.map(async name => (await fs.lstat(join(root, name, "SKILL.md")).catch(() => null))?.isFile() ? name : null));
+    for (const name of files) if (name) result.add(name);
+  }
+  return [...result].sort();
 }
 
 /** Only the selected user skill. Project folders and symlinks never enter the import. */
 export async function readBbSkill(name: string) {
   if (!skillNameOk(name)) throw Error("Invalid BB skill name.");
-  const base = join(await fs.realpath(userHome()), ".bb", "skills", name);
+  let base = "";
+  for (const root of libraries(await fs.realpath(userHome()))) {
+    const path = join(root, name);
+    if (await fs.lstat(path).catch(() => null)) { base = path; break; }
+  }
+  if (!base) throw Error("This skill is no longer in the host library.");
   const files: Array<PlannedFile & { sha256: string; data: Buffer }> = [];
   let total = 0;
   let visited = 0;
@@ -55,4 +65,21 @@ export async function readBbSkill(name: string) {
   }
   await visit("");
   return files;
+}
+
+type LaunchRequest = { provider: string; purpose?: string; appendSystemPrompt?: string[] };
+type HookHost = { addHook?(name: "agent.open.before", callback: (event: { request: LaunchRequest }) => Promise<LaunchRequest | void>): () => void };
+
+/** Optional on older daemons. A copied skill prompt also works in an already-open agent. */
+export function registerBbSkillHints(server: object) {
+  return (server as HookHost).addHook?.("agent.open.before", async ({ request }) => {
+    if (request.purpose === "history" || !["claude", "codex", "opencode", "pi"].includes(request.provider)) return;
+    const root = toolsSkillsDir();
+    const entries = await fs.readdir(root, { withFileTypes: true }).catch(() => []);
+    const names = entries.filter(e => e.isDirectory() && skillNameOk(e.name)).map(e => e.name).sort();
+    if (!names.length) return;
+    const hint = `Tools skills on this host: ${names.join(", ")}. When asked to use one, read ${root}/<name>/SKILL.md. Follow its invocation rules and resolve references inside that skill's folder.`;
+    const prior = request.appendSystemPrompt ?? [];
+    if (!prior.includes(hint)) return { ...request, appendSystemPrompt: [...prior, hint] };
+  });
 }

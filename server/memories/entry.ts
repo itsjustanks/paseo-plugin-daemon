@@ -1,3 +1,4 @@
+import { registerBbSkillHints } from "./bb-skills";
 import type { PluginRpcContract } from "@getpaseo/plugin";
 import type { PluginHandlerContext, PluginServerContext } from "@getpaseo/plugin/server";
 import type { ZodType, input as ZodInput, output as ZodOutput } from "zod";
@@ -137,8 +138,10 @@ export default function contribute(server: PluginServerContext) {
   handle(skillsFixAll, handleSkillsFixAll);
   handle(skillsLink, handleSkillsLink);
 
+  const stopSkillHints = registerBbSkillHints(server);
   runStart();
   return () => {
+    stopSkillHints?.();
     stopSettings();
     runShutdown();
   };

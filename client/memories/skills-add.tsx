@@ -210,7 +210,7 @@ function PreviewCard({ preview, busy, confirmed, onConfirmed, onAdd, onBack, onP
   }
   const links = preview.targets.filter((target) => target.kind === "link").length;
   const where = plain
-    ? [preview.targets.some((target) => target.kind === "canonical") ? A.whereShared : "", links ? A.whereClaude(links) : "", preview.targets.some((target) => target.kind === "lock") ? A.whereList : ""].filter(Boolean)
+    ? [preview.source === "BB user skills" ? "The Tools skills library on this host" : preview.targets.some((target) => target.kind === "canonical") ? A.whereShared : "", links ? A.whereClaude(links) : "", preview.targets.some((target) => target.kind === "lock") ? A.whereList : ""].filter(Boolean)
     : preview.targets.map((target) => `${target.kind}: ${target.path}`);
   // The reasons it can run commands go in the code confirm; a version off the main line is a decision too; the rest are quiet facts.
   const commandReasons = preview.warnings.filter((warning) => warning.startsWith(RUNS_COMMANDS));

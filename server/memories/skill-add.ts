@@ -14,7 +14,7 @@ import { sha256Hex } from "../../shared/memories/hash";
 import type { Paseo } from "./daemon";
 import { sha256 } from "./files";
 import { startWrite } from "./daemon";
-import { sharedSkillsDir, skillLockPath, userHome } from "./env";
+import { toolsSkillsDir, sharedSkillsDir, skillLockPath, userHome } from "./env";
 import { fetchFile, fetchTree, GithubError, onMainLine, resolveCommit, skillFolders, type Tree } from "./github";
 import { logWrite } from "./log";
 import { recordAdded } from "./skill-records";
@@ -275,7 +275,8 @@ async function exists(path: string): Promise<boolean> {
   );
 }
 
-async function targetsFor(discovery: SkillsDiscovery, name: string): Promise<{ targets: Target[]; warnings: string[] }> {
+async function targetsFor(discovery: SkillsDiscovery, name: string, kind: string): Promise<{ targets: Target[]; warnings: string[] }> {
+  if (kind === "bb") return { targets: [{ kind: "canonical", path: join(toolsSkillsDir(), name), label: "The private Tools skills library on this host" }], warnings: [] };
   const warnings: string[] = [];
   const targets: Target[] = [{ kind: "canonical", path: join(sharedSkillsDir(), name), label: "The shared skills folder (Codex, OpenCode, Copilot, Gemini, Cursor and pi read it)" }];
   for (const account of discovery.accounts.accounts) {
@@ -311,7 +312,7 @@ function hashOf(value: Prepared, targets: Target[]): string {
 async function plan(paseo: Paseo | null, source: AddSource, useCache: boolean): Promise<{ value: Prepared; preview: Preview }> {
   const value = await prepare(source, useCache);
   const discovery = await discoverSkills(paseo, { refresh: true });
-  const { targets, warnings } = await targetsFor(discovery, value.name);
+  const { targets, warnings } = await targetsFor(discovery, value.name, source.kind);
   const clash = await clashFor(discovery, value.name, targets);
   const scripts = value.files.some((file) => file.kind === "script");
   const header = parseSkillMd(value.skillMdText);

@@ -388,7 +388,7 @@ test("each 'Worth a look' fix does its one thing, backed up", async () => {
 test("BB user skills preserve references, check the reviewed bytes and reject links", async () => {
   const { handleSkillsCatalog } = await import("../../server/memories/skill-handlers");
   const name = "layout-review";
-  const folder = join(sb.home, ".bb", "skills", name);
+  const folder = join(sb.home, ".local", "share", "paseo-tools", "bb-library", name);
   mkdirSync(join(folder, "references"), { recursive: true });
   writeFileSync(join(folder, "SKILL.md"), skillMd(name, "Check the layout."));
   const reference = join(folder, "references", "guide.md");
@@ -404,7 +404,25 @@ test("BB user skills preserve references, check the reviewed bytes and reject li
   const next = await handleSkillsPreview({ source }, ctx);
   const added = await handleSkillsAdd({ source, planHash: next.planHash }, ctx);
   assert.ok(added.ok, added.message);
-  assert.equal(readFileSync(join(sb.shared, name, "references", "guide.md"), "utf8"), "Second edition");
+  const target = next.targets[0]!.path;
+  assert.equal(next.targets.length, 1);
+  assert.equal(existsSync(join(sb.shared, name)), false);
+  assert.equal(readFileSync(join(target, "references", "guide.md"), "utf8"), "Second edition");
+  const installed = await skillNamed(name);
+  assert.ok(installed);
+  assert.equal(installed.provenance, "tools-library");
+  assert.ok(installed.readBy.includes("codex") && installed.readBy.includes("claude"));
+  const { registerBbSkillHints } = await import("../../server/memories/bb-skills");
+  type Request = { provider: string; purpose: string; appendSystemPrompt?: string[] };
+  let open!: (event: { request: Request }) => Promise<Request | undefined>;
+  registerBbSkillHints({ addHook(event: string, handler: typeof open) { assert.equal(event, "agent.open.before"); open = handler; } });
+  const request = { provider: "codex", purpose: "interactive", appendSystemPrompt: ["Prior instructions"] };
+  const launch = await open({ request });
+  assert.equal(launch?.appendSystemPrompt?.[0], "Prior instructions");
+  assert.ok(launch?.appendSystemPrompt?.[1]?.includes(name));
+  assert.equal(await open({ request: launch! }), undefined);
+  assert.equal(await open({ request: { ...request, provider: "hoplite" } }), undefined);
+  assert.equal(await open({ request: { ...request, purpose: "history" } }), undefined);
   symlinkSync(reference, join(folder, "linked.md"));
   await assert.rejects(() => handleSkillsPreview({ source }, ctx), /unsupported/);
   await assert.rejects(() => handleSkillsPreview({ source: { kind: "bb", id: "../elsewhere" } }, ctx), /name/);

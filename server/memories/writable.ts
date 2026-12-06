@@ -1,7 +1,7 @@
 import { basename, dirname, join, resolve, sep } from "node:path";
 import { discoverAccounts } from "./accounts";
 import { lastKnownLaunch } from "./daemon";
-import { sharedSkillsDir, skillLockPath } from "./env";
+import { toolsSkillsDir, sharedSkillsDir, skillLockPath } from "./env";
 import fs from "node:fs/promises";
 import { listDir, statSafe } from "./files";
 
@@ -72,7 +72,7 @@ export async function skillParentReason(parent: string, purpose: "install" | "li
   const full = await forms([parent]);
   const dirs = await agentDirs();
   const hit = (set: Set<string>) => [...full].some((path) => set.has(path));
-  const shared = await forms([sharedSkillsDir()]);
+  const shared = await forms([sharedSkillsDir(), toolsSkillsDir()]);
   const claude = await forms(dirs.claude.map((dir) => join(dir, "skills")));
   const codex = await forms(dirs.codex.map((dir) => join(dir, "skills")));
   const pi = await forms(dirs.pi.map((dir) => join(dir, "skills")));

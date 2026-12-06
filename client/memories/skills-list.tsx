@@ -233,7 +233,8 @@ function SkillDetail({ hostId, skill, home, shadows, onBack }: { hostId: string;
   const files = detail.data?.fileList ?? [];
   const usage = skill.usage;
   const say = (text: string) => (plain ? plainSkillMessage(text) : text);
-  const commands = skillCommands(skill);
+  const toolsPrompt = skill.provenance === "tools-library" ? `Use the ${skill.name} skill. Read ${skill.path}/SKILL.md and follow its instructions for this task.` : null;
+  const commands = toolsPrompt ? [] : skillCommands(skill);
   const scope = scopeLabel(skill);
   const shadow = shadowLine(shadows, plainAgent, scopeKind(skill));
   return (
@@ -257,6 +258,7 @@ function SkillDetail({ hostId, skill, home, shadows, onBack }: { hostId: string;
           <Fact label={D.who} value={plainReaders(skill.readBy)} />
           {listCost ? <Fact label={D.listCost} value={words(listCost)} /> : null}
           <Fact label={plain ? "Files" : "Folder"} value={plain ? (skill.scripts ? D.filesWithCode(skill.files, skill.scripts) : D.files(skill.files)) : `${skill.files} files · ${formatBytes(skill.bytes)}${skill.scripts ? ` · ${skill.scripts} non-markdown` : ""}`} />
+          {toolsPrompt && <Fact label="Use in a chat" value={<CopyLink text={toolsPrompt} accessibilityLabel="Copy skill prompt" label="Copy skill prompt" />} />}
           {commands.length ? <Fact label={D.start} value={<Commands commands={commands} scope={scope} shadows={shadows} />} /> : null}
           {skill.runsCommands ? <Fact label={D.runs} value={say(skill.runsCommands)} /> : null}
           <Fact label="Use" value={usage ? (usage.total ? `${D.used(usage.total, sinceText(usage.lastUsed))}${usage.estimated ? ` ${D.estimated}` : ""}` : D.neverUsed) : S.rows.countingOff} />

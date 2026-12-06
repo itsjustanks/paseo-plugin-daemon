@@ -1,7 +1,7 @@
 import { join, resolve } from "node:path";
 import type { Account } from "../../shared/memories/contracts";
 import type { Accounts } from "./accounts";
-import { claudeManagedSkillsDir, codexAdminSkillsDir, sharedSkillsDir, userHome } from "./env";
+import { claudeManagedSkillsDir, codexAdminSkillsDir, sharedSkillsDir, toolsSkillsDir, userHome } from "./env";
 import type { Probe } from "./files";
 import { ancestors } from "./git";
 
@@ -13,6 +13,7 @@ import { ancestors } from "./git";
  */
 
 export type RootKind =
+  | "tools-library"
   | "shared"
   | "claude-user"
   | "claude-synced"
@@ -90,6 +91,7 @@ async function claudePluginRoots(probe: Probe, account: Account): Promise<SkillR
 export async function userRoots(probe: Probe, accounts: Accounts): Promise<SkillRoot[]> {
   const home = userHome();
   const roots: SkillRoot[] = [{ kind: "shared", path: sharedSkillsDir(), agents: SHARED_READERS, userFolder: true }];
+  if (await probe.isDir(toolsSkillsDir())) roots.push({ kind: "tools-library", path: toolsSkillsDir(), agents: ["claude", "codex", "opencode", "pi"], userFolder: true });
   for (const account of accounts.accounts) {
     if (!account.exists) continue;
     if (account.agent === "claude") {
