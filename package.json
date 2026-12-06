@@ -49,6 +49,7 @@
     "vitest": "4.1.11"
   },
   "dependencies": {
+    "@bufbuild/protobuf": "2.17.0",
     "@getpaseo/plugin": "0.11.1",
     "@getpaseo/relay": "0.7.2",
     "@modelcontextprotocol/sdk": "1.30.0",
