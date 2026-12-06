@@ -1,3 +1,4 @@
+import { SandboxesSection } from "./sandboxes";
 import { MemoriesSurface } from "./memories/surface";
 import { SkillsSurface } from "./memories/skills-surface";
 import { ToolsFrame } from "./tools-frame";
@@ -180,6 +181,11 @@ function DaemonBody(props: DaemonProps) {
       {tab === "help" ? <HelpTab theme={theme} compact={layout.compact} go={toHelp} minutes={formatMinutes(minutes)} shortcuts={!!props.shortcuts} /> : null}
       {tab === "connections" ? <View style={{ gap: SPACE.section }}>
         <CrossDaemonSection theme={theme} layout={layout} />
+        <Accordion theme={theme}>
+          <AccordionItem theme={theme} compact={layout.compact} icon="Box" title="Sandboxes" summary="Create, pause and resume Modal command workers">
+            <SandboxesSection hostId={props.host.id} />
+          </AccordionItem>
+        </Accordion>
         <View style={{ gap: SPACE.sm }}>
           <SectionTitle theme={theme} icon="ShieldCheck">Other ways to connect</SectionTitle>
           <Text style={t.text.caption}>Private app and file grants and SSH forwards are separate from agent access above. SSH recovery is for an offline computer and always asks first.</Text>
