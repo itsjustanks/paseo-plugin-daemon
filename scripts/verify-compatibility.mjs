@@ -154,6 +154,13 @@ async function checkClient(bundle, version, supportsShortcuts) {
     };
     for (const method of ["addTimelineTransformer", "addTimelineRenderer"]) {
       context[method] = (value) => {
+        if (method === "addTimelineTransformer") {
+          // The 0.11 app validates every selector, including ones registered after the browser transformer.
+          const sourceTypes = ["user_message", "assistant_message", "reasoning", "tool_call", "todo", "error", "compaction"];
+          assert(sourceTypes.includes(value.query.itemType), `Timeline transformer ${value.id} has invalid item type: ${value.query.itemType}`);
+        } else {
+          registrations.set(`renderer:${value.kind}:${value.version}`, value);
+        }
         if (!registrations.has(method)) registrations.set(method, value);
         return () => removed.push(method);
       };
@@ -188,6 +195,10 @@ async function checkClient(bundle, version, supportsShortcuts) {
       await new Promise((resolve) => setImmediate(resolve));
       const transform = registrations.get("addTimelineTransformer").transform;
       const renderer = registrations.get("addTimelineRenderer");
+      const signIn = registrations.get("renderer:mcp-sign-in:1");
+      assert.equal(typeof signIn?.Component, "function");
+      assert(signIn.schema.safeParse({ server: "fixture", provider: "claude" }).success);
+      assert(registrations.has("slash:connectors"));
       const original = { type: "tool_call", name: "hosts-browser.hosts_browser_navigate", status: "completed",
         detail: { type: "unknown", output: { state: { workspaceId: "fixture-workspace", tabId: "fixture-tab", title: "Fixture", url: "https://example.test/path?query=private" } } } };
       const [item] = transform({ item: original, phase: "live" }).items;

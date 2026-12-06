@@ -163,6 +163,15 @@ test("only a failed MCP call counts, and an error object is read as text", () =>
   assert.equal(authFailureServer({ type: "error", message: "Unauthorized" }, known), null);
 });
 
+test("a fresh failure in a migrated chat gets one actionable Tools card", async () => {
+  const history = [{ type: "plugin", pluginId: "paseo-mcp", kind: SIGN_IN_KIND, version: 1, data: { server: "linear", provider: "claude" } }];
+  const fake = fakePaseo({ history });
+  await onTurnEnded({ agent, timeline: failing }, fake.paseo);
+  await onTurnEnded({ agent, timeline: failing }, fake.paseo);
+  assert.equal(fake.appended.length, 1);
+  assert.equal(fake.appended[0]!.item.id, `${SIGN_IN_KIND}:linear`);
+});
+
 test("P4: a card only for a server this agent knows", () => {
   const failed = call("mcp__not_configured_anywhere__x", "failed", "HTTP 401 Unauthorized");
   assert.equal(authFailureServer(failed, []), null);
@@ -198,9 +207,9 @@ test("one card per server, none for a server already carded, none for Paseo's ow
   ]);
   assert.deepEqual(signInCardsFor(items, ["linear", "notion"], new Set(["linear"]), "claude"), [{ server: "notion", provider: "claude" }]);
   const timeline = [
-    { type: "plugin", pluginId: "paseo-mcp", kind: SIGN_IN_KIND, version: 1, data: { server: "linear", provider: "claude" } },
+    { type: "plugin", pluginId: "daemon-link", kind: SIGN_IN_KIND, version: 1, data: { server: "linear", provider: "claude" } },
     { type: "plugin", pluginId: "someone-else", kind: SIGN_IN_KIND, version: 1, data: { server: "notion" } },
-    { type: "plugin", pluginId: "paseo-mcp", kind: "other", version: 1, data: { server: "jam" } },
+    { type: "plugin", pluginId: "daemon-link", kind: "other", version: 1, data: { server: "jam" } },
   ];
   assert.deepEqual([...cardedServers(timeline)], ["linear"]);
 });
@@ -272,7 +281,7 @@ test("a turn with a sign-in failure gets exactly one card per server, with names
 });
 
 test("after a restart the timeline decides: a card already there is not added again", async () => {
-  const history = [{ type: "plugin", pluginId: "paseo-mcp", kind: SIGN_IN_KIND, version: 1, data: { server: "linear", provider: "claude" } }];
+  const history = [{ type: "plugin", pluginId: "daemon-link", kind: SIGN_IN_KIND, version: 1, data: { server: "linear", provider: "claude" } }];
   const fake = fakePaseo({ history });
   await onTurnEnded({ agent, timeline: failing }, fake.paseo);
   assert.equal(fake.appended.length, 0);

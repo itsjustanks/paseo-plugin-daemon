@@ -23,7 +23,7 @@ import type { AgentServer } from "./contracts";
 
 export const SIGN_IN_KIND = "mcp-sign-in";
 export const SIGN_IN_VERSION = 1;
-export const PLUGIN_ID = "paseo-mcp";
+const PLUGIN_ID = "daemon-link";
 /** The timeline is read back to this many items at most. */
 export const CHAT_SCAN_LIMIT = 2000;
 
@@ -230,7 +230,8 @@ export function cardedServers(items: readonly unknown[]): Set<string> {
   for (const raw of items) {
     const item = asItem(raw);
     if (!item || item.type !== "plugin" || item.kind !== SIGN_IN_KIND) continue;
-    if (item.pluginId !== undefined && item.pluginId !== PLUGIN_ID && item.pluginId !== "daemon-link") continue;
+    // The standalone plugin’s cards cannot render after it is disabled.
+    if (item.pluginId !== undefined && item.pluginId !== PLUGIN_ID) continue;
     const server = (item.data as { server?: unknown } | null)?.server;
     if (typeof server === "string" && server) out.add(server);
   }
