@@ -1,3 +1,4 @@
+import { GuestPanel } from "./client/guest";
 import { frameScreens } from "./client/tools-frame";
 import contributeMemories from "./client/memories/entry";
 import contributeConnectors from "./client/connectors/register";
@@ -34,6 +35,8 @@ export default function contribute(client: PluginClientContext) {
   const shortcuts = typeof client.addSlashCommand === "function";
   client.addWorkspacePanel({ id: "hosts-browser", title: "Tools Browser", icon: "Globe", context: "workspace", locations: ["workspace", "explorer"], Component: browserNavigation.wrap(WorkspaceBrowserPanel) });
   client.addCommandCenterItem({ id: "open-hosts-browser", title: "Open Tools Browser", icon: "Globe", context: "workspace", keywords: ["browser", "agent-browser", "remote", "live", "hosts"], onSelect({ openPanel }) { openPanel("hosts-browser"); } });
+  client.addWorkspacePanel({ id: "guest-view", title: "Guest view", icon: "Users", context: "agent", locations: ["workspace", "explorer"], Component: GuestPanel });
+  client.addCommandCenterItem({ id: "guest-view", title: "Share this chat with a guest", icon: "Users", context: "agent", keywords: ["guest", "share", "pin"], onSelect({ openPanel }) { openPanel("guest-view"); } });
   client.addWorkspacePanel({ id: "chat-burn", title: "Chat usage", icon: "Flame", context: "agent", locations: ["workspace", "explorer"], Component: ChatBurn });
   client.addCommandCenterItem({ id: "chat-burn", title: "Show this chat's usage", icon: "Flame", context: "agent", keywords: ["burn", "tokens", "cost"], onSelect({ openPanel }) { openPanel("chat-burn"); } });
   client.addCommandCenterItem({ id: "tools-introduction", title: "Send the Tools introduction to this chat", icon: "BookOpen", context: "agent",

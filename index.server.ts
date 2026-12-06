@@ -1,3 +1,4 @@
+import { registerGuestViews } from "./server/guest";
 import { envCatalogue } from "./shared/env-catalog";
 import { readEnvCatalogue } from "./server/env-catalog";
 import { registerSandboxes } from "./server/sandboxes";
@@ -162,6 +163,7 @@ export default function contribute(server: PluginServerContext) {
   server.handle(peer.peerForward, ({ id, port }, context) => runtime.withContext(context, () => runtime.peers.forward(id, port)));
   server.handle(peer.peerDisconnect, ({ id }, context) => runtime.withContext(context, () => runtime.peers.disconnect(id)));
   server.handle(envCatalogue, () => readEnvCatalogue());
+  const closeGuests = registerGuestViews(server);
   registerSandboxes(server);
   registerZeroSubUsage(server);
   const closeMemories = contributeMemories(server);
@@ -169,7 +171,7 @@ export default function contribute(server: PluginServerContext) {
   return () => stopActiveWork({
     cross: stopCrossDaemon, recovery: closeRecovery,
     housekeeping: () => runtime.housekeeper.close(), browsers: () => browsers.close(),
-    cancel: [closeMemories, closeConnectors, removeHooks, removeResourceGuidance, () => { if (typeof offArchived === "function") offArchived(); }, unsubscribe,
+    cancel: [closeGuests, closeMemories, closeConnectors, removeHooks, removeResourceGuidance, () => { if (typeof offArchived === "function") offArchived(); }, unsubscribe,
       () => health.close(), () => runtime.guard?.close(), () => runtime.processes.close()],
     close: [closeManagedBrowser, () => runtime.disk.close(), () => runtime.links.close(), () => runtime.peers.close(), () => runtime.transfers.close()],
   }).then(() => undefined);

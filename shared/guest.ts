@@ -1,0 +1,12 @@
+import { defineRpc } from "@getpaseo/plugin";
+import { z } from "zod";
+const scope = z.object({ agentId: z.string().min(1).max(256) });
+const ok = z.object({ ok: z.literal(true) });
+export const guestStatus = defineRpc({ name: "daemon-link.guest.status", input: scope, output: z.object({
+  active: z.boolean(), expires: z.number().optional(), url: z.string().nullable(), state: z.string(),
+  prompts: z.array(z.object({ id: z.string(), text: z.string() })),
+}) });
+export const guestCreate = defineRpc({ name: "daemon-link.guest.create", input: scope.extend({ pin: z.string().regex(/^\d{6,12}$/) }), output: ok });
+export const guestStop = defineRpc({ name: "daemon-link.guest.stop", input: scope, output: ok });
+export const guestDismiss = defineRpc({ name: "daemon-link.guest.dismiss", input: scope.extend({ id: z.string().uuid() }), output: ok });
+export const guestPublish = defineRpc({ name: "daemon-link.guest.publish", input: scope.extend({ text: z.string().trim().min(1).max(4000) }), output: ok });
