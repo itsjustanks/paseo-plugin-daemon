@@ -5,7 +5,7 @@ import { expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({ projects: { list: vi.fn() }, workspaces: { list: vi.fn(), ref: vi.fn() }, agents: { list: vi.fn() } }));
 vi.mock("../client/ask", () => ({ useOptionalPaseo: () => api }));
-vi.mock("react-native", () => ({ View: "View", Text: "Text", Pressable: "Pressable", ActivityIndicator: "ActivityIndicator" }));
+vi.mock("react-native", () => ({ TextInput: "TextInput", View: "View", Text: "Text", Pressable: "Pressable", ActivityIndicator: "ActivityIndicator" }));
 vi.mock("@getpaseo/plugin/client/react-native", () => ({ Icon: () => null }));
 const { WorkspaceTree } = await import("../client/workspace-tree");
 const flush = () => new Promise<void>(resolve => setTimeout(resolve, 10));

@@ -384,3 +384,29 @@ test("each 'Worth a look' fix does its one thing, backed up", async () => {
   assert.equal(again.ok, false, "a fix that's done can't run twice");
   assert.deepEqual(violations, [], "nothing written outside the sandbox");
 });
+
+test("BB user skills preserve references, check the reviewed bytes and reject links", async () => {
+  const { handleSkillsCatalog } = await import("../../server/memories/skill-handlers");
+  const name = "layout-review";
+  const folder = join(sb.home, ".bb", "skills", name);
+  mkdirSync(join(folder, "references"), { recursive: true });
+  writeFileSync(join(folder, "SKILL.md"), skillMd(name, "Check the layout."));
+  const reference = join(folder, "references", "guide.md");
+  writeFileSync(reference, "First edition");
+  const source = { kind: "bb", id: name };
+  assert.ok((await handleSkillsCatalog({}, ctx)).bbSkills.includes(name));
+  const preview = await handleSkillsPreview({ source }, ctx);
+  assert.ok(preview.ok, preview.problem);
+  writeFileSync(reference, "Second edition");
+  const changed = await handleSkillsAdd({ source, planHash: preview.planHash }, ctx);
+  assert.equal(changed.ok, false);
+  assert.equal(existsSync(join(sb.shared, name)), false);
+  const next = await handleSkillsPreview({ source }, ctx);
+  const added = await handleSkillsAdd({ source, planHash: next.planHash }, ctx);
+  assert.ok(added.ok, added.message);
+  assert.equal(readFileSync(join(sb.shared, name, "references", "guide.md"), "utf8"), "Second edition");
+  symlinkSync(reference, join(folder, "linked.md"));
+  await assert.rejects(() => handleSkillsPreview({ source }, ctx), /unsupported/);
+  await assert.rejects(() => handleSkillsPreview({ source: { kind: "bb", id: "../elsewhere" } }, ctx), /name/);
+  assert.equal(github.calls.length, 0);
+});

@@ -245,7 +245,7 @@ export const CatalogCardSchema = z.object({
 export const skillsCatalog = defineRpc({
   name: "paseo-memories.skills-catalog",
   input: z.object({}),
-  output: z.object({ entries: z.array(CatalogCardSchema), note: z.string().default("") }),
+  output: z.object({ bbSkills: z.array(z.string()).optional(), entries: z.array(CatalogCardSchema), note: z.string().default("") }),
 });
 
 /** kind: catalog (`id`) | github (`link`) | write (`name`, `whenToUse`, `instructions`). */

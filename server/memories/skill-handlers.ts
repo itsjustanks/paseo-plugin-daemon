@@ -1,3 +1,4 @@
+import { bbSkillNames } from "./bb-skills";
 import type { PluginHandlerContext } from "@getpaseo/plugin/server";
 import fs from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
@@ -132,6 +133,7 @@ export async function handleSkillsUsage({ days, refresh }: { days?: number; refr
 export async function handleSkillsCatalog(_input: Record<string, never>, { paseo }: Ctx) {
   const discovery = await discoverSkills(paseo);
   return {
+    bbSkills: await bbSkillNames(),
     entries: CATALOG.map((entry) => {
       const name = catalogName(entry);
       const have = discovery.skills.find((skill) => nameKey(skill.folder) === nameKey(name));

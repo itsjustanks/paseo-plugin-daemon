@@ -1,3 +1,4 @@
+import { readBbSkill } from "./bb-skills";
 import { tilde } from "../../shared/memories/agents";
 import fs from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -234,7 +235,7 @@ function fromWritten(source: AddSource): Omit<Prepared, "source" | "sourceLabel"
 async function prepare(source: AddSource, useCache: boolean): Promise<Prepared> {
   const key = sourceKey(source);
   const hit = prepared.get(key);
-  if (useCache && hit && Date.now() - hit.at < PREPARED_MS) return hit.value;
+  if (source.kind !== "bb" && useCache && hit && Date.now() - hit.at < PREPARED_MS) return hit.value;
   let value: Prepared;
   if (source.kind === "catalog") {
     const entry = catalogEntry(source.id ?? "");
@@ -242,6 +243,18 @@ async function prepare(source: AddSource, useCache: boolean): Promise<Prepared> 
     const got = await fromGithub({ owner: entry.owner, repo: entry.repo, ref: entry.commit, path: entry.path }, { tree: entry.tree });
     if (got.name !== catalogName(entry)) throw new AddProblem("That skill's name at the pinned version is not what this plugin checked. Nothing was added.");
     value = { ...got, source, sourceLabel: `${entry.owner}/${entry.repo}` };
+  } else if (source.kind === "bb") {
+    const name = source.id ?? "";
+    const files = await readBbSkill(name);
+    const md = files.find(file => file.path === "SKILL.md");
+    if (!md || foldedCollision(files.map(f => f.path))) throw new AddProblem("Missing SKILL.md or conflicting file names.");
+    const skillMdText = new TextDecoder("utf-8", { fatal: true }).decode(md.data);
+    const header = parseSkillMd(skillMdText);
+    if (header.name && header.name !== name) throw new AddProblem("The skill name differs from its folder.");
+    const runs = skillMdRunsCommands(skillMdText);
+    if (runs) md.kind = "script";
+    value = { source, sourceLabel: "BB user skills", commit: "", name, description: cutText(cleanText(header.description ?? ""), SKILL_SPEC.descriptionMax),
+      files, skillMdText, lockEntry: null, warnings: runs ? [`${RUNS_COMMANDS} ${runs}`] : [] };
   } else if (source.kind === "github") {
     const link = parseGithubLink(source.link ?? "");
     if ("error" in link) throw new AddProblem(link.error);
@@ -249,7 +262,7 @@ async function prepare(source: AddSource, useCache: boolean): Promise<Prepared> 
   } else if (source.kind === "write") {
     value = { ...fromWritten(source), source, sourceLabel: "written here" };
   } else throw new AddProblem("Pick a skill from the list, paste a GitHub link, or write your own.");
-  remember(key, value);
+  if (source.kind !== "bb") remember(key, value);
   return value;
 }
 

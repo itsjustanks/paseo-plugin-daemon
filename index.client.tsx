@@ -58,8 +58,8 @@ export default function contribute(client: PluginClientContext) {
     onSelect(command) { openMainScreen(command, MAIN_SCREEN, { tab: "connections" }); },
   });
   client.addCommandCenterItem({
-    id: "workspace-tree", title: "Show workspace tree", icon: "FolderTree", context: "global",
-    keywords: ["projects", "subthreads", "children", "nested workspaces"],
+    id: "workspace-tree", title: "Find a project or workspace", icon: "FolderTree", context: "global",
+    keywords: ["projects", "folders", "search", "workspace tree", "subthreads", "children", "nested workspaces"],
     onSelect(command) { openMainScreen(command, MAIN_SCREEN, { tab: "workspaces", open: "tree" }); },
   });
   client.addCommandCenterItem({ id: "recover-host", title: "Recover another host", icon: "LifeBuoy", context: "global", keywords: ["hosts", "recovery", "offline", "ssh", "restart"], onSelect(command) { openMainScreen(command, MAIN_SCREEN, { tab: "connections", open: "recovery" }); } });
