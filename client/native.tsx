@@ -74,7 +74,7 @@ function sidebarEntry(Row: ComponentType<SidebarRowProps>, screen: MainScreen): 
 let screenOpener: ((params: Record<string, string>) => void) | null = null;
 
 /**
- * Reopens the Hosts screen with new params (0.12.1), so the app's header
+ * Reopens the Tools screen with new params (0.12.1), so the app's header
  * title follows the tab ("Hosts · Processes") and back/forward keep the
  * place, as Memories does. False where the app has no native screens.
  */

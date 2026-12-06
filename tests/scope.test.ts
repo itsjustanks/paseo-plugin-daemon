@@ -119,7 +119,7 @@ describe("Paseo project scope", () => {
     await expect(scope.refresh(true)).rejects.toThrow("could not be verified");
     expect(scope.status().projects).toEqual([]);
     const unbound = new ProjectScope();
-    await expect(unbound.refresh()).rejects.toThrow("Open Hosts");
+    await expect(unbound.refresh()).rejects.toThrow("Open Tools");
   });
 
   it("lists same-user servers independently of sharing scope and keeps agents protected", async () => {

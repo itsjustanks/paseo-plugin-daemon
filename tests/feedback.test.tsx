@@ -309,7 +309,7 @@ describe("review fixes: no Modal, no toast", () => {
     await act(async () => { renderer.unmount(); });
   });
 
-  it("the Hosts screen and the workspace tab put SayRoot above their bodies", async () => {
+  it("the Tools screen and the workspace tab put SayRoot above their bodies", async () => {
     const { readFileSync } = await import("node:fs");
     expect(readFileSync(new URL("../client/daemon.tsx", import.meta.url), "utf8")).toMatch(/<SayRoot><DaemonBody /);
     expect(readFileSync(new URL("../client/workspace-panel.tsx", import.meta.url), "utf8")).toMatch(/<SayRoot><WorkspaceBody /);

@@ -335,7 +335,7 @@ export class DiskScanner {
     });
     const warnings: string[] = [];
     const workspaces = await within(() => this.deps.listWorkspaces(), [] as WorkspaceInfo[]);
-    if (!workspaces.length) warnings.push("Paseo's workspaces couldn't be read in time, so only shared caches were checked. Open Hosts once after the daemon starts, then check again.");
+    if (!workspaces.length) warnings.push("Paseo's workspaces couldn't be read in time, so only shared caches were checked. Open Tools once after the daemon starts, then check again.");
     const folders = await within(() => this.folders(workspaces, signal), [] as ScanFolder[]);
     const caches = await within(() => this.cacheCandidates(warnings, workspaces, signal), [] as ScanCache[]);
     const roots: WalkRoot[] = [

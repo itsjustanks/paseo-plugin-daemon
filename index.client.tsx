@@ -8,6 +8,7 @@ import type { PluginClientContext, PluginSurfaceProps } from "@getpaseo/plugin/c
 import { hostHealth } from "./shared/health";
 import { diskReport } from "./shared/disk";
 import { hostsAttachmentSearch } from "./shared/attachments";
+import { workspaceConnectorOpener } from "./client/connectors";
 import { DaemonSurface } from "./client/daemon";
 import { resolveTab, tabTitle } from "./shared/tabs";
 import { openMainScreen, registerMainScreen } from "./client/native";
@@ -25,9 +26,10 @@ export default function contribute(client: PluginClientContext) {
   const removeBrowserPresence = registerBrowserPresence(client);
   const onWatchBrowser = workspaceBrowserOpener(client);
   const shortcuts = typeof client.addSlashCommand === "function";
-  client.addWorkspacePanel({ id: "hosts-browser", title: "Hosts Browser", icon: "Globe", context: "workspace", locations: ["workspace", "explorer"], Component: browserNavigation.wrap(WorkspaceBrowserPanel) });
-  client.addCommandCenterItem({ id: "open-hosts-browser", title: "Open Hosts Browser", icon: "Globe", context: "workspace", keywords: ["browser", "agent-browser", "remote", "live", "hosts"], onSelect({ openPanel }) { openPanel("hosts-browser"); } });
-  const Surface = (props: PluginSurfaceProps & { params?: Record<string, string> }) => <DaemonSurface {...props} shortcuts={shortcuts} onWatchBrowser={onWatchBrowser} />;
+  client.addWorkspacePanel({ id: "hosts-browser", title: "Tools Browser", icon: "Globe", context: "workspace", locations: ["workspace", "explorer"], Component: browserNavigation.wrap(WorkspaceBrowserPanel) });
+  client.addCommandCenterItem({ id: "open-hosts-browser", title: "Open Tools Browser", icon: "Globe", context: "workspace", keywords: ["browser", "agent-browser", "remote", "live", "hosts"], onSelect({ openPanel }) { openPanel("hosts-browser"); } });
+  const openConnectors = workspaceConnectorOpener(client);
+  const Surface = (props: PluginSurfaceProps & { params?: Record<string, string> }) => <DaemonSurface {...props} openConnectors={openConnectors} shortcuts={shortcuts} onWatchBrowser={onWatchBrowser} />;
   // A screen and the app's own sidebar row on Paseo 0.11 apps; the surface and sidebar item before.
   // On 0.11 the row also carries a status dot; pressing it opens a quick health check.
   registerMainScreen(client, { id: MAIN_SCREEN, title: "Tools", screenTitle: (params) => tabTitle(resolveTab(params.tab, params.open).tab), icon: "Network", Component: Surface, Trailing: makeStatusTrailing(makeQuickHealth(MAIN_SCREEN)) });

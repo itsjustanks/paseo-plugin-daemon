@@ -7,12 +7,13 @@ import { HostIcon, TYPE, SPACE, RADIUS } from "./kit";
 
 type Theme = PluginTheme;
 
-/** Five task-focused tabs. Legacy links follow the moved sections in shared/tabs.ts. */
+/** Task-focused destinations. Legacy links follow the moved sections in shared/tabs.ts. */
 export const TABS: ReadonlyArray<{ id: TabId; label: string; icon: string; line?: string }> = [
   { id: "overview", label: "Overview", icon: "LayoutDashboard" },
   { id: "processes", label: "Processes", icon: "Cpu", line: "Find what is using memory and CPU. Review jobs, browsers and Housekeeping." },
   { id: "workspaces", label: "Workspaces", icon: "FolderTree", line: "Running apps, workspaces and disk use." },
   { id: "connections", label: "Machines", icon: "Network", line: "Connect your computers, then choose whether their agents can work together." },
+  { id: "connectors", label: "Connectors", icon: "Plug" },
   { id: "help", label: "Help", icon: "CircleHelp" },
 ];
 export { TAB_IDS, type TabId };
@@ -21,9 +22,9 @@ export { TAB_IDS, type TabId };
 const LABELLED_TAB_WIDTH = 120;
 
 /** Keep labels readable; narrow navigation scrolls horizontally when needed. */
-export function TabBar({ theme, compact, tabs, active, onSelect }: { theme: Theme; compact: boolean; tabs: readonly TabId[]; active: TabId; onSelect: (id: TabId) => void }) {
+export function TabBar({ theme, compact, tabs, active, onSelect, vertical = false }: { theme: Theme; compact: boolean; vertical?: boolean; tabs: readonly TabId[]; active: TabId; onSelect: (id: TabId) => void }) {
   const [width, setWidth] = useState<number | null>(null);
-  const tight = compact || (width !== null && width < tabs.length * LABELLED_TAB_WIDTH);
+  const tight = !vertical && (compact || (width !== null && width < tabs.length * LABELLED_TAB_WIDTH));
   const onLayout = (event: LayoutChangeEvent) => {
     const next = Math.round(event.nativeEvent.layout.width);
     if (next !== width) setWidth(next);
@@ -42,12 +43,15 @@ export function TabBar({ theme, compact, tabs, active, onSelect }: { theme: Them
         style={{
           flexDirection: "row",
           alignItems: "center",
-          justifyContent: "center",
+          justifyContent: vertical ? "flex-start" : "center",
           gap: SPACE.xs,
           paddingHorizontal: tight ? SPACE.sm : SPACE.row,
           paddingVertical: SPACE.row,
-          marginBottom: -1,
-          borderBottomWidth: 2,
+          minHeight: 44,
+          marginBottom: vertical ? 0 : -1,
+          borderBottomWidth: vertical ? 0 : 2,
+          borderRadius: vertical ? RADIUS.control : 0,
+          backgroundColor: vertical && selected ? theme.colors.surface2 : "transparent",
           borderColor: selected ? theme.colors.accent : "transparent",
           ...(tight ? { flexShrink: 0 } : {}),
         }}
@@ -57,15 +61,16 @@ export function TabBar({ theme, compact, tabs, active, onSelect }: { theme: Them
       </Pressable>
     );
   });
+  if (vertical) return <View accessibilityRole="tablist" accessibilityLabel="Tools navigation" style={{ gap: SPACE.xs }}>{items}</View>;
   const bar = { flexDirection: "row" as const, borderBottomWidth: 1, borderColor: theme.colors.border, marginTop: SPACE.row, marginBottom: SPACE.section };
   if (tight) {
     return (
-      <ScrollView horizontal showsHorizontalScrollIndicator accessibilityRole="tablist" accessibilityLabel="Hosts navigation" onLayout={onLayout} style={{ ...bar, flexGrow: 0 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator accessibilityRole="tablist" accessibilityLabel="Tools navigation" onLayout={onLayout} style={{ ...bar, flexGrow: 0 }}>
         {items}
       </ScrollView>
     );
   }
-  return <View accessibilityRole="tablist" accessibilityLabel="Hosts navigation" onLayout={onLayout} style={bar}>{items}</View>;
+  return <View accessibilityRole="tablist" accessibilityLabel="Tools navigation" onLayout={onLayout} style={bar}>{items}</View>;
 }
 
 /** A tab's one plain sentence, under the tab bar; nothing when the tab has none. */

@@ -363,10 +363,19 @@ export class LinuxAdapter implements PlatformAdapter {
     const processes: RawProcess[] = [];
     const warnings: string[] = [];
     let truncated = false;
-    for (let offset = 0; offset < pids.length && !truncated && Date.now() < deadline; offset += PROC_READ_BATCH) {
+    let timedOut = false;
+    for (let offset = 0; offset < pids.length && !truncated && !timedOut && Date.now() < deadline; offset += PROC_READ_BATCH) {
       const batch = pids.slice(offset, offset + PROC_READ_BATCH);
-      const rows = await mapLimit(batch, PROC_READ_CONCURRENCY, (pid) => Date.now() >= deadline ? Promise.resolve(null)
-        : beforeDeadline(this.readOne(pid, uid, clockTicks, uptimeSeconds), deadline).catch(() => null));
+      const rows = await mapLimit(batch, PROC_READ_CONCURRENCY, async (pid) => {
+        if (timedOut || Date.now() >= deadline) return null;
+        const read = this.readOne(pid, uid, clockTicks, uptimeSeconds).catch(() => null);
+        try { return await beforeDeadline(read, deadline); }
+        catch {
+          // A timer may fire before the next wall-clock tick. Its procfs read is still in flight.
+          timedOut = true;
+          return null;
+        }
+      });
       for (const row of rows) {
         if (row === null) continue;
         if (processes.length >= MAX_PROCESSES) {
@@ -376,7 +385,7 @@ export class LinuxAdapter implements PlatformAdapter {
         processes.push(row);
       }
     }
-    if (Date.now() >= deadline) warnings.push("Process sample deadline exceeded; attribution may be missing.");
+    if (timedOut || Date.now() >= deadline) warnings.push("Process sample deadline exceeded; attribution may be missing.");
     if (truncated) warnings.push(`You have more than ${MAX_PROCESSES} processes; only the first ${MAX_PROCESSES} are tracked.`);
     return { processes, warnings };
   }

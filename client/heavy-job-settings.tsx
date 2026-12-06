@@ -24,7 +24,7 @@ export function HeavyJobSettings({ theme }: { theme: PluginTheme }) {
   return <>
     <SettingsCard><HeavyJobThresholdSelect value={settings.values.maxHeavyJobs} disabled={settings.saving}
       onChange={(maxHeavyJobs) => { void settings.save({ ...settings.values, maxHeavyJobs }, settings.revision); }} /></SettingsCard>
-    <Meta theme={theme}>Memory guard and Housekeeping are controlled separately in Settings → Hosts. Changing this warning threshold leaves those policies as they are.</Meta>
+    <Meta theme={theme}>Memory guard and Housekeeping are controlled separately in Settings → Tools. Changing this warning threshold leaves those policies as they are.</Meta>
     {settings.saveError ? <Note theme={theme} tone="warning">{settings.saveError}</Note> : null}
   </>;
 }

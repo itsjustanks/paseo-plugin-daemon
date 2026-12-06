@@ -1,3 +1,4 @@
+import { ConnectorsTab, type OpenConnectors } from "./connectors";
 import { RecoverySection } from "./recovery";
 import { WorkspaceTree } from "./workspace-tree";
 import { ServiceTable } from "./service-table";
@@ -36,14 +37,14 @@ import { TunnelCard } from "./tunnel-row";
 import { Button, Notice, StatusPill, TokensProvider, formatBytes, useTokens, useUi } from "./ui";
 
 /**
- * The Hosts screen (Paseo 0.11) or sidebar surface (older apps).
+ * The Tools screen (Paseo 0.11) or sidebar surface (older apps).
  *
  * Overview checks health; Processes reviews resource use; Workspaces lists apps
  * and disk use; Connections guides access across computers; Help answers questions.
  * shared/tabs.ts preserves links to moved sections.
  */
 /** `params.tab` (and `params.open`) arrive with Paseo 0.11 screens; `initialTab` is for the preview. */
-type DaemonProps = PluginSurfaceProps & { shortcuts?: boolean; params?: Record<string, string>; initialTab?: string; workspaceId?: string; visible?: boolean; onWatchBrowser?(workspaceId: string): void };
+type DaemonProps = PluginSurfaceProps & { shortcuts?: boolean; openConnectors?: OpenConnectors; params?: Record<string, string>; initialTab?: string; workspaceId?: string; visible?: boolean; onWatchBrowser?(workspaceId: string): void };
 
 export function DaemonSurface(props: DaemonProps) {
   return <TokensProvider value={useUi(props.theme, props.layout.compact)}><HostsNavigationProvider navigation={props.navigation} hostId={props.host.id}><SayRoot><DaemonBody key={props.host.id} {...props} /></SayRoot></HostsNavigationProvider></TokensProvider>;
@@ -158,15 +159,21 @@ function DaemonBody(props: DaemonProps) {
   const profiles = links.data?.profiles ?? [];
   const headerTone: Tone = links.isError ? "danger" : !verdict ? "neutral" : verdict.status === "ok" ? "success" : verdict.status === "critical" ? "danger" : verdict.status === "warning" ? "warning" : "neutral";
   // The memory basis is said here once (0.12.1), not again on Overview's Memory row.
-  const headerLine = links.isError ? "Hosts isn't answering" : container?.memoryLimitBytes ? `Container with a ${formatBytes(container.memoryLimitBytes)} memory limit` : summary.data?.platform === "darwin" ? "macOS, whole machine" : links.data ? "Connected" : "Connecting…";
+  const headerLine = links.isError ? "Tools isn't answering" : container?.memoryLimitBytes ? `Container with a ${formatBytes(container.memoryLimitBytes)} memory limit` : summary.data?.platform === "darwin" ? "macOS, whole machine" : links.data ? "Connected" : "Connecting…";
+  const [wide, setWide] = useState(false);
+  const sidebar = wide && !layout.compact;
+  const nav = <TabBar theme={theme} compact={layout.compact} vertical={sidebar} tabs={TAB_IDS} active={tab} onSelect={go} />;
   const pad = layout.compact ? SPACE.md : SPACE.section;
   const foldOpen = (id: Fold) => fold.id === id;
   const foldKey = (id: Fold) => `${id}-${fold.id === id ? fold.asked : "closed"}`;
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: t.color.surface0 }} contentContainerStyle={{ padding: pad, paddingBottom: SPACE.section * 2, maxWidth: tab === "workspaces" || tab === "processes" ? 1320 : t.maxWidth, width: "100%", alignSelf: "center" }}>
+    <View style={{ flex: 1, minWidth: 0, flexDirection: sidebar ? "row" : "column", backgroundColor: t.color.surface0 }}
+      onLayout={event => setWide(event.nativeEvent.layout.width >= 920)}>
+      {sidebar && <ScrollView style={{ width: 180, flexGrow: 0, borderRightWidth: 1, borderColor: theme.colors.border }} contentContainerStyle={{ padding: SPACE.md }}>{nav}</ScrollView>}
+    <ScrollView style={{ flex: 1, minWidth: 0 }} contentContainerStyle={{ padding: pad, paddingBottom: SPACE.section * 2, maxWidth: tab === "workspaces" || tab === "processes" ? 1320 : t.maxWidth, width: "100%", alignSelf: "center" }}>
       <PageHeader theme={theme} host={props.host.label} tone={headerTone} line={headerLine} onRefresh={refreshAll} refreshing={check.isPending} />
-      <TabBar theme={theme} compact={layout.compact} tabs={TAB_IDS} active={tab} onSelect={(next) => go(next)} />
+      {sidebar ? <View style={{ height: SPACE.section }} /> : nav}
       <TabLine theme={theme} tab={tab} />
       {message ? <MessageBar theme={theme} tone={message.tone} text={message.text} /> : null}
       <View style={{ gap: t.space.xl }}>
@@ -179,6 +186,7 @@ function DaemonBody(props: DaemonProps) {
           <Transfers hostId={props.host.id} openPairing={() => go("workspaces", "private", true)} />
         </AccordionItem>} /> : null}
       {tab === "processes" ? <ProcessesTab theme={theme} compact={layout.compact} hostId={props.host.id} say={setMessage} issues={verdict?.issues ?? []} onChanged={() => void health.refetch()} browserPanel={<BrowserSessions {...props} workspaceId={props.workspaceId} visible={props.visible} />} /> : null}
+      {tab === "connectors" && <ConnectorsTab key={props.host.id} {...props} />}
       {tab === "help" ? <HelpTab theme={theme} compact={layout.compact} go={toHelp} minutes={formatMinutes(minutes)} shortcuts={!!props.shortcuts} /> : null}
       {tab === "connections" ? <View style={{ gap: SPACE.section }}>
         <CrossDaemonSection theme={theme} layout={layout} />
@@ -229,11 +237,12 @@ function DaemonBody(props: DaemonProps) {
             </AccordionItem>
           ) : null}
         </Accordion>
-        <QuietLine theme={theme} icon="Info">App links remain restricted to verified project ports. Stop is reviewed separately. Link length is under Settings → Hosts.</QuietLine>
+        <QuietLine theme={theme} icon="Info">App links remain restricted to verified project ports. Stop is reviewed separately. Link length is under Settings → Tools.</QuietLine>
       </View>}
       {stopReview}
       <ForceStopModal theme={theme} target={liveForceTarget} plan={forcePlan} busy={forceMutation.isPending} onCancel={() => setForceTarget(null)} onConfirm={(process) => forceMutation.mutate(process)} />
     </ScrollView>
+    </View>
   );
 }
 

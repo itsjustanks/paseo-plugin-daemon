@@ -115,7 +115,7 @@ function HowToUse({ theme, go }: { theme: Theme; go: Go }) {
         <Text style={body}>Run a project's dev command in its Paseo terminal (such as <Text style={{ ...TYPE.mono }}>npm run dev</Text>). It appears under <Text style={bold}>Workspaces</Text> with an Open button.</Text>
         <Link theme={theme} label="Open Workspaces" onPress={() => go("workspaces")} />
       </Step>
-      <Step theme={theme} n={5}><Text style={body}>Watch a service on another machine, such as OmniRoute, under <Text style={bold}>Settings → Hosts → Watched services</Text>. A slow or failing answer shows up here.</Text></Step>
+      <Step theme={theme} n={5}><Text style={body}>Watch a service on another machine, such as OmniRoute, under <Text style={bold}>Settings → Tools → Watched services</Text>. A slow or failing answer shows up here.</Text></Step>
     </Part>
   );
 }
@@ -145,7 +145,7 @@ export function Checks({ theme, checks }: { theme: Theme; checks: readonly Setup
 const WORDS = [
   { icon: "Server", term: "Host", text: "A computer or container running a Paseo daemon. Pick which one you're looking at with Paseo's host picker." },
   { icon: "HardDrive", term: "Memory limit", text: "A container can only use so much memory before its processes are stopped by the system. Hosts measures against that limit, not the whole machine." },
-  { icon: "Hammer", term: "Heavy job", text: "A build, test run, type check, install or dev server. Several at once compete for the same CPU. Change the warning threshold in Processes → Threshold settings or Settings → Hosts. Counts above it are flagged; this warning never stops jobs." },
+  { icon: "Hammer", term: "Heavy job", text: "A build, test run, type check, install or dev server. Several at once compete for the same CPU. Change the warning threshold in Processes → Threshold settings or Settings → Tools. Counts above it are flagged; this warning never stops jobs." },
   { icon: "Flame", term: "Runaway", text: "A process stuck at a full CPU core for minutes, or holding a large share of memory." },
   { icon: "Globe", term: "Browser link", text: "A temporary public web address for one dev server. It works on any device and always expires." },
   { icon: "Laptop", term: "Private forward", text: "Makes a remote dev server answer at 127.0.0.1 on your own computer, over SSH or a paired host. Nothing is published." },
@@ -279,7 +279,7 @@ export function helpQuestions(minutes: string, shortcuts: boolean): Question[] {
       answer: [
         "Hosts checks memory every 10 seconds, even when Paseo is closed. A job using a quarter or more of this computer's memory, or growing fast, is flagged in plain words, for example \"A test run is using 36 GB, 61% of this computer's memory.\" So is memory pressure, when programs start waiting for memory.",
         "Press Stop beside it (it asks first, then forces it after 10 seconds if it won't stop), or Ask an agent to find out why it grew.",
-        "If you'd rather Hosts acted on its own, turn on \"Stop a runaway automatically when memory is nearly full\" under Settings → Hosts. It's off by default. When memory has been nearly full for over a minute, it stops the biggest eligible job verified by live daemon ancestry, never Paseo, an agent, a terminal's shell or a database, and the sidebar dot tells you.",
+        "If you'd rather Hosts acted on its own, turn on \"Stop a runaway automatically when memory is nearly full\" under Settings → Tools. It's off by default. When memory has been nearly full for over a minute, it stops the biggest eligible job verified by live daemon ancestry, never Paseo, an agent, a terminal's shell or a database, and the sidebar dot tells you.",
       ],
       action: { label: "See processes", tab: "processes" },
     },
@@ -311,7 +311,7 @@ export function helpQuestions(minutes: string, shortcuts: boolean): Question[] {
     {
       icon: "ShieldCheck", question: "What can and can't be stopped?",
       answer: [
-        "Your own jobs, including detached chat jobs, can be stopped after asking. Jobs started outside Paseo and detached jobs carrying only a chat tag get an extra warning. The memory guard acts only on jobs with verified live daemon ancestry; being inside a workspace does not qualify. Paseo itself, plugins, agent programs, terminal shells, databases, system services and Mac desktop apps stay protected. Nothing is stopped automatically unless you turn on the memory guard under Settings → Hosts.",
+        "Your own jobs, including detached chat jobs, can be stopped after asking. Jobs started outside Paseo and detached jobs carrying only a chat tag get an extra warning. The memory guard acts only on jobs with verified live daemon ancestry; being inside a workspace does not qualify. Paseo itself, plugins, agent programs, terminal shells, databases, system services and Mac desktop apps stay protected. Nothing is stopped automatically unless you turn on the memory guard under Settings → Tools.",
         "A stop asks first, waits a few seconds, and only then forces it. A plugin is never stopped like this; it can only be restarted, and only its own process. Every stop and restart is listed under Processes → Recent stops and restarts.",
       ],
     },
@@ -326,7 +326,7 @@ export function helpQuestions(minutes: string, shortcuts: boolean): Question[] {
     {
       icon: "Activity", question: "Can Hosts tell me when a service is slow or down?",
       answer: [
-        "Yes. Add its health address under Settings → Hosts → Watched services. Hosts checks it on its schedule; a slow or failing answer turns the sidebar dot amber or red.",
+        "Yes. Add its health address under Settings → Tools → Watched services. Hosts checks it on its schedule; a slow or failing answer turns the sidebar dot amber or red.",
         "When the AI Router plugin is set up here, Overview offers to watch its OmniRoute in one press.",
       ],
     },
@@ -334,7 +334,7 @@ export function helpQuestions(minutes: string, shortcuts: boolean): Question[] {
       icon: "MessageSquareWarning", question: "What's the small chip under my message box?",
       answer: [
         "It appears only when that chat's workspace needs you: its dev server stopped, a browser link or forward failed, or one of its jobs is slowing the host down. Also when the disk is 95% full, in every chat. Press it to see the details. A calm chat shows nothing.",
-        "Turn it off under Settings → Hosts.",
+        "Turn it off under Settings → Tools.",
       ],
     },
     {

@@ -93,7 +93,7 @@ function HostsControls({ settings }: { settings: Ready }) {
   const saveInterval = useCallback(() => { if (!draftError) save({ snapshotIntervalSeconds: Number(intervalText) }); }, [draftError, intervalText, save]);
   return (
     <>
-      <SettingsSection title="Workspace panel" info="Controls the Hosts tab inside each workspace. The Hosts screen in the sidebar always shows the whole host.">
+      <SettingsSection title="Workspace panel" info="Controls the Tools tab inside each workspace. The Tools screen in the sidebar always shows the whole host.">
         <SettingsCard>
           <SettingsSelect<PanelScope>
             label="Panel shows"

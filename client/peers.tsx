@@ -56,7 +56,7 @@ export function Peers({ hostId, hostLabel, initialView = "apps", onBrowserLink, 
           </Card>;
         })}</Grid>
       </Section>}
-      {!query.isPending && !query.data?.peers.length && <Card><Text style={t.text.heading}>Pair your first source host</Text><Text style={t.text.body}>Install Hosts on both computers. Create a code on the app's host, then paste it on the receiving host. No SSH password is needed.</Text><Button label="Set up host pairing" variant="primary" onPress={() => setView("pair")} /></Card>}
+      {!query.isPending && !query.data?.peers.length && <Card><Text style={t.text.heading}>Pair your first source host</Text><Text style={t.text.body}>Install Tools on both computers. Create a code on the app's host, then paste it on the receiving host. No SSH password is needed.</Text><Button label="Set up host pairing" variant="primary" onPress={() => setView("pair")} /></Card>}
       {!!query.data?.forwards.filter((f) => f.peerId !== peerId || !serviceQuery.data?.services.some((s) => s.port === f.remotePort)).length && <Section title="Other active local links">{query.data.forwards.filter((f) => f.peerId !== peerId || !serviceQuery.data?.services.some((s) => s.port === f.remotePort)).map((f) => <Card key={f.id}><Text style={t.text.body}>{hostLabel}: localhost:{f.localPort} → source port {f.remotePort}</Text><Text style={t.text.caption}>If the source app has stopped, close this link and reconnect after starting it.</Text><Button label="Close forward" disabled={mutation.isPending} onPress={() => mutation.mutate(() => disconnect({ id: f.id }))} /></Card>)}</Section>}
       <Button label="Use a temporary browser link instead" onPress={onBrowserLink} />
     </>}
