@@ -54,6 +54,7 @@
     "@modelcontextprotocol/sdk": "1.30.0",
     "agent-browser": "0.38.2",
     "esbuild": "0.28.2",
+    "modal": "0.12.0",
     "ws": "8.21.3",
     "zod": "4.4.3"
   }
