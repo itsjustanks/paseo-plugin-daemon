@@ -175,14 +175,6 @@ export default function contribute(client: PluginClientContext, frame: FrameScre
     schema: SignInCardSchema,
     Component: makeSignInCard(openAgentPanel),
   });
-  client.addTimelineTransformer?.({
-    id: "legacy-connector-sign-in", query: { itemType: "plugin" },
-    transform({ item }) {
-      if (item.pluginId !== "paseo-mcp" || item.kind !== SIGN_IN_KIND || item.version !== SIGN_IN_VERSION) return;
-      const data = SignInCardSchema.safeParse(item.data);
-      if (data.success) return { items: [{ type: "plugin", kind: SIGN_IN_KIND, version: SIGN_IN_VERSION, data: data.data }] };
-    },
-  });
   const removeChips = typeof client.addComposerPill === "function" ? registerMcpChips(client, openAgentPanel) : () => {};
   return () => {
     removeChips();
