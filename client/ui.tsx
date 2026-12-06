@@ -2,7 +2,7 @@ import type { PluginTheme } from "@getpaseo/plugin";
 import { Icon } from "@getpaseo/plugin/client/react-native";
 import React, { createContext, useContext, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
-import { RADIUS, SPACE, TYPE } from "./kit";
+import { PAGE_CONTENT_WIDTH, RADIUS, SPACE, TYPE } from "./kit";
 import { redactNode, redactSecrets } from "../shared/redaction";
 import { appModal, useOnce } from "./feedback";
 
@@ -98,7 +98,7 @@ export function tokens(theme: PluginTheme, compact: boolean) {
     radius: { sm: RADIUS.control, md: RADIUS.card, pill: RADIUS.pill },
     control: { min: 44, hit: { top: SPACE.xs, bottom: SPACE.xs, left: SPACE.xs, right: SPACE.xs } },
     /** The standard's page width: nothing stretches edge to edge on a monitor. */
-    maxWidth: 980,
+    maxWidth: PAGE_CONTENT_WIDTH,
   };
 }
 

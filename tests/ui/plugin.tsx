@@ -101,6 +101,27 @@ const stub = async (name: string, input: any) => {
     const response = await fetch("/__managed-browser/rpc", { method: "POST", headers: { "Content-Type": "application/json", "x-hosts-fixture": "owned-browser-test" }, body: JSON.stringify({ name, input }) });
     const result = await response.json(); if (!response.ok) throw new Error(result.error); return result;
   }
+  if (name.startsWith("paseo-mcp.")) {
+    const checkedAt = "2026-12-06T10:00:00Z";
+    switch (name) {
+      case "paseo-mcp.matrix": return { servers: [], destinations: [] };
+      case "paseo-mcp.auth": return { accounts: [], projectServers: [] };
+      case "paseo-mcp.login-status": return { sessions: [], daemonIsLocal: true, hostname: "fixture" };
+      case "paseo-mcp.health-cached": return { report: { results: [], checkedAt }, checking: false };
+      case "paseo-mcp.tools-cached": return { report: { servers: [], checkedAt }, checking: false };
+      case "paseo-mcp.health": return { results: [], checkedAt };
+      case "paseo-mcp.tools": return { servers: [], checkedAt };
+      case "paseo-mcp.paseo-tools": return { injected: true, mcpEnabled: true, injectIntoAgents: true, blocker: "", browserTools: false, providers: [], tools: [], defaultTools: 0, asOf: checkedAt, checkedAt };
+      case "paseo-mcp.catalog": {
+        const { curatedCard } = await import("../../shared/connectors/catalog");
+        const { CURATED_CATALOG } = await import("../../shared/connectors/catalog-curated");
+        return { cards: CURATED_CATALOG.map(curatedCard), libraries: [], projects: [],
+          team: { source: "", state: "off", refused: [], count: 0, fetchedAt: null, note: "" },
+          registry: { query: "", state: "idle", count: 0, fetchedAt: null, note: "" } };
+      }
+      default: throw new Error("Connector operation unavailable in the read-only preview");
+    }
+  }
   const headless = await headlessFixture(name, input); if (headless !== undefined) return headless;
   if (name === "daemon-link.housekeeping.status") {
     const state = mac ? "unsupported" : params.has("hkpassive") ? "passive" : params.has("hkblocked") ? "blocked" : !settings.housekeeping.enabled ? "off" : settings.housekeeping.dryRun ? "preview" : "live";

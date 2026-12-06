@@ -37,13 +37,13 @@ export function ResourceToolbar({ theme, label, search, onSearch, filters = [], 
     {children}
   </View>;
 }
-export function ResourceHeader({ theme, columns, compact, sort, onSort }: { theme: PluginTheme; columns: readonly ResourceColumn[]; compact: boolean; sort: ResourceSort<string>; onSort(id: string): void }) {
+export function ResourceHeader({ theme, columns, compact, sort, onSort }: { theme: PluginTheme; columns: readonly ResourceColumn[]; compact: boolean; sort?: ResourceSort<string>; onSort?(id: string): void }) {
   return <View style={{ flexDirection: "row", flexWrap: compact ? "wrap" : "nowrap", gap: SPACE.sm, paddingVertical: SPACE.sm, borderBottomWidth: 1, borderColor: theme.colors.border }}>
     {columns.filter((column) => !compact || column.sortable).map((column) => {
-      const active = column.id === sort.id;
+      const active = sort && column.id === sort.id;
       const label = `${column.label}${active ? sort.direction === "desc" ? " ↓" : " ↑" : ""}`;
       const style = compact ? { paddingHorizontal: SPACE.xs } : resourceColumnStyle(column);
-      return column.sortable ? <Pressable key={column.id} accessibilityRole="button" accessibilityLabel={`Sort by ${column.label}${active ? `, ${sort.direction === "desc" ? "descending" : "ascending"}` : ""}`} accessibilityHint="Press to change sort direction" onPress={() => onSort(column.id)} style={style}>
+      return column.sortable && onSort ? <Pressable key={column.id} accessibilityRole="button" accessibilityLabel={`Sort by ${column.label}${active ? `, ${sort.direction === "desc" ? "descending" : "ascending"}` : ""}`} accessibilityHint="Press to change sort direction" onPress={() => onSort(column.id)} style={style}>
         <Text style={{ ...TYPE.secondary, textAlign: !compact && column.numeric ? "right" : "left", color: active ? theme.colors.accent : theme.colors.foregroundMuted }}>{label}</Text>
       </Pressable> : <View key={column.id} style={style}><Meta theme={theme}>{label}</Meta></View>;
     })}

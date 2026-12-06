@@ -35,6 +35,7 @@ export const TYPE = {
  * lines of a card, `sm`/`xs`/`hair` for tight pairs (an icon and its text).
  */
 export const SPACE = { hair: 2, xs: 4, sm: 8, row: 12, md: 16, card: 20, section: 24 } as const;
+export const PAGE_CONTENT_WIDTH = 980;
 export const RADIUS = { card: 16, control: 10, pill: 999 } as const;
 
 /** The app's icon component, when the host provides one (Paseo 0.9 does). Lucide names. */

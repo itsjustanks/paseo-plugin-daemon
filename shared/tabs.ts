@@ -2,7 +2,7 @@
 
 /** The screen's header title for a tab (0.12.1): "Tools", "Tools · Processes". */
 export function tabTitle(tab: TabId): string {
-  return tab === "overview" ? "Paseo Tools" : `Paseo Tools · ${TAB_LABELS[tab]}`;
+  return tab === "overview" ? "Tools" : `Tools · ${TAB_LABELS[tab]}`;
 }
 export const TAB_LABELS: Record<TabId, string> = { overview: "Overview", processes: "Processes", workspaces: "Workspaces", connections: "Machines", connectors: "Connectors", skills: "Skills", memories: "Memories", help: "Help" };
 export const TAB_IDS = ["overview", "processes", "workspaces", "connections", "connectors", "skills", "memories", "help"] as const;

@@ -5,9 +5,8 @@ Under **Tools → Workspaces → Workspace tree**, open a project, follow a chat
 an empty child chat with its parent’s provider and model. Open **Tools Browser** inside a workspace for its shared tabs.
 
 The Tools sidebar stays visible on wide screens. Narrow panels keep labeled tabs.
-**Tools → Connectors** shows the last connector health check on this host. Select a workspace to open
-its native Connectors panel.
-**Manage accounts and servers** opens the bundled manager. Use `/connectors` inside a chat for its tools and sign-in.
+**Tools → Connectors** opens the MCP manager. Manage accounts and sign-ins, browse the gallery with **Add a connector**,
+or open a workspace’s connector panel under **Projects**. Use `/connectors` to open the panel for the current chat.
 Use **Skills** to browse installed skills and **Memories** to review agent instructions and project notes.
 Both pages and their workspace panels ship with Tools.
 When upgrading from the standalone Connectors plugin, finish pending sign-ins, disable `paseo-mcp`, then update Tools.

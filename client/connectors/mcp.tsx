@@ -1270,7 +1270,7 @@ function heroFor(status: Status, target: OverviewTarget, facts: { state: string;
 }
 
 /** `params` (Paseo 0.11 screens): `add=server` opens on Add a connector, from the sidebar row's "+"; `check=now` checks every connector again (0.19.1). */
-export function McpSurface({ theme, layout, host, params }: PluginSurfaceProps & { params?: Record<string, string> }) {
+export function McpSurface({ theme, layout, host, params, embedded = false, workspaceLinks }: PluginSurfaceProps & { params?: Record<string, string>; embedded?: boolean; workspaceLinks?: React.ReactNode }) {
   const t = useUi(theme, layout.compact);
   return (
     <TokensProvider value={t}>
@@ -1281,6 +1281,8 @@ export function McpSurface({ theme, layout, host, params }: PluginSurfaceProps &
         host={host}
         addRequest={addServerRequest(params)}
         checkRequest={checkNowRequest(params)}
+        embedded={embedded}
+        workspaceLinks={workspaceLinks}
         tabParam={tabFromParams(params)}
         filterRequest={filterRequest(params)}
       />
@@ -1294,8 +1296,10 @@ function McpBody({
   addRequest,
   checkRequest,
   tabParam,
+  embedded,
+  workspaceLinks,
   filterRequest: filterAsked,
-}: PluginSurfaceProps & { addRequest: string | null; checkRequest: string | null; tabParam: ScreenTab | null; filterRequest: { filter: ScreenFilter; at: string } | null }) {
+}: PluginSurfaceProps & { embedded: boolean; workspaceLinks?: React.ReactNode; addRequest: string | null; checkRequest: string | null; tabParam: ScreenTab | null; filterRequest: { filter: ScreenFilter; at: string } | null }) {
   const t = useTokens();
   const toast = useToast();
   const queryClient = useQueryClient();
@@ -1368,9 +1372,9 @@ function McpBody({
   const shownTab = section === "transfer" ? "servers" : section;
   const paramTab = tabParam ?? (addRequest !== null || filterAsked ? "servers" : "overview");
   useEffect(() => {
-    if (canSyncTab() && shownTab !== paramTab) syncTab(shownTab);
+    if (!embedded && canSyncTab() && shownTab !== paramTab) syncTab(shownTab);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shownTab]);
+  }, [shownTab, embedded]);
 
   const [addName, setAddName] = useState("");
   const [addKind, setAddKind] = useState<Kind>("http");
@@ -2410,6 +2414,7 @@ function McpBody({
         </Card>
       ) : null}
       <QuietLine icon="KeyRound">{`To sign in to a project's connectors, open that project's workspace, then its Workspace ${MCP_NAME_LOWER} tab.`}</QuietLine>
+      {workspaceLinks}
     </View>
   );
 
