@@ -394,6 +394,10 @@ test("BB user skills preserve references, check the reviewed bytes and reject li
   const reference = join(folder, "references", "guide.md");
   writeFileSync(reference, "First edition");
   const source = { kind: "bb", id: name };
+  // The hub may archive provider skill files while the provider lock still names them.
+  const oldLock = lockJson();
+  oldLock.skills[name] = { source: "local", sourceType: "local", installedAt: "2026-01-01", updatedAt: "2026-01-01" };
+  writeFileSync(sb.lock, JSON.stringify(oldLock));
   assert.ok((await handleSkillsCatalog({}, ctx)).bbSkills.includes(name));
   const preview = await handleSkillsPreview({ source }, ctx);
   assert.ok(preview.ok, preview.problem);
