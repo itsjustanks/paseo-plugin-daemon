@@ -5,30 +5,31 @@ import { ConnectorWorkspaces, type OpenConnectors } from "./connectors";
 import { RecoverySection } from "./recovery";
 import { WorkspaceTree } from "./workspace-tree";
 import { ServiceTable } from "./service-table";
-import { CrossDaemonSection } from "./cross-daemon/section";
+import { CrossDaemonSection, refreshMachines } from "./cross-daemon/section";
 import { BrowserSessions } from "./browser-sessions";
 import { Transfers } from "./transfers";
 import { type PluginSurfaceProps, useRpc, useSettings } from "@getpaseo/plugin/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { hostHealth } from "../shared/health";
 import * as rpc from "../shared/link";
 import * as peerRpc from "../shared/peers";
 import { processReport } from "../shared/processes";
 import { hostsSettings } from "../shared/settings";
 import { TUNNEL_MINUTES_DEFAULT, formatMinutes, type TunnelMinutes } from "../shared/tunnel-lease";
-import { resolveTab, tabTitle, FOLD_TAB, type Fold } from "../shared/tabs";
+import { resolveTab, TAB_LABELS, FOLD_TAB, type Fold } from "../shared/tabs";
 import { SayRoot, usePageSay } from "./feedback";
 import { HostsNavigationProvider } from "./ask";
 import { McpSurface } from "./connectors/mcp";
 import { HelpTab, type SetupCheck } from "./guide";
 import { OverviewTab } from "./home";
-import { Accordion, AccordionItem, IconBadge, MessageBar, QuietLine, SectionTitle, SPACE, TYPE, type Tone } from "./kit";
+import { Accordion, AccordionItem, MessageBar, QuietLine, SectionTitle, SPACE, type Tone } from "./kit";
 import { CacheList, DiskCard, WorkspaceList, idleClearable, useClearJob, useDiskReport } from "./workspaces";
 import { DeleteDialog } from "./clear";
 import { formatSize } from "../shared/disk";
-import { TabLine, type TabId } from "./navigation";
+import { PageHeading } from "./page-heading";
+import type { TabId } from "./navigation";
 import { OpenRow } from "./open-row";
 import { errorMessage, useOpenService } from "./open-service";
 import { Peers } from "./peers";
@@ -53,27 +54,15 @@ export function DaemonSurface(props: DaemonProps) {
   return <TokensProvider value={useUi(props.theme, props.layout.compact)}><HostsNavigationProvider navigation={props.navigation} hostId={props.host.id}><SayRoot><DaemonBody key={props.host.id} {...props} /></SayRoot></HostsNavigationProvider></TokensProvider>;
 }
 
-/** The page header: the plugin's icon and name, one line on this host with a coloured dot, and the page's one Refresh link (0.12.1). */
-export function PageHeader({ theme, title = "Tools", host, tone, line, onRefresh, refreshing }: { theme: PluginSurfaceProps["theme"]; title?: string; host: string; tone: Tone; line: string; onRefresh?: () => void; refreshing?: boolean }) {
+export function PageHeader({ title, host, tone, line, onRefresh, refreshing }: {
+  title: string; host: string; tone?: Tone; line?: string; onRefresh(): void; refreshing: boolean;
+}) {
   const t = useTokens();
-  const dot = tone === "success" ? t.color.success : tone === "warning" ? t.color.warning : tone === "danger" ? t.color.danger : t.color.muted;
-  return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.row }}>
-      <IconBadge theme={theme} name="Network" size={46} />
-      <View style={{ flex: 1, minWidth: 0, gap: SPACE.hair }}>
-        <Text accessibilityRole="header" style={{ ...TYPE.page, color: t.color.fg }}>{title}</Text>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.sm }}>
-          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: dot }} />
-          <Text style={{ ...TYPE.secondary, color: t.color.muted, flexShrink: 1 }}>{host ? `${host} · ${line}` : line}</Text>
-        </View>
-      </View>
-      {onRefresh ? (
-        <Pressable accessibilityRole="link" accessibilityLabel="Refresh" disabled={refreshing} onPress={onRefresh} hitSlop={SPACE.sm} style={{ alignSelf: "flex-start", paddingTop: SPACE.xs }}>
-          <Text style={{ ...TYPE.secondary, fontWeight: "600", color: refreshing ? t.color.muted : t.color.accent }}>{refreshing ? "Refreshing…" : "Refresh"}</Text>
-        </Pressable>
-      ) : null}
-    </View>
-  );
+  const statusColor = tone === "success" ? t.color.success : tone === "warning" ? t.color.warning
+    : tone === "danger" ? t.color.danger : tone ? t.color.muted : undefined;
+  return <PageHeading title={title} compact={t.compact} colors={t.color} statusColor={statusColor}
+    caption={[host, line].filter(Boolean).join(" · ")}
+    action={<Button label="Refresh" variant="ghost" icon="RefreshCw" loading={refreshing} onPress={onRefresh} />} />;
 }
 
 function DaemonBody(props: DaemonProps) {
@@ -98,7 +87,10 @@ function DaemonBody(props: DaemonProps) {
   const local = useQuery({ queryKey: ["daemon-link", props.host.id, "services"], queryFn: () => monitor.snapshot({ query: "", sort: "name", limit: 200 }), refetchInterval: 5000, retry: 1 });
   const health = useQuery({ queryKey: ["daemon-link", props.host.id, "health"], queryFn: () => healthRpc({}), refetchInterval: 20_000, retry: 1 });
   const summary = useQuery({ queryKey: [...processesKey(props.host.id), "summary"], queryFn: () => reportRpc({ limit: 1 }), refetchInterval: 20_000, retry: 1, enabled: tab === "overview" });
-  const check = useMutation({ mutationFn: () => healthRpc({ refresh: true }), onSuccess: (verdict) => { queryClient.setQueryData(["daemon-link", props.host.id, "health"], verdict); void summary.refetch(); } });
+  const check = useMutation({ mutationFn: async () => {
+    const [verdict] = await Promise.all([healthRpc({ refresh: true }), tab === "connections" && refreshMachines(queryClient)]);
+    return verdict;
+  }, onSuccess: (verdict) => { queryClient.setQueryData(["daemon-link", props.host.id, "health"], verdict); void summary.refetch(); } });
   const apps = useMemo(() => local.data?.services.filter((process) => process.project?.shareable && !process.protectedReason) || [], [local.data]);
   const available = links.data?.cloudflared === true;
   const tunnels = links.data?.tunnels ?? [];
@@ -161,6 +153,7 @@ function DaemonBody(props: DaemonProps) {
   const headerTone: Tone = links.isError ? "danger" : !verdict ? "neutral" : verdict.status === "ok" ? "success" : verdict.status === "critical" ? "danger" : verdict.status === "warning" ? "warning" : "neutral";
   // The memory basis is said here once (0.12.1), not again on Overview's Memory row.
   const headerLine = links.isError ? "Tools isn't answering" : container?.memoryLimitBytes ? `Container with a ${formatBytes(container.memoryLimitBytes)} memory limit` : summary.data?.platform === "darwin" ? "macOS, whole machine" : links.data ? "Connected" : "Connecting…";
+  const showHealth = tab === "overview" || links.isError;
   const pad = layout.compact ? SPACE.md : SPACE.section;
   const foldOpen = (id: Fold) => fold.id === id;
   const foldKey = (id: Fold) => `${id}-${fold.id === id ? fold.asked : "closed"}`;
@@ -171,9 +164,8 @@ function DaemonBody(props: DaemonProps) {
       tab === "memories" ? <MemoriesSurface theme={theme} host={props.host} layout={layout} /> :
       tab === "connectors" ? <McpSurface theme={theme} host={props.host} layout={layout} embedded workspaceLinks={<ConnectorWorkspaces {...props} />} /> :
     <ScrollView style={{ flex: 1, minWidth: 0 }} contentContainerStyle={{ padding: pad, paddingBottom: SPACE.section * 2, width: "100%", alignSelf: "center" }}>
-      <PageHeader theme={theme} title={tabTitle(tab)} host={props.host.label} tone={headerTone} line={headerLine} onRefresh={refreshAll} refreshing={check.isPending} />
+      <PageHeader title={TAB_LABELS[tab]} host={props.host.label} tone={showHealth ? headerTone : undefined} line={showHealth ? headerLine : undefined} onRefresh={refreshAll} refreshing={check.isPending} />
       <View style={{ height: SPACE.md }} />
-      <TabLine theme={theme} tab={tab} />
       {message ? <MessageBar theme={theme} tone={message.tone} text={message.text} /> : null}
       <View style={{ gap: t.space.xl }}>
         {links.isError && tab !== "processes" && tab !== "help" && <Notice icon="WifiOff" tone="danger" action={<Button label="Retry connection" onPress={refresh} />}>{errorMessage(links.error)}</Notice>}

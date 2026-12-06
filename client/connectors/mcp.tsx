@@ -3209,7 +3209,7 @@ export function WorkspaceBody({
           title={workspace?.name ?? MCP_NAME}
           status={pill}
           caption={caption}
-          icon={agentId ? "Bot" : "FolderCode"}
+          panel
           trailing={<Button label="Refresh" icon="RefreshCw" variant="ghost" loading={workspaceQuery.isFetching || healthQuery.isFetching} onPress={refresh} />}
         />
         {signInFocus && agentId ? (

@@ -72,7 +72,7 @@ export function makeQuickHealth(screenId: string): ComponentType<PopoverProps> {
       <View style={{ padding: SPACE.md, gap: SPACE.row, minWidth: 280, maxWidth: 380 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.sm }}>
           <Dot color={dotColor(theme, state.tone)} />
-          <Text style={{ ...TYPE.item, color: theme.colors.foreground, flexShrink: 1 }}>{`Tools · ${state.text}`}</Text>
+          <Text style={{ ...TYPE.item, color: theme.colors.foreground, flexShrink: 1 }}>{state.text}</Text>
         </View>
         {load ? (
           <View style={{ gap: SPACE.hair }}>

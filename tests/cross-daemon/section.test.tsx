@@ -13,7 +13,7 @@ vi.mock("react-native", async () => {
 });
 vi.mock("@getpaseo/plugin/client/react-native", () => ({ Icon: () => null, Modal: undefined }));
 const { Confirm } = await import("../../client/feedback");
-const { CrossDaemonSection } = await import("../../client/cross-daemon/section");
+const { CrossDaemonSection, refreshMachines } = await import("../../client/cross-daemon/section");
 const theme = { colors: new Proxy({}, { get: () => "#888888" }) } as never;
 const renderers: ReactTestRenderer[] = [];
 const clients: QueryClient[] = [];
@@ -54,6 +54,16 @@ it("asks for full authority with Cancel before enabling, using link-free status 
   expect(port.setSwitch).toHaveBeenCalledExactlyOnceWith(true, true);
   expect(port.describe).not.toHaveBeenCalled();
   expect(output(renderer)).not.toContain("#offer=");
+});
+
+it("refreshes the computer list and resource readings together", async () => {
+  await render();
+  const queries = clients[0]!;
+  const invalidate = vi.spyOn(queries, "invalidateQueries");
+  await act(async () => { await refreshMachines(queries); });
+  expect(fixture.sync).toHaveBeenCalledTimes(1);
+  expect(invalidate).toHaveBeenCalledWith({ queryKey: ["hosts-cross-daemon", "daemons"] });
+  expect(invalidate).toHaveBeenCalledWith({ queryKey: ["tools-machine-resources"] });
 });
 
 it("shows unsupported apps and hosts as unavailable, with no enabled switch", async () => {

@@ -80,7 +80,7 @@ function SkillsBody({ host, params }: MemoriesScreenProps) {
   }, [inv, status]);
   return (
     <Screen t={t}>
-      <Header title="Skills" icon="Sparkles" status={status} caption={caption} trailing={<Button label={PLAIN.refresh} icon="RefreshCw" variant="ghost" onPress={() => void refresh()} loading={inventory.isFetching} />} />
+      <Header title="Skills" status={status} caption={caption} trailing={<Button label={PLAIN.refresh} icon="RefreshCw" variant="ghost" onPress={() => void refresh()} loading={inventory.isFetching} />} />
       <TabBarOf tabs={tabs} active={skillLitTab(place.tab)} onSelect={(tab: SkillTabId) => go({ tab })} name="Skills sections" />
       {place.tab === "overview" ? <SkillsOverview hostId={hostId} onGo={go} /> : null}
       {place.tab === "skills" && !place.skillId && inv?.skills.length ? <TabLine action={<Button label={S.addButton} icon="Plus" onPress={() => go({ tab: "add" })} />}>{S.lines.skills}</TabLine> : null}

@@ -218,7 +218,6 @@ function MemoriesBody({ host, params }: MemoriesScreenProps) {
     <Screen t={t}>
       <Header
         title="Memories"
-        icon="Brain"
         status={header.status}
         // Said once: on the Overview the hero says how many things are worth a look.
         caption={tab === "overview" ? header.caption.split(" · ")[0]! : header.caption}

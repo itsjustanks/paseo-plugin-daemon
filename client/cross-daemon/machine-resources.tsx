@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { skipToken, useQuery } from "@tanstack/react-query";
 import type { PluginSurfaceProps } from "@getpaseo/plugin/client";
 import { formatSize } from "../../shared/disk";
 import { Meta } from "../kit";
@@ -12,8 +12,7 @@ export function MachineResources({ theme, serverId, port }: Pick<PluginSurfacePr
   const resources = port.resources;
   const reading = useQuery({
     queryKey: [...machineResourceKey, serverId],
-    queryFn: resources ? () => daemonRequest(port, "resources", resources) : undefined,
-    enabled: Boolean(resources),
+    queryFn: resources ? () => daemonRequest(port, "resources", resources) : skipToken,
     refetchInterval: 60_000,
     retry: false,
   });

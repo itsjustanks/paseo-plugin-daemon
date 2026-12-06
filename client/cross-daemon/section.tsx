@@ -1,8 +1,8 @@
 import type { PluginSurfaceProps } from "@getpaseo/plugin/client";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { Button, Disclosure, ItemTitle, Meta, Note, Row, SectionTitle, SPACE, TYPE } from "../kit";
+import { Disclosure, ItemTitle, Meta, Note, SectionTitle, SPACE, TYPE } from "../kit";
 import { ResourceCells, ResourceHeader, ResourceTable, type ResourceColumn } from "../resource-table";
 import { Confirm } from "../feedback";
 import { safeCrossDaemonText } from "../../shared/cross-daemon/privacy";
@@ -15,6 +15,11 @@ import { MachineResources, machineResourceKey } from "./machine-resources";
 
 const KEY = ["hosts-cross-daemon", "daemons"];
 const describeAll = () => describeDaemons(listRegisteredDaemons());
+
+export function refreshMachines(queries: QueryClient) {
+  requestPeerSync();
+  return Promise.all([queries.invalidateQueries({ queryKey: KEY }), queries.invalidateQueries({ queryKey: machineResourceKey })]);
+}
 
 /** Embed within Hosts' existing screen. This component registers no sidebar or route. */
 export function CrossDaemonSection({ theme, layout }: Pick<PluginSurfaceProps, "theme" | "layout">) {
@@ -42,10 +47,7 @@ export function CrossDaemonSection({ theme, layout }: Pick<PluginSurfaceProps, "
       : "Access is shared. Start a new agent on a selected computer to use the cross-computer tools.";
   const columns: readonly ResourceColumn[] = [{ id: "computer", label: "Computer", weight: 1.4 }, { id: "status", label: "Agent access", weight: 2 }, { id: "actions", label: "Permission", width: 176 }];
   return <View style={{ gap: SPACE.row, minWidth: 0 }}>
-    <SectionTitle theme={theme} icon="Network">Agents across computers</SectionTitle>
-    <Note theme={theme}>An agent on your laptop can find a workspace on your server, read another agent's progress, and ask that agent to do a task. Each computer keeps its own agents and files.</Note>
-    {hosts ? <Note theme={theme}>{nextStep}</Note> : null}
-    <ItemTitle theme={theme}>Your computers</ItemTitle>
+    <SectionTitle theme={theme} icon="Network">Your computers</SectionTitle>
     {!hosts ? <Text accessibilityRole="alert" style={{ ...TYPE.body, color: theme.colors.foregroundMuted }}>Update Paseo to use connected-host discovery.</Text> : null}
     {daemons.isPending && hosts ? <Meta theme={theme}>Checking connected hosts…</Meta> : null}
     {daemons.isError || (daemons.data?.failedCount ?? 0) > 0 ? <Note theme={theme} tone="warning">Some hosts could not be checked. Reconnect them and check that Paseo and Tools are up to date.</Note> : null}
@@ -71,8 +73,8 @@ export function CrossDaemonSection({ theme, layout }: Pick<PluginSurfaceProps, "
       })}
     </>}</ResourceTable>}
     {toggle.isError ? <Note theme={theme} tone="warning">The change could not be confirmed. Check the refreshed host status before trying again.</Note> : null}
-    <Row><Button theme={theme} label="Refresh computers" accessibilityLabel="Refresh cross-daemon hosts" onPress={() => { requestPeerSync(); void daemons.refetch(); void queries.invalidateQueries({ queryKey: machineResourceKey }); }} /></Row>
     <Meta theme={theme}>Turning off clears local peers and pending deliveries. It does not revoke full-control links already shared; rotate pairing credentials separately to revoke access.</Meta>
+    {hosts && hosts.length > 0 ? <Meta theme={theme}>{nextStep}</Meta> : null}
     <Disclosure theme={theme} label="Setup guide and example task" initiallyOpen={!hosts || hosts.length < 2} quiet>
     <View style={{ gap: SPACE.sm, padding: SPACE.md, borderWidth: 1, borderColor: theme.colors.border, borderRadius: 10 }}>
       <ItemTitle theme={theme}>1. Add your computers to Paseo</ItemTitle>

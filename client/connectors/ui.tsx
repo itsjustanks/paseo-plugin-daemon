@@ -1,3 +1,4 @@
+import { PageHeading } from "../page-heading";
 import type { PluginTheme } from "@getpaseo/plugin";
 import * as HostRN from "@getpaseo/plugin/client/react-native";
 import React, { createContext, useContext, useMemo, useState, useSyncExternalStore } from "react";
@@ -277,30 +278,11 @@ export function IconBadge({ name, tone = "accent", size = 32 }: { name: string; 
   );
 }
 
-/**
- * The page header every plugin of ours shares: the plugin's icon, its name,
- * and one line on its state with a coloured dot (and the word, so colour is
- * never the only channel).
- */
-export function Header({ title, status, caption, icon: name = "Plug", trailing }: { title: string; status: { status: Status; label: string }; caption?: string; icon?: string; /** A quiet link at the end, such as Refresh (0.19.2). */ trailing?: React.ReactNode }) {
+export function Header({ title, status, caption, trailing, panel }: { title: string; status: { status: Status; label: string }; caption?: string; trailing?: React.ReactNode; panel?: boolean }) {
   const t = useTokens();
   const color = statusColor(t, status.status);
-  return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-      <IconBadge name={name} size={t.compact ? 40 : 46} />
-      <View style={{ flex: 1, gap: 2, minWidth: 0 }}>
-        <Text accessibilityRole="header" numberOfLines={1} style={t.text.page}>{title}</Text>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />
-          <Text style={[t.text.caption, { flexShrink: 1 }]}>
-            <Text style={{ color, fontWeight: "600" }}>{status.label}</Text>
-            {caption ? ` · ${caption}` : ""}
-          </Text>
-        </View>
-      </View>
-      {trailing}
-    </View>
-  );
+  return <PageHeading title={title} compact={t.compact} panel={panel} colors={t.color} statusColor={color} action={trailing}
+    caption={<><Text style={{ fontWeight: "600", color }}>{status.label}</Text>{caption ? ` · ${caption}` : ""}</>} />;
 }
 
 /** Fixed-width cards that wrap on wide layouts and stack in compact ones. */

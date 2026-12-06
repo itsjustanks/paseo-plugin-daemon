@@ -1,3 +1,4 @@
+import { PageHeading } from "../page-heading";
 import type { PluginTheme } from "@getpaseo/plugin";
 import * as HostRN from "@getpaseo/plugin/client/react-native";
 import React, { createContext, useContext, useMemo, useRef, useState } from "react";
@@ -295,27 +296,10 @@ export function Dot({ status }: { status: Status }) {
   return <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: statusColor(t, status), flexShrink: 0 }} />;
 }
 
-/**
- * The page header every plugin shares: the plugin's icon and name, one line
- * of status beside a coloured dot, and the page's own actions on the right.
- */
-export function Header({ title, icon = "Brain", status, caption, trailing, panel }: { title: string; icon?: string; status?: Status; caption: string; trailing?: React.ReactNode; /** A side panel: the title a step smaller. */ panel?: boolean }) {
+export function Header({ title, status, caption, trailing, panel }: { title: string; status?: Status; caption: string; trailing?: React.ReactNode; panel?: boolean }) {
   const t = useTokens();
-  return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: t.space.row }}>
-      <IconBadge name={icon} size={panel ? 36 : t.compact ? 40 : 46} />
-      <View style={{ flex: 1, minWidth: 0, gap: SPACE.hair }}>
-        <Text accessibilityRole="header" style={panel ? t.text.display : t.text.page}>
-          {title}
-        </Text>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: t.space.sm }}>
-          {status ? <Dot status={status} /> : null}
-          <Text style={[t.text.caption, { flexShrink: 1 }]}>{caption}</Text>
-        </View>
-      </View>
-      {trailing ? <View style={{ flexShrink: 0 }}>{trailing}</View> : null}
-    </View>
-  );
+  return <PageHeading title={title} compact={t.compact} panel={panel} colors={t.color} caption={caption}
+    statusColor={status ? statusColor(t, status) : undefined} action={trailing} />;
 }
 
 /** A heading over a group, with an optional icon and something on the right (a count, an action). */
