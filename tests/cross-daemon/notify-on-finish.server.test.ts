@@ -24,6 +24,9 @@ function fakeDaemons() {
   const agents = new Map<string, FakeAgent>();
   const delivered: { where: Where; agentId: string; text: string }[] = [];
   let startTurnOnSend = true;
+  // Distinct simulated agent updates must be distinguishable even within one wall-clock millisecond.
+  let updateTime = Date.parse("2020-01-01T00:00:00.000Z");
+  const nextUpdate = () => new Date(++updateTime).toISOString();
   const handle = async (where: Where, args: readonly string[], promptText?: string) => {
     const [command, agentId] = args;
     const agent = agents.get(`${where}/${agentId}`);
@@ -32,7 +35,7 @@ function fakeDaemons() {
     if (command === "logs") return agent.lastText;
     if (command === "send") {
       delivered.push({ where, agentId, text: promptText ?? "" });
-      if (startTurnOnSend) Object.assign(agent, { status: "running", updatedAt: new Date().toISOString() });
+      if (startTurnOnSend) Object.assign(agent, { status: "running", updatedAt: nextUpdate() });
       return "{}";
     }
     throw new Error(`unexpected command ${command}`);
@@ -44,7 +47,7 @@ function fakeDaemons() {
   const put = (where: Where, agentId: string, status: string) =>
     agents.set(`${where}/${agentId}`, { status, updatedAt: "2020-01-01T00:00:00.000Z", lastText: "" });
   const finish = (where: Where, agentId: string, lastText: string) =>
-    Object.assign(agents.get(`${where}/${agentId}`)!, { status: "idle", updatedAt: new Date().toISOString(), lastText });
+    Object.assign(agents.get(`${where}/${agentId}`)!, { status: "idle", updatedAt: nextUpdate(), lastText });
   const setStatus = (where: Where, agentId: string, status: string) => Object.assign(agents.get(`${where}/${agentId}`)!, { status });
   return {
     cli,
