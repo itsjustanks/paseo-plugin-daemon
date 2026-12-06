@@ -13,7 +13,7 @@ const saved = z.object({
 
 // Connectors owns its checks and credentials. Tools displays counts from its last completed check.
 export async function readConnectorSummary(home = process.env.PASEO_HOME || join(homedir(), ".paseo")) {
-  const file = await open(join(home, "plugin-data", "paseo-mcp", "cache.json"), "r").catch(() => null);
+  const file = await open(join(home, "plugin-data", "daemon-link", "cache.json"), "r").catch(() => null);
   if (!file) return { report: null };
   try {
     const stat = await file.stat();

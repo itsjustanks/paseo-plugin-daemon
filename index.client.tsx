@@ -1,3 +1,6 @@
+import { frameScreens } from "./client/tools-frame";
+import contributeMemories from "./client/memories/entry";
+import contributeConnectors from "./client/connectors/register";
 import { contributeCrossDaemonClient } from "./client/cross-daemon/register";
 import { workspaceBrowserOpener } from "./client/browser-navigation";
 import { WorkspaceBrowserPanel } from "./client/managed-browser/panel";
@@ -32,7 +35,7 @@ export default function contribute(client: PluginClientContext) {
   const Surface = (props: PluginSurfaceProps & { params?: Record<string, string> }) => <DaemonSurface {...props} openConnectors={openConnectors} shortcuts={shortcuts} onWatchBrowser={onWatchBrowser} />;
   // A screen and the app's own sidebar row on Paseo 0.11 apps; the surface and sidebar item before.
   // On 0.11 the row also carries a status dot; pressing it opens a quick health check.
-  registerMainScreen(client, { id: MAIN_SCREEN, title: "Tools", screenTitle: (params) => tabTitle(resolveTab(params.tab, params.open).tab), icon: "Network", Component: Surface, Trailing: makeStatusTrailing(makeQuickHealth(MAIN_SCREEN)) });
+  registerMainScreen(client, { id: MAIN_SCREEN, title: "Paseo Tools", screenTitle: (params) => tabTitle(resolveTab(params.tab, params.open).tab), icon: "Network", Component: Surface, Trailing: makeStatusTrailing(makeQuickHealth(MAIN_SCREEN)) });
   client.addWorkspacePanel({
     id: "daemon-link", title: "Tools", icon: "Network", context: "workspace",
     // `locations` defaults to ["workspace"] alone; without "explorer" the tab never shows in Projects.
@@ -130,7 +133,10 @@ export default function contribute(client: PluginClientContext) {
   // A chip only when a chat needs attention (0.11.0). Host health at a glance is the sidebar row's dot and
   // popover; no sidebar footer item, since on every app that has one the row already shows the same thing.
   const removePills = registerHealthPills(client);
-  return () => { stopCrossDaemonSync(); removeBrowserChat(); removeBrowserPresence(); browserNavigation.stop(); removePills(); void removeAttachments(); };
+  const frame = frameScreens(tab => openMainScreen(client, MAIN_SCREEN, tab === "overview" ? {} : { tab }));
+  const closeMemories = contributeMemories(client, frame);
+  const closeConnectors = contributeConnectors(client, frame);
+  return () => { closeMemories(); closeConnectors(); stopCrossDaemonSync(); removeBrowserChat(); removeBrowserPresence(); browserNavigation.stop(); removePills(); void removeAttachments(); };
 }
 
 /** Asks the daemon for a fresh health check; the screen, panel and sidebar dot then read it. A failure just opens the page as it is. */

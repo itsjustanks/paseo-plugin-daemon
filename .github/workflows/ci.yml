@@ -52,6 +52,9 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      - name: Test memory dialogs and scale
+        run: HOME="$(mktemp -d)" npm run test:memory-native
+
       - name: Test with coverage thresholds
         run: npm run test:coverage
 

@@ -1,17 +1,17 @@
 {
-  "name": "paseo-plugin-daemon",
-  "description": "Tools for Paseo: private localhost links, reviewed Git project transfers, and project-scoped monitoring.",
+  "name": "paseo-tools",
+  "description": "Paseo tools for machines, workspaces, connectors, skills and memories.",
   "private": true,
   "type": "module",
-  "version": "0.22.0",
+  "version": "0.23.0",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/itsjustanks/paseo-plugin-daemon.git"
+    "url": "git+https://github.com/itsjustanks/paseo-tools.git"
   },
-  "homepage": "https://github.com/itsjustanks/paseo-plugin-daemon#readme",
+  "homepage": "https://github.com/itsjustanks/paseo-tools#readme",
   "bugs": {
-    "url": "https://github.com/itsjustanks/paseo-plugin-daemon/issues"
+    "url": "https://github.com/itsjustanks/paseo-tools/issues"
   },
   "engines": {
     "node": ">=20.19.4"
@@ -25,7 +25,9 @@
     "preview:ui": "vite --config tests/ui/vite.config.mts",
     "test:compatibility": "node scripts/verify-compatibility.mjs && node scripts/cross-daemon/verify-compatibility.mjs",
     "test:browser-build": "node --test scripts/browser/bootstrap.test.mjs",
-    "test:browser-smoke": "vitest run --config vitest.browser-smoke.config.ts"
+    "test:browser-smoke": "vitest run --config vitest.browser-smoke.config.ts",
+    "test:connectors": "vitest run connectors/tests",
+    "test:memory-native": "node --import tsx --test --test-concurrency=1 memories/tests/confirm-*.test.ts memories/tests/perf/*.test.ts"
   },
   "devDependencies": {
     "@babel/parser": "7.29.8",
@@ -41,17 +43,18 @@
     "react-native": "0.81.5",
     "react-native-web": "0.21.2",
     "react-test-renderer": "19.1.0",
+    "tsx": "^4.23.13",
     "typescript": "^5.9.3",
     "vite": "8.2.2",
     "vitest": "4.1.11"
   },
   "dependencies": {
+    "@getpaseo/plugin": "0.11.1",
     "@getpaseo/relay": "0.7.2",
     "@modelcontextprotocol/sdk": "1.30.0",
     "agent-browser": "0.38.2",
-    "ws": "8.21.3",
-    "@getpaseo/plugin": "0.11.1",
     "esbuild": "0.28.2",
+    "ws": "8.21.3",
     "zod": "4.4.3"
   }
 }

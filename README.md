@@ -1,4 +1,4 @@
-# Tools for Paseo
+# Paseo Tools
 
 Open **Tools → Machines** to see each connected computer’s CPU, memory, free disk space and agent-access settings.
 Under **Tools → Workspaces → Workspace tree**, open a project, follow a chat’s subthreads across worktrees, or start
@@ -7,8 +7,11 @@ an empty child chat with its parent’s provider and model. Open **Tools Browser
 The Tools sidebar stays visible on wide screens. Narrow panels keep labeled tabs.
 **Tools → Connectors** shows the last connector health check on this host. Select a workspace to open
 its native Connectors panel.
-Install and enable [Connectors](https://github.com/itsjustanks/paseo-mcp) for account management,
-sign-in and project configuration.
+**Manage accounts and servers** opens the bundled manager. Use `/connectors` inside a chat for its tools and sign-in.
+Use **Skills** to browse installed skills and **Memories** to review agent instructions and project notes.
+Both pages and their workspace panels ship with Tools.
+When upgrading from the standalone Connectors plugin, finish pending sign-ins, disable `paseo-mcp`, then update Tools.
+Tools adopts existing settings on startup and uses the same provider accounts and grants.
 On clients without workspace layout support, use **Open Connectors** in the command center.
 
 Tools also shows running processes and dev servers, supports reviewed stops, and opens private app links between hosts.
@@ -127,10 +130,10 @@ job is to make that one press.
 
 ## Install
 
-Add `itsjustanks/paseo-plugin-daemon` in **Paseo → Settings → Plugins**, or use the CLI:
+Add `itsjustanks/paseo-tools` in **Paseo → Settings → Plugins**, or use the CLI:
 
 ```sh
-paseo plugin add itsjustanks/paseo-plugin-daemon
+paseo plugin add itsjustanks/paseo-tools
 paseo plugin ls
 ```
 
@@ -609,7 +612,7 @@ framework handling, pressure thresholds, and known limitations.
 
 ## Paseo compatibility
 
-Tools 0.22.0 requires Paseo **0.11.1 or newer**. Both entries compile and register with the real
+Tools 0.23.0 requires Paseo **0.11.1 or newer**. Both entries compile and register with the real
 0.11.1 and 0.11.2 SDK/compiler under Node 22.23.2. There is no upper version bound. This release does
 not claim Paseo 0.9 compatibility. Existing core Node engine metadata remains `>=20.19.4`; the new
 browser bridge/bootstrap was exercised on Node 22.23.2. Its supervisor, MCP server and CLI wrapper
@@ -644,8 +647,8 @@ currently target HTTP services on IPv4 loopback.
 ## Development and contributing
 
 ```sh
-git clone https://github.com/itsjustanks/paseo-plugin-daemon.git
-cd paseo-plugin-daemon
+git clone https://github.com/itsjustanks/paseo-tools.git
+cd paseo-tools
 npm ci --ignore-scripts # development: Node 24.20.0; never run agent-browser postinstall
 npm run typecheck
 npm test
@@ -668,7 +671,7 @@ makes every browser link fail so the error path can be driven. The fixture stubs
 headless run can assert where a reserved tab was sent without a real browser tab.
 See [screenshot instructions](docs/screenshots/README.md) before refreshing public images.
 
-The runtime ID is `daemon-link`; the package name is `paseo-plugin-daemon`. Install a local checkout
+The runtime ID is `daemon-link`; the package name is `paseo-tools`. Install a local checkout
 in a development daemon with `paseo plugin install /absolute/path/to/checkout --id daemon-link`.
 Use `paseo plugin reload daemon-link` after source changes; a daemon restart is unnecessary.
 

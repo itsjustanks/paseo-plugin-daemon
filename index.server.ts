@@ -1,3 +1,6 @@
+import { adoptToolSettings } from "./server/adopt-tool-settings";
+import contributeMemories from "./server/memories/entry";
+import contributeConnectors from "./server/connectors/register";
 import { connectorSummary } from "./shared/connectors";
 import { readConnectorSummary } from "./server/connector-summary";
 import { contributeManagedBrowser } from "./server/managed-browser/register";
@@ -67,6 +70,7 @@ function housekeepingReader(handle: SettingsHandle): () => Promise<HousekeepingS
 }
 
 export default function contribute(server: PluginServerContext) {
+  adoptToolSettings();
   server.handle(connectorSummary, () => readConnectorSummary());
   const removeResourceGuidance = registerResourceGuidance(server);
   const closeManagedBrowser = contributeManagedBrowser(server);
@@ -153,10 +157,12 @@ export default function contribute(server: PluginServerContext) {
   server.handle(peer.peerServices, ({ id }, context) => runtime.withContext(context, () => runtime.peers.services(id)));
   server.handle(peer.peerForward, ({ id, port }, context) => runtime.withContext(context, () => runtime.peers.forward(id, port)));
   server.handle(peer.peerDisconnect, ({ id }, context) => runtime.withContext(context, () => runtime.peers.disconnect(id)));
+  const closeMemories = contributeMemories(server);
+  const closeConnectors = contributeConnectors(server);
   return () => stopActiveWork({
     cross: stopCrossDaemon, recovery: closeRecovery,
     housekeeping: () => runtime.housekeeper.close(), browsers: () => browsers.close(),
-    cancel: [removeHooks, removeResourceGuidance, () => { if (typeof offArchived === "function") offArchived(); }, unsubscribe,
+    cancel: [closeMemories, closeConnectors, removeHooks, removeResourceGuidance, () => { if (typeof offArchived === "function") offArchived(); }, unsubscribe,
       () => health.close(), () => runtime.guard?.close(), () => runtime.processes.close()],
     close: [closeManagedBrowser, () => runtime.disk.close(), () => runtime.links.close(), () => runtime.peers.close(), () => runtime.transfers.close()],
   }).then(() => undefined);

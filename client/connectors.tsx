@@ -5,7 +5,8 @@ import { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { connectorSummary } from "../shared/connectors";
 import { useOptionalPaseo } from "./ask";
-import { Meta, SectionTitle, SPACE, TYPE } from "./kit";
+import { openMcp } from "./connectors/navigate";
+import { Button, Meta, SectionTitle, SPACE, TYPE } from "./kit";
 import { listConnectorWorkspaces } from "./workspace-tree";
 
 export type OpenConnectors = (workspaceId: string) => void;
@@ -15,7 +16,7 @@ export function workspaceConnectorOpener(client: PluginClientContext): OpenConne
     workspaceLayout?(workspaceId: string): { open(target: { panelId: string }): unknown };
   };
   if (typeof host.workspaceLayout !== "function") return undefined;
-  return id => { host.workspaceLayout!(id).open({ panelId: "paseo-mcp/mcp-connections" }); };
+  return id => { host.workspaceLayout!(id).open({ panelId: "daemon-link/mcp-connections" }); };
 }
 
 export function ConnectorsTab({ theme, host, navigation, openConnectors }: PluginSurfaceProps & { openConnectors?: OpenConnectors }) {
@@ -35,11 +36,12 @@ export function ConnectorsTab({ theme, host, navigation, openConnectors }: Plugi
       openConnectors!(id);
       navigation!.openWorkspace({ workspaceId: id, serverId: host.id });
     } catch {
-      setError("Paseo could not open this panel. Check that Connectors is enabled on this host, then try again.");
+      setError("Paseo could not open this panel. Refresh the workspaces and try again.");
     }
   }
   return <View style={{ gap: SPACE.md }}>
     <SectionTitle theme={theme} icon="Plug">Connectors</SectionTitle>
+    <Button theme={theme} label="Manage accounts and servers" onPress={() => openMcp()} />
     <Text style={{ ...TYPE.body, color: colors.foreground }}>{report
       ? report.healthy + " of " + report.total + " healthy · " + report.signIn + " need sign-in"
       : summary.isPending ? "Reading the last health check…" : summary.isError ? "Could not read connector health." : "No saved connector health check on this host."}</Text>

@@ -1,3 +1,6 @@
+import { MemoriesSurface } from "./memories/surface";
+import { SkillsSurface } from "./memories/skills-surface";
+import { ToolsFrame } from "./tools-frame";
 import { ConnectorsTab, type OpenConnectors } from "./connectors";
 import { RecoverySection } from "./recovery";
 import { WorkspaceTree } from "./workspace-tree";
@@ -25,7 +28,7 @@ import { Accordion, AccordionItem, IconBadge, MessageBar, QuietLine, SectionTitl
 import { CacheList, DiskCard, WorkspaceList, idleClearable, useClearJob, useDiskReport } from "./workspaces";
 import { DeleteDialog } from "./clear";
 import { formatSize } from "../shared/disk";
-import { TAB_IDS, TabBar, TabLine, type TabId } from "./navigation";
+import { TabLine, type TabId } from "./navigation";
 import { OpenRow } from "./open-row";
 import { errorMessage, useOpenService } from "./open-service";
 import { Peers } from "./peers";
@@ -51,7 +54,7 @@ export function DaemonSurface(props: DaemonProps) {
 }
 
 /** The page header: the plugin's icon and name, one line on this host with a coloured dot, and the page's one Refresh link (0.12.1). */
-export function PageHeader({ theme, title = "Tools", host, tone, line, onRefresh, refreshing }: { theme: PluginSurfaceProps["theme"]; title?: string; host: string; tone: Tone; line: string; onRefresh?: () => void; refreshing?: boolean }) {
+export function PageHeader({ theme, title = "Paseo Tools", host, tone, line, onRefresh, refreshing }: { theme: PluginSurfaceProps["theme"]; title?: string; host: string; tone: Tone; line: string; onRefresh?: () => void; refreshing?: boolean }) {
   const t = useTokens();
   const dot = tone === "success" ? t.color.success : tone === "warning" ? t.color.warning : tone === "danger" ? t.color.danger : t.color.muted;
   return (
@@ -160,20 +163,17 @@ function DaemonBody(props: DaemonProps) {
   const headerTone: Tone = links.isError ? "danger" : !verdict ? "neutral" : verdict.status === "ok" ? "success" : verdict.status === "critical" ? "danger" : verdict.status === "warning" ? "warning" : "neutral";
   // The memory basis is said here once (0.12.1), not again on Overview's Memory row.
   const headerLine = links.isError ? "Tools isn't answering" : container?.memoryLimitBytes ? `Container with a ${formatBytes(container.memoryLimitBytes)} memory limit` : summary.data?.platform === "darwin" ? "macOS, whole machine" : links.data ? "Connected" : "Connecting…";
-  const [wide, setWide] = useState(false);
-  const sidebar = wide && !layout.compact;
-  const nav = <TabBar theme={theme} compact={layout.compact} vertical={sidebar} tabs={TAB_IDS} active={tab} onSelect={go} />;
   const pad = layout.compact ? SPACE.md : SPACE.section;
   const foldOpen = (id: Fold) => fold.id === id;
   const foldKey = (id: Fold) => `${id}-${fold.id === id ? fold.asked : "closed"}`;
 
   return (
-    <View style={{ flex: 1, minWidth: 0, flexDirection: sidebar ? "row" : "column", backgroundColor: t.color.surface0 }}
-      onLayout={event => setWide(event.nativeEvent.layout.width >= 920)}>
-      {sidebar && <ScrollView style={{ width: 180, flexGrow: 0, borderRightWidth: 1, borderColor: theme.colors.border }} contentContainerStyle={{ padding: SPACE.md }}>{nav}</ScrollView>}
+    <ToolsFrame theme={theme} compact={layout.compact} tab={tab} go={go}>
+    {tab === "skills" ? <SkillsSurface theme={theme} host={props.host} layout={layout} /> :
+      tab === "memories" ? <MemoriesSurface theme={theme} host={props.host} layout={layout} /> :
     <ScrollView style={{ flex: 1, minWidth: 0 }} contentContainerStyle={{ padding: pad, paddingBottom: SPACE.section * 2, maxWidth: tab === "workspaces" || tab === "processes" ? 1320 : t.maxWidth, width: "100%", alignSelf: "center" }}>
       <PageHeader theme={theme} host={props.host.label} tone={headerTone} line={headerLine} onRefresh={refreshAll} refreshing={check.isPending} />
-      {sidebar ? <View style={{ height: SPACE.section }} /> : nav}
+      <View style={{ height: SPACE.md }} />
       <TabLine theme={theme} tab={tab} />
       {message ? <MessageBar theme={theme} tone={message.tone} text={message.text} /> : null}
       <View style={{ gap: t.space.xl }}>
@@ -241,8 +241,8 @@ function DaemonBody(props: DaemonProps) {
       </View>}
       {stopReview}
       <ForceStopModal theme={theme} target={liveForceTarget} plan={forcePlan} busy={forceMutation.isPending} onCancel={() => setForceTarget(null)} onConfirm={(process) => forceMutation.mutate(process)} />
-    </ScrollView>
-    </View>
+    </ScrollView>}
+    </ToolsFrame>
   );
 }
 

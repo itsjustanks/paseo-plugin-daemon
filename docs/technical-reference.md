@@ -8,7 +8,7 @@ Bring remote dev servers to your computer's localhost, and monitor each daemon f
 One plugin for **Paseo 0.7.2 and the upcoming 0.8 API**. Both versions provide private localhost
 forwarding, service discovery, fallback tunnels, and monitoring. Hosts with the 0.8 composer API
 also get a `/daemon-link` shortcut; it appears only when that capability is available.
-The package is `paseo-plugin-daemon`; the runtime ID and sidebar surface are `daemon-link`.
+The package is `paseo-tools`; the runtime ID and sidebar surface are `daemon-link`.
 
 ## What each tab does
 
@@ -143,10 +143,10 @@ What this means in practice:
 
 ## Install
 
-In **Settings → Plugins**, add `itsjustanks/paseo-plugin-daemon`, or run:
+In **Settings → Plugins**, add `itsjustanks/paseo-tools`, or run:
 
 ```sh
-paseo plugin add itsjustanks/paseo-plugin-daemon
+paseo plugin add itsjustanks/paseo-tools
 paseo plugin ls
 ```
 
@@ -247,8 +247,8 @@ The gate currently targets an HTTP upstream on IPv4 loopback.
 ## Development
 
 ```sh
-git clone https://github.com/itsjustanks/paseo-plugin-daemon.git
-cd paseo-plugin-daemon
+git clone https://github.com/itsjustanks/paseo-tools.git
+cd paseo-tools
 npm ci
 npm run typecheck
 npm test
