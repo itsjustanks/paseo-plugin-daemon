@@ -72,7 +72,7 @@ export function makeQuickHealth(screenId: string): ComponentType<PopoverProps> {
       <View style={{ padding: SPACE.md, gap: SPACE.row, minWidth: 280, maxWidth: 380 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.sm }}>
           <Dot color={dotColor(theme, state.tone)} />
-          <Text style={{ ...TYPE.item, color: theme.colors.foreground, flexShrink: 1 }}>{`Hosts · ${state.text}`}</Text>
+          <Text style={{ ...TYPE.item, color: theme.colors.foreground, flexShrink: 1 }}>{`Tools · ${state.text}`}</Text>
         </View>
         {load ? (
           <View style={{ gap: SPACE.hair }}>
@@ -93,7 +93,7 @@ export function makeQuickHealth(screenId: string): ComponentType<PopoverProps> {
             <Text style={{ ...TYPE.secondary, color: theme.colors.foreground, flexShrink: 1 }}>{service.state === "up" && service.latencyMs !== null ? `${service.name} · ${seconds(service.latencyMs)}` : service.message}</Text>
           </View>
         ))}
-        <Button theme={theme} label="Open Hosts" icon="Network" primary onPress={() => { openScreen({ screenId }); close(); }} />
+        <Button theme={theme} label="Open Tools" icon="Network" primary onPress={() => { openScreen({ screenId }); close(); }} />
         {diskIssue ? <Button theme={theme} label="Free up space" icon="HardDrive" onPress={() => { openScreen({ screenId, params: { tab: "workspaces" } }); close(); }} /> : null}
         <Button theme={theme} label="See heavy processes" icon="Cpu" onPress={() => { openScreen({ screenId, params: { tab: "processes" } }); close(); }} />
         <Button theme={theme} label="Check again" icon="RefreshCw" busy={checking} onPress={() => void refresh()} />
@@ -110,7 +110,7 @@ export function makeStatusTrailing(Quick: ComponentType<PopoverProps>): Componen
     const dot = <Dot color={dotColor(theme, state.tone)} />;
     if (!openPopover) return dot;
     return (
-      <Pressable accessibilityRole="button" accessibilityLabel={`Hosts: ${state.text}${state.detail ? `, ${state.detail.replace(/\.+$/, "")}` : ""}. Quick health check`} hitSlop={SPACE.sm} onPress={() => openPopover(Quick)} style={{ padding: SPACE.xs }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Tools: ${state.text}${state.detail ? `, ${state.detail.replace(/\.+$/, "")}` : ""}. Quick health check`} hitSlop={SPACE.sm} onPress={() => openPopover(Quick)} style={{ padding: SPACE.xs }}>
         {dot}
       </Pressable>
     );

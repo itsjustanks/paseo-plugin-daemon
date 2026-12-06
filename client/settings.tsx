@@ -180,7 +180,7 @@ export function HostsSettings({ theme, host }: PluginSurfaceProps) {
   if (settings.status === "loading") return <Text style={muted}>Loading Hosts settings…</Text>;
   if (settings.status !== "ready") {
     return (
-      <SettingsSection title="Hosts">
+      <SettingsSection title="Tools">
         <Text accessibilityRole="alert" style={style}>{settings.error}</Text>
         <SettingsCard>
           <SettingsAction label="Try again" actionLabel="Reload" onPress={settings.reload} />

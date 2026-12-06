@@ -35,7 +35,7 @@ describe("buildDaemonRows", () => {
       serverId: "srv_phone",
       label: "Old laptop",
       state: "unavailable",
-      detail: "Cross-daemon is unavailable. Check that Paseo and Hosts are up to date.",
+      detail: "Cross-daemon is unavailable. Check that Paseo and Tools are up to date.",
     });
   });
 
@@ -46,7 +46,7 @@ describe("buildDaemonRows", () => {
 
   it("does not claim the plugin is missing when a daemon failed to answer", () => {
     const [row] = buildDaemonRows([host("srv_mac", "MacBook")], { daemons: [], failedCount: 1 });
-    expect(row.detail).toBe("Could not read this host. Reconnect it and check that Paseo and Hosts are up to date.");
+    expect(row.detail).toBe("Could not read this host. Reconnect it and check that Paseo and Tools are up to date.");
   });
 
   it("marks a host that is offline", () => {

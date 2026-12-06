@@ -1,7 +1,7 @@
 # Hosts cross-daemon integration
 
 The client and server entries register cross-daemon coordination once per installation. The dedicated
-**Hosts → Connections** tab shows configured computers, their connection and agent-access state, and the
+**Tools → Machines** tab shows configured computers, their connection and agent-access state, and the
 next action. Setup instructions fold away when at least two computers are configured. Restricted app/file
 grants, SSH forwards and SSH recovery have separate disclosures below it. Old Workspaces connection deep
 links redirect to their new location.

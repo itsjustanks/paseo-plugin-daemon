@@ -179,10 +179,10 @@ export function helpQuestions(minutes: string, shortcuts: boolean): Question[] {
     {
       icon: "Network", question: "How can agents on my computers work together?",
       answer: [
-        "Open Connections. Add each computer through Paseo's pairing-link flow, then review agent access separately for each online computer. Access starts off. Enabling shares full daemon control with the other computers you opt in, including agents and files beyond private app grants.",
+        "Open Machines. Add each computer through Paseo's pairing-link flow, then review agent access separately for each online computer. Access starts off. Enabling shares full daemon control with the other computers you opt in, including agents and files beyond private app grants.",
         "After the computers share access, start a new Claude, Codex or OpenCode agent. It can find remote workspaces, read activity and ask another agent to do a task. Pairing alone never sends a task or migrates an agent. Turning off does not revoke links already shared; rotate credentials separately.",
       ],
-      action: { label: "Open Connections", tab: "connections" },
+      action: { label: "Open Machines", tab: "connections" },
     },
     {
       icon: "Server", question: "Why is my Python HTTP server waiting?",
@@ -201,7 +201,7 @@ export function helpQuestions(minutes: string, shortcuts: boolean): Question[] {
       icon: "Laptop", question: "Can I open it privately, only on my own computer?",
       answer: [
         "Yes. Pair this host with your own computer once (both need Paseo and Hosts), and its dev servers open at 127.0.0.1 on your computer. Nothing is published.",
-        "Already reach this host with SSH keys? Save an SSH forward instead. Both live under Connections.",
+        "Already reach this host with SSH keys? Save an SSH forward instead. Both live under Machines.",
       ],
       action: { label: "Pair my computer", tab: "connections", fold: "private" },
     },
@@ -244,7 +244,7 @@ export function helpQuestions(minutes: string, shortcuts: boolean): Question[] {
     {
       icon: "MapPin", question: "Where else does Hosts show disk space?",
       answer: [
-        "A workspace's Hosts tab: when 500 MB or more of it looks safe to clear, or the disk is 85% full, it shows the workspace's size and Ask an agent to clean this up. Otherwise it's one quiet line at the bottom.",
+        "A workspace's Tools tab: when 500 MB or more of it looks safe to clear, or the disk is 85% full, it shows the workspace's size and Ask an agent to clean this up. Otherwise it's one quiet line at the bottom.",
         "The sidebar dot turns yellow at 85% full and red at 95%; press it, then Free up space. At 95% a chip also appears under every chat's message box, since agents start failing to write files.",
         `In the Command Center: Check disk space and Clean up disk space.${shortcuts ? " In a chat's message box: /disk checks now, /disk clean asks an agent." : ""} In the attach menu, Hosts → Disk report gives an agent the whole picture. Asking an agent about a heavy process mentions the disk when it's low.`,
         "These read the last check. Only Refresh on Workspaces, Check disk space and /disk start a new one.",
@@ -341,7 +341,7 @@ export function helpQuestions(minutes: string, shortcuts: boolean): Question[] {
       icon: "Zap", question: "Is there a quicker way to check?",
       answer: [
         "The dot beside Hosts in the sidebar is green when all is calm. Press it for a quick check without opening this page.",
-        `In the Command Center: Open Hosts, Show heavy processes, Check host now, and Check disk space.${shortcuts ? " In a chat's message box: /hosts opens this workspace's Hosts tab, /heavy-processes shows the heaviest jobs, /check-host checks now, and /disk checks disk space." : ""}`,
+        `In the Command Center: Open Tools, Show heavy processes, Check host now, and Check disk space.${shortcuts ? " In a chat's message box: /hosts opens this workspace's Tools tab, /heavy-processes shows the heaviest jobs, /check-host checks now, and /disk checks disk space." : ""}`,
       ],
     },
     {
@@ -364,7 +364,7 @@ export function HelpTab({ theme, compact, go, minutes, shortcuts }: { theme: The
     <Accordion theme={theme}>
       <AccordionItem theme={theme} compact={compact} icon="LifeBuoy" title="How do I work with my laptop closed?" summary="Watch a remote browser, connect hosts, or recover an offline target">
         <Text style={{ ...TYPE.body, color: theme.colors.foreground }}>Select an always-on remote host in Paseo. Processes → Browsers observes its existing Agent Browser sessions inside Paseo; the browser keeps running on the selected host. Hosts does not install or start a browser. A sleeping laptop cannot keep its own local host running.</Text>
-        <Text style={{ ...TYPE.body, color: theme.colors.foreground }}>Agent access under Connections shares full daemon authority only after explicit confirmation; it is separate from private app and file grants. For an offline target, select an online helper and open Recover another host. Saved SSH connections never run automatically.</Text>
+        <Text style={{ ...TYPE.body, color: theme.colors.foreground }}>Agent access under Machines shares full daemon authority only after explicit confirmation; it is separate from private app and file grants. For an offline target, select an online helper and open Recover another host. Saved SSH connections never run automatically.</Text>
         <Row><Button theme={theme} label="Recover another host" onPress={() => go("connections", "recovery")} /><Link theme={theme} label="Headless setup guide" onPress={() => { void Linking.openURL("https://github.com/itsjustanks/paseo-plugin-daemon/blob/main/docs/headless-setup.md").catch(() => undefined); }} /></Row>
       </AccordionItem>
       <AccordionItem theme={theme} compact={compact} icon="BookOpen" title="How does Hosts work?" summary="What it watches, what it does about it, and the words it uses">

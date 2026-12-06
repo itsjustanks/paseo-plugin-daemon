@@ -12,7 +12,7 @@ export const TABS: ReadonlyArray<{ id: TabId; label: string; icon: string; line?
   { id: "overview", label: "Overview", icon: "LayoutDashboard" },
   { id: "processes", label: "Processes", icon: "Cpu", line: "Find what is using memory and CPU. Review jobs, browsers and Housekeeping." },
   { id: "workspaces", label: "Workspaces", icon: "FolderTree", line: "Running apps, workspaces and disk use." },
-  { id: "connections", label: "Connections", icon: "Network", line: "Connect your computers, then choose whether their agents can work together." },
+  { id: "connections", label: "Machines", icon: "Network", line: "Connect your computers, then choose whether their agents can work together." },
   { id: "help", label: "Help", icon: "CircleHelp" },
 ];
 export { TAB_IDS, type TabId };

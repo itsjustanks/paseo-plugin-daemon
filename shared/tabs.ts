@@ -1,10 +1,10 @@
 /** Hosts destinations and backwards-compatible links. Connections separates agent access from workspace inventory. */
 
-/** The screen's header title for a tab (0.12.1): "Hosts", "Hosts · Processes". */
+/** The screen's header title for a tab (0.12.1): "Tools", "Tools · Processes". */
 export function tabTitle(tab: TabId): string {
-  return tab === "overview" ? "Hosts" : `Hosts · ${TAB_LABELS[tab]}`;
+  return tab === "overview" ? "Tools" : `Tools · ${TAB_LABELS[tab]}`;
 }
-export const TAB_LABELS: Record<TabId, string> = { overview: "Overview", processes: "Processes", workspaces: "Workspaces", connections: "Connections", help: "Help" };
+export const TAB_LABELS: Record<TabId, string> = { overview: "Overview", processes: "Processes", workspaces: "Workspaces", connections: "Machines", help: "Help" };
 export const TAB_IDS = ["overview", "processes", "workspaces", "connections", "help"] as const;
 export type TabId = (typeof TAB_IDS)[number];
 
@@ -18,6 +18,7 @@ export type TabTarget = { tab: TabId; fold: Fold | null };
 
 /** Old ids from 0.8 to 0.10, and a few plain aliases, to where they live now. */
 const LEGACY: Record<string, TabTarget> = {
+  machines: { tab: "connections", fold: null },
   "cross-daemon": { tab: "connections", fold: null },
   health: { tab: "processes", fold: null },
   "daemon-health": { tab: "processes", fold: null },
