@@ -28,7 +28,7 @@ You can read these measurements with agent access off.
   Explicit confirmation shares
   full daemon authority between opted-in hosts, separately from restricted app and file access.
   Turning it off does not revoke pairing links already shared.
-- Recover another host from Overview or Command Center → Machines. Select an online helper, save a
+- Recover another host from Host or Command Center → Machines. Select an online helper, save a
   hostname/SSH alias and local SSH config/key reference, then test or review a fixed recovery action.
   Remove deletes only the saved connection. No startup SSH, automatic recovery or credential setup.
 

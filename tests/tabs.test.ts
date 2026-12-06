@@ -4,9 +4,9 @@ import { describe, expect, it } from "vitest";
 import { TAB_IDS, resolveTab, TAB_LABELS } from "../shared/tabs";
 
 describe("Hosts tabs (0.11.0)", () => {
-  it("has eight named tabs, in the order people come to do things", () => {
-    expect(TAB_IDS).toEqual(["overview", "processes", "workspaces", "connections", "connectors", "skills", "memories", "help"]);
-    expect(TAB_IDS.length).toBe(8);
+  it("has nine named tabs, in the order people come to do things", () => {
+    expect(TAB_IDS).toEqual(["overview", "host", "processes", "workspaces", "connections", "connectors", "skills", "memories", "help"]);
+    expect(TAB_IDS.length).toBe(9);
   });
 
   it("opens the current tabs by id, and Overview for anything unknown or missing", () => {
@@ -27,7 +27,7 @@ describe("Hosts tabs (0.11.0)", () => {
   });
 
   it("names the header after the tab", () => {
-    expect(TAB_IDS.map(id => TAB_LABELS[id])).toEqual(["Overview", "Processes", "Workspaces", "Machines", "Connectors", "Skills", "Memories", "Help"]);
+    expect(TAB_IDS.map(id => TAB_LABELS[id])).toEqual(["Overview", "Host", "Processes", "Workspaces", "Machines", "Connectors", "Skills", "Memories", "Help"]);
     expect(resolveTab("machines")).toEqual({ tab: "connections", fold: null });
     expect(resolveTab("cross-daemon")).toEqual({ tab: "connections", fold: null });
     // 0.14.0: old links to Dev servers land on Workspaces.

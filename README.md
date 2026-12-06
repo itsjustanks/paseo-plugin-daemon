@@ -20,7 +20,7 @@ The plugin requires Paseo 0.11.1 or newer. Existing installations use the `daemo
 [Private connection](#your-first-private-connection) · [Screenshots](#inside-the-plugin) ·
 [Troubleshooting](#troubleshooting) · [Contributing](#development-and-contributing)
 
-![Hosts Overview: the state in words, memory against its limit, heavy jobs.](docs/screenshots/overview.png)
+![Host health: the state in words, memory against its limit, heavy jobs.](docs/screenshots/overview.png)
 
 *Actual plugin components rendered with fictional data. Every screenshot in this repository uses
 an isolated preview: no real accounts, host addresses, project names, credentials, or conversations.*
@@ -51,7 +51,7 @@ clears local peers and pending deliveries; revoke previously shared pairing cred
 connected-host APIs; older runtimes show an update explanation. [Integration and security
 boundary](docs/cross-daemon-integration.md).
 
-**Recover another host** on Overview or in Command Center opens Connections' SSH recovery fold. Select an online
+**Recover another host** on Host or in Command Center opens Connections' SSH recovery fold. Select an online
 helper in Paseo first. Save a target hostname or SSH alias and a local key/config reference; test SSH
 explicitly, then review any start, restart, saved-connection removal or reboot.
 No credentials are configured by default. No
@@ -97,7 +97,7 @@ browser](https://github.com/omercnet/paseo-plugins/tree/504b5907a3b44d72c0a15757
   daemon is never restarted.
 - **Watched services.** Add health URLs on other machines (such as the AI Router's OmniRoute, offered
   in one press when that plugin is set up). A slow or failing answer shows on the sidebar dot and the
-  Overview card in plain words: "OmniRoute is slow: 4.2 s, usually 110 ms".
+  Host card in plain words: "OmniRoute is slow: 4.2 s, usually 110 ms".
 - **Native on Paseo 0.11.** A full Hosts screen with its own sidebar row and a status dot that opens
   a quick health check. Older apps keep the 0.9 sidebar surface.
 - **One press to open.** Every verified dev server on the host is a card with an **Open** button, in
@@ -223,7 +223,8 @@ project access. Both plugins must remain running while you use a connection.
 
 | Tab | What to do here |
 | --- | --- |
-| **Overview** | The host's state in words; problems, watched services, setup, Project Sync and details fold out. |
+| **Overview** | Check setup, copy a Git project from another computer, or open any Tools feature. |
+| **Host** | See resource usage, watched services, alerts and recovery actions for the selected computer. |
 | **Processes** | Heaviest processes, runaways, memory against the limit, the ask-first stop; recent stops fold out. |
 | **Workspaces** | Current running-app snapshot with ownership, resources, Open and reviewed Stop; disk below. |
 | **Machines** | Add computers, review agent access, private apps/files, SSH forwards and SSH recovery. |
@@ -487,7 +488,7 @@ passwords or wait on a hidden password prompt.
 This brings the Sync plugin's selected-project, preview, and history workflow into Hosts using
 its existing encrypted relay. Install this version on both hosts; no SSH credentials are needed.
 
-It lives under **Overview → Copy a project from another computer**.
+It lives under **Overview → Copy a project**.
 
 1. Pair the hosts under **Connections → Private apps and project files → Pair hosts**.
 2. Select the source in Paseo. Open **Copy a project from another computer → Share with a host** and
@@ -563,13 +564,13 @@ the optional memory guard on, Hosts stops the biggest eligible Paseo job once me
 nearly full for over a minute, through the same checks, and logs it as an automatic stop. Only verified daemon
 descendants qualify; workspace location and chat tags alone never qualify.
 
-### Overview and the quick health check
+### Host and the quick health check
 
 ![The quick health check opened from the sidebar dot.](docs/screenshots/popover.png)
 
-Overview says the state in words, with up to four rows (memory, heavy jobs, dev servers, watched
-services), the last stop and two buttons. Below it, **Watched services**, **Setup checks** (open
-until setup is done) and **Technical details** fold out; the walkthrough and glossary are on Help.
+Host shows current health, with up to four rows (memory, heavy jobs, dev servers, watched
+services), the last stop and two buttons. Expand **Watched services** or **Technical details** for more.
+Open **Help** for the walkthrough and glossary.
 On Paseo 0.11,
 the dot beside **Hosts** in the sidebar opens the same check without leaving your chat.
 

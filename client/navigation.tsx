@@ -8,8 +8,8 @@ import { HostIcon, TYPE, SPACE, RADIUS } from "./kit";
 type Theme = PluginTheme;
 
 /** Task-focused destinations. Legacy links follow the moved sections in shared/tabs.ts. */
-const TAB_ICONS: Record<TabId, string> = {
-  overview: "LayoutDashboard", processes: "Cpu", workspaces: "FolderTree", connections: "Network",
+export const TAB_ICONS: Record<TabId, string> = {
+  overview: "LayoutDashboard", host: "Server", processes: "Cpu", workspaces: "FolderTree", connections: "Network",
   connectors: "Plug", skills: "Sparkles", memories: "Brain", help: "CircleHelp",
 };
 export { TAB_IDS, type TabId };

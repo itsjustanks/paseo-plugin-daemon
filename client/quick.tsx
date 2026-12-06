@@ -93,7 +93,7 @@ export function makeQuickHealth(screenId: string): ComponentType<PopoverProps> {
             <Text style={{ ...TYPE.secondary, color: theme.colors.foreground, flexShrink: 1 }}>{service.state === "up" && service.latencyMs !== null ? `${service.name} · ${seconds(service.latencyMs)}` : service.message}</Text>
           </View>
         ))}
-        <Button theme={theme} label="Open Tools" icon="Network" primary onPress={() => { openScreen({ screenId }); close(); }} />
+        <Button theme={theme} label="View host health" icon="Activity" primary onPress={() => { openScreen({ screenId, params: { tab: "host" } }); close(); }} />
         {diskIssue ? <Button theme={theme} label="Free up space" icon="HardDrive" onPress={() => { openScreen({ screenId, params: { tab: "workspaces" } }); close(); }} /> : null}
         <Button theme={theme} label="See heavy processes" icon="Cpu" onPress={() => { openScreen({ screenId, params: { tab: "processes" } }); close(); }} />
         <Button theme={theme} label="Check again" icon="RefreshCw" busy={checking} onPress={() => void refresh()} />
