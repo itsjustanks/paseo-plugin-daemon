@@ -27,9 +27,15 @@ an isolated preview: no real accounts, host addresses, project names, credential
 
 ## Find a project or a skill
 
-Choose **Workspaces** from the Tools overview, or use **Find a project or workspace** in Command Center. Search by project, folder or chat name. Open a workspace row and choose **Find skills** to search skills available there. The first results favor project skills and recent use. Opening a skill shows its instructions and provider-specific commands.
+Choose **Workspaces** from the Tools overview, or use **Find a project or workspace** in Command Center.
+Search by project, folder or chat name. Open a workspace row and choose **Find skills** to search skills
+available there. The first results favor project skills and recent use. Opening a skill shows its
+instructions and provider-specific commands.
 
-On a host with BB user skills, open **Skills → Add a skill → BB skills on this host**. Preview a skill to see its files and install it for local agents. Tools copies the selected skill and references from the host's BB user library. Subsequent BB edits stay in the source copy. Project skills continue to follow their checkout.
+On a host with BB user skills, open **Skills → Add a skill → BB skills on this host**. Preview a skill to
+see its files and install it for local agents. Tools copies the selected skill and references from the
+host's BB user library. Subsequent BB edits stay in the source copy. Project skills continue to follow their
+checkout.
 
 ## Workspace browser
 
