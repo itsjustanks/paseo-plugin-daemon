@@ -1,7 +1,7 @@
 import { MemoriesSurface } from "./memories/surface";
 import { SkillsSurface } from "./memories/skills-surface";
 import { ToolsFrame } from "./tools-frame";
-import { ConnectorsTab, type OpenConnectors } from "./connectors";
+import { ConnectorWorkspaces, type OpenConnectors } from "./connectors";
 import { RecoverySection } from "./recovery";
 import { WorkspaceTree } from "./workspace-tree";
 import { ServiceTable } from "./service-table";
@@ -18,10 +18,10 @@ import * as peerRpc from "../shared/peers";
 import { processReport } from "../shared/processes";
 import { hostsSettings } from "../shared/settings";
 import { TUNNEL_MINUTES_DEFAULT, formatMinutes, type TunnelMinutes } from "../shared/tunnel-lease";
-import { resolveTab, FOLD_TAB, type Fold } from "../shared/tabs";
+import { resolveTab, tabTitle, FOLD_TAB, type Fold } from "../shared/tabs";
 import { SayRoot, usePageSay } from "./feedback";
 import { HostsNavigationProvider } from "./ask";
-import { syncScreenParams } from "./native";
+import { McpSurface } from "./connectors/mcp";
 import { HelpTab, type SetupCheck } from "./guide";
 import { OverviewTab } from "./home";
 import { Accordion, AccordionItem, IconBadge, MessageBar, QuietLine, SectionTitle, SPACE, TYPE, type Tone } from "./kit";
@@ -54,7 +54,7 @@ export function DaemonSurface(props: DaemonProps) {
 }
 
 /** The page header: the plugin's icon and name, one line on this host with a coloured dot, and the page's one Refresh link (0.12.1). */
-export function PageHeader({ theme, title = "Paseo Tools", host, tone, line, onRefresh, refreshing }: { theme: PluginSurfaceProps["theme"]; title?: string; host: string; tone: Tone; line: string; onRefresh?: () => void; refreshing?: boolean }) {
+export function PageHeader({ theme, title = "Tools", host, tone, line, onRefresh, refreshing }: { theme: PluginSurfaceProps["theme"]; title?: string; host: string; tone: Tone; line: string; onRefresh?: () => void; refreshing?: boolean }) {
   const t = useTokens();
   const dot = tone === "success" ? t.color.success : tone === "warning" ? t.color.warning : tone === "danger" ? t.color.danger : t.color.muted;
   return (
@@ -112,8 +112,6 @@ function DaemonBody(props: DaemonProps) {
     setTab(next);
     setFold((previous) => ({ id: nextFold, asked: previous.asked + 1 }));
     setPairingRequested(pairing);
-    // 0.11+ screens: the app's header title follows the tab ("Hosts · Processes").
-    syncScreenParams({ ...(next === "overview" ? {} : { tab: next }), ...(nextFold ? { open: nextFold } : {}) }, props.params);
   };
   // A link that opens this screen again while it's showing (the dot's "See heavy processes") moves it to that tab.
   const paramTab = props.params?.tab, paramOpen = props.params?.open;
@@ -171,8 +169,9 @@ function DaemonBody(props: DaemonProps) {
     <ToolsFrame theme={theme} compact={layout.compact} tab={tab} go={go}>
     {tab === "skills" ? <SkillsSurface theme={theme} host={props.host} layout={layout} /> :
       tab === "memories" ? <MemoriesSurface theme={theme} host={props.host} layout={layout} /> :
-    <ScrollView style={{ flex: 1, minWidth: 0 }} contentContainerStyle={{ padding: pad, paddingBottom: SPACE.section * 2, maxWidth: tab === "workspaces" || tab === "processes" ? 1320 : t.maxWidth, width: "100%", alignSelf: "center" }}>
-      <PageHeader theme={theme} host={props.host.label} tone={headerTone} line={headerLine} onRefresh={refreshAll} refreshing={check.isPending} />
+      tab === "connectors" ? <McpSurface theme={theme} host={props.host} layout={layout} embedded workspaceLinks={<ConnectorWorkspaces {...props} />} /> :
+    <ScrollView style={{ flex: 1, minWidth: 0 }} contentContainerStyle={{ padding: pad, paddingBottom: SPACE.section * 2, width: "100%", alignSelf: "center" }}>
+      <PageHeader theme={theme} title={tabTitle(tab)} host={props.host.label} tone={headerTone} line={headerLine} onRefresh={refreshAll} refreshing={check.isPending} />
       <View style={{ height: SPACE.md }} />
       <TabLine theme={theme} tab={tab} />
       {message ? <MessageBar theme={theme} tone={message.tone} text={message.text} /> : null}
@@ -186,7 +185,6 @@ function DaemonBody(props: DaemonProps) {
           <Transfers hostId={props.host.id} openPairing={() => go("workspaces", "private", true)} />
         </AccordionItem>} /> : null}
       {tab === "processes" ? <ProcessesTab theme={theme} compact={layout.compact} hostId={props.host.id} say={setMessage} issues={verdict?.issues ?? []} onChanged={() => void health.refetch()} browserPanel={<BrowserSessions {...props} workspaceId={props.workspaceId} visible={props.visible} />} /> : null}
-      {tab === "connectors" && <ConnectorsTab key={props.host.id} {...props} />}
       {tab === "help" ? <HelpTab theme={theme} compact={layout.compact} go={toHelp} minutes={formatMinutes(minutes)} shortcuts={!!props.shortcuts} /> : null}
       {tab === "connections" ? <View style={{ gap: SPACE.section }}>
         <CrossDaemonSection theme={theme} layout={layout} />

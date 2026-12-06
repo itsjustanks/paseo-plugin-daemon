@@ -171,14 +171,14 @@ async function checkClient(bundle, version, supportsShortcuts) {
   try {
     if (["0.11.1", "0.11.2"].includes(version)) {
       assert.equal(registrations.get("addScreen")[0].id, "daemon-link");
-      assert.equal(registrations.get("addSidebarHeaderItem")[0].title, "Paseo Tools");
+      assert.equal(registrations.get("addSidebarHeaderItem")[0].title, "Tools");
       assert.equal(registrations.get("addWorkspacePanel:mcp-connections").context, "workspace");
       assert.equal(registrations.get("addWorkspacePanel:memories-agent").context, "agent");
       assert(!registrations.has("addSurface"), "Do not register both navigation formats");
     } else {
       assert.equal(registrations.get("addSurface")[0], "daemon-link");
       assert.equal(registrations.get("addSidebarItem")[0].surface, "daemon-link");
-      assert.equal(registrations.get("addSidebarItem")[0].title, "Paseo Tools");
+      assert.equal(registrations.get("addSidebarItem")[0].title, "Tools");
     }
     assert.equal(registrations.get("addWorkspacePanel:daemon-link").id, "daemon-link");
     assert.equal(registrations.get("addWorkspacePanel:hosts-browser").context, "workspace");

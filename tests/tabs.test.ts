@@ -27,9 +27,9 @@ describe("Hosts tabs (0.11.0)", () => {
   });
 
   it("names the header after the tab", () => {
-    expect(tabTitle("overview")).toBe("Paseo Tools");
-    expect(tabTitle("workspaces")).toBe("Paseo Tools · Workspaces");
-    expect(tabTitle("connections")).toBe("Paseo Tools · Machines");
+    expect(tabTitle("overview")).toBe("Tools");
+    expect(tabTitle("workspaces")).toBe("Tools · Workspaces");
+    expect(tabTitle("connections")).toBe("Tools · Machines");
     expect(resolveTab("machines")).toEqual({ tab: "connections", fold: null });
     expect(resolveTab("cross-daemon")).toEqual({ tab: "connections", fold: null });
     // 0.14.0: old links to Dev servers land on Workspaces.

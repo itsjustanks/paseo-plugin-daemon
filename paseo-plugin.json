@@ -1,6 +1,6 @@
 {
   "id": "daemon-link",
-  "name": "Paseo Tools",
+  "name": "Tools",
   "description": "Manage machines, workspaces, connectors, skills and memories. See running processes, review disk use and open workspace browsers.",
   "requirements": {
     "paseo": ">=0.11.1"

@@ -10,6 +10,8 @@ let forwards: { id: string; peerId: string; remotePort: number; localPort: numbe
 import { createPortal } from "react-dom";
 import { HOUSEKEEPING_DEFAULTS } from "../../shared/housekeeping";
 import { matchesProcess, processOrder } from "../../shared/processes";
+import { inventory, findings } from "../../shared/memories/contracts";
+import { skillsInventory } from "../../shared/memories/skill-contracts";
 import { DiskReportSchema } from "../../shared/disk";
 import { clearItem, workspaceUsage } from "../resource-table-fixtures";
 import { composeAskMessage } from "../../shared/ask";
@@ -100,6 +102,36 @@ const stub = async (name: string, input: any) => {
   if (params.has("managed") && name.startsWith("daemon-link.browser.managed.")) {
     const response = await fetch("/__managed-browser/rpc", { method: "POST", headers: { "Content-Type": "application/json", "x-hosts-fixture": "owned-browser-test" }, body: JSON.stringify({ name, input }) });
     const result = await response.json(); if (!response.ok) throw new Error(result.error); return result;
+  }
+  const checkedAt = "2026-12-06T10:00:00Z";
+  if (name === skillsInventory.name) return skillsInventory.output.parse({
+    checkedAt, skills: [], usage: { state: "off" }, counts: { skills: 0, places: 0, projects: 0, accounts: 0 },
+  });
+  if (name === inventory.name) return inventory.output.parse({
+    checkedAt, accounts: [], sources: [], counts: { claudeMemoryFolders: 0, claudeMemoryFiles: 0, codexHomes: 0, projects: 0, sources: 0, bytes: 0 },
+  });
+  if (name === findings.name) return findings.output.parse({
+    checkedAt, findings: [], nextStep: { title: "No findings", detail: "" }, symbolScan: { state: "off" },
+  });
+  if (name.startsWith("paseo-mcp.")) {
+    switch (name) {
+      case "paseo-mcp.matrix": return { servers: [], destinations: [] };
+      case "paseo-mcp.auth": return { accounts: [], projectServers: [] };
+      case "paseo-mcp.login-status": return { sessions: [], daemonIsLocal: true, hostname: "fixture" };
+      case "paseo-mcp.health-cached": return { report: { results: [], checkedAt }, checking: false };
+      case "paseo-mcp.tools-cached": return { report: { servers: [], checkedAt }, checking: false };
+      case "paseo-mcp.health": return { results: [], checkedAt };
+      case "paseo-mcp.tools": return { servers: [], checkedAt };
+      case "paseo-mcp.paseo-tools": return { injected: true, mcpEnabled: true, injectIntoAgents: true, blocker: "", browserTools: false, providers: [], tools: [], defaultTools: 0, asOf: checkedAt, checkedAt };
+      case "paseo-mcp.catalog": {
+        const { curatedCard } = await import("../../shared/connectors/catalog");
+        const { CURATED_CATALOG } = await import("../../shared/connectors/catalog-curated");
+        return { cards: CURATED_CATALOG.map(curatedCard), libraries: [], projects: [],
+          team: { source: "", state: "off", refused: [], count: 0, fetchedAt: null, note: "" },
+          registry: { query: "", state: "idle", count: 0, fetchedAt: null, note: "" } };
+      }
+      default: throw new Error("Connector operation unavailable in the read-only preview");
+    }
   }
   const headless = await headlessFixture(name, input); if (headless !== undefined) return headless;
   if (name === "daemon-link.housekeeping.status") {

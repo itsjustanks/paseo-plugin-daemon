@@ -9,7 +9,7 @@ vi.mock("../../client/cross-daemon/sync-scheduler.client", () => ({ listRegister
 vi.mock("react-native", async () => {
   const React = await import("react");
   const make = (name: string) => (props: any) => React.createElement(name, props, props.children);
-  return { Text: make("Text"), View: make("View"), Pressable: make("Pressable"), ActivityIndicator: make("ActivityIndicator"), TextInput: make("TextInput"), Clipboard: {} };
+  return { Text: make("Text"), View: make("View"), ScrollView: make("ScrollView"), Pressable: make("Pressable"), ActivityIndicator: make("ActivityIndicator"), TextInput: make("TextInput"), Clipboard: {} };
 });
 vi.mock("@getpaseo/plugin/client/react-native", () => ({ Icon: () => null, Modal: undefined }));
 const { Confirm } = await import("../../client/feedback");
@@ -37,6 +37,9 @@ afterEach(async () => { await act(async () => renderers.splice(0).forEach((rende
 it("asks for full authority with Cancel before enabling, using link-free status queries", async () => {
   const renderer = await render(); const port = fixture.ports[0];
   const toggle = matching(renderer, "Pressable").find((node) => node.props.accessibilityRole === "switch")!;
+  for (const label of ["Computer", "Agent access", "Permission"]) {
+    expect(matching(renderer, "Text").some(node => node.props.children === label)).toBe(true);
+  }
   expect(toggle.props.disabled).toBe(false);
   await act(async () => toggle.props.onPress());
   expect(port.setSwitch).not.toHaveBeenCalled();

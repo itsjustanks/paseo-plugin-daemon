@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Button, Disclosure, ItemTitle, Meta, Note, Row, SectionTitle, SPACE, TYPE } from "../kit";
-import { ResourceCells, ResourceTable, type ResourceColumn } from "../resource-table";
+import { ResourceCells, ResourceHeader, ResourceTable, type ResourceColumn } from "../resource-table";
 import { Confirm } from "../feedback";
 import { safeCrossDaemonText } from "../../shared/cross-daemon/privacy";
 import { buildDaemonRows } from "./daemon-rows.client";
@@ -50,7 +50,7 @@ export function CrossDaemonSection({ theme, layout }: Pick<PluginSurfaceProps, "
     {daemons.isPending && hosts ? <Meta theme={theme}>Checking connected hosts…</Meta> : null}
     {daemons.isError || (daemons.data?.failedCount ?? 0) > 0 ? <Note theme={theme} tone="warning">Some hosts could not be checked. Reconnect them and check that Paseo and Tools are up to date.</Note> : null}
     {hosts?.length === 0 ? <Note theme={theme}>No computers are configured in this app. Add your computers with the pairing steps below, install Tools on each, then refresh.</Note> : null}
-    <ResourceTable compact={layout.compact}>{(narrow) => <>
+    {rows.length > 0 && <ResourceTable theme={theme} compact={layout.compact} header={narrow => narrow ? null : <ResourceHeader theme={theme} columns={columns} compact={false} />}>{(narrow) => <>
       {rows.map((row) => {
         const daemon = daemons.data?.daemons.find((candidate) => candidate.serverId === row.serverId);
         const disabled = !["on", "off"].includes(row.state) || !daemon || toggle.isPending;
@@ -69,7 +69,7 @@ export function CrossDaemonSection({ theme, layout }: Pick<PluginSurfaceProps, "
           }} />
         </View>;
       })}
-    </>}</ResourceTable>
+    </>}</ResourceTable>}
     {toggle.isError ? <Note theme={theme} tone="warning">The change could not be confirmed. Check the refreshed host status before trying again.</Note> : null}
     <Row><Button theme={theme} label="Refresh computers" accessibilityLabel="Refresh cross-daemon hosts" onPress={() => { requestPeerSync(); void daemons.refetch(); void queries.invalidateQueries({ queryKey: machineResourceKey }); }} /></Row>
     <Meta theme={theme}>Turning off clears local peers and pending deliveries. It does not revoke full-control links already shared; rotate pairing credentials separately to revoke access.</Meta>

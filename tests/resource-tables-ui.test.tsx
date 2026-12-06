@@ -29,7 +29,7 @@ vi.mock("react-native", async () => {
 });
 const { ProcessesTab, processesKey, ProcessItem } = await import("../client/processes");
 const { WorkspaceList, WorkspaceRow, CacheList } = await import("../client/workspaces");
-const { ConnectorsTab, workspaceConnectorOpener } = await import("../client/connectors");
+const { ConnectorWorkspaces, workspaceConnectorOpener } = await import("../client/connectors");
 const { ToolsFrame } = await import("../client/tools-frame");
 const { TabBar, TAB_IDS } = await import("../client/navigation");
 const { heroState } = await import("../client/home");
@@ -201,12 +201,21 @@ describe("readable host navigation", () => {
   });
   it("keeps the rail mounted through tab changes and small width fluctuations", async () => {
     const select = vi.fn();
-    const frame = (tab: "skills" | "memories") => <ToolsFrame theme={theme} compact={false} tab={tab} go={select}>{null}</ToolsFrame>;
+    const frame = (tab: typeof TAB_IDS[number]) => <ToolsFrame theme={theme} compact={false} tab={tab} go={select}>{null}</ToolsFrame>;
     const { renderer, client } = await mount(frame("skills"));
     const resize = (width: number) => act(async () => renderer.root.findAllByProps({ testID: "tools-frame" })[0]!.props.onLayout({ nativeEvent: { layout: { width } } }));
     expect(buttons(renderer, "Skills")).toHaveLength(0);
     await resize(1050);
     const rail = renderer.root.findByProps({ accessibilityLabel: "Tools sidebar" });
+    const page = renderer.root.findByProps({ testID: "tools-page" });
+    const { maxWidth } = page.props.style;
+    expect(maxWidth).toBeGreaterThan(0);
+    for (const tab of ["overview", "processes", "workspaces", "connectors"] as const) {
+      await act(async () => renderer.update(<QueryClientProvider client={client}>{frame(tab)}</QueryClientProvider>));
+      expect(renderer.root.findByProps({ testID: "tools-page" })).toBe(page);
+      expect(page.props.style.maxWidth).toBe(maxWidth);
+      expect(renderer.root.findByProps({ accessibilityLabel: "Tools sidebar" })).toBe(rail);
+    }
     await press(renderer, "Memories");
     expect(select).toHaveBeenCalledWith("memories");
     await act(async () => renderer.update(<QueryClientProvider client={client}>{frame("memories")}</QueryClientProvider>));
@@ -228,7 +237,6 @@ describe("readable host navigation", () => {
   });
   it("filters host workspaces and navigates only after its connector panel opens", async () => {
     const checkedAt = "2026-01-01T12:00:00Z";
-    rpc.other.mockResolvedValue({ report: { total: 6, healthy: 5, signIn: 1, checkedAt } });
     connectorApi.workspaces.list.mockResolvedValue({ entries: [
       { id: "a", title: "Atlas", workspaceDirectory: "/p/atlas" },
       { id: "b", title: "Books", workspaceDirectory: "/p/books" },
@@ -236,9 +244,9 @@ describe("readable host navigation", () => {
     ], pageInfo: { hasMore: false } });
     const openWorkspace = vi.fn();
     const openConnectors = vi.fn().mockImplementationOnce(() => { throw Error("panel unavailable"); });
-    const { renderer } = await mount(<ConnectorsTab theme={theme} host={{ id: "host-a", label: "Laptop" }} layout={{ compact: false, platform: "web" }}
+    const { renderer } = await mount(<ConnectorWorkspaces theme={theme} host={{ id: "host-a", label: "Laptop" }} layout={{ compact: false, platform: "web" }}
       navigation={{ openWorkspace, openAgent: vi.fn() }} openConnectors={openConnectors} />);
-    await rendered(() => expect(text(renderer.toJSON())).toContain("5 of 6 healthy"));
+    await rendered(() => expect(text(renderer.toJSON())).toContain("Books"));
     await search(renderer, "Filter workspaces", "books");
     expect(text(renderer.toJSON())).not.toContain("Atlas");
     await press(renderer, "Open connectors for Books");
