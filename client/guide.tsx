@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Linking, Text, View, type LayoutChangeEvent } from "react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
-import { openSkills } from "./memories/skills-nav";
+import { openSkillEditor } from "./memories/skills-nav";
 import type { Fold, TabId } from "../shared/tabs";
 import { Accordion, AccordionItem, Button, Divider, HostIcon, IconBadge, Link, Meta, RADIUS, Row, SectionTitle, SPACE, TYPE, tint, toneColor } from "./kit";
 
@@ -366,7 +366,7 @@ export function HelpTab({ theme, compact, go, minutes, shortcuts }: { theme: The
       <AccordionItem theme={theme} compact={compact} icon="BookOpen" title="Introduce Tools or create a skill" summary="Commands for this chat and guides for authors">
         <Meta theme={theme}>In a chat, run /tools-intro to send an introduction, or /burn to see its usage. Run /create-skill to open the skill editor.</Meta>
         <Row>
-          <Button theme={theme} label="Write a skill" onPress={() => openSkills({ tab: "add", add: "write" })} />
+          <Button theme={theme} label="Write a skill" onPress={() => openSkillEditor()} />
           <Link theme={theme} label="Skill creator guide" onPress={() => { void Linking.openURL("https://github.com/itsjustanks/paseo-tools/blob/main/skills/tools-skill-creator/SKILL.md"); }} />
           <Link theme={theme} label="Plugin author guide" onPress={() => { void Linking.openURL("https://github.com/itsjustanks/paseo-tools/blob/main/skills/tools-plugin-author/SKILL.md"); }} />
         </Row>
