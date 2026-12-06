@@ -7,7 +7,7 @@ import { readConnectorSummary } from "../server/connector-summary";
 it("exposes only dated counts from a supported cached health check", async () => {
   const home = await mkdtemp(join(tmpdir(), "connector-summary-"));
   try {
-    const dir = join(home, "plugin-data", "paseo-mcp");
+    const dir = join(home, "plugin-data", "daemon-link");
     await mkdir(dir, { recursive: true });
     const file = join(dir, "cache.json");
     const checkedAt = "2026-01-01T00:00:00Z";

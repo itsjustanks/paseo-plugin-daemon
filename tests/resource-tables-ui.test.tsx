@@ -30,6 +30,7 @@ vi.mock("react-native", async () => {
 const { ProcessesTab, processesKey, ProcessItem } = await import("../client/processes");
 const { WorkspaceList, WorkspaceRow, CacheList } = await import("../client/workspaces");
 const { ConnectorsTab, workspaceConnectorOpener } = await import("../client/connectors");
+const { ToolsFrame } = await import("../client/tools-frame");
 const { TabBar, TAB_IDS } = await import("../client/navigation");
 const { heroState } = await import("../client/home");
 const { HeavyJobSettings } = await import("../client/heavy-job-settings");
@@ -198,12 +199,31 @@ describe("readable host navigation", () => {
     await press(renderer, "Help");
     expect(select).toHaveBeenCalledWith("help");
   });
+  it("keeps the rail mounted through tab changes and small width fluctuations", async () => {
+    const select = vi.fn();
+    const frame = (tab: "skills" | "memories") => <ToolsFrame theme={theme} compact={false} tab={tab} go={select}>{null}</ToolsFrame>;
+    const { renderer, client } = await mount(frame("skills"));
+    const resize = (width: number) => act(async () => renderer.root.findAllByProps({ testID: "tools-frame" })[0]!.props.onLayout({ nativeEvent: { layout: { width } } }));
+    expect(buttons(renderer, "Skills")).toHaveLength(0);
+    await resize(1050);
+    const rail = renderer.root.findByProps({ accessibilityLabel: "Tools sidebar" });
+    await press(renderer, "Memories");
+    expect(select).toHaveBeenCalledWith("memories");
+    await act(async () => renderer.update(<QueryClientProvider client={client}>{frame("memories")}</QueryClientProvider>));
+    await resize(913);
+    expect(renderer.root.findByProps({ accessibilityLabel: "Tools sidebar" })).toBe(rail);
+    expect(buttons(renderer, "Memories")[0]!.props.accessibilityState.selected).toBe(true);
+    await resize(690);
+    await resize(929);
+    expect(renderer.root.findAllByProps({ accessibilityLabel: "Tools sidebar" })).toHaveLength(0);
+    expect(buttons(renderer, "Memories")).toHaveLength(1);
+  });
   it("opens the installed connector panel on the selected workspace", () => {
     const open = vi.fn();
     const workspaceLayout = vi.fn(() => ({ open }));
     workspaceConnectorOpener({ workspaceLayout } as never)?.("workspace-b");
     expect(workspaceLayout).toHaveBeenCalledWith("workspace-b");
-    expect(open).toHaveBeenCalledWith({ panelId: "paseo-mcp/mcp-connections" });
+    expect(open).toHaveBeenCalledWith({ panelId: "daemon-link/mcp-connections" });
     expect(workspaceConnectorOpener({} as never)).toBeUndefined();
   });
   it("filters host workspaces and navigates only after its connector panel opens", async () => {

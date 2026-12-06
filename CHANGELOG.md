@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.23.0 — 2026-12-06
+
+Paseo Tools bundles Connectors, Memories and Skills. Requires Paseo 0.11.1 or newer.
+
 ## 0.22.0 — 2026-10-14
 
 - Add live video with bounded image fallback and display quality controls to the shared workspace

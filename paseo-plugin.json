@@ -1,7 +1,7 @@
 {
   "id": "daemon-link",
-  "name": "Tools",
-  "description": "Tools: check paired machines, browse workspaces and subthreads, open their connectors, inspect processes and disk use, and open workspace browsers and dev servers.",
+  "name": "Paseo Tools",
+  "description": "Manage machines, workspaces, connectors, skills and memories. See running processes, review disk use and open workspace browsers.",
   "requirements": {
     "paseo": ">=0.11.1"
   },

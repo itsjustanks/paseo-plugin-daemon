@@ -7,8 +7,8 @@ control or data collection is higher than a typical UI PR.
 ## Setup
 
 ```sh
-git clone https://github.com/itsjustanks/paseo-plugin-daemon.git
-cd paseo-plugin-daemon
+git clone https://github.com/itsjustanks/paseo-tools.git
+cd paseo-tools
 npm install
 npm run typecheck
 npm test

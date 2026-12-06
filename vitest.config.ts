@@ -2,9 +2,10 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
-    include: ["tests/**/*.test.ts", "tests/**/*.test.tsx", "server/managed-browser/**/*.test.ts", "client/managed-browser/**/*.test.ts", "client/managed-browser/**/*.test.tsx", "shared/managed-browser/**/*.test.ts"],
-    exclude: ["**/node_modules/**", "tests/managed-browser/**/*.smoke.test.ts"],
+    include: ["memories/tests/*.test.ts", "connectors/tests/*.test.ts", "tests/**/*.test.ts", "tests/**/*.test.tsx", "server/managed-browser/**/*.test.ts", "client/managed-browser/**/*.test.ts", "client/managed-browser/**/*.test.tsx", "shared/managed-browser/**/*.test.ts"],
+    exclude: ["**/node_modules/**", "memories/tests/confirm-dialog.test.ts", "memories/tests/confirm-inplace.test.ts", "tests/managed-browser/**/*.smoke.test.ts"],
     environment: "node",
+    setupFiles: ["./connectors/tests/isolate.ts"],
     testTimeout: 15_000,
     coverage: {
       provider: "v8",

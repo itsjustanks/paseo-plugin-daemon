@@ -134,13 +134,13 @@ async function checkClient(bundle, version, supportsShortcuts) {
   };
   for (const method of ["addSurface", "addSidebarItem", "addWorkspacePanel", "addSettingsScreen", "addCommandCenterItem"]) {
     context[method] = (...args) => {
-      registrations.set(method, args);
+      if (!registrations.has(method)) registrations.set(method, args);
       if (args[0]?.id) registrations.set(`${method}:${args[0].id}`, args[0]);
       return () => {};
     };
   }
   if (["0.11.1", "0.11.2"].includes(version)) for (const method of ["addScreen", "addSidebarHeaderItem"]) {
-    context[method] = (...args) => { registrations.set(method, args); return () => {}; };
+    context[method] = (...args) => { if (!registrations.has(method)) registrations.set(method, args); return () => {}; };
   }
   if (["0.11.1", "0.11.2"].includes(version)) context.openScreen = () => {};
   if (supportsShortcuts) context.addSlashCommand = (...args) => {
@@ -154,7 +154,7 @@ async function checkClient(bundle, version, supportsShortcuts) {
     };
     for (const method of ["addTimelineTransformer", "addTimelineRenderer"]) {
       context[method] = (value) => {
-        registrations.set(method, value);
+        if (!registrations.has(method)) registrations.set(method, value);
         return () => removed.push(method);
       };
     }
@@ -164,14 +164,16 @@ async function checkClient(bundle, version, supportsShortcuts) {
   try {
     if (["0.11.1", "0.11.2"].includes(version)) {
       assert.equal(registrations.get("addScreen")[0].id, "daemon-link");
-      assert.equal(registrations.get("addSidebarHeaderItem")[0].title, "Tools");
+      assert.equal(registrations.get("addSidebarHeaderItem")[0].title, "Paseo Tools");
+      assert.equal(registrations.get("addWorkspacePanel:mcp-connections").context, "workspace");
+      assert.equal(registrations.get("addWorkspacePanel:memories-agent").context, "agent");
       assert(!registrations.has("addSurface"), "Do not register both navigation formats");
     } else {
       assert.equal(registrations.get("addSurface")[0], "daemon-link");
       assert.equal(registrations.get("addSidebarItem")[0].surface, "daemon-link");
-      assert.equal(registrations.get("addSidebarItem")[0].title, "Tools");
+      assert.equal(registrations.get("addSidebarItem")[0].title, "Paseo Tools");
     }
-    assert.equal(registrations.get("addWorkspacePanel")[0].id, "daemon-link");
+    assert.equal(registrations.get("addWorkspacePanel:daemon-link").id, "daemon-link");
     assert.equal(registrations.get("addWorkspacePanel:hosts-browser").context, "workspace");
     assert.equal(registrations.get("addSettingsScreen")[0].id, "hosts");
     assert.equal(registrations.has("slash:hosts"), supportsShortcuts);

@@ -14,6 +14,8 @@ export const TABS: ReadonlyArray<{ id: TabId; label: string; icon: string; line?
   { id: "workspaces", label: "Workspaces", icon: "FolderTree", line: "Running apps, workspaces and disk use." },
   { id: "connections", label: "Machines", icon: "Network", line: "Connect your computers, then choose whether their agents can work together." },
   { id: "connectors", label: "Connectors", icon: "Plug" },
+  { id: "skills", label: "Skills", icon: "Sparkles" },
+  { id: "memories", label: "Memories", icon: "Brain" },
   { id: "help", label: "Help", icon: "CircleHelp" },
 ];
 export { TAB_IDS, type TabId };
@@ -44,6 +46,7 @@ export function TabBar({ theme, compact, tabs, active, onSelect, vertical = fals
           flexDirection: "row",
           alignItems: "center",
           justifyContent: vertical ? "flex-start" : "center",
+          ...(vertical ? {} : { minWidth: 88 }),
           gap: SPACE.xs,
           paddingHorizontal: tight ? SPACE.sm : SPACE.row,
           paddingVertical: SPACE.row,
@@ -57,12 +60,12 @@ export function TabBar({ theme, compact, tabs, active, onSelect, vertical = fals
         }}
       >
         {HostIcon && !tight ? <HostIcon name={tab.icon} size={16} color={color} /> : null}
-        <Text numberOfLines={1} style={{ ...TYPE.secondary, color: selected ? theme.colors.accent : theme.colors.foreground, fontWeight: selected ? "700" : "500" }}>{tab.label}</Text>
+        <Text numberOfLines={1} style={{ ...TYPE.secondary, color: selected ? theme.colors.accent : theme.colors.foreground, fontWeight: "600" }}>{tab.label}</Text>
       </Pressable>
     );
   });
   if (vertical) return <View accessibilityRole="tablist" accessibilityLabel="Tools navigation" style={{ gap: SPACE.xs }}>{items}</View>;
-  const bar = { flexDirection: "row" as const, borderBottomWidth: 1, borderColor: theme.colors.border, marginTop: SPACE.row, marginBottom: SPACE.section };
+  const bar = { flexDirection: "row" as const, borderBottomWidth: 1, borderColor: theme.colors.border, marginTop: 0, marginBottom: 0 };
   if (tight) {
     return (
       <ScrollView horizontal showsHorizontalScrollIndicator accessibilityRole="tablist" accessibilityLabel="Tools navigation" onLayout={onLayout} style={{ ...bar, flexGrow: 0 }}>
