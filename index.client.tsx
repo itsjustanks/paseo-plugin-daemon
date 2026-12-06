@@ -73,7 +73,7 @@ export default function contribute(client: PluginClientContext) {
     keywords: ["hosts", "health", "check", "memory", "cpu", "status", "watched", "omniroute"],
     async onSelect(command) {
       await checkNow(command);
-      openMainScreen(command, MAIN_SCREEN, { tab: "overview" });
+      openMainScreen(command, MAIN_SCREEN, { tab: "host" });
     },
   });
   // 0.14.0: disk space in the Command Center. Checking is the one place besides Refresh that starts a scan.

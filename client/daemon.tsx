@@ -7,7 +7,6 @@ import { WorkspaceTree } from "./workspace-tree";
 import { ServiceTable } from "./service-table";
 import { CrossDaemonSection, refreshMachines } from "./cross-daemon/section";
 import { BrowserSessions } from "./browser-sessions";
-import { Transfers } from "./transfers";
 import { type PluginSurfaceProps, useRpc, useSettings } from "@getpaseo/plugin/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -23,7 +22,8 @@ import { SayRoot, usePageSay } from "./feedback";
 import { HostsNavigationProvider } from "./ask";
 import { McpSurface } from "./connectors/mcp";
 import { HelpTab, type SetupCheck } from "./guide";
-import { OverviewTab } from "./home";
+import { HostTab } from "./home";
+import { ToolsOverview } from "./overview";
 import { Accordion, AccordionItem, MessageBar, QuietLine, SectionTitle, SPACE, type Tone } from "./kit";
 import { CacheList, DiskCard, WorkspaceList, idleClearable, useClearJob, useDiskReport } from "./workspaces";
 import { DeleteDialog } from "./clear";
@@ -86,11 +86,11 @@ function DaemonBody(props: DaemonProps) {
   const peers = useQuery({ queryKey: ["daemon-link", props.host.id, "peers"], queryFn: () => peerStatus({}), refetchInterval: 3000, retry: 1 });
   const local = useQuery({ queryKey: ["daemon-link", props.host.id, "services"], queryFn: () => monitor.snapshot({ query: "", sort: "name", limit: 200 }), refetchInterval: 5000, retry: 1 });
   const health = useQuery({ queryKey: ["daemon-link", props.host.id, "health"], queryFn: () => healthRpc({}), refetchInterval: 20_000, retry: 1 });
-  const summary = useQuery({ queryKey: [...processesKey(props.host.id), "summary"], queryFn: () => reportRpc({ limit: 1 }), refetchInterval: 20_000, retry: 1, enabled: tab === "overview" });
+  const summary = useQuery({ queryKey: [...processesKey(props.host.id), "summary"], queryFn: () => reportRpc({ limit: 1 }), refetchInterval: 20_000, retry: 1, enabled: tab === "host" });
   const check = useMutation({ mutationFn: async () => {
     const [verdict] = await Promise.all([healthRpc({ refresh: true }), tab === "connections" && refreshMachines(queryClient)]);
     return verdict;
-  }, onSuccess: (verdict) => { queryClient.setQueryData(["daemon-link", props.host.id, "health"], verdict); void summary.refetch(); } });
+  }, onSuccess: (verdict) => { queryClient.setQueryData(["daemon-link", props.host.id, "health"], verdict); if (tab === "host") void summary.refetch(); } });
   const apps = useMemo(() => local.data?.services.filter((process) => process.project?.shareable && !process.protectedReason) || [], [local.data]);
   const available = links.data?.cloudflared === true;
   const tunnels = links.data?.tunnels ?? [];
@@ -137,8 +137,8 @@ function DaemonBody(props: DaemonProps) {
   const ready = local.data?.scope?.status === "ready" && !local.isError;
 
   const checks: SetupCheck[] = [
-    { state: links.isError ? "error" : links.data ? "ready" : "pending", title: "Hosts is answering", detail: "The plugin on the selected host answers." },
-    { state: ready ? "ready" : "pending", title: "Paseo projects found", detail: local.data?.scope?.message || "Loading the selected host's project list…" },
+    { state: links.isError ? "error" : links.data ? "ready" : "pending", title: "Tools connection", detail: links.isError ? "Could not reach the plugin on this host." : links.data ? "Connected to Tools on this host." : "Checking the connection…" },
+    { state: local.isError ? "error" : ready ? "ready" : "pending", title: "Project access", detail: local.isError ? "Could not read this host’s projects. Refresh to try again." : local.data?.scope?.message || "Loading the selected host's project list…" },
     // Optional (0.12.1): a calm host with no dev server running has nothing left to do.
     { state: apps.length ? "ready" : "optional", title: apps.length ? `${apps.length} dev server${apps.length === 1 ? "" : "s"} found` : "Start a dev server", detail: "Open and port sharing need a verified Paseo project or workspace port. The running-app inventory also includes outside-project listeners." },
     { state: peers.isError ? "error" : peers.data?.peers.length || peers.data?.grants.length ? "ready" : "optional", title: peers.data?.peers.length ? `${peers.data.peers.length} paired computer${peers.data.peers.length === 1 ? "" : "s"} saved` : peers.data?.grants.length ? "Pairing code created on this host" : "Pair your own computer", detail: "Only needed for private links. A saved pairing doesn't prove the other computer is online; open its app list to check." },
@@ -153,7 +153,7 @@ function DaemonBody(props: DaemonProps) {
   const headerTone: Tone = links.isError ? "danger" : !verdict ? "neutral" : verdict.status === "ok" ? "success" : verdict.status === "critical" ? "danger" : verdict.status === "warning" ? "warning" : "neutral";
   // The memory basis is said here once (0.12.1), not again on Overview's Memory row.
   const headerLine = links.isError ? "Tools isn't answering" : container?.memoryLimitBytes ? `Container with a ${formatBytes(container.memoryLimitBytes)} memory limit` : summary.data?.platform === "darwin" ? "macOS, whole machine" : links.data ? "Connected" : "Connecting…";
-  const showHealth = tab === "overview" || links.isError;
+  const showHealth = tab === "host" || links.isError;
   const pad = layout.compact ? SPACE.md : SPACE.section;
   const foldOpen = (id: Fold) => fold.id === id;
   const foldKey = (id: Fold) => `${id}-${fold.id === id ? fold.asked : "closed"}`;
@@ -172,10 +172,10 @@ function DaemonBody(props: DaemonProps) {
         {local.isError && tab === "workspaces" && <Notice icon="CircleAlert" tone="danger" action={<Button label="Refresh projects" onPress={refresh} />}>{errorMessage(local.error)}</Notice>}
         {local.data?.scope?.status === "unavailable" && tab === "workspaces" && <Notice icon="ShieldAlert" tone="warning" action={<Button label="Refresh project access" onPress={refresh} />}>{local.data.scope.message}</Notice>}
       </View>
-      {tab === "overview" ? <OverviewTab theme={theme} compact={layout.compact} hostId={props.host.id} verdict={verdict} report={summary.data} devServers={apps.length} liveLinks={liveLinks} setupDone={ready && !links.isError} checks={checks} go={toHelp} say={setMessage}
-        sync={<AccordionItem key={foldKey("sync")} theme={theme} compact={layout.compact} icon="FolderSync" title="Copy a project from another computer" summary="Preview its Git history before it arrives (Project Sync)" open={foldOpen("sync")}>
-          <Transfers hostId={props.host.id} openPairing={() => go("workspaces", "private", true)} />
-        </AccordionItem>} /> : null}
+      {tab === "overview" ? <ToolsOverview theme={theme} compact={layout.compact} hostId={props.host.id}
+        checks={checks} go={toHelp} fold={fold} openPairing={() => go("connections", "private", true)} /> : null}
+      {tab === "host" ? <HostTab theme={theme} compact={layout.compact} hostId={props.host.id} verdict={verdict} report={summary.data}
+        devServers={apps.length} liveLinks={liveLinks} setupDone={ready && !links.isError} go={toHelp} say={setMessage} /> : null}
       {tab === "processes" ? <ProcessesTab theme={theme} compact={layout.compact} hostId={props.host.id} say={setMessage} issues={verdict?.issues ?? []} onChanged={() => void health.refetch()} browserPanel={<BrowserSessions {...props} workspaceId={props.workspaceId} visible={props.visible} />} /> : null}
       {tab === "help" ? <HelpTab theme={theme} compact={layout.compact} go={toHelp} minutes={formatMinutes(minutes)} shortcuts={!!props.shortcuts} /> : null}
       {tab === "connections" ? <View style={{ gap: SPACE.section }}>

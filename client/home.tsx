@@ -11,7 +11,6 @@ import { hostsSettings } from "../shared/settings";
 import { seconds, watchId, watchSuggestions, type WatchResult } from "../shared/watch";
 import type { Fold, TabId } from "../shared/tabs";
 import { formatMinutes } from "../shared/tunnel-lease";
-import { Checks, type SetupCheck } from "./guide";
 import { Accordion, AccordionItem, Button, Dot, Fact, HeroCard, HostIcon, Meta, QuietLine, Row, SPACE, StatusLine, TYPE, toneColor, type Tone } from "./kit";
 import { memoryWords, shareTone, type Say } from "./processes";
 import { formatBytes } from "./ui";
@@ -167,19 +166,12 @@ function TechnicalDetails({ theme, hostId, verdict, report }: { theme: Theme; ho
   );
 }
 
-/**
- * Overview is live status and actions only: the hero says the state in
- * words, then at most four rows, the last stop, and two buttons. Watched
- * services, setup checks and technical details fold out below it (0.11.0);
- * the teaching moved to Help.
- */
-export function OverviewTab({ theme, compact, hostId, verdict, report, devServers, liveLinks, setupDone, checks, go, say, sync }: {
+/** Live health and recovery actions for the selected host. */
+export function HostTab({ theme, compact, hostId, verdict, report, devServers, liveLinks, setupDone, go, say }: {
   theme: Theme; compact: boolean; hostId: string;
   verdict: HealthVerdict | undefined; report: ProcessReport | undefined;
-  devServers: number; liveLinks: number; setupDone: boolean; checks: readonly SetupCheck[];
+  devServers: number; liveLinks: number; setupDone: boolean;
   go: Go; say: Say;
-  /** Project Sync's fold-out (0.12.1: it moved here from Dev servers). */
-  sync?: React.ReactNode;
 }) {
   const hero = heroState(verdict, setupDone);
   const queryClient = useQueryClient();
@@ -190,7 +182,6 @@ export function OverviewTab({ theme, compact, hostId, verdict, report, devServer
   const jobs = report?.heavyJobs;
   const slow = watched.filter((service) => service.state === "slow" || service.state === "down");
   const watchedNow = watchedWords(watched);
-  const pending = checks.filter((check) => check.state !== "ready" && check.state !== "optional").length;
   // A reload isn't a stop (0.13.0): "Last stop" names the last process actually signalled.
   const last = report?.recentActions.find((entry) => entry.action !== "plugin-reload" && entry.status === "signaled");
   // One way to refresh (0.12.1): the header's Refresh link, so the hero offers where to go, not "Check again".
@@ -231,10 +222,6 @@ export function OverviewTab({ theme, compact, hostId, verdict, report, devServer
             <Meta theme={theme}>Add or remove them under Settings → Tools → Watched services.</Meta>
           </AccordionItem>
         ) : null}
-        <AccordionItem key={setupDone ? "done" : "todo"} theme={theme} compact={compact} icon="ListChecks" title="Setup checks" summary={pending ? `${pending} still to do` : "Everything Hosts needs is in place"} open={!setupDone}>
-          <Checks theme={theme} checks={checks} />
-        </AccordionItem>
-        {sync}
         <AccordionItem theme={theme} compact={compact} icon="SlidersHorizontal" title="Technical details" summary="How often it checks, warning thresholds, and where it writes">
           <TechnicalDetails theme={theme} hostId={hostId} verdict={verdict} report={report} />
         </AccordionItem>

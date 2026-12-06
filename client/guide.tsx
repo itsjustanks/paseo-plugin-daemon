@@ -212,7 +212,7 @@ export function helpQuestions(minutes: string, shortcuts: boolean): Question[] {
         "Open and port sharing need a verified project association. Register each project folder on its own; your home folder or the whole disk is too broad. A custom server needs a Paseo service script with its port.",
         "After the daemon restarts, open Hosts on that host once so it can read its projects again. Overview's Setup checks show what's missing.",
       ],
-      action: { label: "See setup checks", tab: "overview" },
+      action: { label: "See setup checks", tab: "overview", fold: "setup" },
     },
     {
       icon: "Gauge", question: "This computer feels slow. What's going on?",
@@ -289,7 +289,7 @@ export function helpQuestions(minutes: string, shortcuts: boolean): Question[] {
         "When a Paseo plugin stops answering, Paseo can't add, update or reload any plugin until it's sorted. Hosts spots this in Paseo's own log and says which plugin, for example \"Activity isn't answering (12 timeouts in 10 min)\".",
         "Press Restart. It asks first, then reloads just that plugin. If Paseo is stuck on it, Hosts stops only that plugin's own process and reloads it again. Paseo itself, your agents and the other plugins keep running, and every step is logged.",
       ],
-      action: { label: "See what needs attention", tab: "overview" },
+      action: { label: "See what needs attention", tab: "host" },
     },
     {
       icon: "Archive", question: "I archived a workspace. Is anything still running?",
@@ -297,7 +297,7 @@ export function helpQuestions(minutes: string, shortcuts: boolean): Question[] {
         "For a day after you archive a workspace, Hosts looks in its folder for anything still listening on a port, such as a dev server started outside Paseo's terminals. Each one shows under What needs attention, with Stop and Ask an agent.",
         "Nothing is stopped by itself. Stop shows exactly what will stop, and asks first.",
       ],
-      action: { label: "See what needs attention", tab: "overview" },
+      action: { label: "See what needs attention", tab: "host" },
     },
     {
       icon: "Bot", question: "Can an agent help fix it?",
@@ -306,7 +306,7 @@ export function helpQuestions(minutes: string, shortcuts: boolean): Question[] {
         "Passwords, tokens and keys are removed from commands and output before you see the text. A chat that is busy gets it added to what it's doing; it isn't interrupted. The message asks the agent to check with you before stopping or restarting anything.",
         "You can also attach Hosts information to any message yourself: choose Hosts in the message box's attach menu, then heavy processes, what needs attention, a dev server's recent output or a watched service.",
       ],
-      action: { label: "See what needs attention", tab: "overview" },
+      action: { label: "See what needs attention", tab: "host" },
     },
     {
       icon: "ShieldCheck", question: "What can and can't be stopped?",

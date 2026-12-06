@@ -30,6 +30,7 @@ vi.mock("react-native", async () => {
 const { ProcessesTab, processesKey, ProcessItem } = await import("../client/processes");
 const { WorkspaceList, WorkspaceRow, CacheList } = await import("../client/workspaces");
 const { ConnectorWorkspaces, workspaceConnectorOpener } = await import("../client/connectors");
+const { ToolsOverview } = await import("../client/overview");
 const { ToolsFrame } = await import("../client/tools-frame");
 const { TabBar, TAB_IDS } = await import("../client/navigation");
 const { heroState } = await import("../client/home");
@@ -190,6 +191,18 @@ describe("compact host resource summary", () => {
 });
 
 describe("readable host navigation", () => {
+  it("opens every feature from Overview and shows the current setup checks", async () => {
+    const go = vi.fn();
+    const { renderer } = await mount(<ToolsOverview theme={theme} compact={false} hostId="host-a" go={go}
+      fold={{ id: "setup", asked: 1 }} openPairing={vi.fn()} checks={[{ state: "error", title: "Project access", detail: "Could not read projects." }]} />);
+    expect(text(renderer.toJSON())).toContain("Could not read projects.");
+    expect(buttons(renderer, "Copy a project")).toHaveLength(1);
+    for (const [label, id] of [["Host", "host"], ["Processes", "processes"], ["Workspaces", "workspaces"], ["Machines", "connections"],
+      ["Connectors", "connectors"], ["Skills", "skills"], ["Memories", "memories"], ["Help", "help"]] as const) {
+      await press(renderer, label);
+      expect(go).toHaveBeenLastCalledWith(id);
+    }
+  });
   it("retains all labels in a horizontal scroller on compact screens", async () => {
     const select = vi.fn();
     const { renderer } = await mount(<TabBar theme={theme} compact tabs={TAB_IDS} active="processes" onSelect={select} />);
