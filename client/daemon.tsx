@@ -5,7 +5,7 @@ import { ConnectorWorkspaces, type OpenConnectors } from "./connectors";
 import { RecoverySection } from "./recovery";
 import { WorkspaceTree } from "./workspace-tree";
 import { ServiceTable } from "./service-table";
-import { CrossDaemonSection } from "./cross-daemon/section";
+import { CrossDaemonSection, refreshMachines } from "./cross-daemon/section";
 import { BrowserSessions } from "./browser-sessions";
 import { Transfers } from "./transfers";
 import { type PluginSurfaceProps, useRpc, useSettings } from "@getpaseo/plugin/client";
@@ -87,7 +87,10 @@ function DaemonBody(props: DaemonProps) {
   const local = useQuery({ queryKey: ["daemon-link", props.host.id, "services"], queryFn: () => monitor.snapshot({ query: "", sort: "name", limit: 200 }), refetchInterval: 5000, retry: 1 });
   const health = useQuery({ queryKey: ["daemon-link", props.host.id, "health"], queryFn: () => healthRpc({}), refetchInterval: 20_000, retry: 1 });
   const summary = useQuery({ queryKey: [...processesKey(props.host.id), "summary"], queryFn: () => reportRpc({ limit: 1 }), refetchInterval: 20_000, retry: 1, enabled: tab === "overview" });
-  const check = useMutation({ mutationFn: () => healthRpc({ refresh: true }), onSuccess: (verdict) => { queryClient.setQueryData(["daemon-link", props.host.id, "health"], verdict); void summary.refetch(); } });
+  const check = useMutation({ mutationFn: async () => {
+    const [verdict] = await Promise.all([healthRpc({ refresh: true }), tab === "connections" && refreshMachines(queryClient)]);
+    return verdict;
+  }, onSuccess: (verdict) => { queryClient.setQueryData(["daemon-link", props.host.id, "health"], verdict); void summary.refetch(); } });
   const apps = useMemo(() => local.data?.services.filter((process) => process.project?.shareable && !process.protectedReason) || [], [local.data]);
   const available = links.data?.cloudflared === true;
   const tunnels = links.data?.tunnels ?? [];

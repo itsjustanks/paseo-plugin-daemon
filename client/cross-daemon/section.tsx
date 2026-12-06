@@ -1,8 +1,8 @@
 import type { PluginSurfaceProps } from "@getpaseo/plugin/client";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { Button, Disclosure, ItemTitle, Meta, Note, Row, SectionTitle, SPACE, TYPE } from "../kit";
+import { Disclosure, ItemTitle, Meta, Note, SectionTitle, SPACE, TYPE } from "../kit";
 import { ResourceCells, ResourceHeader, ResourceTable, type ResourceColumn } from "../resource-table";
 import { Confirm } from "../feedback";
 import { safeCrossDaemonText } from "../../shared/cross-daemon/privacy";
@@ -15,6 +15,11 @@ import { MachineResources, machineResourceKey } from "./machine-resources";
 
 const KEY = ["hosts-cross-daemon", "daemons"];
 const describeAll = () => describeDaemons(listRegisteredDaemons());
+
+export function refreshMachines(queries: QueryClient) {
+  requestPeerSync();
+  return Promise.all([queries.invalidateQueries({ queryKey: KEY }), queries.invalidateQueries({ queryKey: machineResourceKey })]);
+}
 
 /** Embed within Hosts' existing screen. This component registers no sidebar or route. */
 export function CrossDaemonSection({ theme, layout }: Pick<PluginSurfaceProps, "theme" | "layout">) {
@@ -68,7 +73,6 @@ export function CrossDaemonSection({ theme, layout }: Pick<PluginSurfaceProps, "
       })}
     </>}</ResourceTable>}
     {toggle.isError ? <Note theme={theme} tone="warning">The change could not be confirmed. Check the refreshed host status before trying again.</Note> : null}
-    <Row><Button theme={theme} label="Refresh computers" accessibilityLabel="Refresh cross-daemon hosts" onPress={() => { requestPeerSync(); void daemons.refetch(); void queries.invalidateQueries({ queryKey: machineResourceKey }); }} /></Row>
     <Meta theme={theme}>Turning off clears local peers and pending deliveries. It does not revoke full-control links already shared; rotate pairing credentials separately to revoke access.</Meta>
     {hosts && hosts.length > 0 ? <Meta theme={theme}>{nextStep}</Meta> : null}
     <Disclosure theme={theme} label="Setup guide and example task" initiallyOpen={!hosts || hosts.length < 2} quiet>
