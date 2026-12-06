@@ -1,0 +1,94 @@
+import { useState, useRef } from "react";
+import { Pressable, Text, View } from "react-native";
+import type { PaseoApi } from "@getpaseo/client";
+import type { PluginSurfaceProps } from "@getpaseo/plugin/client";
+import { useQuery } from "@tanstack/react-query";
+import { useOptionalPaseo } from "./ask";
+import { Button, Meta, Row, SPACE, TYPE } from "./kit";
+import { workspaceTree, type TreeItem } from "./workspace-tree-model";
+
+type Page<T> = { entries: T[]; pageInfo: { hasMore: boolean; nextCursor?: string | null } };
+async function pages<T>(read: (cursor?: string) => Promise<Page<T>>) {
+  const entries: T[] = [];
+  const seen = new Set<string>();
+  let cursor: string | undefined;
+  for (;;) {
+    const page = await read(cursor);
+    entries.push(...page.entries);
+    if (!page.pageInfo.hasMore) return entries;
+    const next = page.pageInfo.nextCursor;
+    if (!next || seen.has(next)) throw new Error("The host returned an invalid page cursor.");
+    seen.add(next);
+    cursor = next;
+  }
+}
+
+export async function loadWorkspaceTree(api: PaseoApi, hostId: string) {
+  const [projects, workspaces, agents] = await Promise.all([
+    api.projects.list(),
+    pages(cursor => api.workspaces.list({ page: { cursor, limit: 200 } })),
+    pages(cursor => api.agents.list({ filter: { includeArchived: false }, page: { cursor, limit: 100 } })),
+  ]);
+  return workspaceTree(projects.projects, workspaces, agents.map(entry => entry.agent), hostId);
+}
+
+type Props = Pick<PluginSurfaceProps, "theme" | "host" | "navigation">;
+export function WorkspaceTree({ theme, host, navigation }: Props) {
+  const api = useOptionalPaseo();
+  const tree = useQuery({ queryKey: ["tools-workspace-tree", host.id], queryFn: () => loadWorkspaceTree(api!, host.id), enabled: !!api, retry: false });
+  const [expanded, setExpanded] = useState(new Set<string>());
+  const [pending, setPending] = useState(false);
+  const [notice, setNotice] = useState("");
+  const creating = useRef(false);
+  if (!api) return <Meta theme={theme}>Workspace navigation is unavailable on this client.</Meta>;
+
+  async function newChild(item: TreeItem) {
+    const chat = item.chat;
+    if (!api || !chat?.workspaceId || !chat.model || !navigation?.openAgent || creating.current) return;
+    creating.current = true;
+    setPending(true);
+    setNotice("");
+    try {
+      const child = await api.workspaces.ref(chat.workspaceId).agents.create({
+        parent: chat.id, config: { provider: chat.provider + "/" + chat.model },
+      });
+      navigation.openAgent({ agentId: child.id, serverId: host.id });
+    } catch {
+      setNotice("Could not confirm that the subthread opened. Refresh the tree before trying again.");
+    } finally {
+      await tree.refetch();
+      creating.current = false;
+      setPending(false);
+    }
+  }
+
+  function renderRow(item: TreeItem, depth: number): React.ReactNode {
+    const nodes = tree.data?.get(item.key) ?? [];
+    const open = expanded.has(item.key);
+    const icon = item.kind === "chat" ? "Chat" : item.kind === "workspace" ? "Workspace" : "Project";
+    return <View key={item.key}>
+      <View style={{ marginLeft: Math.min(depth, 6) * SPACE.row, paddingVertical: SPACE.xs }}>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={icon + " " + item.title}
+          onPress={() => setExpanded(old => { const next = new Set(old); if (open) next.delete(item.key); else next.add(item.key); return next; })}>
+          <Text style={{ ...TYPE.body, color: theme.colors.foreground }}>{open ? "▾ " : "▸ "}{item.title}</Text>
+          <Meta theme={theme}>{item.chat ? icon + " · " + item.chat.status : icon}</Meta>
+        </Pressable>
+        {open && <Row>
+          {item.kind === "workspace" && navigation?.openWorkspace && <Button theme={theme} label="Open workspace" onPress={() => navigation.openWorkspace!({ workspaceId: item.id, serverId: host.id })} />}
+          {item.chat && navigation?.openAgent && <Button theme={theme} label="Open chat" onPress={() => navigation.openAgent!({ agentId: item.id, serverId: host.id })} />}
+          {item.chat?.workspaceId && item.chat.model && navigation?.openAgent && <Button theme={theme} label="New subthread" disabled={pending} onPress={() => void newChild(item)} />}
+          {!nodes.length && item.kind === "project" && <Meta theme={theme}>No active workspaces</Meta>}
+        </Row>}
+      </View>
+      {open && nodes.map(node => renderRow(node, depth + 1))}
+    </View>;
+  }
+  const roots = tree.data?.get(null) ?? [];
+  return <View style={{ gap: SPACE.sm }}>
+    <Row><Button theme={theme} label="Refresh tree" busy={tree.isFetching} onPress={() => void tree.refetch()} /></Row>
+    {tree.isError && <Meta theme={theme}>Could not load this host’s workspace tree.</Meta>}
+    {notice ? <Meta theme={theme}>{notice}</Meta> : null}
+    {tree.isSuccess && !roots.length && <Meta theme={theme}>No projects, workspaces or chats on this host.</Meta>}
+    {roots.map(item => renderRow(item, 0))}
+  </View>;
+}

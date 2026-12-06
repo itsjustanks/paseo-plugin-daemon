@@ -53,6 +53,11 @@ export default function contribute(client: PluginClientContext) {
     keywords: ["hosts", "computers", "machines", "connections", "agent access"],
     onSelect(command) { openMainScreen(command, MAIN_SCREEN, { tab: "connections" }); },
   });
+  client.addCommandCenterItem({
+    id: "workspace-tree", title: "Show workspace tree", icon: "FolderTree", context: "global",
+    keywords: ["projects", "subthreads", "children", "nested workspaces"],
+    onSelect(command) { openMainScreen(command, MAIN_SCREEN, { tab: "workspaces", open: "tree" }); },
+  });
   client.addCommandCenterItem({ id: "recover-host", title: "Recover another host", icon: "LifeBuoy", context: "global", keywords: ["hosts", "recovery", "offline", "ssh", "restart"], onSelect(command) { openMainScreen(command, MAIN_SCREEN, { tab: "connections", open: "recovery" }); } });
   client.addCommandCenterItem({
     id: "open-heavy-processes", title: "Show heavy processes", icon: "Cpu", context: "global",
