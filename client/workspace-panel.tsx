@@ -304,7 +304,7 @@ function WorkspaceBody({ theme, hostId, workspaceId, intervalSeconds, minutes, s
               <Fact theme={theme} label="Checks every" value={`${intervalSeconds} seconds${healthQuery.data?.background === false ? ", while Hosts is open" : ", even with Paseo closed"}`} />
               {checked ? <Fact theme={theme} label="Last checked" value={checked} /> : null}
               {settingsLoading ? <Meta theme={theme}>Loading Hosts settings; using the defaults until they arrive.</Meta> : null}
-              <Meta theme={theme}>Only what runs in this workspace's folder is listed. The whole host, with a safe stop for any job Paseo started, is on the Hosts screen → Processes. To show the whole host here instead: Settings → Hosts → Panel shows.</Meta>
+              <Meta theme={theme}>Only what runs in this workspace's folder is listed. The whole host, with a safe stop for any job Paseo started, is on the Tools screen → Processes. To show the whole host here instead: Settings → Tools → Panel shows.</Meta>
             </AccordionItem>
           </Accordion>
         ) : null}

@@ -11,7 +11,7 @@ export function browserStepCard(open: OpenChatBrowser) {
     const workspaceId = useAgent(agentId, (agent) => agent.workspaceId);
     const data = item.data;
     const canOpen = !!workspaceId && (!data.workspaceId || data.workspaceId === workspaceId);
-    const openLabel = data.tabId ? "Open this tab in Hosts Browser" : "Open Hosts Browser";
+    const openLabel = data.tabId ? "Open this tab in Tools Browser" : "Open Tools Browser";
     const colors = theme.colors;
     const at = new Date(timestamp);
     const time = Number.isFinite(at.getTime()) ? at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : null;

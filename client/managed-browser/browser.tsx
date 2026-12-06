@@ -1635,13 +1635,13 @@ export function ManagedBrowserPanel({
         <CanvasPlaceholder
           styles={styles}
           theme={theme}
-          title="Hosts Browser closed"
+          title="Tools Browser closed"
           detail="The browser was closed for everyone. Its saved site data is available when you reopen it."
         >
           <ControlButton
             styles={styles}
             theme={theme}
-            label={reopenPending ? "Opening…" : "Open Hosts Browser"}
+            label={reopenPending ? "Opening…" : "Open Tools Browser"}
             icon="PanelsTopLeft"
             primary
             large
@@ -1825,7 +1825,7 @@ export function ManagedBrowserPanel({
                 key={layer.ticket}
                 ticket={layer.ticket}
                 visible={visible}
-                label={state?.title ? `Hosts Browser: ${state.title}` : "Hosts Browser frame"}
+                label={state?.title ? `Tools Browser: ${state.title}` : "Tools Browser frame"}
                 settled={settled}
                 retry={retryFrameCapture}
                 source={layer.source}

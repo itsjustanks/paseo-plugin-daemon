@@ -1,4 +1,4 @@
-# Contributing to Daemon Link
+# Contributing to Tools for Paseo
 
 Thanks for looking at Monitor's code. This is a **trusted, unsandboxed** Paseo plugin that reads
 process information and can send stop/kill signals — so the bar for changes that touch process

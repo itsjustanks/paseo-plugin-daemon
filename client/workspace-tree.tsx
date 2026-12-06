@@ -23,6 +23,13 @@ async function pages<T>(read: (cursor?: string) => Promise<Page<T>>) {
   }
 }
 
+export async function listConnectorWorkspaces(api: PaseoApi) {
+  const rows = await pages(cursor => api.workspaces.list({ page: { cursor, limit: 200 } }));
+  return rows.filter(row => !("background" in row && row.background) && !row.archivingAt)
+    .map(row => ({ id: row.id, name: row.title || row.name, directory: row.workspaceDirectory }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
 export async function loadWorkspaceTree(api: PaseoApi, hostId: string) {
   const [projects, workspaces, agents] = await Promise.all([
     api.projects.list(),

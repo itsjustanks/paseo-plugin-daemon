@@ -158,11 +158,11 @@ function TechnicalDetails({ theme, hostId, verdict, report }: { theme: Theme; ho
       {report ? <Fact theme={theme} label="Memory measured" value={report.memoryBasis === "container" ? "against this container's limit" : "against the whole machine"} /> : null}
       {report ? <Fact theme={theme} label="Processes" value={`${report.total} running · Paseo uses ${formatBytes(report.paseoBytes)}`} /> : null}
       {guard.data ? <Fact theme={theme} label="Plugin health" value={guard.data.logReadable ? "Read from Paseo's own log every 10 seconds" : "Unknown: this Paseo's log can't be read here"} /> : null}
-      {guard.data ? <Fact theme={theme} label="Memory guard" value={guard.data.autoGuard.enabled ? "On: stops the biggest job Hosts may stop after a minute of nearly full memory" : "Off (Settings → Hosts)"} /> : null}
+      {guard.data ? <Fact theme={theme} label="Memory guard" value={guard.data.autoGuard.enabled ? "On: stops the biggest job Hosts may stop after a minute of nearly full memory" : "Off (Settings → Tools)"} /> : null}
       {verdict ? <Fact theme={theme} label="Last checked" value={new Date(verdict.checkedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })} /> : null}
       <Fact theme={theme} label="Stop log" value="$PASEO_HOME/daemon-link/actions.jsonl" />
       <Fact theme={theme} label="Summary for other plugins" value="$PASEO_HOME/daemon-link/host-summary.json" />
-      <Meta theme={theme}>Change the schedule and warning threshold under Settings → Hosts, or use Threshold settings in Processes.</Meta>
+      <Meta theme={theme}>Change the schedule and warning threshold under Settings → Tools, or use Threshold settings in Processes.</Meta>
     </>
   );
 }
@@ -228,7 +228,7 @@ export function OverviewTab({ theme, compact, hostId, verdict, report, devServer
         {watched.length ? (
           <AccordionItem theme={theme} compact={compact} icon="Activity" title="Watched services" summary={`${watched.length} watched · ${watchedNow.value}`} tone={watchedNow.tone === "success" ? undefined : watchedNow.tone} open={slow.length > 0}>
             <WatchedList theme={theme} watched={watched} />
-            <Meta theme={theme}>Add or remove them under Settings → Hosts → Watched services.</Meta>
+            <Meta theme={theme}>Add or remove them under Settings → Tools → Watched services.</Meta>
           </AccordionItem>
         ) : null}
         <AccordionItem key={setupDone ? "done" : "todo"} theme={theme} compact={compact} icon="ListChecks" title="Setup checks" summary={pending ? `${pending} still to do` : "Everything Hosts needs is in place"} open={!setupDone}>

@@ -1,3 +1,5 @@
+import { connectorSummary } from "./shared/connectors";
+import { readConnectorSummary } from "./server/connector-summary";
 import { contributeManagedBrowser } from "./server/managed-browser/register";
 import { contributeRecovery } from "./server/recovery";
 import { stopActiveWork } from "./server/shutdown";
@@ -65,6 +67,7 @@ function housekeepingReader(handle: SettingsHandle): () => Promise<HousekeepingS
 }
 
 export default function contribute(server: PluginServerContext) {
+  server.handle(connectorSummary, () => readConnectorSummary());
   const removeResourceGuidance = registerResourceGuidance(server);
   const closeManagedBrowser = contributeManagedBrowser(server);
   const handle = server.registerSettings(hostsSettings) as SettingsHandle;

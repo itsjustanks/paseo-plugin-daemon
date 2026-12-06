@@ -16,7 +16,7 @@ import { Button, Card, Facts, StatusPill, Tag, alpha, formatBytes, formatDuratio
 
 /**
  * The dev-server card and the process row with its stop controls, shared by
- * the Hosts screen's Dev servers tab and each workspace's Hosts tab. (The 0.9
+ * the Tools screen's Dev servers tab and each workspace's Tools tab. (The 0.9
  * Daemon Health view that also lived here is now the Processes tab.)
  */
 

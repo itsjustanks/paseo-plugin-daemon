@@ -4,9 +4,9 @@ import { describe, expect, it } from "vitest";
 import { TAB_IDS, resolveTab, tabTitle } from "../shared/tabs";
 
 describe("Hosts tabs (0.11.0)", () => {
-  it("has five named tabs, in the order people come to do things", () => {
-    expect(TAB_IDS).toEqual(["overview", "processes", "workspaces", "connections", "help"]);
-    expect(TAB_IDS.length).toBe(5);
+  it("has six named tabs, in the order people come to do things", () => {
+    expect(TAB_IDS).toEqual(["overview", "processes", "workspaces", "connections", "connectors", "help"]);
+    expect(TAB_IDS.length).toBe(6);
   });
 
   it("opens the current tabs by id, and Overview for anything unknown or missing", () => {

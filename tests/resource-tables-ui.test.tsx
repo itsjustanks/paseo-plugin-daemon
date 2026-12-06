@@ -7,11 +7,12 @@ import { DiskReportSchema } from "../shared/disk";
 import { HOSTS_SETTINGS_DEFAULTS } from "../shared/settings";
 import { clearItem, processReportFixture, processRow, workspaceUsage } from "./resource-table-fixtures";
 
+const connectorApi = vi.hoisted(() => ({ workspaces: { list: vi.fn() } }));
 const settings = vi.hoisted(() => ({ state: {} as Record<string, unknown>, save: vi.fn() }));
 const rpc = vi.hoisted(() => ({ report: vi.fn(), preview: vi.fn(), stop: vi.fn(), other: vi.fn() }));
 vi.mock("@getpaseo/plugin/client", () => ({
   useRpc: (contract: { name: string }) => contract.name === "daemon-link.processes.report" ? rpc.report : contract.name === "daemon-link.processes.preview" ? rpc.preview : contract.name === "daemon-link.processes.stop" ? rpc.stop : rpc.other,
-  usePaseo: () => null,
+  usePaseo: () => connectorApi,
   useSettings: () => settings.state,
 }));
 vi.mock("@getpaseo/plugin/client/ui", async () => {
@@ -28,6 +29,7 @@ vi.mock("react-native", async () => {
 });
 const { ProcessesTab, processesKey, ProcessItem } = await import("../client/processes");
 const { WorkspaceList, WorkspaceRow, CacheList } = await import("../client/workspaces");
+const { ConnectorsTab, workspaceConnectorOpener } = await import("../client/connectors");
 const { TabBar, TAB_IDS } = await import("../client/navigation");
 const { heroState } = await import("../client/home");
 const { HeavyJobSettings } = await import("../client/heavy-job-settings");
@@ -192,17 +194,55 @@ describe("readable host navigation", () => {
     const { renderer } = await mount(<TabBar theme={theme} compact tabs={TAB_IDS} active="processes" onSelect={select} />);
     const scroller = renderer.root.findByType("ScrollView" as never);
     expect(scroller.props.horizontal).toBe(true);
-    for (const label of ["Overview", "Processes", "Workspaces", "Machines", "Help"]) expect(text(renderer.toJSON())).toContain(label);
+    for (const label of ["Overview", "Processes", "Workspaces", "Machines", "Connectors", "Help"]) expect(text(renderer.toJSON())).toContain(label);
     await press(renderer, "Help");
     expect(select).toHaveBeenCalledWith("help");
+  });
+  it("opens the installed connector panel on the selected workspace", () => {
+    const open = vi.fn();
+    const workspaceLayout = vi.fn(() => ({ open }));
+    workspaceConnectorOpener({ workspaceLayout } as never)?.("workspace-b");
+    expect(workspaceLayout).toHaveBeenCalledWith("workspace-b");
+    expect(open).toHaveBeenCalledWith({ panelId: "paseo-mcp/mcp-connections" });
+    expect(workspaceConnectorOpener({} as never)).toBeUndefined();
+  });
+  it("filters host workspaces and navigates only after its connector panel opens", async () => {
+    const checkedAt = "2026-01-01T12:00:00Z";
+    rpc.other.mockResolvedValue({ report: { total: 6, healthy: 5, signIn: 1, checkedAt } });
+    connectorApi.workspaces.list.mockResolvedValue({ entries: [
+      { id: "a", title: "Atlas", workspaceDirectory: "/p/atlas" },
+      { id: "b", title: "Books", workspaceDirectory: "/p/books" },
+      { id: "z", title: "Retired", archivingAt: checkedAt },
+    ], pageInfo: { hasMore: false } });
+    const openWorkspace = vi.fn();
+    const openConnectors = vi.fn().mockImplementationOnce(() => { throw Error("panel unavailable"); });
+    const { renderer } = await mount(<ConnectorsTab theme={theme} host={{ id: "host-a", label: "Laptop" }} layout={{ compact: false, platform: "web" }}
+      navigation={{ openWorkspace, openAgent: vi.fn() }} openConnectors={openConnectors} />);
+    await rendered(() => expect(text(renderer.toJSON())).toContain("5 of 6 healthy"));
+    await search(renderer, "Filter workspaces", "books");
+    expect(text(renderer.toJSON())).not.toContain("Atlas");
+    await press(renderer, "Open connectors for Books");
+    expect(openWorkspace).not.toHaveBeenCalled();
+    expect(text(renderer.toJSON())).toContain("could not open this panel");
+    await press(renderer, "Open connectors for Books");
+    expect(openConnectors).toHaveBeenLastCalledWith("b");
+    expect(openWorkspace).toHaveBeenCalledWith({ workspaceId: "b", serverId: "host-a" });
+  });
+  it("opens Connectors from the sidebar with a single selected destination", async () => {
+    const select = vi.fn();
+    const { renderer } = await mount(<TabBar theme={theme} compact={false} vertical tabs={TAB_IDS} active="connections" onSelect={select} />);
+    expect(renderer.root.findAllByType("ScrollView" as never)).toHaveLength(0);
+    expect(buttons(renderer, "Machines")[0]?.props.accessibilityState.selected).toBe(true);
+    await press(renderer, "Connectors");
+    expect(select).toHaveBeenCalledWith("connectors");
   });
   it("switches to labelled scrolling when a desktop panel becomes narrow", async () => {
     const { renderer } = await mount(<TabBar theme={theme} compact={false} tabs={TAB_IDS} active="processes" onSelect={() => undefined} />);
     expect(renderer.root.findAllByType("ScrollView" as never)).toHaveLength(0);
-    const bar = renderer.root.findAll((node) => (node.type as unknown) === "View" && node.props.accessibilityLabel === "Hosts navigation")[0]!;
+    const bar = renderer.root.findAll((node) => (node.type as unknown) === "View" && node.props.accessibilityLabel === "Tools navigation")[0]!;
     await act(async () => bar.props.onLayout({ nativeEvent: { layout: { width: 390 } } }));
     expect(renderer.root.findByType("ScrollView" as never).props.horizontal).toBe(true);
-    for (const label of ["Overview", "Processes", "Workspaces", "Machines", "Help"]) expect(text(renderer.toJSON())).toContain(label);
+    for (const label of ["Overview", "Processes", "Workspaces", "Machines", "Connectors", "Help"]) expect(text(renderer.toJSON())).toContain(label);
   });
 });
 

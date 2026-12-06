@@ -1,18 +1,18 @@
 # Tools for Paseo
 
-**Keep a Paseo host healthy, and open its dev servers in one press.**
+Open **Tools → Machines** to see each connected computer’s CPU, memory, free disk space and agent-access settings.
+Under **Tools → Workspaces → Workspace tree**, open a project, follow a chat’s subthreads across worktrees, or start
+an empty child chat with its parent’s provider and model. Open **Tools Browser** inside a workspace for its shared tabs.
 
-See what is using a host's CPU and memory, against the container's own limit, and stop a runaway
-build safely after a list of exactly what will stop. Watch services on other machines, such as
-OmniRoute. See every dev server running on a host, press **Open**, and it appears in your browser.
-Pair two Paseo hosts for a private local URL, or save an SSH forward. Receive selected Git projects
-with a preview and history.
+The Tools sidebar stays visible on wide screens. Narrow panels keep labeled tabs.
+**Tools → Connectors** shows the last connector health check on this host. Select a workspace to open
+its native Connectors panel.
+Install and enable [Connectors](https://github.com/itsjustanks/paseo-mcp) for account management,
+sign-in and project configuration.
+On clients without workspace layout support, use **Open Connectors** in the command center.
 
-Supports Paseo 0.7 through 0.11 (current releases need 0.9 or newer; see
-[Paseo compatibility](#paseo-compatibility)).
-
-Open **Tools → Machines** to see your paired computers and their agent-access settings.
-The existing plugin ID is `daemon-link`.
+Tools also shows running processes and dev servers, supports reviewed stops, and opens private app links between hosts.
+The plugin requires Paseo 0.11.1 or newer. Existing installations use the `daemon-link` ID.
 
 [Install](#install) · [One-press Open](#open-a-dev-server-in-one-press) ·
 [Private connection](#your-first-private-connection) · [Screenshots](#inside-the-plugin) ·
@@ -25,7 +25,7 @@ an isolated preview: no real accounts, host addresses, project names, credential
 
 ## Workspace browser
 
-Select the always-on remote host and open the workspace **Browser** panel. Press **Open browser**
+Select the always-on remote host and open the workspace **Tools Browser** panel. Press **Open browser**
 to start a private browser at `about:blank`. Its address bar, tabs, mouse and keyboard operate the same
 browser exposed to newly created supported workspace agents through `hosts-browser` MCP.
 Human control takes priority in this managed runtime. The browser stays on its host when you disconnect;
@@ -38,12 +38,12 @@ compact status cards and an **Open Browser** action; screenshots remain in Paseo
 These cards describe what happened at that step, not the browser's current availability.
 
 **Watch external browser** in the Browser menu retains the existing read-only observer for independently
-started Agent Browser sessions. Hosts cannot enforce a control lease against an independent CLI.
+started Agent Browser sessions. Tools cannot enforce a control lease against an independent CLI.
 The managed browser uses the native plugin panel and authenticated Paseo RPC, not the desktop-only
 `navigation.openBrowser` API. See [managed setup and boundaries](docs/managed-browser.md),
 [external observation](docs/browser-viewing.md), and [source attribution](docs/managed-browser-source.md).
 
-**Connections** guides setup for agents across computers. Agent access stays off until confirmed and shares full
+**Machines** guides setup for agents across computers. Agent access stays off until confirmed and shares full
 daemon authority between opted-in hosts, independently of restricted private app/file grants. Turning off
 clears local peers and pending deliveries; revoke previously shared pairing credentials separately. Requires
 connected-host APIs; older runtimes show an update explanation. [Integration and security
@@ -99,7 +99,7 @@ browser](https://github.com/omercnet/paseo-plugins/tree/504b5907a3b44d72c0a15757
 - **Native on Paseo 0.11.** A full Hosts screen with its own sidebar row and a status dot that opens
   a quick health check. Older apps keep the 0.9 sidebar surface.
 - **One press to open.** Every verified dev server on the host is a card with an **Open** button, in
-  the Hosts sidebar and in each workspace's Hosts tab. Open starts a browser link (or reuses the live
+  the Hosts sidebar and in each workspace's Tools tab. Open starts a browser link (or reuses the live
   one) and lands your browser on the app; the card shows starting, ready with time left, or why not.
 - **Links that last a work session.** Browser links default to 2 hours (15 minutes to 8 hours in
   Settings), show their remaining time, and **Extend** in place without a new URL, up to 24 hours.
@@ -115,7 +115,7 @@ browser](https://github.com/omercnet/paseo-plugins/tree/504b5907a3b44d72c0a15757
   workspace.
 - **A chip only when a chat needs you.** Under an agent's message box, a chip appears only when that
   workspace's dev server stopped, a link to it failed, or one of its jobs drives the host's load. It
-  opens the Hosts tab for that workspace. A calm chat shows nothing; host-wide health is the sidebar
+  opens the Tools tab for that workspace. A calm chat shows nothing; host-wide health is the sidebar
   dot's job.
 - **Guidance where you need it.** Five tabs, technical parts folded into rows you open in place, and
   a Help tab of plain questions with live setup checks on Overview.
@@ -224,7 +224,7 @@ project access. Both plugins must remain running while you use a connection.
 | **Overview** | The host's state in words; problems, watched services, setup, Project Sync and details fold out. |
 | **Processes** | Heaviest processes, runaways, memory against the limit, the ask-first stop; recent stops fold out. |
 | **Workspaces** | Current running-app snapshot with ownership, resources, Open and reviewed Stop; disk below. |
-| **Connections** | Add computers, review agent access, private apps/files, SSH forwards and SSH recovery. |
+| **Machines** | Add computers, review agent access, private apps/files, SSH forwards and SSH recovery. |
 | **Help** | Plain questions, each folded, starting with how Hosts works. |
 
 Connections is a dedicated top-level tab. Old Connect, Pair, SSH and recovery links still open their
@@ -277,7 +277,7 @@ pill reads the same result instead of probing the host. A host or workspace is f
 
 An agent's composer gets a small chip only when its workspace needs attention: `Dev server :3000
 stopped`, `Browser link :3000 failed`, `Forward :3000 down`, `Runaway: tsc` or `Driving host load`.
-Pressing it opens the Hosts tab for that workspace. Healthy dev servers never earn a chip, and
+Pressing it opens the Tools tab for that workspace. Healthy dev servers never earn a chip, and
 neither does host-wide trouble (memory, CPU, a watched service, an unreachable host): that shows on
 the dot beside **Hosts** in the sidebar, whose quick check opens on a press. The chip never shows
 CPU or memory figures. The verdict never carries tokens, link URLs, or raw command lines.
@@ -449,7 +449,7 @@ disk check. The existing screenshots below predate this table layout.
 
 ### Reaching a dev server from another computer
 
-Under **Connections**, restricted **Private apps and project files**, **SSH port forwards**, and
+Under **Machines**, restricted **Private apps and project files**, **SSH port forwards**, and
 **SSH recovery for an offline computer** are separate from full-authority agent access.
 **Browser links you've opened** remains under Workspaces.
 
@@ -609,7 +609,7 @@ framework handling, pressure thresholds, and known limitations.
 
 ## Paseo compatibility
 
-Hosts 0.22.0 requires Paseo **0.11.1 or newer**. Both entries compile and register with the real
+Tools 0.22.0 requires Paseo **0.11.1 or newer**. Both entries compile and register with the real
 0.11.1 and 0.11.2 SDK/compiler under Node 22.23.2. There is no upper version bound. This release does
 not claim Paseo 0.9 compatibility. Existing core Node engine metadata remains `>=20.19.4`; the new
 browser bridge/bootstrap was exercised on Node 22.23.2. Its supervisor, MCP server and CLI wrapper
