@@ -1,23 +1,17 @@
 import React, { useState } from "react";
 import { Pressable, ScrollView, Text, View, type LayoutChangeEvent } from "react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
-import { TAB_IDS, type TabId } from "../shared/tabs";
+import { TAB_IDS, TAB_LABELS, type TabId } from "../shared/tabs";
 import { HostIcon, TYPE, SPACE, RADIUS } from "./kit";
 
 
 type Theme = PluginTheme;
 
 /** Task-focused destinations. Legacy links follow the moved sections in shared/tabs.ts. */
-export const TABS: ReadonlyArray<{ id: TabId; label: string; icon: string; line?: string }> = [
-  { id: "overview", label: "Overview", icon: "LayoutDashboard" },
-  { id: "processes", label: "Processes", icon: "Cpu", line: "Find what is using memory and CPU. Review jobs, browsers and Housekeeping." },
-  { id: "workspaces", label: "Workspaces", icon: "FolderTree", line: "Running apps, workspaces and disk use." },
-  { id: "connections", label: "Machines", icon: "Network", line: "Connect your computers, then choose whether their agents can work together." },
-  { id: "connectors", label: "Connectors", icon: "Plug" },
-  { id: "skills", label: "Skills", icon: "Sparkles" },
-  { id: "memories", label: "Memories", icon: "Brain" },
-  { id: "help", label: "Help", icon: "CircleHelp" },
-];
+const TAB_ICONS: Record<TabId, string> = {
+  overview: "LayoutDashboard", processes: "Cpu", workspaces: "FolderTree", connections: "Network",
+  connectors: "Plug", skills: "Sparkles", memories: "Brain", help: "CircleHelp",
+};
 export { TAB_IDS, type TabId };
 
 /** About what one tab needs with its label (icon, name, padding); used to decide when navigation needs to scroll. */
@@ -31,17 +25,18 @@ export function TabBar({ theme, compact, tabs, active, onSelect, vertical = fals
     const next = Math.round(event.nativeEvent.layout.width);
     if (next !== width) setWidth(next);
   };
-  const items = TABS.filter((tab) => tabs.includes(tab.id)).map((tab) => {
-    const selected = tab.id === active;
+  const items = tabs.map((id) => {
+    const label = TAB_LABELS[id];
+    const selected = id === active;
     const color = selected ? theme.colors.accent : theme.colors.foregroundMuted;
     return (
       <Pressable
-        key={tab.id}
+        key={id}
         accessibilityRole="tab"
-        accessibilityLabel={tab.label}
+        accessibilityLabel={label}
         accessibilityState={{ selected }}
         {...({ "aria-selected": selected } as object)}
-        onPress={() => onSelect(tab.id)}
+        onPress={() => onSelect(id)}
         style={{
           flexDirection: "row",
           alignItems: "center",
@@ -59,8 +54,8 @@ export function TabBar({ theme, compact, tabs, active, onSelect, vertical = fals
           ...(tight ? { flexShrink: 0 } : {}),
         }}
       >
-        {HostIcon && !tight ? <HostIcon name={tab.icon} size={16} color={color} /> : null}
-        <Text numberOfLines={1} style={{ ...TYPE.secondary, color: selected ? theme.colors.accent : theme.colors.foreground, fontWeight: "600" }}>{tab.label}</Text>
+        {HostIcon && !tight ? <HostIcon name={TAB_ICONS[id]} size={16} color={color} /> : null}
+        <Text numberOfLines={1} style={{ ...TYPE.secondary, color: selected ? theme.colors.accent : theme.colors.foreground, fontWeight: "600" }}>{label}</Text>
       </Pressable>
     );
   });
@@ -74,13 +69,6 @@ export function TabBar({ theme, compact, tabs, active, onSelect, vertical = fals
     );
   }
   return <View accessibilityRole="tablist" accessibilityLabel="Tools navigation" onLayout={onLayout} style={bar}>{items}</View>;
-}
-
-/** A tab's one plain sentence, under the tab bar; nothing when the tab has none. */
-export function TabLine({ theme, tab }: { theme: Theme; tab: TabId }) {
-  const line = TABS.find((entry) => entry.id === tab)?.line;
-  if (!line) return null;
-  return <Text style={{ ...TYPE.body, color: theme.colors.foreground, marginBottom: SPACE.section }}>{line}</Text>;
 }
 
 export const PROCESS_PIVOTS = [

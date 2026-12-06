@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { TAB_IDS, resolveTab, tabTitle } from "../shared/tabs";
+import { TAB_IDS, resolveTab, TAB_LABELS } from "../shared/tabs";
 
 describe("Hosts tabs (0.11.0)", () => {
   it("has eight named tabs, in the order people come to do things", () => {
@@ -27,9 +27,7 @@ describe("Hosts tabs (0.11.0)", () => {
   });
 
   it("names the header after the tab", () => {
-    expect(tabTitle("overview")).toBe("Tools");
-    expect(tabTitle("workspaces")).toBe("Tools · Workspaces");
-    expect(tabTitle("connections")).toBe("Tools · Machines");
+    expect(TAB_IDS.map(id => TAB_LABELS[id])).toEqual(["Overview", "Processes", "Workspaces", "Machines", "Connectors", "Skills", "Memories", "Help"]);
     expect(resolveTab("machines")).toEqual({ tab: "connections", fold: null });
     expect(resolveTab("cross-daemon")).toEqual({ tab: "connections", fold: null });
     // 0.14.0: old links to Dev servers land on Workspaces.
