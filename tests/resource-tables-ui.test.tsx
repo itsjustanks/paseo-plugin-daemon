@@ -212,14 +212,10 @@ describe("readable host navigation", () => {
     await press(renderer, "Help");
     expect(select).toHaveBeenCalledWith("help");
   });
-  it("renders only the supplied native sidebar preferences, with an honest fallback", async () => {
-    const NativePreferences = () => <React.Fragment>Native header controls fixture</React.Fragment>;
-    const { renderer } = await mount(<ToolsFrame theme={theme} compact tab="enhancements" go={vi.fn()} SidebarHeaderPreferences={NativePreferences}>{null}</ToolsFrame>);
-    expect(text(renderer.toJSON())).toContain("Native header controls fixture");
-    expect(text(renderer.toJSON())).not.toContain("not available through the supported plugin API");
-    const fallback = await mount(<ToolsFrame theme={theme} compact tab="enhancements" go={vi.fn()}>{null}</ToolsFrame>);
-    expect(text(fallback.renderer.toJSON())).toContain("Settings → Sidebar");
-    expect(text(fallback.renderer.toJSON())).toContain("needs a Paseo app extension");
+  it("points to stock sidebar settings and the Command Center", async () => {
+    const { renderer } = await mount(<ToolsFrame theme={theme} compact tab="enhancements" go={vi.fn()}>{null}</ToolsFrame>);
+    expect(text(renderer.toJSON())).toContain("Settings → Sidebar");
+    expect(text(renderer.toJSON())).toContain("Select Search to open the Command Center");
   });
   it("keeps the rail mounted through tab changes and small width fluctuations", async () => {
     const select = vi.fn();

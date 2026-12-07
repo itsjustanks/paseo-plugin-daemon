@@ -15,8 +15,8 @@ export function navigationMode(width: number, previous: Mode | null): Mode | nul
   return width >= 920 ? "rail" : "bar";
 }
 
-export function ToolsFrame({ theme, compact, tab, go, children, SidebarHeaderPreferences }: {
-  theme: PluginTheme; compact: boolean; tab: TabId; go(id: TabId): void; children: ReactNode; SidebarHeaderPreferences?: React.ComponentType;
+export function ToolsFrame({ theme, compact, tab, go, children }: {
+  theme: PluginTheme; compact: boolean; tab: TabId; go(id: TabId): void; children: ReactNode;
 }) {
   const [mode, setMode] = useState<Mode | null>(null);
   const ready = compact || mode !== null;
@@ -29,7 +29,7 @@ export function ToolsFrame({ theme, compact, tab, go, children, SidebarHeaderPre
     {ready && (rail ? <ScrollView accessibilityLabel="Tools sidebar" style={{ width: 216, flexGrow: 0, flexShrink: 0, borderRightWidth: 1, borderColor: theme.colors.border }}
       contentContainerStyle={{ padding: SPACE.md }}>{nav}</ScrollView> : nav)}
     {ready && <View style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
-      <View testID="tools-page" style={{ flex: 1, alignSelf: "center", width: "100%", maxWidth: PAGE_CONTENT_WIDTH + SPACE.section * 2, minHeight: 0 }}>{tab === "enhancements" ? <PaseoEnhancements theme={theme} SidebarHeaderPreferences={SidebarHeaderPreferences} /> : children}</View>
+      <View testID="tools-page" style={{ flex: 1, alignSelf: "center", width: "100%", maxWidth: PAGE_CONTENT_WIDTH + SPACE.section * 2, minHeight: 0 }}>{tab === "enhancements" ? <PaseoEnhancements theme={theme} /> : children}</View>
     </View>}
   </View>;
 }
@@ -40,7 +40,7 @@ export type FrameScreen = (tab: TabId, Screen: React.ComponentType<ScreenProps>)
 /** Native feature links and commands keep the same navigation as the main Tools screen. */
 export function frameScreens(go: (id: TabId) => void): FrameScreen {
   return (tab, Screen) => function FeatureScreen(props) {
-    return <ToolsFrame theme={props.theme} compact={props.layout.compact} tab={tab} go={id => { if (id !== tab) go(id); }} SidebarHeaderPreferences={(props as ScreenProps & { SidebarHeaderPreferences?: React.ComponentType }).SidebarHeaderPreferences}>
+    return <ToolsFrame theme={props.theme} compact={props.layout.compact} tab={tab} go={id => { if (id !== tab) go(id); }}>
       <Screen {...props} />
     </ToolsFrame>;
   };

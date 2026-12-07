@@ -70,7 +70,7 @@ export default function contribute(client: PluginClientContext, frame: FrameScre
     id: "open-memories",
     title: "Open Memories",
     icon: "Brain",
-    keywords: ["memory", "memories", "claude.md", "agents.md", "instructions", "tidy", "import", "export"],
+    keywords: ["tools", "memory", "memories", "claude.md", "agents.md", "instructions", "tidy", "import", "export"],
     context: "global",
     onSelect(context) {
       openFrom(context, "memories");
@@ -80,7 +80,7 @@ export default function contribute(client: PluginClientContext, frame: FrameScre
     id: "open-skills",
     title: "Open Skills",
     icon: "Sparkles",
-    keywords: ["skill", "skills", "SKILL.md", "usage", "add a skill", "npx skills"],
+    keywords: ["tools", "skill", "skills", "SKILL.md", "usage", "add a skill", "npx skills"],
     context: "global",
     onSelect(context) {
       openFrom(context, "skills");
@@ -91,7 +91,7 @@ export default function contribute(client: PluginClientContext, frame: FrameScre
     id: "add-memory-note",
     title: "Add a note for your agents",
     icon: "NotebookPen",
-    keywords: ["memory", "memories", "note", "remember", "instructions", "add"],
+    keywords: ["tools", "memory", "memories", "note", "remember", "instructions", "add"],
     context: "global",
     onSelect() {
       openMemories({ addNote: {} });
@@ -101,7 +101,7 @@ export default function contribute(client: PluginClientContext, frame: FrameScre
     id: "tidy-memories",
     title: "Tidy memories",
     icon: "ListChecks",
-    keywords: ["memory", "memories", "tidy", "worth a look", "duplicates", "clean up", "passwords"],
+    keywords: ["tools", "memory", "memories", "tidy", "worth a look", "duplicates", "clean up", "passwords"],
     context: "global",
     onSelect() {
       openMemories({ tab: "overview", worth: true });
@@ -111,7 +111,7 @@ export default function contribute(client: PluginClientContext, frame: FrameScre
     id: "add-skill",
     title: "Add a skill",
     icon: "PackagePlus",
-    keywords: ["skill", "skills", "add", "install", "SKILL.md"],
+    keywords: ["tools", "skill", "skills", "add", "install", "SKILL.md"],
     context: "global",
     onSelect() {
       openSkills({ tab: "add" });
@@ -121,7 +121,7 @@ export default function contribute(client: PluginClientContext, frame: FrameScre
     id: "add-workspace-note",
     title: "Add a note for this project",
     icon: "NotebookPen",
-    keywords: ["memory", "memories", "note", "remember", "project", "instructions"],
+    keywords: ["tools", "memory", "memories", "note", "remember", "project", "instructions"],
     context: "workspace",
     onSelect({ workspace }) {
       openMemories({ addNote: { workspaceId: workspace.id } });
@@ -154,7 +154,7 @@ export default function contribute(client: PluginClientContext, frame: FrameScre
     id: "open-workspace-memories",
     title: "What agents load in this workspace",
     icon: "Brain",
-    keywords: ["memory", "memories", "claude.md", "agents.md", "load", "context"],
+    keywords: ["tools", "memory", "memories", "claude.md", "agents.md", "load", "context"],
     context: "workspace",
     onSelect({ openPanel }) {
       openPanel("memories-workspace");
@@ -164,7 +164,7 @@ export default function contribute(client: PluginClientContext, frame: FrameScre
     id: "open-agent-memories",
     title: "What this agent loads",
     icon: "Brain",
-    keywords: ["memory", "memories", "context", "agent"],
+    keywords: ["tools", "memory", "memories", "context", "agent"],
     context: "agent",
     onSelect({ openPanel }) {
       openPanel("memories-agent");

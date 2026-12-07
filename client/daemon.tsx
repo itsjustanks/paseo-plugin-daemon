@@ -50,7 +50,7 @@ import { Button, Notice, StatusPill, TokensProvider, formatBytes, useTokens, use
  * shared/tabs.ts preserves links to moved sections.
  */
 /** `params.tab` (and `params.open`) arrive with Paseo 0.11 screens; `initialTab` is for the preview. */
-type DaemonProps = PluginSurfaceProps & { SidebarHeaderPreferences?: React.ComponentType; onNavigate?(tab: TabId, fold: Fold | null): void; shortcuts?: boolean; openConnectors?: OpenConnectors; params?: Record<string, string>; initialTab?: string; workspaceId?: string; visible?: boolean; onWatchBrowser?(workspaceId: string): void };
+type DaemonProps = PluginSurfaceProps & { onNavigate?(tab: TabId, fold: Fold | null): void; shortcuts?: boolean; openConnectors?: OpenConnectors; params?: Record<string, string>; initialTab?: string; workspaceId?: string; visible?: boolean; onWatchBrowser?(workspaceId: string): void };
 
 export function DaemonSurface(props: DaemonProps) {
   return <TokensProvider value={useUi(props.theme, props.layout.compact)}><HostsNavigationProvider navigation={props.navigation} hostId={props.host.id}><SayRoot><DaemonBody key={props.host.id} {...props} /></SayRoot></HostsNavigationProvider></TokensProvider>;
@@ -162,7 +162,7 @@ function DaemonBody(props: DaemonProps) {
   const foldKey = (id: Fold) => `${id}-${fold.id === id ? fold.asked : "closed"}`;
 
   return (
-    <ToolsFrame theme={theme} compact={layout.compact} tab={tab} go={go} SidebarHeaderPreferences={props.SidebarHeaderPreferences}>
+    <ToolsFrame theme={theme} compact={layout.compact} tab={tab} go={go}>
     {tab === "skills" ? <SkillsSurface theme={theme} host={props.host} layout={layout} /> :
       tab === "memories" ? <MemoriesSurface theme={theme} host={props.host} layout={layout} /> :
       tab === "connectors" ? <McpSurface theme={theme} host={props.host} layout={layout} embedded workspaceLinks={<ConnectorWorkspaces {...props} />} /> :
