@@ -24,7 +24,13 @@ const colors = light ? {
   surface0: "#11151b", surface1: "#1a2029", surface2: "#252d38", border: "#394352", foreground: "#eef1f6",
   foregroundMuted: "#a2adbc", accent: "#a5b4fc", accentForeground: "#14192c", statusSuccess: "#6ee7a0", statusWarning: "#facc6b", statusDanger: "#fda4af",
 };
+function FixtureHeaderPreferences() {
+  const [visible, setVisible] = useState(true);
+  return <div><p>Synthetic host sidebar preferences</p><label><input type="checkbox" checked={visible} onChange={event => setVisible(event.target.checked)} /> Show fixture History in the native sidebar</label></div>;
+}
 function Preview() {
+  const [route, setRoute] = useState(() => new URLSearchParams(location.search));
+  useEffect(() => { const update = () => setRoute(new URLSearchParams(location.search)); addEventListener("popstate", update); return () => removeEventListener("popstate", update); }, []);
   const [compact, setCompact] = useState(innerWidth < 640);
   useEffect(() => stopPreviewDaemons, []);
   useEffect(() => { const resize = () => setCompact(innerWidth < 640); addEventListener("resize", resize); return () => removeEventListener("resize", resize); }, []);
@@ -32,7 +38,7 @@ function Preview() {
   const onWatchBrowser = (workspaceId: string) => { location.href = `/?view=browser&workspace=${encodeURIComponent(workspaceId)}${light ? "&light" : ""}`; };
   return <QueryClientProvider client={queryClient}>
     <div style={{ width: params.has("nested") ? Math.min(Number(params.get("nested")) || 680, innerWidth) : "100%", maxWidth: "100%", margin: "0 auto", background: colors.surface0, minHeight: "100vh", ...(view === "surface" || params.has("managed") ? { height: "100vh", display: "flex", flexDirection: "column" as const } : {}), color: colors.foreground }}>
-    {view === "guest" ? <GuestPanel {...host} context="agent" workspaceId="fixture" agentId="fixture" /> : view === "chat" ? <BrowserChatPreview {...host} theme={host.theme as never} /> : params.has("managed") ? <WorkspaceBrowserPanel {...host} context="workspace" workspaceId="ws-fixture" /> : view === "browser" ? <BrowserWorkspacePanel {...host} context="workspace" workspaceId={params.get("workspace") ?? "ws-fixture"} /> : view === "panel" ? <WorkspacePanel {...host} context="workspace" workspaceId="ws-fixture" onWatchBrowser={onWatchBrowser} /> : view === "settings" ? <HostsSettings {...host} /> : view === "popover" ? <div style={{ maxWidth: 380, margin: 24, background: colors.surface1, border: `1px solid ${colors.border}`, borderRadius: 12 }}><QuickHealth theme={host.theme as never} close={() => {}} openScreen={() => {}} /></div> : <DaemonSurface {...host} shortcuts onWatchBrowser={onWatchBrowser} params={{ tab: params.get("tab") ?? "overview", open: params.get("open") ?? "" }} initialTab={(params.get("tab") as never) || undefined} />}
+    {view === "guest" ? <GuestPanel {...host} context="agent" workspaceId="fixture" agentId="fixture" /> : view === "chat" ? <BrowserChatPreview {...host} theme={host.theme as never} /> : params.has("managed") ? <WorkspaceBrowserPanel {...host} context="workspace" workspaceId="ws-fixture" /> : view === "browser" ? <BrowserWorkspacePanel {...host} context="workspace" workspaceId={params.get("workspace") ?? "ws-fixture"} /> : view === "panel" ? <WorkspacePanel {...host} context="workspace" workspaceId="ws-fixture" onWatchBrowser={onWatchBrowser} /> : view === "settings" ? <HostsSettings {...host} /> : view === "popover" ? <div style={{ maxWidth: 380, margin: 24, background: colors.surface1, border: `1px solid ${colors.border}`, borderRadius: 12 }}><QuickHealth theme={host.theme as never} close={() => {}} openScreen={() => {}} /></div> : <DaemonSurface {...host} SidebarHeaderPreferences={params.has("native-sidebar") ? FixtureHeaderPreferences : undefined} shortcuts onWatchBrowser={onWatchBrowser} params={{ tab: route.get("tab") ?? "overview", open: route.get("open") ?? "" }} onNavigate={(tab, fold) => { const url = new URL(location.href); url.searchParams.set("tab", tab); if (fold) url.searchParams.set("open", fold); else url.searchParams.delete("open"); history.pushState(null, "", url); setRoute(new URLSearchParams(url.search)); }} />}
     </div>
   </QueryClientProvider>;
 }

@@ -55,7 +55,7 @@ export function TabBar({ theme, compact, tabs, active, onSelect, vertical = fals
         }}
       >
         {HostIcon && !tight ? <HostIcon name={TAB_ICONS[id]} size={16} color={color} /> : null}
-        <Text numberOfLines={1} style={{ ...TYPE.secondary, color: selected ? theme.colors.accent : theme.colors.foreground, fontWeight: "600" }}>{label}</Text>
+        <Text numberOfLines={vertical ? undefined : 1} style={{ ...TYPE.secondary, flexShrink: 1, color: selected ? theme.colors.accent : theme.colors.foreground, fontWeight: selected ? "600" : "400" }}>{label}</Text>
       </Pressable>
     );
   });

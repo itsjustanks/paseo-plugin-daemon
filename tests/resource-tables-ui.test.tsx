@@ -212,6 +212,15 @@ describe("readable host navigation", () => {
     await press(renderer, "Help");
     expect(select).toHaveBeenCalledWith("help");
   });
+  it("renders only the supplied native sidebar preferences, with an honest fallback", async () => {
+    const NativePreferences = () => <React.Fragment>Native header controls fixture</React.Fragment>;
+    const { renderer } = await mount(<ToolsFrame theme={theme} compact tab="enhancements" go={vi.fn()} SidebarHeaderPreferences={NativePreferences}>{null}</ToolsFrame>);
+    expect(text(renderer.toJSON())).toContain("Native header controls fixture");
+    expect(text(renderer.toJSON())).not.toContain("not available through the supported plugin API");
+    const fallback = await mount(<ToolsFrame theme={theme} compact tab="enhancements" go={vi.fn()}>{null}</ToolsFrame>);
+    expect(text(fallback.renderer.toJSON())).toContain("Settings → Sidebar");
+    expect(text(fallback.renderer.toJSON())).toContain("needs a Paseo app extension");
+  });
   it("keeps the rail mounted through tab changes and small width fluctuations", async () => {
     const select = vi.fn();
     const frame = (tab: typeof TAB_IDS[number]) => <ToolsFrame theme={theme} compact={false} tab={tab} go={select}>{null}</ToolsFrame>;
@@ -229,7 +238,6 @@ describe("readable host navigation", () => {
       expect(page.props.style.maxWidth).toBe(maxWidth);
       expect(renderer.root.findByProps({ accessibilityLabel: "Tools sidebar" })).toBe(rail);
     }
-    await press(renderer, "More Tools destinations");
     await press(renderer, "Memories");
     expect(select).toHaveBeenCalledWith("memories");
     await act(async () => renderer.update(<QueryClientProvider client={client}>{frame("memories")}</QueryClientProvider>));
@@ -239,7 +247,7 @@ describe("readable host navigation", () => {
     await resize(690);
     await resize(929);
     expect(renderer.root.findAllByProps({ accessibilityLabel: "Tools sidebar" })).toHaveLength(0);
-    expect(buttons(renderer, "Memories")).toHaveLength(1);
+    expect(buttons(renderer, "Tools destination: Memories")).toHaveLength(1);
   });
   it("opens the installed connector panel on the selected workspace", () => {
     const open = vi.fn();

@@ -1,87 +1,92 @@
-# Paseo Enhancements sidebar
+# Tools navigation and native sidebar integration
 
-Tools keeps its name and `daemon-link` installation ID. Open Tools → More →
-Paseo Enhancements to configure its navigation. No second plugin is installed.
+This corrects the Tools-only overflow added in PR #24. There is no Tools More
+menu, no tuck switches for Tools tabs and no browser-local tuck preference.
+The existing Tools name, `daemon-link` install ID, all destinations, legacy
+aliases, host selection and feature behavior are preserved.
 
-## Usable scope
+## Tools design and routes
 
-The shared Tools frame now shows Overview, Host and Workspaces by default, plus
-its active destination and one three-dot More control. Desktop uses the existing
-sidebar rail; compact layouts wrap the visible destinations above the content.
-Every tucked destination remains in a vertically scrollable dialog. All ten
-Tools destinations can be tucked or restored independently, including this tab.
-The active destination remains visible even when tucked. Existing screen params,
-legacy aliases, feature screens and commands continue using the same navigation.
+The shared frame groups its desktop rail into Monitor, Manage, Knowledge and
+Support. On narrow screens a labelled Tools destination picker lists every
+route, grouped in the same order. All labels remain accessible, including
+Paseo Enhancements. Active destinations use weight, background and selected
+state; long desktop labels wrap instead of disappearing behind ellipses.
+The page container retains its existing maximum width and stable identity.
 
-Preferences persist per browser origin in localStorage. Storage denial and native
-clients retain preferences only in the loaded plugin session. They do not sync
-across devices, browser tabs or hosts. Reset restores the defaults above.
+Destination selection in the main screen now calls the native screen navigation
+API with tab/open params. Existing feature screens already use that API. Route
+param changes also clear stale fold-outs when returning to a destination without
+an open param. The fixture models the same contract with browser history and
+reactive params, rather than keeping a separate unchanging initial tab.
 
-## Host contract and defaults
+Applied the refactoring-ui skill. Audit: 6/10 before, 8/10 after. Group labels,
+secondary inactive text, readable settings copy and a bounded mobile dialog
+improve orientation and hierarchy. Native device/screen-reader checks remain
+outstanding; the fixture icons are synthetic rather than the app’s Lucide icons.
 
-Inspected the installed `@getpaseo/plugin` 0.11.1 declarations in
-`dist/client/contracts.d.ts`: PluginClientContext exposes addSidebarItem,
-addSidebarHeaderItem and addSidebarFooterItem, but no global navigation inventory,
-visibility setter or sidebar replacement contribution. SidebarRow is a renderer
-for contributed rows, not control of built-in destinations. Compatibility checks
-compile and register Tools against both 0.11.1 and 0.11.2.
+## Real global sidebar boundary
 
-The current [published plugin reference](https://paseo.sh/docs/plugins/reference)
-and [sidebar view guide](https://paseo.sh/docs/plugins/sidebar-views) describe newer
-sidebar view contributions. Those are absent from the installed supported SDK;
-this feature does not silently require a newer host or patch host internals.
-For full global overflow, Paseo needs a supported navigation contribution exposing
-all built-in and plugin destinations with stable IDs, current selection and
-activation callbacks, plus persisted visible/overflow ordering shared with the
-mobile drawer. Replacing the workspace list alone is insufficient to control
-header/footer destinations. A future SDK upgrade needs separate validation.
+Inspected both the repository compile target `@getpaseo/plugin` 0.11.1 and the
+installed 0.19.1 SDK under the CLI's node_modules, especially
+`dist/client/contracts.d.ts` and `dist/client/index.d.ts`.
 
-Inspected BB's installed SidebarVisibilityCustomize and SidebarFooterCustomize
-bundles: visibility is configurable and footer customization distinguishes a
-More menu. This informed the visible/tucked controls. Tools' existing desktop
-rail, compact navigation and task order informed the three default destinations.
-Paseo's own Settings → Sidebar remains the owner of global row visibility.
+Also inspected the actual installed 0.19.1 web client bundle:
+`web-ui/_expo/static/js/web/index-dcf023add163d9b580e7a878e34822a7.js`.
+SHA-256: `8c8308e7b34b746f3c625a22f2a125bbd5e2772f9db6d5c1a9001bd46f93138c`.
+Its SidebarNavRows module (Metro ID 5018) renders private built-in rows and
+PluginSidebarItem. New Workspace uses router.push(buildNewWorkspaceRoute(...));
+History uses router.push(buildSessionsRoute()). Search uses the private keyboard
+shortcut store. These handlers are not exported through the plugin bridge.
 
-## Actual UI checks
+0.19.1 adds addSidebarView, but that replaces the workspace list, not the header.
+Sidebar item props still expose only currentScreen, openScreen and openPopover.
+Neither SDK exports the native destination inventory, built-in activation
+callbacks or global sidebar visibility preferences. addSidebarHeaderItem permits
+a contributed row, but cannot make a working More launcher for the native items.
+The native macOS 0.19.3 trace supplied by the parent confirms the same boundary.
 
-Used the isolated Vite fixture preview on port 43207, with the real Tools frame
-and React Native Web Modal. All RPCs and hosts are synthetic. Used the enrolled
-Mac mini Ego browser through a private tunnel; no live plugin was installed,
-reloaded or changed. The parent was notified before any implementation.
+The required app change must expose native header preferences and let the app
+own overflow, activation, persistence and duplicate suppression. The parent owns
+that separate app patch; no installed app, daemon or live plugin was changed here.
 
-At 390 × 844 and 1440 × 844:
+## Optional host extension
 
-- Toggled each of the ten available destinations off and back on.
-- Tucked Overview, reloaded, and checked the saved switch state.
-- Restored defaults, opened More using Space (Enter also checked separately).
-- Tabbed twelve times and verified focus remained inside the dialog.
-- Dismissed with Escape and verified focus returned to More.
-- Dismissed by tapping the backdrop; Close also returns focus to More.
-- Selected tucked Help and checked selected state and visible navigation.
-- Verified the document had no horizontal overflow.
+The parent's proposed contract adds an optional no-props component to normal
+screen props: `SidebarHeaderPreferences?: React.ComponentType`.
+Tools forwards it through the main and feature frames to Paseo Enhancements.
+When supplied, that app-owned component renders the real global preferences.
+When absent, Tools explains Settings → Sidebar and the missing app extension.
+There are no fake toggles, guessed commands, replica destinations, direct host
+settings writes or substitute header contributions.
 
-At 320 × 568 in light mode, tucked all destinations, scrolled the menu to its
-last destination and selected Paseo Enhancements successfully, with no horizontal
-overflow. Dark desktop and phone captures are committed here:
+This structural optional prop compiles against 0.11.x. It is a proposed host
+extension, not an API claimed to exist in stock 0.19.x. The supplied fixture
+proves forwarding and rendering only. It does not prove that an unmodified app
+has global More behavior. Native app acceptance belongs to the separate patch.
 
-![Phone More menu](phone-more.png)
-![Desktop More menu](desktop-more.png)
+## Verification
 
-Native iOS/Android devices were not tested. The implementation uses the supported
-React Native Modal and ScrollView; actual device and screen-reader behavior still
-needs validation. These captures prove the fixture UI, not a live Paseo install.
+Used synthetic fixtures on isolated Vite port 43207 and the enrolled Mac mini
+Ego browser through the private tunnel. Tested at 390 × 844 and 1440 × 844:
 
-## Project checks
+- Machines alias deep link with recovery fold-out and Processes deep link.
+- Destination selection updates tab params; browser Back restores Processes and
+  Forward restores Paseo Enhancements.
+- Mobile picker opens with keyboard Enter and pointer input, contains Tab focus,
+  dismisses on Escape and returns focus to the destination trigger.
+- All ten destinations remain listed, with active state and no horizontal overflow.
+- Supplied and absent SidebarHeaderPreferences variants; the synthetic supplied
+  component's checkbox responds, and fallback copy is absent when supplied.
+- Stable desktop content container and rail across route changes (unit checks).
 
-- Typecheck: passed (both project configurations).
-- Hygiene: passed.
-- Compatibility: passed for Paseo 0.11.1 and 0.11.2; no live daemon modified.
-- Scoped navigation/preferences/resource UI suite: 34 tests passed.
-- Full suite: 3111 passed, 6 skipped, 5 failed before updating the navigation
-  test's React Native mock for Modal. That navigation test now passes in the
-  scoped suite. The other four failures are in memories notes, review020b,
-  scope060 and write. Each reproduced on untouched baseline 43d69dd in a
-  separate checkout with identical dependencies. Full suite is not green.
+![Desktop navigation](desktop-tools.png)
+![Phone navigation](phone-tools.png)
+![Phone destination picker](phone-picker.png)
+![Supplied host component fixture](phone-host-slot.png)
 
-The first broad run also saw intermittent memory backup/order failures. No
-memory implementation or test expectations were changed to accommodate them.
+Passed: both TypeScript configurations; 34 scoped route/resource UI tests;
+compatibility compilation and registration for 0.11.1 and 0.11.2; hygiene.
+The prior broad-suite memory failures documented in PR #24 are outside this
+client correction. This PR uses scoped checks and does not claim a full-suite
+pass. Real iOS/Android and live patched-app behavior were not tested here.
