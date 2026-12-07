@@ -407,7 +407,7 @@ export function Segmented<Id extends string>({
       accessibilityRole="tablist"
       accessibilityLabel={label}
       style={{
-        flexDirection: "row",
+        flexDirection: "row", flexWrap: "wrap", maxWidth: "100%",
         alignSelf: t.compact ? "stretch" : "flex-start",
         backgroundColor: t.color.surface1,
         borderRadius: t.radius.sm,
@@ -425,11 +425,12 @@ export function Segmented<Id extends string>({
             accessibilityRole="tab"
             accessibilityLabel={`${option.label}${option.badge ? `, ${option.badge}` : ""}`}
             accessibilityState={{ selected }}
+            aria-selected={selected}
             onPress={() => onChange(option.id)}
             hitSlop={t.control.hit}
             style={({ pressed }) => ({
-              flex: t.compact ? 1 : undefined,
-              minHeight: t.control.min - t.space.xs,
+              flexGrow: t.compact ? 1 : 0, flexShrink: 1, maxWidth: "100%",
+              minHeight: 44,
               paddingHorizontal: t.space.md,
               borderRadius: t.radius.sm,
               backgroundColor: selected ? t.color.accent : pressed ? t.color.surface2 : "transparent",
@@ -439,7 +440,7 @@ export function Segmented<Id extends string>({
               gap: t.space.sm,
             })}
           >
-            <Text style={[TYPE.secondary, { fontWeight: "600", color: selected ? t.color.accentFg : t.color.muted }]}>{option.label}</Text>
+            <Text style={[TYPE.secondary, { fontWeight: "600", flexShrink: 1, textAlign: "center", color: selected ? t.color.accentFg : t.color.muted }]}>{option.label}</Text>
             {option.badge ? (
               <Text style={[TYPE.small, { fontWeight: "600", color: selected ? t.color.accentFg : t.color.muted, fontVariant: ["tabular-nums"], opacity: 0.85 }]}>
                 {option.badge}

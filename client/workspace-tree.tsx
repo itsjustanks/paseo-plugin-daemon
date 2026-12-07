@@ -8,6 +8,7 @@ import { Button, Meta, Row, SPACE, TYPE } from "./kit";
 import { searchTree, workspaceTree, type TreeItem } from "./workspace-tree-model";
 
 import { ResourceToolbar } from "./resource-table";
+import { treeIndent } from "./design";
 import { WorkspaceSkillFinder } from "./workspace-skill-finder";
 
 const PAGE = 8;
@@ -107,11 +108,14 @@ export function WorkspaceTree({ theme, host, navigation }: Props) {
     const open = expanded.has(item.key);
     const icon = item.kind === "chat" ? "Chat" : item.kind === "workspace" ? "Workspace" : "Project";
     return <View key={item.key}>
-      <View style={{ marginLeft: Math.min(depth, 6) * SPACE.row, paddingVertical: SPACE.xs }}>
-        <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={icon + " " + item.title}
+      <View style={{ marginLeft: treeIndent(depth), borderLeftWidth: depth ? 2 : 0, borderLeftColor: theme.colors.border, paddingLeft: SPACE.sm, gap: SPACE.xs }}>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open} style={({ pressed }) => ({ minHeight: 44, paddingVertical: SPACE.sm, flexDirection: "row", gap: SPACE.sm, alignItems: "center", backgroundColor: pressed ? theme.colors.surface2 : "transparent" })} accessibilityLabel={icon + " " + item.title}
           onPress={() => setExpanded(old => { const next = new Set(old); if (open) next.delete(item.key); else next.add(item.key); return next; })}>
-          <Text style={{ ...TYPE.body, color: theme.colors.foreground }}>{open ? "▾ " : "▸ "}{item.title}</Text>
+          <Text style={{ ...TYPE.control, color: theme.colors.foregroundMuted }}>{open ? "▾" : "▸"}</Text>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={{ ...TYPE.item, color: theme.colors.foreground }}>{item.title}</Text>
           <Meta theme={theme}>{item.chat ? icon + " · " + item.chat.status : item.directory ? icon + " · " + item.directory : icon}</Meta>
+          </View>
         </Pressable>
         {open && <Row>
           {searching && nodes.length > 0 && <Button theme={theme} label="Show in tree" onPress={() => reveal(item)} />}
@@ -121,8 +125,8 @@ export function WorkspaceTree({ theme, host, navigation }: Props) {
           {item.chat?.workspaceId && item.chat.model && navigation?.openAgent && <Button theme={theme} label="New subthread" disabled={pending} onPress={() => void newChild(item)} />}
           {!nodes.length && item.kind === "project" && <Meta theme={theme}>No active workspaces</Meta>}
         </Row>}
+        {open && item.kind === "workspace" && skillWorkspace === item.id && <WorkspaceSkillFinder theme={theme} hostId={host.id} workspaceId={item.id} />}
       </View>
-      {open && item.kind === "workspace" && skillWorkspace === item.id && <WorkspaceSkillFinder theme={theme} hostId={host.id} workspaceId={item.id} />}
       {open && !searching && page(nodes, item.key, depth + 1)}
     </View>;
   }

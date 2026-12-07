@@ -6,6 +6,8 @@ an isolated local HTML screenshot; it is a static illustration renewed by the fa
 
 | URL query | State and action |
 | --- | --- |
+| `?view=tree` | Expand Design library down to the chat, search folded rows, and select a result |
+| `?tab=skills&populated` | Open Your skills, expand the managed group and inspect layout-review |
 | `?view=browser` | Select Watch design-review for the observer and tab selector |
 | `?view=browser&browser=empty` | No browser sessions |
 | `?view=browser&browser=unavailable` | Exact attach limitation |

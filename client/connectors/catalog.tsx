@@ -141,7 +141,7 @@ function ServerCard({ card, have, similar, onAdd, onAddByHand }: { card: Catalog
       <View style={{ gap: t.space.hair }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: t.space.xs }}>
           <CardIcon url={card.entry.iconUrl} />
-          <Text numberOfLines={1} style={[t.text.heading, { flexShrink: 1 }]}>{card.entry.name}</Text>
+          <Text accessibilityRole="header" style={[t.text.heading, { flexShrink: 1, minWidth: 0 }]}>{card.entry.name}</Text>
         </View>
         {showPublisher(card) || card.version ? (
           <Text numberOfLines={1} style={t.text.caption}>{[showPublisher(card) ? publisherLine(card) : "", card.version ? `v${card.version}` : ""].filter(Boolean).join(" · ")}</Text>
@@ -299,7 +299,7 @@ export function CatalogGallery({
   return (
     <View style={{ gap: t.space.section }}>
       <View style={{ flexDirection: "row" }}>
-        <Button label="← All connectors" variant="ghost" onPress={onClose} />
+        <Button icon="ArrowLeft" label="All connectors" variant="ghost" onPress={onClose} />
       </View>
       <View style={{ gap: t.space.xs }}>
         <Text accessibilityRole="header" style={t.text.display}>Add a connector</Text>

@@ -1,4 +1,4 @@
-import { errorText, useSafeToast, Sheet } from "./feedback";
+import { errorText, useSafeToast, ReviewActions, Sheet } from "./feedback";
 import type { PaseoApi } from "@getpaseo/client";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { usePaseo, useRpc } from "@getpaseo/plugin/client";
@@ -148,10 +148,10 @@ function AskSheet({ theme, paseo, subject, open, onClose }: { theme: Theme; pase
               </ScrollView>
               {chosen?.status === "running" ? <Meta theme={theme}>It's working right now: this is added to what it's doing, without stopping it.</Meta> : null}
               {send.error ? <Note theme={theme} tone="danger">{send.error instanceof Error ? send.error.message : String(send.error)}</Note> : null}
-              <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", gap: SPACE.sm }}>
+              <ReviewActions theme={theme}>
                 <Button theme={theme} label="Cancel" onPress={close} disabled={send.isPending} />
                 <Button theme={theme} label={choice === NEW ? "Start the chat" : chosen ? `Send to ${chosen.title.length > 28 ? `${chosen.title.slice(0, 27)}…` : chosen.title}` : "Send"} icon="Send" primary busy={send.isPending} disabled={!choice} onPress={() => send.mutate()} />
-              </View>
+              </ReviewActions>
             </>
           )}
         </View>
