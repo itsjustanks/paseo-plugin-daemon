@@ -65,7 +65,12 @@ export default function contribute(client) { return contributeCrossDaemonClient(
       if (supported) server.before = (name, handler) => { hooks.set(name, handler); return () => {}; };
       const stop = evaluate(bundles.serverBundle, "server")(server);
       try {
-        assert.equal(handlers.size, 4);
+        assert.deepEqual([...handlers.keys()].sort(), [
+          "daemon-link.machine-workspaces", "hosts-cross-daemon.describe", "hosts-cross-daemon.list-peers",
+          "hosts-cross-daemon.set-peers", "hosts-cross-daemon.sync-offer",
+        ]);
+        const picker = handlers.get("daemon-link.machine-workspaces");
+        await assert.rejects(picker.handler({ serverId: "unshared" }), /unavailable|no longer shared/);
         const { contract, handler } = handlers.get("hosts-cross-daemon.describe");
         const status = contract.output.parse(await handler({}));
         assert.equal(status.available, supported);

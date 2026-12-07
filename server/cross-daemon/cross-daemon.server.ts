@@ -1,5 +1,9 @@
 // Adapted from maxwell-01 cross-daemon, MIT, revision 975f8c4c062cb78ca82b203c8952e6c31621a9e6.
 // See docs/cross-daemon-LICENSE.txt.
+import { machineWorkspaces } from "../../shared/thread-machine";
+import { registerThreadMachine } from "./thread-machine.server";
+import { startMachineWorker } from "./machine-worker.server";
+import { z } from "zod";
 import { join } from "node:path";
 import type { PluginServerContext } from "@getpaseo/plugin/server";
 import { crossDaemonSettings, describeDaemon, shareDaemon, listPeers, type Peer, peerSchema, setPeers } from "../../shared/cross-daemon/cross-daemon.shared";
@@ -21,6 +25,7 @@ export interface CrossDaemonDependencies {
   readOwnPeer(relayEnabled: boolean): Promise<Peer | null>;
   stateDir: Promise<string> | (() => Promise<string>);
   cli: PaseoCli;
+  startWorker?: typeof startMachineWorker;
   ownDaemon(): Promise<DaemonIdentity>;
 }
 
@@ -41,6 +46,7 @@ export function registerCrossDaemon(server: PluginServerContext, deps: CrossDaem
     server.handle(shareDaemon, async () => { throw new Error("Cross-daemon requires settings read/subscribe and agent.create before hooks"); });
     server.handle(setPeers, async () => ({ stored: 0 }));
     server.handle(listPeers, async () => ({ peers: [] }));
+    server.handle(machineWorkspaces, async () => { throw Error("Machine access is unavailable."); });
     return async () => { stopped = true; };
   }
   const stateDir = typeof deps.stateDir === "function" ? deps.stateDir() : deps.stateDir;
@@ -104,10 +110,61 @@ export function registerCrossDaemon(server: PluginServerContext, deps: CrossDaem
     const stop = async () => { stopDelivering(); await stopServing(); };
     try {
       const proxyPath = installToolProxy(dir, { socketPath, tools: tools.definitions });
-      return { ready: stopServing.ready, launch: { command: process.execPath, proxyPath }, toolNames: tools.definitions.map((tool) => tool.name), stop, clear() { peers.write([]); queue.clear(); watches.clear(); } };
+      return { watches, ready: stopServing.ready, launch: { command: process.execPath, proxyPath }, toolNames: tools.definitions.map((tool) => tool.name), stop, clear() { peers.write([]); queue.clear(); watches.clear(); } };
     } catch { failedStartupCleanup = stop(); void failedStartupCleanup.catch(() => {}); throw new Error("Cross-daemon tools unavailable"); }
   });
   void toolServer.catch(() => { console.error("cross-daemon: tool server did not start; details withheld"); });
+
+  async function requirePeer(serverId: string) {
+    await requireEnabled();
+    const peer = (await peerStore)?.read().find(item => item.serverId === serverId);
+    if (!peer) throw Error("This machine is no longer shared.");
+    return peer;
+  }
+  server.handle(machineWorkspaces, async ({ serverId }) => {
+    const peer = await requirePeer(serverId);
+    const rows = await cli.run(peer.link, ["workspace", "ls", "--json"]);
+    return z.array(z.object({ workspaceId: z.string(), name: z.string(), cwd: z.string(), background: z.boolean().optional() }))
+      .parse(JSON.parse(rows)).filter(row => !row.background).map(row => ({
+        id: row.workspaceId, name: safeCrossDaemonText(row.name).slice(0, 300), directory: safeCrossDaemonText(row.cwd),
+      }));
+  });
+  const removeMachineHook = registerThreadMachine(server as Parameters<typeof registerThreadMachine>[0],
+    async (route, job, callerSignal, recheck) => {
+      const peer = await requirePeer(route.serverId);
+      const tools = await toolServer;
+      if (!tools) throw Error("Machine workers are unavailable.");
+      await tools.ready;
+      const signal = AbortSignal.any([callerSignal, effects.signal, AbortSignal.timeout(60_000)]);
+      let attempted = false;
+      try {
+        await transport.run(async () => {
+          const assertRoute = async () => {
+            await recheck();
+            if ((await requirePeer(route.serverId)).link !== peer.link) throw Error("Machine access changed.");
+            signal.throwIfAborted();
+          };
+          await assertRoute();
+          // A turn owns at most one worker, even if the model repeats its call or changes machines.
+          const existing = tools.watches.list().find(watch => watch.agentId === job.workerId && watch.machineTask);
+          if (existing) {
+            if (existing.peerServerId !== peer.serverId) throw Error("This turn already has a worker on another machine.");
+            return;
+          }
+          await (deps.startWorker ?? startMachineWorker)(peer.link, job, signal, async () => {
+            await assertRoute();
+            if (tools.watches.list().some(watch => watch.agentId === job.workerId)) throw Error("This turn already has a worker.");
+            tools.watches.add({ peerServerId: peer.serverId, callerAgentId: job.origin, agentId: job.workerId,
+              machineTask: true, updatedAtBeforeSend: "" }, new Date());
+            attempted = true;
+          });
+        }, signal);
+      } catch {
+        throw Error(attempted
+          ? `Worker ${job.workerId} may have started. Its completion is being watched. Do not resend the task.`
+          : "Could not start a worker. Check the selected machine, workspace and provider.");
+      }
+    });
 
   const clearUnlessEnabled = async () => {
     if (await enabled()) return;
@@ -180,6 +237,7 @@ export function registerCrossDaemon(server: PluginServerContext, deps: CrossDaem
     authority = false;
     effects.abort();
     transport.close();
+    removeMachineHook?.();
     removeHook?.();
     unsubscribe?.();
     // Keep the lock if cleanup fails: another runtime must not take over a live endpoint.

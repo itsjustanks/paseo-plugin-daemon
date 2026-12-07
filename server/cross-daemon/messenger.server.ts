@@ -15,6 +15,7 @@ const inspectedAgentSchema = z.object({
   Id: z.string(),
   Status: z.string(),
   UpdatedAt: z.string(),
+  PendingPermissions: z.array(z.unknown()).optional(),
   Archived: z.boolean().default(false),
 });
 const PERMANENT_FAILURE = /agent not found|no agent found|ambiguous|is archived/i;
@@ -87,7 +88,7 @@ export function createMessenger({ queue, watches, readPeers, cli, now = Date.now
   async function inspect(daemon: Daemon, agentRef: string) {
     const inspected = inspectedAgentSchema.parse(JSON.parse(await runOn(cli, daemon, ["inspect", agentRef, "--json"])));
     if (inspected.Archived) throw new Error(`Agent ${inspected.Id} is archived`);
-    return { id: inspected.Id, busy: inspected.Status !== "idle", updatedAt: inspected.UpdatedAt };
+    return { id: inspected.Id, needsPermission: !!inspected.PendingPermissions?.length, status: inspected.Status, busy: inspected.Status !== "idle", updatedAt: inspected.UpdatedAt };
   }
 
   async function deliver(daemon: Daemon, agentId: string, text: string): Promise<void> {
@@ -213,19 +214,47 @@ export function createMessenger({ queue, watches, readPeers, cli, now = Date.now
     try {
       const state = await inspect(peer, watch.agentId);
       if (!isActive()) return;
+      if (watch.machineTask && state.needsPermission) {
+        if (!watch.permissionReported) {
+          tellSender(watch.callerAgentId, `[cross-daemon notice] Worker ${watch.agentId} on ${peer.name} needs a permission decision. Open its chat on that machine to review it.`);
+          watches.markPermissionReported(watch.id);
+        }
+        return;
+      }
+      if (watch.machineTask && (state.status === "error" || state.status === "closed")) {
+        tellSender(watch.callerAgentId, `[cross-daemon notice] Worker ${watch.agentId} on ${peer.name} ended with status ${state.status}.`);
+        watches.remove(watch.id);
+        return;
+      }
       if (state.busy) {
         if (!watch.sawBusy) watches.markBusy(watch.id);
         return;
       }
       if (!watch.sawBusy && state.updatedAt === watch.updatedAtBeforeSend) return;
-      const lastMessage = await cli.run(peer.link, ["logs", watch.agentId, "--filter", "text", "--tail", "1"]);
+      let lastMessage: string;
+      if (watch.machineTask) {
+        const logs = await cli.run(peer.link, ["logs", watch.agentId, "--filter", "text", "--tail", "30", "--json"]);
+        const page = z.object({ agentId: z.literal(watch.agentId), items: z.array(z.object({ type: z.string(), text: z.string().optional() })) }).parse(JSON.parse(logs));
+        const reply = page.items.findLast(item => item.type === "assistant_message" && item.text?.trim());
+        if (!reply?.text) return;
+        lastMessage = reply.text;
+      } else {
+        lastMessage = await cli.run(peer.link, ["logs", watch.agentId, "--filter", "text", "--tail", "1"]);
+      }
       if (!isActive()) return;
       tellSender(watch.callerAgentId, composeFinishNotice(peer, watch.agentId, lastMessage));
       watches.remove(watch.id);
     } catch (error) {
       const reason = describeError(error, peer);
       console.warn("cross-daemon: could not check a finish watch");
-      if (isActive() && PERMANENT_FAILURE.test(reason)) watches.remove(watch.id);
+      if (isActive() && PERMANENT_FAILURE.test(reason)) {
+        if (watch.machineTask) {
+          // The watch is durable before the remote create is issued.
+          if (now() - Date.parse(watch.watchedAt) < 120_000) return;
+          tellSender(watch.callerAgentId, `[cross-daemon notice] The selected machine could not find worker ${watch.agentId}. No task result is available.`);
+        }
+        watches.remove(watch.id);
+      }
     }
   }
 

@@ -1,3 +1,4 @@
+import { registerMachinePicker } from "./client/machine-picker";
 import { ChatPage } from "./client/chat-page";
 import { registerNestedSidebar } from "./client/nested-sidebar";
 import { GuestPanel } from "./client/guest";
@@ -29,6 +30,7 @@ import { openSkillEditor } from "./client/memories/skills-nav";
 const MAIN_SCREEN = "daemon-link";
 
 export default function contribute(client: PluginClientContext) {
+  const removeMachinePicker = registerMachinePicker(client);
   const removeNestedSidebar = registerNestedSidebar(client);
   const stopCrossDaemonSync = contributeCrossDaemonClient(client);
   const browserNavigation = createBrowserChatNavigation(client);
@@ -177,7 +179,7 @@ export default function contribute(client: PluginClientContext) {
   const frame = frameScreens(tab => openMainScreen(client, MAIN_SCREEN, tab === "overview" ? {} : { tab }));
   const closeMemories = contributeMemories(client, frame);
   const closeConnectors = contributeConnectors(client, frame);
-  return () => { void removeNestedSidebar?.(); closeMemories(); closeConnectors(); stopCrossDaemonSync(); removeBrowserChat(); removeBrowserPresence(); browserNavigation.stop(); removePills(); void removeAttachments(); };
+  return () => { removeMachinePicker?.(); void removeNestedSidebar?.(); closeMemories(); closeConnectors(); stopCrossDaemonSync(); removeBrowserChat(); removeBrowserPresence(); browserNavigation.stop(); removePills(); void removeAttachments(); };
 }
 
 /** Asks the daemon for a fresh health check; the screen, panel and sidebar dot then read it. A failure just opens the page as it is. */
