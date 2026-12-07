@@ -54,3 +54,13 @@ it("requires an explicit valid workspace and skips background, history and worke
   await expect(t.delegate.execute({ task: "run the tests" }, t.ctx)).rejects.toThrow("workspace");
   expect(t.dispatch).not.toHaveBeenCalled();
 });
+
+it("uses the configured model when the provider has not reported live runtime info", async () => {
+  const t = setup();
+  Object.assign(t.snapshot, { metadata: { [machineKey]: target }, runtimeInfo: {}, model: "chosen" });
+  await t.delegate.execute({ task: "run the tests" }, t.ctx);
+  expect(t.dispatch.mock.calls[0][1].provider).toBe("codex/chosen");
+  Object.assign(t.snapshot, { model: null });
+  await expect(t.delegate.execute({ task: "run the tests" }, t.ctx)).rejects.toThrow("model");
+  expect(t.dispatch).toHaveBeenCalledOnce();
+});
