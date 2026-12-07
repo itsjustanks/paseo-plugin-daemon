@@ -1,5 +1,6 @@
 import type { PluginAgentPanelProps } from "@getpaseo/plugin/client";
-import { usePaseo } from "@getpaseo/plugin/client";
+import { ChatBudget } from "./chat-budget";
+import { useAgent, usePaseo } from "@getpaseo/plugin/client";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
@@ -10,6 +11,7 @@ type Cursor = { epoch: string; seq: number };
 
 export function ChatBurn({ agentId, host, theme }: PluginAgentPanelProps) {
   const paseo = usePaseo();
+  const liveMetrics = useAgent(agentId, agent => "sessionMetrics" in agent ? agent.sessionMetrics : undefined);
   const [range, setRange] = useState<BurnRange>("All loaded");
   const query = useInfiniteQuery({
     queryKey: ["daemon-link", host.id, "chat-burn", agentId],
@@ -25,13 +27,14 @@ export function ChatBurn({ agentId, host, theme }: PluginAgentPanelProps) {
     getNextPageParam: page => page.next ?? undefined,
     staleTime: 30_000, retry: false,
   });
-  const session = query.data?.pages[0]?.session ?? [];
+  const session = liveMetrics ? burnReport({ agent: { sessionMetrics: liveMetrics }, entries: [] }).session : query.data?.pages[0]?.session ?? [];
   const loaded = query.data?.pages.flatMap(page => page.turns) ?? [];
   const turns = turnsInRange([...new Map(loaded.map(turn => [turn.seq, turn])).values()], range, new Date());
   const total = meteredTotal(turns.map(turn => sessionUsage(turn.rows)));
   const body = { ...TYPE.body, color: theme.colors.foreground };
   return <ScrollView contentContainerStyle={{ padding: SPACE.card, gap: SPACE.md }}>
     <SectionTitle theme={theme} icon="Flame">Chat usage</SectionTitle>
+    <ChatBudget key={host.id + ":" + agentId} theme={theme} agentId={agentId} dollars={sessionUsage(session).dollars} />
     {query.isPending && <Meta theme={theme}>Loading provider readings…</Meta>}
     {query.isError && <Text style={body}>Paseo couldn’t read this page of the conversation.</Text>}
     {query.data && <>

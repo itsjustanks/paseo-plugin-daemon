@@ -1,3 +1,5 @@
+import { useSettings } from "@getpaseo/plugin/client";
+import { budgetNotice, chatBudgets } from "../shared/chat-budget";
 import React, { useState } from "react";
 import { Text, View } from "react-native";
 import { useInfiniteQuery } from "@tanstack/react-query";
@@ -8,6 +10,7 @@ import { Button, Field, ItemTitle, Meta, Row, SPACE, TYPE } from "./kit";
 
 export function HostUsage({ host, theme, navigation }: PluginSurfaceProps) {
   const api = useOptionalPaseo();
+  const budgets = useSettings(chatBudgets);
   const [search, setSearch] = useState("");
   const query = useInfiniteQuery({
     queryKey: ["daemon-link", host.id, "session-usage"],
@@ -39,7 +42,7 @@ export function HostUsage({ host, theme, navigation }: PluginSurfaceProps) {
       <Meta theme={theme}>{total.priced} of {chats.length} matching loaded chats report a numeric session cost. Totals use rounded provider readings.</Meta>
       {chats.map(chat => <View key={chat.id} style={{ paddingVertical: SPACE.sm, borderBottomWidth: 1, borderColor: theme.colors.border, gap: SPACE.xs }}>
         <ItemTitle theme={theme}>{chat.title}</ItemTitle>
-        <Meta theme={theme}>{[chat.provider, chat.value ?? "Cost unavailable", chat.tokens && chat.tokens + " tokens"].filter(Boolean).join(" · ")}</Meta>
+        <Meta theme={theme}>{[chat.provider, chat.value ?? "Cost unavailable", chat.tokens && chat.tokens + " tokens", budgets.status === "ready" && budgetNotice(budgets.values.limits[chat.id], chat.dollars)].filter(Boolean).join(" · ")}</Meta>
         {navigation?.openAgent && <Button theme={theme} label="Open chat" accessibilityLabel={"Open " + chat.title} onPress={() => navigation.openAgent!({ agentId: chat.id, serverId: host.id })} />}
       </View>)}
       {!chats.length && <Meta theme={theme}>No matching chats in these pages.</Meta>}

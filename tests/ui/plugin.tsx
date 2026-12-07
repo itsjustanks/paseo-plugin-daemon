@@ -48,6 +48,8 @@ type FixtureTunnel = { id: string; port: number; state: string; message: string;
 let tunnels: FixtureTunnel[] = [];
 let installed = !empty;
 let tunnelSequence = 0;
+let budgetValues = { limits: {} };
+let budgetRevision = 1;
 let settings: any = { closeTunnelsOnArchive: true, panelScope: "workspace", snapshotIntervalSeconds: 30, backgroundHealthChecks: true, showComposerPill: true, tunnelMinutes: Number(params.get("minutes") || 120), maxHeavyJobs: 4, autoStopRunaways: false, housekeeping: { ...HOUSEKEEPING_DEFAULTS, enabled: !params.has("hkoff"), dryRun: !params.has("hklive") },
   watchedServices: busy ? [{ id: "omniroute-ai-router", name: "OmniRoute (AI Router)", url: "http://router.example.test/health", expectedStatus: null }, { id: "status-page", name: "Status page", url: "https://status.example.com/health", expectedStatus: 200 }] : [] };
 const GB = 1024 ** 3, MB = 1024 ** 2;
@@ -229,6 +231,13 @@ const stub = async (name: string, input: any) => {
   }
   if (name === "daemon-link.processes.log") return { entries: actions };
   if (name === "daemon-link.watch.suggestions") return { suggestions: settings.watchedServices.length || mac ? [] : [{ name: "OmniRoute (AI Router)", url: "http://router.example.test/health", source: "ai-router", why: "The AI Router plugin on this daemon sends every request through it." }] };
+  if (name === "settings.chat-spend-warnings.read") return { status: "ready", revision: String(budgetRevision), values: budgetValues };
+  if (name === "settings.chat-spend-warnings.write") {
+    if (String(budgetRevision) !== input.revision) throw Error("Settings changed");
+    budgetRevision++;
+    budgetValues = input.values;
+    return { status: "saved", revision: String(budgetRevision), values: budgetValues };
+  }
   if (name === "settings.hosts.read") return { status: "ready", revision: String(revision), values: settings };
   if (name === "settings.hosts.write") { settings = input.values; revision++; return { status: "saved", revision: String(revision), values: settings }; }
   if (name === "daemon-link.peers.status") return { relayState: "off", grants: [], peers: empty ? [] : [peer], forwards };
@@ -265,7 +274,7 @@ const sent: unknown[] = [];
 (window as any).__fixtureSent = sent;
 const paseo = params.has("noagents") ? null : {
   projects: { list: async () => ({ projects: Array.from({ length: 14 }, (_, i) => ({ projectId: String(i), projectDisplayName: i ? "Project " + i : "Website", projectRootPath: "/projects/" + (i || "website") })) }) },
-  agents: { list: async () => ({ entries: fakeAgents.map((agent) => ({ agent: { ...agent, labels: {} } })), pageInfo: { hasMore: false } }), ref: (id: string) => ({ send: async (text: string, options: unknown) => { sent.push({ id, text, options }); } }) },
+  agents: { list: async () => ({ entries: fakeAgents.map((agent) => ({ agent: { ...agent, labels: {} } })), pageInfo: { hasMore: false } }), ref: (id: string) => ({ timeline: { refetch: async () => ({ agent: fakeAgents.find(a => a.id === id), entries: [], hasOlder: false }) }, send: async (text: string, options: unknown) => { sent.push({ id, text, options }); } }) },
   workspaces: { list: async () => ({ entries: [{ id: "ws-fixture", projectId: "0", name: "Checkout", workspaceDirectory: "/projects/website" }], pageInfo: { hasMore: false } }), ref: (id: string) => ({ agents: { create: async (input: unknown) => { sent.push({ workspace: id, input }); return { id: "new" }; } } }) },
   terminals: { create: async () => ({ id: "term-1" }) },
 };
@@ -287,9 +296,10 @@ export const Modal = Object.assign(({ children, open, title }: any) => open ? cr
 export function useSettings(definition?: any) {
   if (definition?.id === "browser-display-preferences") return { status: "ready", values: { captureQuality: "medium", favoritePresetIds: [] }, revision: "1", saving: false, saveError: null, save: async () => true, reload: async () => {}, reset: async () => true };
   const [state, setState] = useState<any>({ status: "loading", saving: false, saveError: null });
-  const load = useCallback(async () => { const result = await stub("settings.hosts.read", {}); setState({ ...result, saving: false, saveError: null }); }, []);
+  const id = definition?.id === "chat-spend-warnings" ? definition.id : "hosts";
+  const load = useCallback(async () => { const result = await stub("settings." + id + ".read", {}); setState({ ...result, saving: false, saveError: null }); }, [id]);
   useEffect(() => { void load(); }, [load]);
-  return { ...state, save: async (values: unknown, rev: string) => { await stub("settings.hosts.write", { revision: rev, values }); await load(); return true; }, reset: async () => true, reload: load };
+  return { ...state, save: async (values: unknown, rev: string) => { await stub("settings." + id + ".write", { revision: rev, values }); await load(); return true; }, reset: async () => true, reload: load };
 }
 /** The fixture workspace is the Website project; its directory matches the `~/projects/website` cwd rows. */
 export function useWorkspace(_id: string, selector: (workspace: any) => unknown) {
