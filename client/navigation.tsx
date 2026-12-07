@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Pressable, ScrollView, Text, View, type LayoutChangeEvent } from "react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { TAB_IDS, TAB_LABELS, type TabId } from "../shared/tabs";
+import { SectionTabs } from "./section-tabs";
 import { HostIcon, TYPE, SPACE, RADIUS } from "./kit";
 
 
@@ -73,19 +74,18 @@ export function TabBar({ theme, compact, tabs, active, onSelect, vertical = fals
 }
 
 export const PROCESS_PIVOTS = [
-  { id: "all", label: "All processes" },
-  { id: "jobs", label: "Heavy jobs" },
-  { id: "browsers", label: "Browsers" },
-  { id: "housekeeping", label: "Housekeeping" },
+  { id: "all", label: "All processes", icon: "List" },
+  { id: "jobs", label: "Heavy jobs", icon: "Cpu" },
+  { id: "browsers", label: "Browsers", icon: "Globe" },
+  { id: "housekeeping", label: "Housekeeping", icon: "Clock" },
 ] as const;
 export type ProcessPivot = typeof PROCESS_PIVOTS[number]["id"];
 
 /** Keep every destination named, including in a narrow workspace panel. */
-export function ProcessPivotBar({ theme, active, onSelect }: { theme: Theme; active: ProcessPivot; onSelect(id: ProcessPivot): void }) {
-  return <View accessibilityRole="tablist" accessibilityLabel="Process views" style={{ flexDirection: "row", flexWrap: "wrap", gap: SPACE.xs, marginBottom: SPACE.row }}>
-    {PROCESS_PIVOTS.map(({ id, label }) => <Pressable key={id} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: active === id }} onPress={() => onSelect(id)}
-      style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: SPACE.row, paddingVertical: SPACE.sm, borderRadius: RADIUS.control, borderWidth: 1, borderColor: active === id ? theme.colors.accent : theme.colors.border, backgroundColor: active === id ? theme.colors.surface2 : theme.colors.surface1 }}>
-      <Text style={{ ...TYPE.secondary, color: active === id ? theme.colors.accent : theme.colors.foreground, fontWeight: active === id ? "600" : "400" }}>{label}</Text>
-    </Pressable>)}
+export function ProcessPivotBar({ theme, compact, active, onSelect }: { theme: Theme; compact: boolean; active: ProcessPivot; onSelect(id: ProcessPivot): void }) {
+  const c = theme.colors;
+  return <View style={{ marginBottom: SPACE.row }}>
+    <SectionTabs name="Process views" tabs={PROCESS_PIVOTS} active={active} onSelect={onSelect} compact={compact}
+      colors={{ fg: c.foreground, muted: c.foregroundMuted, accent: c.accent, surface2: c.surface2 }} />
   </View>;
 }
