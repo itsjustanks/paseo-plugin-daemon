@@ -1,10 +1,11 @@
+import { CancelButton } from "./feedback";
 import { PageHeading } from "./page-heading";
 import React, { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { useRpc } from "@getpaseo/plugin/client";
-import { Button, Card, SPACE, TYPE } from "./kit";
+import { Button, Card, Link, RADIUS, Row, SPACE, TYPE } from "./kit";
 import { openExternal } from "./web";
 import { recommendations, recommendedPlugins, installRecommendation, type RecommendationId } from "../shared/recommendations";
 
@@ -37,7 +38,7 @@ export function PaseoEnhancements({ theme, compact, hostId, hostLabel }: {
     <PageHeading title="Paseo Enhancements" compact={compact} caption={hostLabel}
       colors={{ fg: colors.foreground, muted: colors.foregroundMuted, border: colors.border }} />
     <Card theme={theme} title="Sidebar" icon="PanelLeft" flush>
-      <Text style={body}>Choose Tree Sidebar in Settings → Sidebar → Sidebar view to see agents nested across worktrees. Tools’ “Nested chats and workspaces” is an optional searchable view.</Text>
+      <Text style={body}>Choose a view in Settings → Sidebar → Sidebar view. Your installed views appear there, including Tools’ searchable “Nested chats and workspaces”.</Text>
       <Text style={body}>Select Search to open the Command Center. In Settings → Sidebar, keep Search and Tools visible and hide the header actions you use less often.</Text>
     </Card>
     <Card theme={theme} title="Recommended plugins" icon="Puzzle" subtitle={hostLabel || "Selected host"} flush>
@@ -53,14 +54,20 @@ export function PaseoEnhancements({ theme, compact, hostId, hostLabel }: {
             <Text style={{ ...TYPE.secondary, color: colors.foregroundMuted }}>{status}</Text>
           </View>
           <Text style={body}>{item.detail}</Text>
-          {review === item.id && <Text style={body}>Install {item.source} on {hostLabel || "this host"}? Paseo plugins run with the daemon user’s permissions.</Text>}
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: SPACE.sm }}>
-            <Button theme={theme} label="Registry" accessibilityLabel={`View ${item.name} in the registry`} onPress={() => { void openExternal(`https://paseo.sh/plugins/${item.source}`).catch(() => setNotice("Could not open the registry.")); }} />
-            {state === "available" && !inventory.isError && (review === item.id
-              ? <><Button theme={theme} primary label="Confirm install" accessibilityLabel={`Confirm install of ${item.name}`} busy={installing} onPress={() => action.mutate(item.id)} />
-                  <Button theme={theme} label="Cancel" disabled={action.isPending} onPress={() => setReview(null)} /></>
-              : <Button theme={theme} label="Install" accessibilityLabel={`Install ${item.name}`} disabled={action.isPending} onPress={() => { setNotice(""); setReview(item.id); }} />)}
-          </View>
+          <Row>
+            <Link theme={theme} label="Registry" accessibilityLabel={`View ${item.name} in the registry`} onPress={() => { void openExternal(`https://paseo.sh/plugins/${item.source}`).catch(() => setNotice("Could not open the registry.")); }} />
+            {state === "available" && !inventory.isError && review !== item.id &&
+              <Button theme={theme} label="Install" accessibilityLabel={`Install ${item.name}`} disabled={action.isPending} onPress={() => { setNotice(""); setReview(item.id); }} />}
+          </Row>
+          {state === "available" && !inventory.isError && review === item.id &&
+            <View style={{ padding: SPACE.md, borderRadius: RADIUS.control, backgroundColor: colors.surface2, gap: SPACE.sm }}>
+              <Text accessibilityRole="header" style={{ ...TYPE.item, color: colors.foreground }}>Install {item.name} on {hostLabel || "this host"}?</Text>
+              <Text selectable style={body}>{item.source} will run with the daemon user’s permissions.</Text>
+              <Row>
+                <CancelButton theme={theme} disabled={action.isPending} onPress={() => setReview(null)} />
+                <Button theme={theme} primary label="Confirm install" accessibilityLabel={`Confirm install of ${item.name}`} busy={installing} onPress={() => action.mutate(item.id)} />
+              </Row>
+            </View>}
         </View>;
       })}
       <Button theme={theme} label={expanded ? "Show fewer plugins" : "Show more plugins"} onPress={() => setExpanded(value => !value)} />

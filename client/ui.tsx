@@ -5,7 +5,7 @@ import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { actionLayout } from "./design";
 import { PAGE_CONTENT_WIDTH, RADIUS, SPACE, TYPE } from "./kit";
 import { redactNode, redactSecrets } from "../shared/redaction";
-import { appModal, useOnce } from "./feedback";
+import { appModal, CancelButton, useOnce } from "./feedback";
 
 /**
  * The older screens' design language, derived entirely from the Paseo theme
@@ -65,7 +65,7 @@ export type Tokens = ReturnType<typeof tokens>;
 export function tokens(theme: PluginTheme, compact: boolean) {
   const { colors } = theme;
   return {
-    compact,
+    compact, theme,
     color: {
       fg: colors.foreground,
       muted: colors.foregroundMuted,
@@ -357,16 +357,17 @@ export function ConfirmButton({
   const cancel = () => setArmed(false);
   const trigger = <Button label={label} variant="danger" disabled={disabled} loading={loading} accessibilityLabel={`${label} ${target}`} onPress={() => setArmed(true)} />;
   const buttons = (
-    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: t.space.sm }}>
+    <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", borderTopWidth: 1, borderColor: t.color.border, paddingTop: SPACE.row, gap: t.space.sm }}>
+      {armed && <CancelButton theme={t.theme} accessibilityLabel={`Cancel: ${confirmLabel} ${target}`} onPress={cancel} />}
       <Button label={confirmLabel} variant="danger" accessibilityLabel={`Confirm: ${confirmLabel} ${target}`} onPress={confirmOnce} />
-      <Button label="Cancel" variant="ghost" accessibilityLabel={`Cancel: ${confirmLabel} ${target}`} onPress={cancel} />
     </View>
   );
   const HostModal = appModal();
   if (HostModal && text) {
     const Content = HostModal.Content;
     const body = (
-      <View style={{ gap: t.space.md, padding: Content ? 0 : t.space.lg }}>
+      <View style={{ gap: t.space.md, padding: t.space.lg }}>
+        <Text selectable style={t.text.bodyStrong}>{redactSecrets(target)}</Text>
         <Text style={t.text.body}>{redactSecrets(text)}</Text>
         {buttons}
       </View>
@@ -382,7 +383,8 @@ export function ConfirmButton({
   }
   if (!armed) return trigger;
   return (
-    <View style={{ gap: t.space.sm }}>
+    <View style={{ minWidth: 0, padding: t.space.md, borderRadius: RADIUS.card, backgroundColor: t.color.surface2, gap: t.space.sm }}>
+      <Text selectable style={t.text.bodyStrong}>{redactSecrets(target)}</Text>
       {text ? <Text style={t.text.caption}>{redactSecrets(text)}</Text> : null}
       {buttons}
     </View>

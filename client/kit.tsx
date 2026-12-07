@@ -8,7 +8,7 @@ type Theme = PluginTheme;
 export type Tone = "success" | "warning" | "danger" | "neutral";
 
 export { TYPE, SPACE, RADIUS, PAGE_CONTENT_WIDTH } from "./design";
-import { DetailField } from "./detail-controls";
+import { DetailField, type DetailFieldProps } from "./detail-controls";
 import { TYPE, SPACE, RADIUS, actionLayout } from "./design";
 
 /** The app's icon component, when the host provides one (Paseo 0.9 does). Lucide names. */
@@ -105,9 +105,9 @@ export function Button({ theme, label, onPress, primary, danger, busy, disabled,
   );
 }
 
-export function Field({ theme, label, value, onChangeText, placeholder, secure }: { theme: Theme; label: string; value: string; onChangeText: (next: string) => void; placeholder: string; secure?: boolean }) {
+export function Field({ theme, ...props }: DetailFieldProps & { theme: Theme }) {
   const c = theme.colors;
-  return <DetailField label={label} value={value} onChangeText={onChangeText} placeholder={placeholder} secure={secure}
+  return <DetailField {...props}
     color={{ fg: c.foreground, muted: c.foregroundMuted, placeholder: c.foregroundMuted, accent: c.accent, surface0: c.surface0, border: c.border }} />;
 }
 
@@ -311,7 +311,7 @@ export function AccordionItem({ theme, compact, icon, title, summary, tone, open
         // react-native-web 0.21 ignores accessibilityState; say it the web way too.
         {...({ "aria-expanded": open } as object)}
         onPress={() => setOpen((value) => !value)}
-        style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: SPACE.row, paddingHorizontal: pad, paddingVertical: SPACE.row + SPACE.hair, minHeight: 56, opacity: pressed ? 0.7 : 1 })}
+        style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: SPACE.row, paddingHorizontal: pad, paddingVertical: SPACE.row + SPACE.hair, minHeight: 56, backgroundColor: open || pressed ? theme.colors.surface2 : theme.colors.surface1 })}
       >
         {icon ? <IconBadge theme={theme} name={icon} tone={tone && tone !== "neutral" ? tone : "accent"} size={32} /> : null}
         <View style={{ flex: 1, gap: SPACE.hair, minWidth: 0 }}>
@@ -324,7 +324,7 @@ export function AccordionItem({ theme, compact, icon, title, summary, tone, open
           <Text style={{ ...TYPE.body, color: theme.colors.foregroundMuted }}>{open ? "▴" : "▾"}</Text>
         )}
       </Pressable>
-      {open ? <View style={{ paddingHorizontal: pad, paddingBottom: pad, gap: SPACE.row }}>{children}</View> : null}
+      {open ? <View style={{ minWidth: 0, padding: pad, borderTopWidth: 1, borderColor: theme.colors.border, gap: SPACE.row }}>{children}</View> : null}
     </View>
   );
 }

@@ -305,7 +305,7 @@ type ProcessesProps = { theme: Theme; compact: boolean; hostId: string; say: Say
 export function ProcessesTab({ browserPanel, ...props }: ProcessesProps) {
   const [pivot, setPivot] = useState<ProcessPivot>("all");
   return <>
-    <ProcessPivotBar theme={props.theme} active={pivot} onSelect={setPivot} />
+    <ProcessPivotBar theme={props.theme} compact={props.compact} active={pivot} onSelect={setPivot} />
     {pivot === "housekeeping" ? <HousekeepingSection theme={props.theme} compact={props.compact} hostId={props.hostId} />
       : pivot === "browsers" ? browserPanel ?? <Card theme={props.theme} title="Browser details aren't available here" icon="Globe"><Note theme={props.theme}>Browser details aren't available in this view. You can still inspect browser processes in All processes.</Note><Row><Button theme={props.theme} label="Show all processes" onPress={() => setPivot("all")} /></Row></Card>
       : <ProcessList key={pivot} {...props} heavy={pivot === "jobs"} onJobs={() => setPivot("jobs")} />}

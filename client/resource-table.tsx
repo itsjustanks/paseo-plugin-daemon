@@ -1,7 +1,7 @@
 import React, { useState } from "react";
-import { Pressable, ScrollView, Text, TextInput, View, type ViewStyle } from "react-native";
+import { Pressable, ScrollView, Text, View, type ViewStyle } from "react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
-import { Meta, RADIUS, SPACE, TYPE } from "./kit";
+import { Field, Meta, RADIUS, SPACE, TYPE } from "./kit";
 import type { ResourceSort } from "../shared/resource-table";
 
 export interface ResourceColumn { id: string; label: string; weight?: number; width?: number; sortable?: boolean; compactInline?: boolean; numeric?: boolean }
@@ -26,8 +26,7 @@ export function ResourceToolbar({ theme, label, search, onSearch, filters = [], 
   filters?: readonly { id: string; label: string }[]; filter?: string; onFilter?(id: string): void; children?: React.ReactNode;
 }) {
   return <View style={{ gap: SPACE.sm, minWidth: 0 }}>
-    <TextInput accessibilityLabel={label} value={search} onChangeText={onSearch} maxLength={120} placeholder={label} placeholderTextColor={theme.colors.foregroundMuted} autoCapitalize="none" autoCorrect={false}
-      style={{ ...TYPE.body, minHeight: 44, minWidth: 0, color: theme.colors.foreground, backgroundColor: theme.colors.surface0, borderColor: theme.colors.border, borderWidth: 1, borderRadius: RADIUS.control, paddingHorizontal: SPACE.row, paddingVertical: SPACE.sm }} />
+    <Field theme={theme} inputLabel={label} placeholder={label} value={search} onChangeText={onSearch} maxLength={120} clearLabel={`Clear ${label.toLowerCase()}`} />
     {filters.length ? <View accessibilityLabel={`${label} filters`} style={{ flexDirection: "row", flexWrap: "wrap", gap: SPACE.xs }}>
       {filters.map((item) => <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`Filter: ${item.label}`} accessibilityState={{ selected: item.id === filter }} onPress={() => onFilter?.(item.id)}
         style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: SPACE.row, borderRadius: RADIUS.control, backgroundColor: item.id === filter ? theme.colors.surface2 : "transparent" }}>

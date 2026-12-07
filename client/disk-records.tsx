@@ -1,10 +1,11 @@
 import React, { useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import type { BrowserEntry } from "../shared/disk-browser";
 import { diskCoverage, diskRecords, type DiskSort } from "../shared/disk-records";
 import { SPACE } from "./design";
 import { formatSize } from "../shared/disk";
 import { nextResourceSort } from "../shared/resource-table";
+import { DetailField } from "./detail-controls";
 import { Button, useTokens } from "./ui";
 
 const columns = [
@@ -21,8 +22,8 @@ export function DiskRecords({ entries, partialScope, measurement = false, onOpen
   const compact = t.compact || width > 0 && width < 720;
   const rows = diskRecords(entries, search, sort, partialScope, measurement);
   return <View accessibilityLabel="Disk records" testID="disk-records" onLayout={event => setWidth(event.nativeEvent.layout.width)} style={{ minWidth: 0, gap: 8, backgroundColor: t.color.surface0 }}>
-    <TextInput accessibilityLabel="Search disk records on this page" placeholder="Search names, types, paths or notes" value={search} onChangeText={setSearch} maxLength={120} autoCapitalize="none" autoCorrect={false} placeholderTextColor={t.color.muted} style={[t.text.body, { minHeight: 44, padding: 8, borderWidth: 1, borderColor: t.color.border, borderRadius: 8 }]} />
-    {!!search && <Button label="Clear record search" onPress={() => setSearch("")} />}
+    <DetailField color={{ ...t.color, placeholder: t.color.muted }} label="Search disk records on this page" placeholder="Name, type, path or note"
+      value={search} onChangeText={setSearch} maxLength={120} clearLabel="Clear record search" />
     <Text accessibilityLiveRegion="polite" style={t.text.caption}>{rows.length} of {entries.length} records · Search and sorting apply only to this page or measured snapshot.</Text>
     <View accessibilityLabel="Disk record sort columns" style={{ flexDirection: "row", flexWrap: compact ? "wrap" : "nowrap", gap: 8, backgroundColor: t.color.surface2, padding: 8 }}>
       {columns.map(column => <Pressable key={column.id} accessibilityRole="button" accessibilityLabel={`Sort by ${column.title}${sort.id === column.id ? `, ${sort.direction === "asc" ? "ascending" : "descending"}` : ""}`} accessibilityHint="Press to change sort direction" onPress={() => setSort(previous => nextResourceSort(previous, column.id))} style={{ minHeight: 44, justifyContent: "center", ...(compact ? { paddingHorizontal: 8 } : { flex: column.flex, minWidth: 0 }) }}>

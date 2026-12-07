@@ -1080,7 +1080,7 @@ export function SubPageTop({ back, onBack, title, children }: { back: string; on
       <View style={{ flexDirection: "row" }}>
         <Button label={back} icon="ArrowLeft" variant="ghost" onPress={onBack} />
       </View>
-      <Text accessibilityRole="header" style={t.text.display}>
+      <Text accessibilityRole="header" style={[TYPE.tabTitle, { color: t.color.fg }]}>
         {title}
       </Text>
       {children ? <Text style={t.text.body}>{children}</Text> : null}

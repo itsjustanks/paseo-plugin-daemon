@@ -11,15 +11,15 @@ export function SectionTabs<Id extends string>({ tabs, active, onSelect, name, c
   name: string; compact: boolean; colors: Colors;
 }) {
   return <View accessibilityRole="tablist" accessibilityLabel={name}
-    style={{ flexDirection: "row", flexWrap: "wrap", columnGap: SPACE.xs, alignItems: "center" }}>
+    style={{ flexDirection: "row", flexWrap: "wrap", gap: SPACE.xs, alignItems: "center", borderBottomWidth: 1, borderBottomColor: colors.surface2, paddingBottom: SPACE.xs }}>
     {tabs.map(({ id, label, icon }) => {
       const selected = id === active;
       const color = selected ? colors.fg : colors.muted;
       return <Pressable key={id} accessibilityRole="tab" accessibilityLabel={label}
         accessibilityState={{ selected }} aria-selected={selected} onPress={() => onSelect(id)}
-        style={({ pressed }) => ({ minHeight: 44, maxWidth: "100%", justifyContent: "center", opacity: pressed ? 0.75 : 1 })}>
+        style={({ pressed }) => ({ minHeight: 44, maxWidth: "100%", justifyContent: "center", borderBottomWidth: 2, borderBottomColor: selected ? colors.accent : "transparent", borderRadius: RADIUS.control, backgroundColor: selected || pressed ? colors.surface2 : "transparent" })}>
         <View style={{ borderRadius: RADIUS.control, flexDirection: "row", alignItems: "center", gap: SPACE.sm,
-          paddingVertical: SPACE.sm, paddingHorizontal: compact ? SPACE.sm : SPACE.row, backgroundColor: selected ? colors.surface2 : "transparent" }}>
+          paddingVertical: SPACE.sm, paddingHorizontal: compact ? SPACE.sm : SPACE.row }}>
           {!compact && HostIcon ? <HostIcon name={icon} size={16} color={selected ? colors.accent : color} /> : null}
           <Text style={{ ...TYPE.secondary, color, flexShrink: 1, fontWeight: selected ? "600" : "400" }}>{label}</Text>
         </View>

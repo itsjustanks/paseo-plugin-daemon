@@ -135,7 +135,7 @@ function CatalogList({ hostId, busy, onPreview, compact }: { hostId: string; bus
   return (
     <>
       {Boolean(catalog.data.bbSkills?.length) && <Card title="BB skills on this host" icon="Sparkles">
-        <Field label="Find a BB skill" value={query} onChangeText={value => { setQuery(value); setLimit(5); }} placeholder="Search by name" />
+        <Field label="Find a BB skill" clearLabel="Clear BB skill search" value={query} onChangeText={value => { setQuery(value); setLimit(5); }} placeholder="Search by name" />
         <Meta>{matches.length ? `Showing ${Math.min(limit, matches.length)} of ${matches.length}` : "No matching BB skills."}</Meta>
         {matches.slice(0, limit).map(name => <Row key={name} title={name} trailing={<Button label={S.add.preview} loading={busy === name} onPress={() => onPreview(name, "bb")} />} />)}
         {matches.length > limit && <Button label="Show more BB skills" onPress={() => setLimit(limit + 5)} />}

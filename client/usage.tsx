@@ -42,7 +42,7 @@ export function HostUsage({ host, theme, layout, navigation }: PluginSurfaceProp
       </Text>
       <Meta theme={theme}>{total.priced} of {chats.length} matching loaded chats report a numeric session cost. Totals use rounded provider readings.</Meta>
     </View>}
-    <Field theme={theme} label="Filter chats" value={search} onChangeText={setSearch} placeholder="Chat name or provider" />
+    <Field theme={theme} label="Filter chats" clearLabel="Clear chat filter" value={search} onChangeText={setSearch} placeholder="Chat name or provider" />
     {!api ? <Meta theme={theme}>This client cannot list chats.</Meta> : query.isLoading ? <Meta theme={theme}>Reading session totals…</Meta> : null}
     {query.isError && <Meta theme={theme}>Could not read this page of chats. Refresh to try again.</Meta>}
     {query.data && <>
