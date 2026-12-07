@@ -3,11 +3,14 @@ import { Text, TextInput, View } from "react-native";
 import { useRpc } from "@getpaseo/plugin/client";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { diskBrowseRoots, diskBrowseList, diskBrowseMeasure, diskBrowseStatus, diskBrowseCancel, type BrowserJob } from "../shared/disk-browser";
+import { useCopy } from "./feedback";
+import { diskCard } from "../shared/disk-card";
 import { formatSize } from "../shared/disk";
 import { Button, Section, useTokens } from "./ui";
 
 export function DiskBrowserSection({ hostId, initiallyOpen = false }: { hostId: string; initiallyOpen?: boolean }) {
   const t = useTokens();
+  const copy = useCopy();
   const [open, setOpen] = useState(initiallyOpen), [path, setPath] = useState(""), [draft, setDraft] = useState("");
   const [offset, setOffset] = useState(0);
   const [history, setHistory] = useState<string[]>([]);
@@ -56,6 +59,11 @@ export function DiskBrowserSection({ hostId, initiallyOpen = false }: { hostId: 
         {offset > 0 && <Button label="First page" disabled={job?.phase === "running"} onPress={() => { setJob(null); setOffset(0); }} />}
         {listing.data.nextOffset != null && <Button label="Next page" disabled={job?.phase === "running"} onPress={() => { setJob(null); setOffset(listing.data!.nextOffset!); }} />}
       </View>}
+      {measured && measured.phase !== "running" && measured.entries.length > 0 &&
+        <Button label="Copy Gen-UI table" onPress={() => {
+          const spec = diskCard(measured.entries, measured.phase !== "complete");
+          void copy("Render this measured snapshot with Generative UI.\n\n```ui\n" + spec + "\n```", "Gen-UI table copied");
+        }} />}
       {rows.map(row => <View key={row.path} style={{ paddingVertical: 8, borderBottomWidth: 1, borderColor: t.color.border }}>
         <Text selectable style={t.text.bodyStrong}>{row.name} · {formatSize(row.allocated)}</Text>
         <Text style={t.text.caption}>{row.kind} · {row.partial ? "partial / lower bound" : !row.measured ? "not recursively measured" : "measured"}{row.note ? " · " + row.note : ""}</Text>

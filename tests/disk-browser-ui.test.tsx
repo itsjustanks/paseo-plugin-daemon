@@ -1,3 +1,4 @@
+vi.mock("../client/feedback", () => ({ useCopy: () => vi.fn() }));
 import React from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
