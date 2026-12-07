@@ -45,3 +45,10 @@ it("handles concurrent requests and a command that completed without registering
   finish(ok("{}"));
   await expect(attempt).rejects.toThrow("could not be verified");
 });
+
+it("offers Later only to clients that understand its inventory ID", async () => {
+  const { catalog } = fixture(async () => ok(JSON.stringify([present("paseo-plugin-later", true)])));
+  expect((await catalog.list()).some(row => row.id === "paseo-plugin-later")).toBe(false);
+  expect((await catalog.list(true)).find(row => row.id === "paseo-plugin-later")?.state).toBe("running");
+  expect((await catalog.install("paseo-plugin-later")).state).toBe("running");
+});

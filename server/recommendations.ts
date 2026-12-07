@@ -14,7 +14,7 @@ export function createRecommendations(
   home = process.env.PASEO_HOME || join(homedir(), ".paseo"),
 ) {
   const ownerArgs = ["--home", home, "plugin"];
-  async function list() {
+  async function list(includeLater = false) {
     const file = await cli.resolve();
     if (!file) throw new Error("The Paseo CLI is unavailable on this host.");
     const reply = await run(file, [...ownerArgs, "ls", "--json"], 10000);
@@ -22,7 +22,9 @@ export function createRecommendations(
     let rows: z.infer<typeof inventory>;
     try { rows = inventory.parse(JSON.parse(reply.stdout)); }
     catch { throw new Error("The Paseo CLI returned an unreadable plugin inventory."); }
-    return recommendations.map(({ id, source }) => {
+    // Older paired clients validate this list against their own enum of known IDs.
+    const catalog = includeLater ? recommendations : recommendations.filter(item => item.id !== "paseo-plugin-later");
+    return catalog.map(({ id, source }) => {
       const row = rows.find(item => item.id === id || item.installation?.identity?.registry?.id === source);
       const state = !row ? "available" : !row.enabled ? "disabled" : row.status === "running" ? "running" : "installed";
       return { id, state, ...(row && row.id !== id ? { installedId: row.id } : {}) } as const;
@@ -35,7 +37,7 @@ export function createRecommendations(
     if (active) throw new Error("Another plugin installation is in progress.");
     active = true;
     try {
-      const status = async () => (await list()).find(row => row.id === id)!;
+      const status = async () => (await list(true)).find(row => row.id === id)!;
       const before = await status();
       if (before.state !== "available") return before;
       const file = await cli.resolve();

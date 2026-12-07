@@ -11,6 +11,9 @@ Use **Skills** for recently updated skills and **Memories** for project notes.
 **Knowledge → Agent instructions** edits this host’s new-chat default and appended
 instructions, and opens native agent profiles. A profile’s explicit prompt
 takes precedence over the host default. Provider support varies.
+**Usage → Scheduled follow-ups** shows the host’s account switching, reset
+reservations and one-off messages. With Later running, enter
+`/later 16m continue` in the target chat. Cancel from its Scheduled row.
 In a chat, **/guest** opens PIN sharing and prompt approvals. On Paseo 0.20,
 owners can review the live conversation there. **/pages** opens the chat’s
 saved HTML in Paseo’s sandboxed frame on clients that provide it.
