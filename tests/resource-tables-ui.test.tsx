@@ -459,7 +459,10 @@ describe("workspace browser integration", () => {
 });
 
 describe("Paseo 0.20 owner panels", () => {
-  const context = { host: { id: "demo" }, agentId: "current-chat", theme } as React.ComponentProps<typeof GuestPanel>;
+  const context: React.ComponentProps<typeof GuestPanel> = {
+    context: "agent", host: { id: "demo", label: "Test host" }, agentId: "current-chat",
+    workspaceId: "workspace", layout: { compact: false, platform: "web" }, theme,
+  };
   it("mounts the owner's current chat on demand without a guest composer or sends", async () => {
     rpc.other.mockResolvedValue({ active: true, state: "open", prompts: [], expires: Date.now() + 1000 });
     const { renderer } = await mount(<GuestPanel {...context} />);
