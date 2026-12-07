@@ -151,6 +151,18 @@ const stub = async (name: string, input: any) => {
     }
   }
   const headless = await headlessFixture(name, input); if (headless !== undefined) return headless;
+  if (name.startsWith("daemon-link.disk-browser.")) {
+    const root = "/fixture/disk";
+    const entries = [
+      { name: "project-cache", path: root + "/project-cache", kind: "directory", allocated: 4096, measured: false, partial: false, note: "Directory metadata only" },
+      { name: "build-output.tar", path: root + "/build-output.tar", kind: "file", allocated: 123731968, measured: true, partial: false, note: null },
+      { name: "notes.txt", path: root + "/notes.txt", kind: "file", allocated: 4096, measured: true, partial: false, note: null },
+      { name: "linked-history", path: root + "/linked-history", kind: "symlink", allocated: 0, measured: true, partial: false, note: "Link allocation only; never followed" },
+    ];
+    if (name.endsWith("roots")) return [{label:"Home", path:root}];
+    if (name.endsWith("list")) return {path:input.path, parent:input.path === root ? "/fixture" : root, entries:input.path === root ? entries : [], partial:false, nextOffset:null, note:"Synthetic fixture metadata only"};
+    return {id:"fixture-job", path:input.path || root, phase:name.endsWith("cancel") ? "cancelled" : "partial", startedAt:"2026-12-07T12:00:00Z", visited:310, note:"Fixture depth bound reached; totals are lower bounds", entries:entries.map(row=>row.kind === "directory" ? {...row,allocated:536870912, measured:true,partial:true,note:"Depth limit reached"} : row)};
+  }
   if (name === "daemon-link.housekeeping.status") {
     const state = mac ? "unsupported" : params.has("hkpassive") ? "passive" : params.has("hkblocked") ? "blocked" : !settings.housekeeping.enabled ? "off" : settings.housekeeping.dryRun ? "preview" : "live";
     return { state, enabled: settings.housekeeping.enabled, dryRun: settings.housekeeping.dryRun, message: state === "unsupported" ? "Housekeeping works on Linux hosts. This daemon runs on macOS, so it does nothing here." : state === "passive" ? "Standalone housekeeper active: Hosts stays passive." : state === "blocked" ? "The process table couldn't be read completely, so nothing was closed." : state === "off" ? "Housekeeping is off." : state === "preview" ? "Preview: logs what it would tidy. Nothing on this host is changed until you confirm live mode." : "Tidying this host. Running, open idle and unknown chats stay protected.", lastRuns: Object.fromEntries(["renice", "reap", "turbo", "helpers"].map((job) => [job, empty ? null : { at: Date.now() - 60000, outcome: settings.housekeeping.dryRun ? "preview" : "done", summary: job === "reap" ? "Kept an open idle chat's browser." : "Checked; see recent results." }])), actions: empty || mac ? [] : [{ at: Date.now() - 60000, job: "reap", outcome: "kept", what: "agent-browser daemon (PID 5001)", why: "Its chat is idle, so it was left alone" }, { at: Date.now() - 60000, job: "renice", outcome: "preview", what: "3 builds and tests", why: "Would lower main-process priority to nice 10" }], machine: mac ? null : { freeBytes: 6 * GB, totalBytes: 8 * GB, basis: "container", load1: 2.45, cores: 8 }, checkedAt: Date.now() };

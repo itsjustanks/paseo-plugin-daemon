@@ -20,7 +20,12 @@ Paste it in a chat to render it with Generative UI.
 
 A listing returns up to 100 entries with allocated bytes (`stat.blocks * 512`).
 Folder figures are directory metadata only until **Measure directory contents…**
-is pressed. The default order is largest allocated size within the displayed
+is pressed. The records table has searchable Name, Type, Allocated and Coverage columns;
+column headings reverse their sort direction. Search filters only the displayed
+page or measurement and never triggers more IO. See the
+[table support assessment](disk-table-support.md) for owned-package compatibility.
+
+The default order is largest allocated size within the displayed
 page, not the largest items in the entire directory. Switch to name order if
 needed. Back restores the previous directory; Parent goes up one level.
 
