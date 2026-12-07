@@ -1,3 +1,4 @@
+import { registerChatOperations } from "./server/chat-operations";
 import { recommendedPlugins, installRecommendation } from "./shared/recommendations";
 import { createRecommendations } from "./server/recommendations";
 import { registerChatPages } from "./server/chat-page";
@@ -180,14 +181,15 @@ export default function contribute(server: PluginServerContext) {
   registerEnvCatalogue(server);
   registerChatPages(server);
   const closeGuests = registerGuestViews(server);
-  registerSandboxes(server);
+  const boxes = registerSandboxes(server);
+  const closeOperations = registerChatOperations(server, runtime, boxes);
   registerZeroSubUsage(server);
   const closeMemories = contributeMemories(server);
   const closeConnectors = contributeConnectors(server);
   return () => stopActiveWork({
     cross: stopCrossDaemon, recovery: closeRecovery,
     housekeeping: () => runtime.housekeeper.close(), browsers: () => browsers.close(),
-    cancel: [() => diskBrowser.close(), closeGuests, closeMemories, closeConnectors, removeHooks, removeResourceGuidance, () => { if (typeof offArchived === "function") offArchived(); }, unsubscribe,
+    cancel: [() => closeOperations?.(), () => diskBrowser.close(), closeGuests, closeMemories, closeConnectors, removeHooks, removeResourceGuidance, () => { if (typeof offArchived === "function") offArchived(); }, unsubscribe,
       () => health.close(), () => runtime.guard?.close(), () => runtime.processes.close()],
     close: [closeManagedBrowser, () => runtime.disk.close(), () => runtime.links.close(), () => runtime.peers.close(), () => runtime.transfers.close()],
   }).then(() => undefined);

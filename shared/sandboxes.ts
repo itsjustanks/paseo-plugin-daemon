@@ -5,7 +5,7 @@ export const sandboxName = z.string().regex(/^[a-z][a-z0-9-]{0,39}$/);
 export const sizes = { Light: { cpu: 2, memoryMiB: 4096 }, Typecheck: { cpu: 4, memoryMiB: 16384 }, Build: { cpu: 4, memoryMiB: 32768 } } as const;
 export const sandboxSize = z.enum(["Light", "Typecheck", "Build"]);
 export const sandboxRecord = z.object({
-  name: sandboxName, size: sandboxSize, generation: z.number().int().nonnegative(),
+  name: sandboxName, chatId: z.string().optional(), size: sandboxSize, generation: z.number().int().nonnegative(),
   phase: z.enum(["creating", "running", "pausing", "paused", "removing"]),
   previousImages: z.array(z.string()).default([]), id: z.string().nullable(), image: z.string().nullable(),
 });

@@ -18,6 +18,8 @@ not rewritten or restarted. Paseo saves the resulting agent configuration, so an
 created with the guidance retains it on resume; disabling the plugin does not remove
 instructions already saved in that agent. Internal title/commit helpers are excluded.
 
-The supported session-open hook only edits environment variables. It cannot retrofit a
-system prompt into a running or resumed chat. See the official
-[before-hook contract](https://paseo.sh/docs/plugins/reference.md#before-hooks).
+On hosts supporting public session-open agent tools, interactive chats also receive a read-only
+memory report and Modal status, start and removal actions. The latter two operate on a worker owned
+by the calling chat. The [memory skill](../skills/tools-memory-pressure/SKILL.md) and
+[Modal worker skill](../skills/tools-modal-worker/SKILL.md) describe both workflows.
+See the [Paseo agent tool contract](https://paseo.sh/docs/plugins/hooks).
