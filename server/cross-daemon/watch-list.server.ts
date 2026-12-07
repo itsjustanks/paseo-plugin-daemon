@@ -12,6 +12,8 @@ const watchSchema = z.object({
   callerAgentId: z.string(),
   // The agent's UpdatedAt just before the message went in; a later value means its turn ran.
   updatedAtBeforeSend: z.string(),
+  machineTask: z.boolean().optional(),
+  permissionReported: z.boolean().optional(),
   sawBusy: z.boolean(),
   watchedAt: z.string().datetime(),
 });
@@ -27,6 +29,9 @@ export function createWatchList(stateDir: string) {
     add(watch: Omit<Watch, "id" | "sawBusy" | "watchedAt">, watchedAt: Date): void {
       if (list().length >= 1000) throw new Error("Cross-daemon watch list is full");
       writePrivateJson(watchFile, [...list(), { ...watch, id: randomUUID(), sawBusy: false, watchedAt: watchedAt.toISOString() }]);
+    },
+    markPermissionReported(id: string): void {
+      writePrivateJson(watchFile, list().map(watch => watch.id === id ? { ...watch, permissionReported: true } : watch));
     },
     markBusy(id: string): void {
       writePrivateJson(watchFile, list().map((watch) => (watch.id === id ? { ...watch, sawBusy: true } : watch)));

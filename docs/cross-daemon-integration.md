@@ -139,3 +139,16 @@ verified against the cached official `@getpaseo/server` 0.11.1 `daemon-config-st
 at most 16 entries, rejects cycles/unknown roots, and keeps the original provider ID and provider command.
 Claude/Codex roots receive the same five exact tool approvals; OpenCode receives no new policy. No provider
 environment or credentials are copied into MCP configuration or output.
+
+## Pick a machine in a chat
+
+On clients with native composer items, open **Machine** beside the prompt. The phone composer includes it in its
+overflow sheet. Choose a shared computer and its **Remote workspace**. Tools selects the workspace for you when
+there is only one. Choose **This machine** to return to local work. Paseo saves the choice with the chat, including
+when you start one from a workspace draft.
+
+Ask the chat to run the tests, build the project, or do another task in that checkout. The agent checks the current
+selection and delegates through a dedicated worker in the selected workspace. The worker uses the source provider
+and reported model with the remote host's permissions. Its final response comes back to the originating chat,
+even if you have opened another chat. Changing the picker affects subsequent tasks. Files stay on their machines.
+Machine routing requires a provider that supports Paseo's session tools and instructions.
