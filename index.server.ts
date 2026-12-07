@@ -1,3 +1,4 @@
+import { registerWorkspaceCheckout } from "./server/machine-checkout";
 import { registerDefaultInstructions } from "./server/agent-instructions";
 import { registerChatOperations } from "./server/chat-operations";
 import { recommendedPlugins, installRecommendation } from "./shared/recommendations";
@@ -82,6 +83,7 @@ function housekeepingReader(handle: SettingsHandle): () => Promise<HousekeepingS
 }
 
 export default function contribute(server: PluginServerContext) {
+  registerWorkspaceCheckout(server);
   adoptToolSettings();
   const catalog = createRecommendations();
   server.handle(recommendedPlugins, ({ includeLater }) => catalog.list(includeLater));

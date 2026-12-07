@@ -2,7 +2,8 @@
 // See docs/cross-daemon-LICENSE.txt.
 import { machineWorkspaces } from "../../shared/thread-machine";
 import { registerThreadMachine } from "./thread-machine.server";
-import { startMachineWorker } from "./machine-worker.server";
+import { peerCheckout } from "../../shared/machine-checkout";
+import { inspectPeerCheckout, startMachineWorker } from "./machine-worker.server";
 import { z } from "zod";
 import { join } from "node:path";
 import type { PluginServerContext } from "@getpaseo/plugin/server";
@@ -46,6 +47,7 @@ export function registerCrossDaemon(server: PluginServerContext, deps: CrossDaem
     server.handle(shareDaemon, async () => { throw new Error("Cross-daemon requires settings read/subscribe and agent.create before hooks"); });
     server.handle(setPeers, async () => ({ stored: 0 }));
     server.handle(listPeers, async () => ({ peers: [] }));
+    server.handle(peerCheckout, async () => { throw Error("Machine access is unavailable."); });
     server.handle(machineWorkspaces, async () => { throw Error("Machine access is unavailable."); });
     return async () => { stopped = true; };
   }
@@ -128,6 +130,18 @@ export function registerCrossDaemon(server: PluginServerContext, deps: CrossDaem
       .parse(JSON.parse(rows)).filter(row => !row.background).map(row => ({
         id: row.workspaceId, name: safeCrossDaemonText(row.name).slice(0, 300), directory: safeCrossDaemonText(row.cwd),
       }));
+  });
+  server.handle(peerCheckout, async ({ serverId, workspaceId }) => {
+    const signal = AbortSignal.any([effects.signal, AbortSignal.timeout(12_000)]);
+    try {
+      return await transport.run(async () => {
+        const peer = await requirePeer(serverId);
+        const checkout = await inspectPeerCheckout(peer.link, workspaceId, signal);
+        signal.throwIfAborted();
+        if ((await requirePeer(serverId)).link !== peer.link) throw Error("Pairing changed.");
+        return checkout;
+      }, signal);
+    } catch { throw Error("Could not read this workspace. Check the pairing and update Tools on the destination."); }
   });
   const removeMachineHook = registerThreadMachine(server as Parameters<typeof registerThreadMachine>[0],
     async (route, job, callerSignal, recheck) => {

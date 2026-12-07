@@ -1,3 +1,4 @@
+import { MachineSetup } from "./client/machine-setup";
 import { registerMachinePicker } from "./client/machine-picker";
 import { ChatPage } from "./client/chat-page";
 import { registerNestedSidebar } from "./client/nested-sidebar";
@@ -30,7 +31,13 @@ import { openSkillEditor } from "./client/memories/skills-nav";
 const MAIN_SCREEN = "daemon-link";
 
 export default function contribute(client: PluginClientContext) {
-  const removeMachinePicker = registerMachinePicker(client, () => openMainScreen(client, MAIN_SCREEN, { tab: "connections", open: "add-machine" }));
+  const openCopy = () => openMainScreen(client, MAIN_SCREEN, { tab: "overview", open: "sync" });
+  const openModal = () => openMainScreen(client, MAIN_SCREEN, { tab: "connections", open: "sandboxes" });
+  client.addWorkspacePanel({ id: "machine-setup", title: "Machine setup", icon: "Monitor", context: "agent",
+    locations: ["workspace", "explorer"], Component: props => <MachineSetup {...props} openCopy={openCopy} openModal={openModal} /> });
+  client.addCommandCenterItem({ id: "machine-setup", title: "Review machine setup", icon: "Monitor", context: "agent",
+    keywords: ["checkout", "repository", "branch", "files", "machine", "worker"], onSelect({ openPanel }) { openPanel("machine-setup"); } });
+  const removeMachinePicker = registerMachinePicker(client, () => openMainScreen(client, MAIN_SCREEN, { tab: "connections", open: "add-machine" }), openCopy);
   const removeNestedSidebar = registerNestedSidebar(client);
   const stopCrossDaemonSync = contributeCrossDaemonClient(client);
   const browserNavigation = createBrowserChatNavigation(client);
@@ -56,6 +63,7 @@ export default function contribute(client: PluginClientContext) {
     async onSelect({ paseo, agent }) { await paseo.agents.ref(agent.id).send(toolsIntro); },
   });
   if (shortcuts) {
+    client.addSlashCommand({ name: "machine-setup", description: "Compare the chat and destination checkouts", argumentHint: "", context: "agent", onSubmit({ openPanel }) { openPanel("machine-setup"); } });
     client.addSlashCommand({ name: "pages", description: "Open this chat’s persistent page", argumentHint: "", context: "agent", onSubmit({ openPanel }) { openPanel("chat-page"); } });
     client.addSlashCommand({ name: "burn", description: "Show provider cost and tokens for this chat", argumentHint: "", context: "agent", onSubmit({ openPanel }) { openPanel("chat-burn"); } });
     client.addSlashCommand({ name: "guest", description: "Share replies and review guest prompts for this chat", argumentHint: "", context: "agent", onSubmit({ openPanel }) { openPanel("guest-view"); } });
