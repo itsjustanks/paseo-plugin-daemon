@@ -47,7 +47,7 @@ function MachinePicker() {
     {target && <Picker title="Remote workspace" icon="Folder" value={target.workspace
       ? { id: target.workspace.id, label: target.workspace.name } : null}
       search={async ({ query }) => matching((await workspaces({ serverId: target.serverId })).map(row =>
-        ({ id: row.id, label: row.name, description: row.directory })), query)}
+        ({ id: row.id, label: row.name, description: row.directory === "[redacted]" ? row.id : row.directory + " · " + row.id })), query)}
       onSelect={({ item }) => save({ ...target, workspace: { id: item.id, name: item.label } })} />}
   </>;
 }
