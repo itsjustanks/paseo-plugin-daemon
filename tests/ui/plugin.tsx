@@ -108,6 +108,7 @@ let revision = 1;
 let instructionRevision = 1, defaultPrompt = "", inventoryReads = 0;
 let modalPrefs = modalDefaults, modalRevision: string | null = null;
 const stub = async (name: string, input: any) => {
+  (window as any).__fixtureCalls.push({ name, input: name === "daemon-link.modal.account" ? "[masked]" : input });
   if (name === "daemon-link.chat-checkout" || name === "daemon-link.peer-checkout") {
     const remote = name === "daemon-link.peer-checkout";
     if (remote && params.has("offline")) throw Error("Offline");
@@ -115,7 +116,6 @@ const stub = async (name: string, input: any) => {
       state: "git", branch: remote ? "main" : "feature/forms", commit: (remote ? "b" : "a").repeat(40),
       setupFiles: ["paseo.json", "pnpm-lock.yaml"], tracked: remote ? 0 : 2, untracked: 0 };
   }
-  (window as any).__fixtureCalls.push({ name, input: name === "daemon-link.modal.account" ? "[masked]" : input });
   if (params.has("managed") && name.startsWith("daemon-link.browser.managed.")) {
     const response = await fetch("/__managed-browser/rpc", { method: "POST", headers: { "Content-Type": "application/json", "x-hosts-fixture": "owned-browser-test" }, body: JSON.stringify({ name, input }) });
     const result = await response.json(); if (!response.ok) throw new Error(result.error); return result;

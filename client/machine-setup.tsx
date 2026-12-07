@@ -2,6 +2,7 @@ import { useAgent, useRpc, type PluginAgentPanelProps } from "@getpaseo/plugin/c
 import { useQuery } from "@tanstack/react-query";
 import { ScrollView, View } from "react-native";
 import { chatCheckout, compareCheckouts, peerCheckout, type Checkout } from "../shared/machine-checkout";
+import { PageHeading } from "./page-heading";
 import { readMachine } from "../shared/thread-machine";
 import { Button, Card, Fact, Meta, Note, Row, SPACE } from "./kit";
 
@@ -20,7 +21,7 @@ function CheckoutDetails({ theme, checkout }: { theme: Theme; checkout: Checkout
   </>;
 }
 
-export function MachineSetup({ theme, host, agentId, openCopy, openModal }: PluginAgentPanelProps & {
+export function MachineSetup({ theme, layout, host, agentId, openCopy, openModal }: PluginAgentPanelProps & {
   openCopy(): void; openModal(): void;
 }) {
   const metadata = useAgent(agentId, agent => "metadata" in agent ? agent.metadata as Record<string, unknown> : null);
@@ -40,8 +41,12 @@ export function MachineSetup({ theme, host, agentId, openCopy, openModal }: Plug
   };
   return <ScrollView contentContainerStyle={{ padding: SPACE.card, alignItems: "center" }}>
     <View style={{ width: "100%", maxWidth: 1000, gap: SPACE.md }}>
-      {peer?.workspace && source.data && destination.data && !source.isError && !destination.isError &&
-        <Note theme={theme}>{compareCheckouts(source.data, destination.data)}</Note>}
+      <PageHeading title="Workspace checkouts" panel compact={layout.compact}
+        colors={{ fg: theme.colors.foreground, muted: theme.colors.foregroundMuted, border: theme.colors.border }}
+        caption={peer?.workspace && source.data && destination.data && !source.isError && !destination.isError
+          ? compareCheckouts(source.data, destination.data) : undefined}
+        action={<Button theme={theme} label="Refresh" accessibilityLabel="Refresh checkouts" icon="RefreshCw"
+          busy={source.isFetching || destination.isFetching} onPress={refresh} />} />
       <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "flex-start", gap: SPACE.md }}>
         <View style={column}>
           <Card flush theme={theme} title="This chat’s files" subtitle={host.label} icon="FolderGit2">
@@ -74,7 +79,6 @@ export function MachineSetup({ theme, host, agentId, openCopy, openModal }: Plug
           </Card>}
         </View>
       </View>
-      <Row><Button theme={theme} label="Refresh checkouts" icon="RefreshCw" disabled={source.isFetching || destination.isFetching} onPress={refresh} /></Row>
     </View>
   </ScrollView>;
 }
