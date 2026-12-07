@@ -10,20 +10,29 @@ const project = ref("project", "library");
 const root = ref("workspace", "main");
 const review = ref("agent", "review");
 const child = ref("workspace", "mobile");
-const projects = [{ ref: project, displayName: "Design library", rootPath: "/projects/library" }];
+const studio = ref("project", "studio"), studioWork = ref("workspace", "studio");
+const projects = [{ ref: project, displayName: "Design library", rootPath: "/projects/library" }, { ref: studio, displayName: "Studio", rootPath: "/projects/studio" }];
 const workspaces = [
-  { ref: root, project, name: "main", title: "Component library", directory: "/projects/library" },
-  { ref: child, project, parentAgent: review, name: "mobile", title: "Mobile accessibility review", directory: "/projects/library/mobile" },
+  { ref: studioWork, project: studio, projectDisplayName: "Studio", name: "main", title: "Studio", branch: "main", directory: "/projects/studio" },
+  { ref: root, project, projectDisplayName: "Design library", branch: "main", name: "main", title: "Component library", directory: "/projects/library" },
+  { ref: child, project, projectDisplayName: "Design library", branch: "mobile", parentAgent: review, name: "mobile", title: "Mobile accessibility review", directory: "/projects/library/mobile" },
 ];
 const agents = [
-  { ref: review, workspace: root, title: "Review the component inventory", provider: "codex" },
-  { ref: ref("agent", "labels"), workspace: child, title: "Check long labels and keyboard focus on small screens", provider: "claude" },
+  { ref: review, workspace: root, lastActivityAt: "2026-12-07T17:28:00Z", title: "Review the component inventory", provider: "codex" },
+  { ref: ref("agent", "labels"), workspace: child, parentAgent: review, status: "running", lastActivityAt: "2026-12-07T17:32:00Z", title: "Check long labels and keyboard focus on small screens", provider: "claude" },
+  { ref: ref("agent","review-links"), workspace: studioWork, title: "Review the project handoff", provider: "claude", requiresAttention: true, attentionReason: "permission", lastActivityAt: "2026-12-07T15:31:00Z" },
+  { ref: ref("agent","release"), workspace: root, title: "Prepare release notes", provider: "codex", lastActivityAt: "2026-12-07T13:59:00Z" },
 ];
-type Query<T> = { where?(v: T): boolean; groupBy(v: T): (string | { key: string; title: string })[] };
+type Query<T> = { orderBy?: keyof T | readonly [keyof T, "desc"]; where?(v: T): boolean; groupBy(v: T): (string | { key: string; title: string })[] };
 function useGroups<T extends { ref: Ref }>(items: T[], query: Query<T>) {
   return useMemo(() => {
     const groups = new Map<string, { key: string; title?: string; items: Ref[] }>();
-    for (const item of items.filter(row => !query.where || query.where(row))) {
+    const visible = items.filter(row => !query.where || query.where(row));
+    if (query.orderBy) {
+      const [field, direction] = Array.isArray(query.orderBy) ? query.orderBy : [query.orderBy, "asc"];
+      visible.sort((a, b) => String(a[field as keyof T] ?? "").localeCompare(String(b[field as keyof T] ?? "")) * (direction === "desc" ? -1 : 1));
+    }
+    for (const item of visible) {
       for (const value of query.groupBy(item)) {
         const desc = typeof value === "string" ? { key: value } : value;
         const group = groups.get(desc.key) ?? { ...desc, items: [] };

@@ -1,18 +1,28 @@
 // Visual roles shared by the host pages, Connectors, Skills and Memories.
 export const TYPE = {
-  page: { fontSize: 30, lineHeight: 38, fontWeight: "600", letterSpacing: -0.7 },
-  tabTitle: { fontSize: 22, lineHeight: 29, fontWeight: "600", letterSpacing: -0.35 },
-  section: { fontSize: 18, lineHeight: 25, fontWeight: "600", letterSpacing: -0.2 },
-  lead: { fontSize: 16, lineHeight: 24 },
-  item: { fontSize: 16, lineHeight: 22, fontWeight: "600" },
-  body: { fontSize: 15, lineHeight: 23 },
-  secondary: { fontSize: 14, lineHeight: 20 },
-  small: { fontSize: 13, lineHeight: 18 },
-  mono: { fontSize: 13, lineHeight: 19, fontFamily: "monospace" },
-  figure: { fontSize: 28, lineHeight: 34, fontWeight: "600", letterSpacing: -0.45 },
+  page: { fontSize: 20, lineHeight: 26, fontWeight: "600", letterSpacing: -0.35 },
+  tabTitle: { fontSize: 17, lineHeight: 23, fontWeight: "600", letterSpacing: -0.35 },
+  section: { fontSize: 15, lineHeight: 21, fontWeight: "600", letterSpacing: -0.2 },
+  lead: { fontSize: 14, lineHeight: 20 },
+  item: { fontSize: 14, lineHeight: 20, fontWeight: "600" },
+  body: { fontSize: 13, lineHeight: 18 },
+  secondary: { fontSize: 13, lineHeight: 18 },
+  small: { fontSize: 12, lineHeight: 17 },
+  mono: { fontSize: 12, lineHeight: 17, fontFamily: "monospace" },
+  figure: { fontSize: 22, lineHeight: 28, fontWeight: "600", letterSpacing: -0.45 },
   sidebarPlus: { fontSize: 18, lineHeight: 20 },
-  control: { fontSize: 14, lineHeight: 20, fontWeight: "600" },
+  control: { fontSize: 13, lineHeight: 18, fontWeight: "600" },
 } as const;
+
+const compactType = {
+  ...TYPE,
+  section: { ...TYPE.section, fontSize: 17, lineHeight: 23 },
+  body: { fontSize: 14, lineHeight: 20 },
+  secondary: { fontSize: 14, lineHeight: 20 },
+  control: { ...TYPE.control, fontSize: 14, lineHeight: 20 },
+} as const;
+
+export const typeForLayout = (compact: boolean) => compact ? compactType : TYPE;
 
 export const SPACE = { hair: 2, xs: 4, sm: 8, row: 12, md: 16, card: 20, section: 24 } as const;
 export const RADIUS = { card: 12, control: 8, pill: 999 } as const;

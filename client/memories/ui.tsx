@@ -93,7 +93,7 @@ export const wrapAnywhere = (Platform.OS === "web" ? { overflowWrap: "anywhere",
 // ---------------------------------------------------------------------- type
 
 export { TYPE, SPACE, RADIUS, PAGE_CONTENT_WIDTH } from "../design";
-import { TYPE, SPACE, RADIUS, actionLayout, PAGE_CONTENT_WIDTH } from "../design";
+import { typeForLayout, TYPE, SPACE, RADIUS, actionLayout, PAGE_CONTENT_WIDTH } from "../design";
 
 /** The app's icon component (Lucide names), when the host provides one; looked up at runtime so an app without it still renders. */
 export const HostIcon = (HostRN as unknown as { Icon?: React.ComponentType<{ name: string; size?: number; color?: string }> }).Icon;
@@ -113,6 +113,7 @@ export const HostModal = pickModal(HOST.Modal);
 export type Tokens = ReturnType<typeof tokens>;
 
 export function tokens(theme: PluginTheme, compact: boolean) {
+  const type = typeForLayout(compact);
   const dark = isDarkSurface(theme.colors.surface0);
   const ink = dark ? "#ffffff" : "#000000";
   const colors = theme.colors as PluginTheme["colors"] & Partial<{
@@ -164,18 +165,18 @@ export function tokens(theme: PluginTheme, compact: boolean) {
     // The shared scale. Body notes use the full text colour; muted grey is
     // only for hints, times and paths (`caption`).
     text: {
-      page: { ...TYPE.page, color: fg, ...wrapAnywhere },
-      display: { ...TYPE.tabTitle, color: fg, ...wrapAnywhere },
-      section: { ...TYPE.section, color: fg, ...wrapAnywhere },
-      lead: { ...TYPE.lead, color: fg, ...wrapAnywhere },
-      value: { ...TYPE.figure, color: fg, ...wrapAnywhere },
-      heading: { ...TYPE.item, color: fg, ...wrapAnywhere },
-      body: { ...TYPE.body, fontWeight: "400" as const, color: fg, ...wrapAnywhere },
-      bodyStrong: { ...TYPE.body, fontWeight: "600" as const, color: fg, ...wrapAnywhere },
-      label: { ...TYPE.secondary, fontWeight: "600" as const, color: fg, ...wrapAnywhere },
-      caption: { ...TYPE.secondary, fontWeight: "400" as const, color: muted, ...wrapAnywhere },
-      small: { ...TYPE.small, fontWeight: "600" as const, color: muted, ...wrapAnywhere },
-      mono: { ...TYPE.mono, fontFamily: mono, color: fg, ...wrapAnywhere },
+      page: { ...type.page, color: fg, ...wrapAnywhere },
+      display: { ...type.tabTitle, color: fg, ...wrapAnywhere },
+      section: { ...type.section, color: fg, ...wrapAnywhere },
+      lead: { ...type.lead, color: fg, ...wrapAnywhere },
+      value: { ...type.figure, color: fg, ...wrapAnywhere },
+      heading: { ...type.item, color: fg, ...wrapAnywhere },
+      body: { ...type.body, fontWeight: "400" as const, color: fg, ...wrapAnywhere },
+      bodyStrong: { ...type.body, fontWeight: "600" as const, color: fg, ...wrapAnywhere },
+      label: { ...type.secondary, fontWeight: "600" as const, color: fg, ...wrapAnywhere },
+      caption: { ...type.secondary, fontWeight: "400" as const, color: muted, ...wrapAnywhere },
+      small: { ...type.small, fontWeight: "600" as const, color: muted, ...wrapAnywhere },
+      mono: { ...type.mono, fontFamily: mono, color: fg, ...wrapAnywhere },
     },
     space: SPACE,
     radius: RADIUS,

@@ -1,8 +1,22 @@
-# Nested chats and workspaces
+# Chats sidebar
 
-In Paseo’s sidebar view picker, choose **Nested chats and workspaces**. This
-Tools view uses the stock public sidebar API on supported clients. It does not
-change the app’s header destinations or other sidebar views.
+Choose **Chats** in Settings → Sidebar → Sidebar view. Existing Tools selections
+keep their view ID and open the chat list. **All** shows the latest active
+conversation first. **Attention** includes chats working, awaiting input,
+reporting errors or flagged as finished by Paseo. Project pills filter by host
+and project. Search includes folded child chats and opens the original chat.
+
+A project initial and colour identify each row. A child’s activity and status
+carry up to its parent. Use the disclosure beside the title to expand the
+children. The plus button opens Paseo’s native new-workspace composer for
+the chosen project. From All or Attention, choose a project if there are
+several. Paseo asks for the chat details before starting work.
+
+The sidebar follows the selected Paseo appearance. Tools also offers **Chats Dark**
+and **Chats Light** under Settings → Appearance on clients with plugin themes.
+Choosing one applies its palette to the app, including the sidebar.
+
+**Browse workspace tree** opens the previous hierarchical view.
 
 Branches start folded to keep large project lists compact. The active workspace
 or chat opens its ancestor branch when selection changes. You can fold it again;

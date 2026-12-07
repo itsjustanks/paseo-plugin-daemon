@@ -38,13 +38,13 @@ export function skillsScreenTitle(params: PluginScreenParams): string {
   return `Skills · ${(SKILL_TABS.find((tab) => tab.id === place.tab) ?? SKILL_ADD_PAGE).label}`;
 }
 
-function key(params: PluginScreenParams): string {
+function skillsRouteKey(params: PluginScreenParams): string {
   return JSON.stringify(Object.keys(params).sort().map((name) => [name, params[name]]));
 }
 
 /** Record where the page is now (a no-op before Paseo 0.11). */
 export function syncSkillsParams(next: PluginScreenParams, current: PluginScreenParams | undefined): void {
-  if (!screenParamsOn() || key(next) === key(current ?? {})) return;
+  if (!screenParamsOn() || skillsRouteKey(next) === skillsRouteKey(current ?? {})) return;
   openScreenById("skills", next);
 }
 

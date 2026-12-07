@@ -83,13 +83,14 @@ const WARNING = { dark: "#e0a33e", light: "#a16207" };
 // ---------------------------------------------------------------------- type
 
 export { TYPE, SPACE, RADIUS, PAGE_CONTENT_WIDTH } from "../design";
-import { TYPE, SPACE, RADIUS, actionLayout, PAGE_CONTENT_WIDTH } from "../design";
+import { typeForLayout, TYPE, SPACE, RADIUS, actionLayout, PAGE_CONTENT_WIDTH } from "../design";
 
 // -------------------------------------------------------------------- tokens
 
 export type Tokens = ReturnType<typeof tokens>;
 
 export function tokens(theme: PluginTheme, compact: boolean) {
+  const type = typeForLayout(compact);
   const dark = isDarkSurface(theme.colors.surface0);
   const ink = dark ? "#ffffff" : "#000000";
   const colors = theme.colors as PluginTheme["colors"] & Partial<{
@@ -139,17 +140,17 @@ export function tokens(theme: PluginTheme, compact: boolean) {
     // The shared TYPE scale, the same on wide and narrow screens. Muted grey is
     // only for times, ids and hints (`caption`); sentences use `body`.
     text: {
-      page: { ...TYPE.page, color: fg },
-      display: { ...TYPE.tabTitle, color: fg },
-      value: { ...TYPE.figure, color: fg },
-      heading: { ...TYPE.section, color: fg },
-      lead: { ...TYPE.lead, color: fg },
-      body: { ...TYPE.body, fontWeight: "400" as const, color: fg },
-      bodyStrong: { ...TYPE.item, color: fg },
-      label: { ...TYPE.secondary, fontWeight: "500" as const, color: fg },
-      caption: { ...TYPE.secondary, fontWeight: "400" as const, color: muted },
-      small: { ...TYPE.small, fontWeight: "600" as const, color: fg },
-      mono: { ...TYPE.mono, color: fg, fontFamily: compact ? "monospace" : "Menlo" },
+      page: { ...type.page, color: fg },
+      display: { ...type.tabTitle, color: fg },
+      value: { ...type.figure, color: fg },
+      heading: { ...type.section, color: fg },
+      lead: { ...type.lead, color: fg },
+      body: { ...type.body, fontWeight: "400" as const, color: fg },
+      bodyStrong: { ...type.item, color: fg },
+      label: { ...type.secondary, fontWeight: "500" as const, color: fg },
+      caption: { ...type.secondary, fontWeight: "400" as const, color: muted },
+      small: { ...type.small, fontWeight: "600" as const, color: fg },
+      mono: { ...type.mono, color: fg, fontFamily: compact ? "monospace" : "Menlo" },
     },
     space: SPACE,
     radius: { sm: 8, md: RADIUS.control, lg: RADIUS.card, pill: RADIUS.pill },

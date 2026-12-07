@@ -326,6 +326,10 @@ try {
     const bundles = await compilePlugin({
       client: join(project, "index.client.tsx"), server: join(project, "index.server.ts"),
     });
+    // Hermes evaluates a getter over a loop binding with its final key. Paseo rewrites
+    // esbuild's getter, but misses it if a plugin symbol makes esbuild rename the key.
+    assert.doesNotMatch(bundles.clientBundle, /\bget:\s*\(\s*\)\s*=>\s*from\d*\[key\d*\]/,
+      `Paseo ${version} left an unsafe Hermes module getter in the client bundle`);
     await checkServer(bundles.serverBundle, version);
     await checkMonitorPolicy(compilePlugin, version);
     await checkClient(bundles.clientBundle, version, true);

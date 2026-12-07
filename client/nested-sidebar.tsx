@@ -1,21 +1,10 @@
+import { ChatList, SidebarAction } from "./chat-sidebar";
 import React, { useEffect, useMemo, useState, type ComponentType } from "react";
 import { FlatList, Pressable, Text, TextInput, View } from "react-native";
-import type { PluginTheme } from "@getpaseo/plugin";
-import * as clientSdk from "@getpaseo/plugin/client";
+import { sidebarSdk, type Agent, type Project, type Workspace, type ViewProps } from "./sidebar-sdk";
 import { RADIUS, SPACE, TYPE, treeIndent } from "./design";
 import { rowKey, sidebarHierarchy, sidebarNames, sidebarAncestors, sidebarFolds, searchSidebarRows, visibleSidebarRows, type Group, type Ref } from "./sidebar-hierarchy";
 
-type Project = { ref: Ref<"project">; rootPath: string; displayName: string };
-type Workspace = { ref: Ref<"workspace">; directory: string; project: Ref<"project">; parentAgent?: Ref<"agent"> | null; parentWorkspace?: Ref<"workspace"> | null; archivingAt: string | null; background: boolean; name: string; title: string | null };
-type Agent = { ref: Ref<"agent">; hostId: string; parentAgentId?: string | null; workspace: Ref<"workspace">; parentAgent: Ref<"agent"> | null; background: boolean; title: string | null; provider: string };
-type Collection<S, K extends Ref["kind"]> = (query: { orderBy: keyof S; where?(item: S): boolean; groupBy(item: S): string | (string | { key: string; title: string })[] }) => readonly Group<K>[];
-type ViewProps = { theme: PluginTheme; active: { agent: Ref<"agent"> | null; workspace: Ref<"workspace"> | null }; navigation: { openWorkspace(ref: Ref<"workspace">): void; openAgent(ref: Ref<"agent">): void } };
-
-// These public view hooks arrived after the oldest SDK supported by Tools.
-const sdk = clientSdk as unknown as {
-  useProjects: Collection<Project, "project">; useWorkspaces: Collection<Workspace, "workspace">; useAgents: Collection<Agent, "agent">;
-  useProject(ref: Ref<"project">): Project | null; useWorkspace(ref: Ref<"workspace">): Workspace | null; useAgent(ref: Ref<"agent">): Agent | null;
-};
 type Props = { view: ViewProps; depth: number; expanded: boolean; childrenPresent: boolean; context?: string; toggle(): void };
 
 function Row({ label, kind, selected, open, view, depth, expanded, childrenPresent, context, toggle }: Props & { label: string; kind: string; selected?: boolean; open(): void }) {
@@ -40,15 +29,15 @@ function Row({ label, kind, selected, open, view, depth, expanded, childrenPrese
   </View>;
 }
 function ProjectRow({ item, ...props }: Props & { item: Ref<"project"> }) {
-  const project = sdk.useProject(item);
+  const project = sidebarSdk.useProject(item);
   return project ? <Row {...props} kind="Project" label={project.displayName} open={props.toggle} /> : null;
 }
 function WorkspaceRow({ item, ...props }: Props & { item: Ref<"workspace"> }) {
-  const ws = sdk.useWorkspace(item);
+  const ws = sidebarSdk.useWorkspace(item);
   return ws ? <Row {...props} kind="Workspace" label={ws.title || ws.name} selected={props.view.active.workspace?.key === item.key} open={() => props.view.navigation.openWorkspace(item)} /> : null;
 }
 function AgentRow({ item, ...props }: Props & { item: Ref<"agent"> }) {
-  const agent = sdk.useAgent(item);
+  const agent = sidebarSdk.useAgent(item);
   return agent ? <Row {...props} kind="Chat" label={agent.title || agent.provider + " chat"} selected={props.view.active.agent?.key === item.key} open={() => props.view.navigation.openAgent(item)} /> : null;
 }
 
@@ -62,9 +51,9 @@ const agentQuery = { orderBy: "title" as const, where: (a: Agent) => !a.backgrou
     } };
 
 function NestedSidebar(view: ViewProps) {
-  const projects = sdk.useProjects(projectQuery);
-  const workspaces = sdk.useWorkspaces(workspaceQuery);
-  const agents = sdk.useAgents(agentQuery);
+  const projects = sidebarSdk.useProjects(projectQuery);
+  const workspaces = sidebarSdk.useWorkspaces(workspaceQuery);
+  const agents = sidebarSdk.useAgents(agentQuery);
   const tree = useMemo(() => {
     const topology = <K extends Ref["kind"]>(groups: readonly Group<K>[]) => groups.filter(group => !group.key.startsWith("name:") && !group.key.startsWith("alias:"));
     return sidebarHierarchy(topology(projects), topology(workspaces), topology(agents));
@@ -117,8 +106,17 @@ function NestedSidebar(view: ViewProps) {
   </View>;
 }
 
+function ChatsSidebar(view: ViewProps) {
+  const [tree, setTree] = useState(false);
+  if (!tree) return <ChatList view={view} openTree={() => setTree(true)} />;
+  return <View style={{ flex: 1, minHeight: 0 }}>
+    <SidebarAction theme={view.theme} label="Back to chats" icon="ArrowLeft" onPress={() => setTree(false)} showLabel />
+    <NestedSidebar {...view} />
+  </View>;
+}
+
 export function registerNestedSidebar(client: object) {
   const native = client as { addSidebarView?(item: { id: string; title: string; Component: ComponentType<ViewProps> }): () => void };
-  if (!native.addSidebarView || typeof sdk.useProjects !== "function" || typeof sdk.useWorkspaces !== "function" || typeof sdk.useAgents !== "function") return;
-  return native.addSidebarView({ id: "nested-chats", title: "Nested chats and workspaces", Component: NestedSidebar });
+  if (!native.addSidebarView || typeof sidebarSdk.useProjects !== "function" || typeof sidebarSdk.useWorkspaces !== "function" || typeof sidebarSdk.useAgents !== "function") return;
+  return native.addSidebarView({ id: "nested-chats", title: "Chats", Component: ChatsSidebar });
 }
