@@ -1,3 +1,4 @@
+import { chatPreferences } from "./shared/chat-sidebar-preferences";
 import { registerWorkspaceCheckout } from "./server/machine-checkout";
 import { registerDefaultInstructions } from "./server/agent-instructions";
 import { registerChatOperations } from "./server/chat-operations";
@@ -99,6 +100,7 @@ export default function contribute(server: PluginServerContext) {
   const removeResourceGuidance = registerResourceGuidance(server);
   const closeManagedBrowser = contributeManagedBrowser(server);
   server.registerSettings(chatBudgets);
+  server.registerSettings(chatPreferences);
   const handle = server.registerSettings(hostsSettings) as SettingsHandle;
   const stopCrossDaemon = contributeCrossDaemon(server);
   const closeRecovery = contributeRecovery(server);

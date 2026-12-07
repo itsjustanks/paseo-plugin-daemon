@@ -26,6 +26,8 @@ vi.mock("@getpaseo/plugin/client", () => {
     return [...result.values()];
   };
   return {
+    useSettings: () => ({ status: "ready", values: {group:"Recent", avatars:{}}, save:vi.fn() }),
+    getPaseoClient: vi.fn(),
     useProjects: (query: any) => groups(fixture.projects, query),
     useWorkspaces: (query: any) => groups(fixture.workspaces, query),
     useAgents: (query: any) => { fixture.legacyGrouping(query.groupBy({ ref: fixture.chat, workspace: fixture.workspace, hostId: "host", parentAgentId: "older", title: "Chat", provider: "codex" })); return groups(fixture.agents, query); },
@@ -35,7 +37,7 @@ vi.mock("@getpaseo/plugin/client", () => {
   };
 });
 vi.mock("react-native", () => ({
-  ScrollView: "ScrollView", Text: "Text", View: "View", Pressable: "Pressable", TextInput: "TextInput",
+  PanResponder: {create: () => ({panHandlers:{}})}, Image: "Image", ScrollView: "ScrollView", Text: "Text", View: "View", Pressable: "Pressable", TextInput: "TextInput",
   FlatList: ({ data, renderItem, keyExtractor, ListEmptyComponent }: any) => data.length ? data.map((item: any) => <React.Fragment key={keyExtractor(item)}>{renderItem({item})}</React.Fragment>) : ListEmptyComponent,
 }));
 vi.mock("@getpaseo/plugin/client/react-native", () => ({ Icon: () => null }));

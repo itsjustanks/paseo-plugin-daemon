@@ -1,6 +1,6 @@
 // Only the preview imports these public-hook fixtures. Group the same rows the SDK
 // selector receives so searching and expanding exercise the real sidebar model.
-import { useMemo } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import type { Ref } from "../../client/sidebar-hierarchy";
 
 function ref<K extends Ref["kind"]>(kind: K, id: string): Ref<K> {
@@ -25,6 +25,7 @@ const agents = [
 ];
 type Query<T> = { orderBy?: keyof T | readonly [keyof T, "desc"]; where?(v: T): boolean; groupBy(v: T): (string | { key: string; title: string })[] };
 function useGroups<T extends { ref: Ref }>(items: T[], query: Query<T>) {
+  const revision = useSyncExternalStore(subscribe, () => version);
   return useMemo(() => {
     const groups = new Map<string, { key: string; title?: string; items: Ref[] }>();
     const visible = items.filter(row => !query.where || query.where(row));
@@ -41,7 +42,7 @@ function useGroups<T extends { ref: Ref }>(items: T[], query: Query<T>) {
       }
     }
     return [...groups.values()];
-  }, [items, query]);
+  }, [items, query, revision]);
 }
 export const useProjects = (q: Query<typeof projects[number]>) => useGroups(projects, q);
 export const useWorkspaces = (q: Query<typeof workspaces[number]>) => useGroups(workspaces, q);
@@ -49,3 +50,24 @@ export const useAgents = (q: Query<typeof agents[number]>) => useGroups(agents, 
 export const useProject = (r: Ref) => projects.find(p => p.ref.key === r.key);
 export const useWorkspace = (r: Ref) => workspaces.find(w => w.ref.key === r.key);
 export const sidebarAgent = (r: Ref) => agents.find(a => a.ref.key === r.key);
+
+let version = 0;
+const listeners = new Set<() => void>();
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+function update() { version++; for (const listener of listeners) listener(); }
+export function getPaseoClient(host: string) {
+  if (host !== "Studio") throw Error("Unknown fixture host");
+  return {
+    agents: { ref: (id: string) => ({ async setMetadata(metadata: Record<string, unknown>) {
+      Object.assign(agents.find(a => a.ref.id === id)!, { metadata }); update();
+    } }) },
+    workspaces: { ref: (id: string) => {
+      const workspace = workspaces.find(w => w.ref.id === id)!;
+      return { async setPinned(pinned: boolean) { Object.assign(workspace, { pinnedAt: pinned ? "now" : null }); update(); },
+        async archive() { Object.assign(workspace, { archivingAt: "now" }); update(); return {error:null}; } };
+    } },
+  };
+}
