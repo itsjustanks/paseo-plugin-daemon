@@ -25,7 +25,7 @@ vi.mock("../client/housekeeping", () => ({ HousekeepingSection: () => React.crea
 vi.mock("react-native", async () => {
   const React = await import("react");
   const make = (name: string) => (props: Record<string, unknown>) => React.createElement(name, props, props.children as React.ReactNode);
-  return Object.fromEntries(["View", "Text", "Pressable", "TextInput", "ScrollView", "ActivityIndicator"].map((name) => [name, make(name)]));
+  return { Modal: (props: Record<string, unknown>) => props.visible ? React.createElement("Modal", props, props.children as React.ReactNode) : null, ...Object.fromEntries(["View", "Text", "Pressable", "TextInput", "ScrollView", "ActivityIndicator"].map((name) => [name, make(name)])) };
 });
 const { ProcessesTab, processesKey, ProcessItem } = await import("../client/processes");
 const { WorkspaceList, WorkspaceRow, CacheList } = await import("../client/workspaces");
@@ -229,6 +229,7 @@ describe("readable host navigation", () => {
       expect(page.props.style.maxWidth).toBe(maxWidth);
       expect(renderer.root.findByProps({ accessibilityLabel: "Tools sidebar" })).toBe(rail);
     }
+    await press(renderer, "More Tools destinations");
     await press(renderer, "Memories");
     expect(select).toHaveBeenCalledWith("memories");
     await act(async () => renderer.update(<QueryClientProvider client={client}>{frame("memories")}</QueryClientProvider>));

@@ -2,7 +2,8 @@ import React, { useState, type ReactNode } from "react";
 import { ScrollView, View } from "react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { PAGE_CONTENT_WIDTH, SPACE } from "./kit";
-import { TabBar, TAB_IDS, type TabId } from "./navigation";
+import { type TabId } from "./navigation";
+import { SidebarNavigation, SidebarSettings } from "./sidebar-navigation";
 
 type Mode = "rail" | "bar";
 
@@ -19,7 +20,7 @@ export function ToolsFrame({ theme, compact, tab, go, children }: {
   const [mode, setMode] = useState<Mode | null>(null);
   const ready = compact || mode !== null;
   const rail = !compact && mode === "rail";
-  const nav = <TabBar theme={theme} compact={!rail} vertical={rail} tabs={TAB_IDS} active={tab} onSelect={go} />;
+  const nav = <SidebarNavigation theme={theme} vertical={rail} active={tab} onSelect={go} />;
   return <View testID="tools-frame" onLayout={event => {
     const width = event.nativeEvent.layout.width;
     setMode(previous => navigationMode(width, previous));
@@ -27,7 +28,7 @@ export function ToolsFrame({ theme, compact, tab, go, children }: {
     {ready && (rail ? <ScrollView accessibilityLabel="Tools sidebar" style={{ width: 180, flexGrow: 0, flexShrink: 0, borderRightWidth: 1, borderColor: theme.colors.border }}
       contentContainerStyle={{ padding: SPACE.md }}>{nav}</ScrollView> : nav)}
     {ready && <View style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
-      <View testID="tools-page" style={{ flex: 1, alignSelf: "center", width: "100%", maxWidth: PAGE_CONTENT_WIDTH + SPACE.section * 2, minHeight: 0 }}>{children}</View>
+      <View testID="tools-page" style={{ flex: 1, alignSelf: "center", width: "100%", maxWidth: PAGE_CONTENT_WIDTH + SPACE.section * 2, minHeight: 0 }}>{tab === "enhancements" ? <SidebarSettings theme={theme} /> : children}</View>
     </View>}
   </View>;
 }
