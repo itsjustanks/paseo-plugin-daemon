@@ -1,8 +1,9 @@
 import { useRpc } from "@getpaseo/plugin/client";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import React, { useState } from "react";
-import { Text, TextInput, View } from "react-native";
+import { Text, View } from "react-native";
 import { sandboxAccount, sandboxChange, sandboxList, sandboxName, sizes, type SandboxRecord } from "../shared/sandboxes";
+import { DetailField } from "./detail-controls";
 import { Button, Card, ConfirmButton, Section, useTokens } from "./ui";
 
 export function SandboxesSection({ hostId }: { hostId: string }) {
@@ -18,7 +19,7 @@ export function SandboxesSection({ hostId }: { hostId: string }) {
     <Button label="Check Modal connection" loading={account.isPending} onPress={() => account.mutate()} />
     {account.data && <Text style={t.text.caption}>{account.data.connected ? "Connected to Modal." : "Modal could not authenticate. Check this host’s Modal profile."}</Text>}
     <Section title="New sandbox">
-      <TextInput accessibilityLabel="Sandbox name" placeholder="Sandbox name" autoCapitalize="none" value={name} onChangeText={setName} style={{ ...t.text.body, padding: t.space.sm, borderWidth: 1, borderColor: t.color.border }} />
+      <DetailField color={{ ...t.color, placeholder: t.color.muted }} label="Sandbox name" placeholder="build-worker" value={name} onChangeText={setName} />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: t.space.sm }}>
         {(Object.keys(sizes) as (keyof typeof sizes)[]).map(s => <Button key={s} label={s} variant={s === size ? "primary" : "secondary"} onPress={() => setSize(s)} />)}
       </View>

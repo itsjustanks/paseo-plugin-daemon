@@ -36,3 +36,16 @@ it("preserves selection and disabled choices at every width", async () => {
     expect(unavailable.props.style({ pressed: false })).toMatchObject({ minHeight: 44, maxWidth: "100%" });
   } finally { await act(async () => ui?.unmount()); }
 });
+
+it("clears only the search field and keeps the clear action out of an empty search", async () => {
+  const change = vi.fn();
+  const field = (value: string) => <DetailField label="Search projects" clearLabel="Clear query" color={color} value={value} onChangeText={change} />;
+  let ui!: ReactTestRenderer;
+  try {
+    await act(async () => { ui = create(field("checkout")); });
+    await act(async () => ui.root.findByType(Pressable).props.onPress());
+    expect(change).toHaveBeenCalledWith("");
+    await act(async () => ui.update(field("")));
+    expect(ui.root.findAllByType(Pressable)).toHaveLength(0);
+  } finally { await act(async () => ui?.unmount()); }
+});

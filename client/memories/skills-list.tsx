@@ -121,7 +121,7 @@ export function SkillsList({ hostId, skillId, onOpen, onGo }: { hostId: string; 
           value={filter}
           onChange={value => { setFilter(value); setLimits({}); }}
         />
-        <Field value={query} onChangeText={value => { setQuery(value); setLimits({}); }} placeholder={S.list.search} />
+        <Field value={query} clearLabel="Clear skills search" onChangeText={value => { setQuery(value); setLimits({}); }} placeholder={S.list.search} />
       </View>
       {groups.length === 0 ? <Meta>{S.list.none}</Meta> : null}
       {groups

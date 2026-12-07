@@ -22,7 +22,7 @@ it("provides columns, directional sorting, page filtering, compact labels and or
     expect(JSON.stringify(ui.toJSON())).toContain("Coverage");
     await act(async()=>ui.root.findByProps({accessibilityLabel:"Search disk records on this page"}).props.onChangeText("missing"));
     expect(JSON.stringify(ui.toJSON())).toContain("No matching records on this page");
-    await act(async()=>ui.root.findByProps({label:"Clear record search"}).props.onPress());
+    await act(async()=>ui.root.findByProps({accessibilityLabel:"Clear record search"}).props.onPress());
     expect(ui.root.findAllByProps({testID:"disk-record-row"})).toHaveLength(2);
   } finally {await act(async()=>ui?.unmount());}
 });

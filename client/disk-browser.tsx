@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from "react";
-import { Text, TextInput, View } from "react-native";
+import { Text, View } from "react-native";
 import { useRpc } from "@getpaseo/plugin/client";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { diskBrowseRoots, diskBrowseList, diskBrowseMeasure, diskBrowseStatus, diskBrowseCancel, type BrowserJob } from "../shared/disk-browser";
 import { useCopy } from "./feedback";
 import { diskCard } from "../shared/disk-card";
 import { DiskRecords } from "./disk-records";
+import { DetailField } from "./detail-controls";
 import { Button, Section, useTokens } from "./ui";
 
 export function DiskBrowserSection({ hostId, initiallyOpen = false }: { hostId: string; initiallyOpen?: boolean }) {
@@ -33,7 +34,7 @@ export function DiskBrowserSection({ hostId, initiallyOpen = false }: { hostId: 
     {open && <>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{roots.data?.map(root => <Button key={root.label} label={root.label} onPress={() => navigate(root.path)} />)}</View>
       {roots.isError && <Text style={t.text.body}>Shortcuts unavailable. Enter an absolute directory path.</Text>}
-      <TextInput accessibilityLabel="Absolute host directory" placeholder="Absolute directory path" value={draft} onChangeText={setDraft} autoCapitalize="none" autoCorrect={false} style={[t.text.body, { minHeight: 44, borderWidth: 1, padding: 8 }]} />
+      <DetailField color={{ ...t.color, placeholder: t.color.muted }} mono label="Absolute host directory" placeholder="/path/to/directory" value={draft} onChangeText={setDraft} />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         <Button label="Back" disabled={!history.length} onPress={() => { const previous = history[history.length - 1]!; setHistory(history.slice(0, -1)); setOffset(0); setPath(previous); setDraft(previous); start.reset(); }} />
         <Button label="Browse directory" onPress={() => navigate(draft)} disabled={!draft.trim()} />

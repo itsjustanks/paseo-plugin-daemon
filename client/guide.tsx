@@ -384,7 +384,7 @@ export function HelpTab({ theme, compact, go, minutes, shortcuts }: { theme: The
   const remote = matches("remote browser laptop closed offline recovery setup headless SSH");
   const tour = matches("How does Tools work Hosts walkthrough guide glossary");
   return <View style={{ gap: SPACE.md }}>
-    <Field theme={theme} label="Search the guide" placeholder="Try memory, connectors or skills" value={search} onChangeText={setSearch} />
+    <Field theme={theme} label="Search the guide" clearLabel="Clear guide search" placeholder="Try memory, connectors or skills" value={search} onChangeText={setSearch} />
     {!topics.length && !intro && !remote && !tour && <Meta theme={theme}>No matching topics. Try a shorter search.</Meta>}
     <Accordion theme={theme}>
       {intro && <AccordionItem theme={theme} compact={compact} icon="BookOpen" title="Introduce Tools or create a skill" summary="Commands for this chat and guides for authors">

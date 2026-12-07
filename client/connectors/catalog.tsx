@@ -306,7 +306,7 @@ export function CatalogGallery({
         <Text style={t.text.body}>Pick an app. You'll see exactly what changes before anything is added.</Text>
       </View>
       <View style={{ gap: t.space.sm }}>
-        <Field value={search} onChangeText={setSearch} placeholder={registries.length > 0 ? "Search the gallery and registries (e.g. jira)" : "Search the gallery (e.g. jira)"} />
+        <Field value={search} clearLabel="Clear gallery search" onChangeText={setSearch} placeholder={registries.length > 0 ? "Search the gallery and registries (e.g. jira)" : "Search the gallery (e.g. jira)"} />
         <Pills options={categories} value={category} onChange={setCategory} />
         <QuietLine icon="Link" links={[{ label: "Add with a link", onPress: () => onAddByHand() }, { label: "Paste setup instructions", onPress: onPaste }]}>
           Not in the gallery?

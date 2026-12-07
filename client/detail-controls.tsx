@@ -1,4 +1,4 @@
-import React, { useState, type ReactNode } from "react";
+import React, { useRef, useState, type ReactNode } from "react";
 import { Pressable, Text, TextInput, View, type TextStyle } from "react-native";
 import { RADIUS, SPACE, TYPE } from "./design";
 
@@ -40,19 +40,29 @@ export function DetailRow({ color, rule, leading, title, subtitle, meta, trailin
 
 export type DetailFieldProps = {
   label?: string; value: string; onChangeText(value: string): void; placeholder?: string; multiline?: boolean;
-  mono?: boolean; minHeight?: number; autoFocus?: boolean; hint?: string; secure?: boolean;
+  mono?: boolean; minHeight?: number; autoFocus?: boolean; hint?: string; secure?: boolean; clearLabel?: string; maxLength?: number; inputLabel?: string;
 };
 
-export function DetailField({ color, monoStyle, label, value, onChangeText, placeholder, multiline, mono, minHeight, autoFocus, hint, secure }: DetailFieldProps & { color: Pick<Palette, "fg" | "accent" | "muted" | "placeholder" | "surface0" | "border">; monoStyle?: TextStyle }) {
+export function DetailField({ color, monoStyle, label, value, onChangeText, placeholder, multiline, mono, minHeight, autoFocus, hint, secure, clearLabel, maxLength, inputLabel }: DetailFieldProps & { color: Pick<Palette, "fg" | "accent" | "muted" | "placeholder" | "surface0" | "border">; monoStyle?: TextStyle }) {
   const [focused, setFocused] = useState(false);
-  return <View style={{ minWidth: 0, gap: SPACE.xs }}>
+  const input = useRef<TextInput>(null);
+  return <View style={{ width: "100%", minWidth: 0, maxWidth: multiline ? undefined : 640, gap: SPACE.xs }}>
     {label ? <Text style={{ ...TYPE.control, color: color.fg }}>{label}</Text> : null}
-    <TextInput accessibilityLabel={label ?? placeholder} accessibilityHint={hint} value={value} onChangeText={onChangeText}
-      onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} placeholder={placeholder} placeholderTextColor={color.placeholder}
-      autoFocus={autoFocus} multiline={multiline} secureTextEntry={secure} autoCapitalize="none" autoCorrect={false} spellCheck={false}
-      style={[mono ? [TYPE.mono, monoStyle] : TYPE.body, { minWidth: 0, minHeight: Math.max(44, minHeight ?? (multiline ? 120 : 44)),
-        color: color.fg, borderWidth: 1, borderColor: focused ? color.accent : color.border, backgroundColor: color.surface0,
-        textAlignVertical: multiline ? "top" : "center", borderRadius: RADIUS.control, paddingVertical: SPACE.sm, paddingHorizontal: SPACE.row }]} />
+    <View style={{ flexDirection: "row", alignItems: "center", borderRadius: RADIUS.control, borderWidth: 1,
+      borderColor: focused ? color.accent : color.border, backgroundColor: color.surface0 }}>
+      <TextInput ref={input} accessibilityLabel={inputLabel ?? label ?? placeholder} maxLength={maxLength} accessibilityHint={hint} value={value} onChangeText={onChangeText}
+        onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} placeholder={placeholder} placeholderTextColor={color.placeholder}
+        autoFocus={autoFocus} multiline={multiline} secureTextEntry={secure} autoCapitalize="none" autoCorrect={false} spellCheck={false}
+        style={[mono ? [TYPE.mono, monoStyle] : TYPE.body, { minWidth: 0, minHeight: Math.max(44, minHeight ?? (multiline ? 120 : 44)),
+          color: color.fg, flex: 1,
+          textAlignVertical: multiline ? "top" : "center", borderRadius: RADIUS.control, paddingVertical: SPACE.sm, paddingHorizontal: SPACE.row }]} />
+      {clearLabel && value.length > 0 &&
+        <Pressable accessibilityRole="button" accessibilityLabel={clearLabel}
+          onPress={() => { onChangeText(""); input.current?.focus(); }}
+          style={({ pressed }) => ({ minHeight: 44, minWidth: 44, justifyContent: "center", paddingHorizontal: SPACE.sm, opacity: pressed ? 0.65 : 1 })}>
+          <Text style={{ ...TYPE.control, color: color.accent }}>Clear</Text>
+        </Pressable>}
+    </View>
     {hint ? <Text style={{ ...TYPE.small, color: color.muted }}>{hint}</Text> : null}
   </View>;
 }
