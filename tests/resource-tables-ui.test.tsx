@@ -31,6 +31,7 @@ vi.mock("react-native", async () => {
 const { ProcessesTab, processesKey, ProcessItem } = await import("../client/processes");
 const { WorkspaceList, WorkspaceRow, CacheList } = await import("../client/workspaces");
 const { ConnectorWorkspaces, workspaceConnectorOpener } = await import("../client/connectors");
+const { SectionTabs } = await import("../client/section-tabs");
 const { ToolsOverview } = await import("../client/overview");
 const { ToolsFrame } = await import("../client/tools-frame");
 const { TabBar, TAB_IDS } = await import("../client/navigation");
@@ -192,6 +193,19 @@ describe("compact host resource summary", () => {
 });
 
 describe("readable host navigation", () => {
+  it("keeps the names of inactive phone tabs visible and routes the pressed tab", async () => {
+    const select = vi.fn();
+    const tabs = [{ id: "skills", label: "Your skills", icon: "Sparkles" }, { id: "usage", label: "Usage", icon: "Gauge" }];
+    const { renderer } = await mount(<SectionTabs tabs={tabs} active="skills" name="Skill sections" compact
+      onSelect={select} colors={{ fg: "black", muted: "gray", accent: "blue", surface2: "white" }} />);
+    for (const tab of tabs) {
+      const target = buttons(renderer, tab.label)[0]!;
+      expect(target.props.style({ pressed: false }).minHeight).toBeGreaterThanOrEqual(44);
+      expect(target.findAll(node => node.type === "Text" as never && node.props.children === tab.label)).toHaveLength(1);
+    }
+    await press(renderer, "Usage");
+    expect(select).toHaveBeenCalledWith("usage");
+  });
   it("opens every feature from Overview and shows the current setup checks", async () => {
     const go = vi.fn();
     const { renderer } = await mount(<ToolsOverview theme={theme} compact={false} hostId="host-a" go={go}

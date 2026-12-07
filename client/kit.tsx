@@ -1,5 +1,3 @@
-// The shared Paseo plugin design standard's primitives, copied from AI Router 0.15.0's client/ui.tsx
-// (itsjustanks/paseo-plugin-ai-router, MIT) so the two plugins look and read the same. Keep in step with it.
 import React, { useState } from "react";
 import type { PluginTheme } from "@getpaseo/plugin";
 import * as HostRN from "@getpaseo/plugin/client/react-native";
@@ -9,34 +7,8 @@ import { redactNode, redactSecrets } from "../shared/redaction";
 type Theme = PluginTheme;
 export type Tone = "success" | "warning" | "danger" | "neutral";
 
-/**
- * One type scale for the whole panel, so sentences stay readable: nothing
- * below 13 px, descriptions at 15, section titles at 17, tab titles at 20 and
- * the page title at 22; headline numbers get 26. Spread one into a style:
- * `{ ...TYPE.body, color }`.
- */
-export const TYPE = {
-  page: { fontSize: 22, lineHeight: 28, fontWeight: "700" },
-  tabTitle: { fontSize: 20, lineHeight: 26, fontWeight: "700" },
-  section: { fontSize: 17, lineHeight: 23, fontWeight: "600" },
-  lead: { fontSize: 16, lineHeight: 24 },
-  item: { fontSize: 15, lineHeight: 21, fontWeight: "600" },
-  body: { fontSize: 15, lineHeight: 22 },
-  secondary: { fontSize: 14, lineHeight: 20 },
-  small: { fontSize: 13, lineHeight: 18 },
-  mono: { fontSize: 13, lineHeight: 19, fontFamily: "monospace" },
-  /** A headline number, such as a usage total. */
-  figure: { fontSize: 26, lineHeight: 32, fontWeight: "700" },
-} as const;
-
-/**
- * One spacing scale for the whole panel. Screens use these names, never raw
- * numbers: `section` between cards, `card` inside them, `row` between the
- * lines of a card, `sm`/`xs`/`hair` for tight pairs (an icon and its text).
- */
-export const SPACE = { hair: 2, xs: 4, sm: 8, row: 12, md: 16, card: 20, section: 24 } as const;
-export const PAGE_CONTENT_WIDTH = 980;
-export const RADIUS = { card: 16, control: 10, pill: 999 } as const;
+export { TYPE, SPACE, RADIUS, PAGE_CONTENT_WIDTH } from "./design";
+import { TYPE, SPACE, RADIUS, actionLayout } from "./design";
 
 /** The app's icon component, when the host provides one (Paseo 0.9 does). Lucide names. */
 export const HostIcon = (HostRN as unknown as { Icon?: React.ComponentType<{ name: string; size?: number; color?: string }> }).Icon;
@@ -118,25 +90,16 @@ export function Button({ theme, label, onPress, primary, danger, busy, disabled,
       accessibilityState={{ disabled: !!inactive, busy: !!busy }}
       disabled={!!inactive}
       onPress={inactive ? undefined : onPress}
-      style={{
-        backgroundColor: danger ? tint(theme.colors.statusDanger, 0.12) ?? theme.colors.surface2 : primary ? theme.colors.accent : theme.colors.surface2,
-        borderColor: danger ? tint(theme.colors.statusDanger, 0.5) ?? theme.colors.statusDanger : theme.colors.border,
-        borderWidth: primary && !danger ? 0 : 1,
-        borderRadius: RADIUS.control,
-        paddingHorizontal: SPACE.md,
-        paddingVertical: SPACE.sm + SPACE.hair,
-        minHeight: 44,
-        minWidth: 0,
-        maxWidth: "100%",
-        flexShrink: 1,
-        opacity: inactive ? 0.5 : 1,
-        flexDirection: "row",
-        alignItems: "center",
-        gap: SPACE.sm,
-      }}
+      style={({ pressed }) => ({
+        ...actionLayout,
+        backgroundColor: danger ? tint(theme.colors.statusDanger, 0.12) ?? theme.colors.surface2 : primary ? theme.colors.accent : theme.colors.surface1,
+        borderColor: danger ? theme.colors.statusDanger : primary ? theme.colors.accent : theme.colors.border,
+        borderWidth: 1,
+        opacity: inactive ? 0.5 : pressed ? 0.75 : 1,
+      })}
     >
       {busy ? <ActivityIndicator size="small" color={color} /> : icon && HostIcon ? <HostIcon name={icon} size={16} color={color} /> : null}
-      <Text style={{ ...TYPE.body, color, fontWeight: "600", flexShrink: 1, minWidth: 0 }}>{label}</Text>
+      <Text style={{ ...TYPE.control, color, textAlign: "center", flexShrink: 1, minWidth: 0 }}>{label}</Text>
     </Pressable>
   );
 }
@@ -182,7 +145,7 @@ export function Row({ children }: { children: React.ReactNode }) {
 /** A quiet text action, for secondary links such as "Change in dashboard". */
 export function Link({ theme, label, onPress, accessibilityLabel }: { theme: Theme; label: string; onPress: () => void; accessibilityLabel?: string }) {
   return (
-    <Pressable accessibilityRole="link" accessibilityLabel={accessibilityLabel ?? label} onPress={onPress} style={{ paddingVertical: SPACE.xs }}>
+    <Pressable accessibilityRole="link" accessibilityLabel={accessibilityLabel ?? label} onPress={onPress} style={{ minHeight: 44, justifyContent: "center", paddingVertical: SPACE.xs }}>
       <Text style={{ ...TYPE.body, color: theme.colors.accent, fontWeight: "600" }}>{label}</Text>
     </Pressable>
   );
@@ -308,7 +271,7 @@ export function Disclosure({ theme, label, openLabel, initiallyOpen = false, qui
   const color = quiet ? theme.colors.foregroundMuted : theme.colors.accent;
   return (
     <View style={{ gap: quiet ? SPACE.sm : SPACE.row }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={shown} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ flexDirection: "row", alignItems: "center", gap: SPACE.xs, paddingVertical: SPACE.xs, alignSelf: "flex-start", minWidth: 0, maxWidth: "100%" }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={shown} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ flexDirection: "row", alignItems: "center", gap: SPACE.xs, minHeight: 44, paddingVertical: SPACE.xs, alignSelf: "flex-start", minWidth: 0, maxWidth: "100%" }}>
         {HostIcon ? <HostIcon name={open ? "ChevronDown" : "ChevronRight"} size={quiet ? 14 : 16} color={color} /> : null}
         <Text style={{ ...(quiet ? TYPE.secondary : TYPE.body), color, fontWeight: "600", flexShrink: 1 }}>{shown}</Text>
       </Pressable>

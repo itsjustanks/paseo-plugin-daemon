@@ -81,37 +81,8 @@ const WARNING = { dark: "#e0a33e", light: "#a16207" };
 
 // ---------------------------------------------------------------------- type
 
-/**
- * One type scale for every Paseo plugin of ours (the shared design standard,
- * from AI Router 0.13.0), so sentences stay readable: nothing below 13 px,
- * descriptions at 15, section titles at 17, tab titles at 20 and the page
- * title at 22; headline numbers get 26. Spread one into a style:
- * `{ ...TYPE.body, color }`. The `t.text` tokens below are built from it.
- */
-export const TYPE = {
-  page: { fontSize: 22, lineHeight: 28, fontWeight: "700" },
-  tabTitle: { fontSize: 20, lineHeight: 26, fontWeight: "700" },
-  section: { fontSize: 17, lineHeight: 23, fontWeight: "600" },
-  lead: { fontSize: 16, lineHeight: 24 },
-  item: { fontSize: 15, lineHeight: 21, fontWeight: "600" },
-  body: { fontSize: 15, lineHeight: 22 },
-  secondary: { fontSize: 14, lineHeight: 20 },
-  small: { fontSize: 13, lineHeight: 18 },
-  mono: { fontSize: 13, lineHeight: 19, fontFamily: "monospace" },
-  /** The sidebar row's "+", the same text "+" as Memories' and Skills' rows. */
-  sidebarPlus: { fontSize: 18, lineHeight: 20 },
-  /** A headline number, such as a token count. */
-  figure: { fontSize: 26, lineHeight: 32, fontWeight: "700" },
-} as const;
-
-/**
- * One spacing scale for every screen (the shared design standard §3, as in
- * AI Router 0.15.0). Screens use these names, never raw numbers: `section`
- * between cards and sections, `card` inside a card, `row` between the lines
- * of a card, `sm`/`xs`/`hair` for tight pairs (an icon and its text).
- */
-export const SPACE = { hair: 2, xs: 4, sm: 8, row: 12, md: 16, card: 20, section: 24 } as const;
-export const RADIUS = { card: 16, control: 10, pill: 999 } as const;
+export { TYPE, SPACE, RADIUS, PAGE_CONTENT_WIDTH } from "../design";
+import { TYPE, SPACE, RADIUS, actionLayout, PAGE_CONTENT_WIDTH } from "../design";
 
 // -------------------------------------------------------------------- tokens
 
@@ -182,7 +153,7 @@ export function tokens(theme: PluginTheme, compact: boolean) {
     space: SPACE,
     radius: { sm: 8, md: RADIUS.control, lg: RADIUS.card, pill: RADIUS.pill },
     control: { min: compact ? 44 : 36, button: 44, hit: { top: 6, bottom: 6, left: 6, right: 6 } },
-    maxWidth: 980,
+    maxWidth: PAGE_CONTENT_WIDTH,
   };
 }
 
@@ -431,9 +402,9 @@ export function HeroCard({ tone, icon: name, title, lead, children }: { tone: St
   const t = useTokens();
   const color = inkOf(t, tone);
   return (
-    <View style={{ backgroundColor: t.color.surface1, borderColor: alpha(color, 0.4), borderWidth: 1, borderRadius: RADIUS.card, overflow: "hidden" }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.md, padding: t.compact ? SPACE.md : SPACE.card, backgroundColor: alpha(color, 0.09) }}>
-        <IconBadge name={name} tone={tone === "neutral" || tone === "busy" ? "accent" : tone} size={t.compact ? 44 : 48} />
+    <View style={{ backgroundColor: t.color.surface1, borderColor: tone === "error" ? color : t.color.border, borderWidth: 1, borderRadius: RADIUS.card, overflow: "hidden" }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.md, padding: t.compact ? SPACE.md : SPACE.card, borderBottomWidth: children ? 1 : 0, borderColor: t.color.borderSubtle }}>
+        <IconBadge name={name} tone={tone === "neutral" || tone === "busy" ? "accent" : tone} size={36} />
         <View style={{ flex: 1, gap: SPACE.xs, minWidth: 0 }}>
           <Text accessibilityRole="header" style={[t.text.display, tone === "error" ? { color } : null]}>{title}</Text>
           {lead ? typeof lead === "string" ? <Text style={t.text.body}>{lead}</Text> : lead : null}
@@ -612,7 +583,7 @@ export function StatusLine({
 }) {
   const t = useTokens();
   const link = action ? (
-    <Pressable accessibilityRole="link" accessibilityLabel={action.label} hitSlop={t.control.hit} onPress={action.onPress} style={{ paddingVertical: 4 }}>
+    <Pressable accessibilityRole="link" accessibilityLabel={action.label} hitSlop={t.control.hit} onPress={action.onPress} style={{ minHeight: 44, justifyContent: "center", paddingVertical: SPACE.xs }}>
       <Text style={{ ...TYPE.secondary, color: t.color.accent, fontWeight: "600" }}>{`${action.label} →`}</Text>
     </Pressable>
   ) : null;
@@ -762,8 +733,7 @@ export function Pills<T extends string>({ options, value, onChange }: { options:
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 
 /**
- * AI Router's button: 44 px tall, 15 px words. Ghost is a text link in the
- * accent colour, for secondary actions beside a filled one.
+ * Ghost actions use the same target size as filled controls.
  */
 export function Button({
   label,
@@ -788,7 +758,7 @@ export function Button({
   const ghost = variant === "ghost";
   const palette = {
     primary: { bg: t.color.accent, border: t.color.accent, fg: t.color.accentFg },
-    secondary: { bg: t.color.surface2, border: t.color.border, fg: t.color.fg },
+    secondary: { bg: t.color.surface1, border: t.color.border, fg: t.color.fg },
     ghost: { bg: "transparent", border: "transparent", fg: t.color.accent },
     danger: { bg: t.color.dangerWash, border: t.color.dangerLine, fg: t.color.danger },
   }[variant];
@@ -802,22 +772,16 @@ export function Button({
       disabled={off}
       hitSlop={t.control.hit}
       style={({ pressed }) => ({
+        ...actionLayout,
         flexGrow: grow ? 1 : 0,
-        minHeight: ghost ? 36 : t.control.button,
-        paddingHorizontal: ghost ? 6 : 14,
-        borderRadius: t.radius.md,
         borderWidth: ghost ? 0 : 1,
         borderColor: off && !ghost ? t.color.borderSubtle : palette.border,
         backgroundColor: off && variant === "primary" ? alpha(t.color.accent, 0.25) : palette.bg,
-        alignItems: "center",
-        justifyContent: "center",
-        flexDirection: "row",
-        gap: 8,
         opacity: pressed ? 0.75 : 1,
       })}
     >
       {loading ? <ActivityIndicator size="small" color={fg} /> : name && HostIcon ? <HostIcon name={name} size={16} color={fg} /> : null}
-      <Text style={{ ...TYPE.body, fontWeight: "600", color: fg }}>{label}</Text>
+      <Text style={{ ...TYPE.control, flexShrink: 1, textAlign: "center", color: fg }}>{label}</Text>
     </Pressable>
   );
 }
@@ -1283,7 +1247,7 @@ export function Disclosure({
         accessibilityState={{ expanded: open }}
         onPress={() => setOpen((value) => !value)}
         hitSlop={t.control.hit}
-        style={{ flexDirection: "row", alignItems: "center", gap: SPACE.xs, minHeight: quiet ? 28 : 36, alignSelf: "flex-start" }}
+        style={{ flexDirection: "row", alignItems: "center", gap: SPACE.xs, minHeight: 44, alignSelf: "flex-start" }}
       >
         {HostIcon ? (
           <HostIcon name={open ? "ChevronDown" : "ChevronRight"} size={quiet ? 14 : 16} color={color} />

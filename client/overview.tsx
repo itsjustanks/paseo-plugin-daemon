@@ -1,23 +1,24 @@
 import React from "react";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { Pressable, Text, View } from "react-native";
-import { TAB_IDS, TAB_LABELS, type Fold, type TabId } from "../shared/tabs";
+import { TAB_LABELS, type Fold, type TabId } from "../shared/tabs";
 import { Checks, type SetupCheck } from "./guide";
-import { Accordion, AccordionItem, HostIcon, IconBadge, RADIUS, SectionTitle, SPACE, TYPE } from "./kit";
+import { Accordion, AccordionItem, HostIcon, RADIUS, SPACE, TYPE } from "./kit";
+import { DESTINATION_GROUPS } from "./tools-navigation";
 import { TAB_ICONS } from "./navigation";
 import { Transfers } from "./transfers";
 
 const FEATURES: Record<Exclude<TabId, "overview">, string> = {
-  host: "Check memory, disk space and watched services. Review problems on this computer.",
-  usage: "Compare reported costs across chats, or open a chat for individual turns.",
-  processes: "Find CPU and memory usage by process, review heavy jobs and inspect browser sessions.",
-  workspaces: "Find a project by name or folder, see its workspace skills and open a chat.",
-  connections: "Connect computers, manage agent access and set up private links or SSH recovery.",
-  connectors: "Browse the MCP gallery, sign in and choose which projects can use each server.",
-  skills: "Browse and install agent skills. See where they are available and how often they run.",
-  memories: "Review and edit the instructions your agents load for an account or project.",
-  enhancements: "Learn about Paseo’s native sidebar and Command Center.",
-  help: "Find setup guides, troubleshooting steps and answers about permissions.",
+  host: "Memory, disk and service health",
+  usage: "Chat costs and token usage",
+  processes: "CPU, memory and running apps",
+  workspaces: "Projects, worktrees and chats",
+  connections: "Paired computers and private links",
+  connectors: "MCP servers, accounts and project access",
+  skills: "Install skills and review where they run",
+  memories: "Account and project instructions",
+  enhancements: "Sidebar preferences and recommended plugins",
+  help: "Setup guides and troubleshooting",
 };
 
 export function ToolsOverview({ theme, compact, hostId, checks, go, fold, openPairing }: {
@@ -39,25 +40,31 @@ export function ToolsOverview({ theme, compact, hostId, checks, go, fold, openPa
         <Transfers hostId={hostId} openPairing={openPairing} />
       </AccordionItem>
     </Accordion>
-    <View style={{ gap: SPACE.row }}>
-      <SectionTitle theme={theme}>Explore Tools</SectionTitle>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: SPACE.sm }}>
-        {TAB_IDS.filter(id => id !== "overview").map(id => (
-          <Pressable key={id} accessibilityRole="button" accessibilityLabel={TAB_LABELS[id]} accessibilityHint={FEATURES[id]}
-            onPress={() => id === "workspaces" ? go(id, "tree") : go(id)} style={({ pressed }) => ({
-              flexBasis: compact ? "100%" : "45%", flexGrow: 1, minWidth: 0, flexDirection: "row", alignItems: "flex-start",
-              gap: SPACE.row, padding: SPACE.md, borderRadius: RADIUS.control, borderWidth: 1,
-              borderColor: theme.colors.border, backgroundColor: pressed ? theme.colors.surface2 : theme.colors.surface1,
-            })}>
-            <IconBadge theme={theme} name={TAB_ICONS[id]} />
-            <View style={{ flex: 1, minWidth: 0, gap: SPACE.xs }}>
-              <Text style={{ ...TYPE.item, color: theme.colors.foreground }}>{TAB_LABELS[id]}</Text>
-              <Text style={{ ...TYPE.secondary, color: theme.colors.foregroundMuted }}>{FEATURES[id]}</Text>
-            </View>
-            {HostIcon ? <HostIcon name="ChevronRight" size={16} color={theme.colors.foregroundMuted} /> : null}
-          </Pressable>
-        ))}
-      </View>
+    <View style={{ flexDirection: compact ? "column" : "row", flexWrap: "wrap", gap: SPACE.section }}>
+      {DESTINATION_GROUPS.map(group => <View key={group.title} style={{
+        minWidth: 0, gap: SPACE.sm, ...(compact ? {} : { flexBasis: "44%", flexGrow: 1 }),
+      }}>
+        <Text accessibilityRole="header" style={{ ...TYPE.section, color: theme.colors.foreground }}>{group.title}</Text>
+        <View style={{ backgroundColor: theme.colors.surface1, borderWidth: 1, borderColor: theme.colors.border, borderRadius: RADIUS.card, overflow: "hidden" }}>
+          {group.ids.filter(id => id !== "overview").map((id, index) => {
+            return <Pressable key={id} accessibilityRole="button" accessibilityLabel={TAB_LABELS[id]} accessibilityHint={FEATURES[id]}
+              onPress={() => id === "workspaces" ? go(id, "tree") : go(id)}
+              style={({ pressed }) => ({
+                flexDirection: "row", alignItems: "center", minHeight: 60, gap: SPACE.row,
+                paddingHorizontal: SPACE.md, paddingVertical: SPACE.row,
+                borderTopWidth: index ? 1 : 0, borderColor: theme.colors.border,
+                backgroundColor: pressed ? theme.colors.surface2 : theme.colors.surface1,
+              })}>
+              {HostIcon && <HostIcon name={TAB_ICONS[id]} size={18} color={theme.colors.foregroundMuted} />}
+              <View style={{ flex: 1, minWidth: 0, gap: SPACE.hair }}>
+                <Text style={{ ...TYPE.item, color: theme.colors.foreground }}>{TAB_LABELS[id]}</Text>
+                <Text style={{ ...TYPE.secondary, color: theme.colors.foregroundMuted }}>{FEATURES[id]}</Text>
+              </View>
+              {HostIcon && <HostIcon name="ChevronRight" size={16} color={theme.colors.foregroundMuted} />}
+            </Pressable>;
+          })}
+        </View>
+      </View>)}
     </View>
   </View>;
 }

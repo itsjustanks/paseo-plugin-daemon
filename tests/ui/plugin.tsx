@@ -11,7 +11,7 @@ import { createPortal } from "react-dom";
 import { HOUSEKEEPING_DEFAULTS } from "../../shared/housekeeping";
 import { matchesProcess, processOrder } from "../../shared/processes";
 import { inventory, findings } from "../../shared/memories/contracts";
-import { skillsInventory, skillsWorkspace } from "../../shared/memories/skill-contracts";
+import { skillsUsage, skillsInventory, skillsWorkspace } from "../../shared/memories/skill-contracts";
 import { DiskReportSchema } from "../../shared/disk";
 import { clearItem, workspaceUsage } from "../resource-table-fixtures";
 import { composeAskMessage } from "../../shared/ask";
@@ -121,6 +121,10 @@ const stub = async (name: string, input: any) => {
   if (name === skillsWorkspace.name) return { directory: "/projects/website", used: [], agents: [{ agent: "claude", skills: [
     { skillId: "sk_0123456789abcdef01234567", name: "layout-review", description: "Review spacing and usability", scope: "project", state: "on", shadows: [] },
   ] }], notes: [] };
+  if (name === skillsUsage.name) return skillsUsage.output.parse({
+    days: input.days, firstDay: "2026-11-07", lastDay: "2026-12-06", rows: [],
+    totals: { uses: 0, claude: 0, codex: 0, typed: 0 }, state: { state: "off" },
+  });
   if (name === skillsInventory.name) return skillsInventory.output.parse({
     checkedAt, skills: [], usage: { state: "off" }, counts: { skills: 0, places: 0, projects: 0, accounts: 0 },
   });

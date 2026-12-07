@@ -44,12 +44,13 @@ export function TabBar({ theme, compact, tabs, active, onSelect, vertical = fals
           ...(vertical ? {} : { minWidth: 88 }),
           gap: SPACE.xs,
           paddingHorizontal: tight ? SPACE.sm : SPACE.row,
-          paddingVertical: SPACE.row,
+          paddingVertical: vertical ? SPACE.sm : SPACE.row,
           minHeight: 44,
           marginBottom: vertical ? 0 : -1,
           borderBottomWidth: vertical ? 0 : 2,
           borderRadius: vertical ? RADIUS.control : 0,
           backgroundColor: vertical && selected ? theme.colors.surface2 : "transparent",
+          ...(vertical ? { borderLeftWidth: 2, borderLeftColor: selected ? theme.colors.accent : "transparent" } : {}),
           borderColor: selected ? theme.colors.accent : "transparent",
           ...(tight ? { flexShrink: 0 } : {}),
         }}
@@ -59,7 +60,7 @@ export function TabBar({ theme, compact, tabs, active, onSelect, vertical = fals
       </Pressable>
     );
   });
-  if (vertical) return <View accessibilityRole="tablist" accessibilityLabel="Tools navigation" style={{ gap: SPACE.xs }}>{items}</View>;
+  if (vertical) return <View accessibilityRole="tablist" accessibilityLabel="Tools navigation" style={{ gap: SPACE.hair }}>{items}</View>;
   const bar = { flexDirection: "row" as const, borderBottomWidth: 1, borderColor: theme.colors.border, marginTop: 0, marginBottom: 0 };
   if (tight) {
     return (

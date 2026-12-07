@@ -192,7 +192,7 @@ export function ProcessItem({ theme, hostId, row, compact, byTree, selected, onS
         name: <View style={{ flexDirection: "row", gap: SPACE.sm, minWidth: 0 }}>
           {row.stoppable && row.actionToken ? <Check theme={theme} checked={selected} label={`Select ${row.name} (PID ${row.pid}) to stop`} onPress={onSelect} /> : null}
           <View style={{ flex: 1, minWidth: 0, gap: SPACE.xs }}>
-            <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`${row.name}, PID ${row.pid}. ${open ? "Hide" : "Show"} details`} onPress={() => setOpen(!open)}>
+            <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`${row.name}, PID ${row.pid}. ${open ? "Hide" : "Show"} details`} onPress={() => setOpen(!open)} style={{ minHeight: 44, justifyContent: "center" }}>
               <ItemTitle theme={theme}>{row.name}</ItemTitle><Meta theme={theme}>{`PID ${row.pid}`}</Meta>
             </Pressable>
             {tag ? <Meta theme={theme}>{byTree && row.tree.count > 1 ? `${tag} · ${row.tree.count} processes` : tag}</Meta> : null}
