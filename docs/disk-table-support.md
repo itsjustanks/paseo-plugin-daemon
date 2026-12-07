@@ -19,7 +19,8 @@ records have distinct coverage labels. The page and job notes remain above the
 table. Copy Gen-UI table still exports the original measured snapshot, not the
 filtered view, with its existing 12-row cap and partial-scope labeling.
 
-The record table uses React Native and the public Paseo surface API. Search and sorting work locally on the current result set. File metadata stays on the connected host and its clients.
+The record table uses React Native and the public Paseo surface API.
+Search and sorting work locally on the current result set.
 
 ## Verification and limits
 
