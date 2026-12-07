@@ -1,6 +1,6 @@
 import * as Lucide from "lucide-react";
 import { defaults as modalDefaults } from "../../shared/modal-setup";
-export { useProjects, useWorkspaces, useAgents, useProject } from "./sidebar-fixture";
+export { getPaseoClient, useProjects, useWorkspaces, useAgents, useProject } from "./sidebar-fixture";
 import { sidebarAgent, useWorkspace as sidebarWorkspace } from "./sidebar-fixture";
 import type { Ref } from "../../client/sidebar-hierarchy";
 import { headlessFixture, fixtureHosts } from "./headless-fixtures";
@@ -296,6 +296,8 @@ const stub = async (name: string, input: any) => {
   }
   if (name === "daemon-link.processes.log") return { entries: actions };
   if (name === "daemon-link.watch.suggestions") return { suggestions: settings.watchedServices.length || mac ? [] : [{ name: "OmniRoute (AI Router)", url: "http://router.example.test/health", source: "ai-router", why: "The AI Router plugin on this daemon sends every request through it." }] };
+  if (name === "settings.chats-sidebar-display.read") return {status:"ready", revision:"1", values: JSON.parse(localStorage.getItem("fixture.chat-display") || '{"group":"Activity","avatars":{}}')};
+  if (name === "settings.chats-sidebar-display.write") { localStorage.setItem("fixture.chat-display", JSON.stringify(input.values)); return {status:"saved"}; }
   if (name === "settings.chat-spend-warnings.read") return { status: "ready", revision: String(budgetRevision), values: budgetValues };
   if (name === "settings.chat-spend-warnings.write") {
     if (String(budgetRevision) !== input.revision) throw Error("Settings changed");
@@ -374,7 +376,7 @@ export const Modal = Object.assign(({ children, open, title }: any) => open ? cr
 export function useSettings(definition?: any) {
   if (definition?.id === "browser-display-preferences") return { status: "ready", values: { captureQuality: "medium", favoritePresetIds: [] }, revision: "1", saving: false, saveError: null, save: async () => true, reload: async () => {}, reset: async () => true };
   const [state, setState] = useState<any>({ status: "loading", saving: false, saveError: null });
-  const id = ["chat-spend-warnings", "agent-instructions"].includes(definition?.id) ? definition.id : "hosts";
+  const id = ["chat-spend-warnings", "agent-instructions", "chats-sidebar-display"].includes(definition?.id) ? definition.id : "hosts";
   const load = useCallback(async () => { const result = await stub("settings." + id + ".read", {}); setState({ ...result, saving: false, saveError: null }); }, [id]);
   useEffect(() => { void load(); }, [load]);
   return { ...state, save: async (values: unknown, rev: string) => { await stub("settings." + id + ".write", { revision: rev, values }); await load(); return true; }, reset: async () => true, reload: load };

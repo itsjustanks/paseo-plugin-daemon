@@ -1,8 +1,9 @@
 # Chats sidebar
 
 Choose **Chats** in Settings → Sidebar → Sidebar view. Existing Tools selections
-keep their view ID and open the chat list. **All** shows the latest active
-conversation first. **Attention** includes chats working, awaiting input,
+keep their view ID and open the chat list. **All** groups conversations by
+activity, most recent first within a group.
+**Attention** includes chats working, awaiting input,
 reporting errors or flagged as finished by Paseo. Project pills filter by host
 and project. Search includes folded child chats and opens the original chat.
 
@@ -55,3 +56,27 @@ and dispatch actions also work while Tree Sidebar is selected.
 In Tools → Recommended plugins, browse integrations for the selected
 daemon. Each Install action names the registry source and host before
 confirmation. Existing and disabled installations keep their settings.
+
+### Chat actions and grouping
+
+Swipe a chat left, long-press it, or select its three dots. Swiping reveals
+the actions. Pin applies to the whole workspace. Mark unread applies to the
+individual conversation and is shared through its Tools metadata. Opening the
+chat from this list clears its manual unread mark. The Pinned and Unread pills
+include matching descendants under their parents. The left chevron expands a
+branch. Indentation and a guide line show its children.
+
+Archive workspace asks you to confirm the workspace and host. It archives all
+chats in that workspace and Paseo may remove the associated worktree.
+
+The default Activity view shows Pinned, Needs attention, Working and Idle when
+there are matching chats. Each branch appears once. Pinned takes priority,
+then unread marks, errors, requests for input and finished work awaiting review.
+Choose Recent, Project, Workspace or Status in Group chats for another view.
+Select a group
+heading to fold it. Each root chat keeps its children together under its group.
+Set Project avatar in a row's actions for all chats in that project, or set
+Workspace avatar to override it in one workspace. Enter initials, an emoji or
+an HTTPS image URL. Clear the field to restore the inherited avatar. Tools
+saves avatars and grouping with the sidebar installation. The public project
+snapshot supplies an icon revision but no native icon image.
