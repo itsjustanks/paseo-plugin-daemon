@@ -112,7 +112,7 @@ export function AddSkill({ hostId, mode, onMode, onOpen, compact }: { hostId: st
       {mode === "catalog" ? <CatalogList hostId={hostId} busy={busy ? source?.id ?? null : null} onPreview={(id, kind = "catalog") => void check({ kind, id })} compact={Boolean(compact)} /> : null}
       {mode === "catalog" && <Card title="Tools authoring guides" icon="BookOpen">
         {([["tools-skill-creator", "Create a skill"], ["tools-plugin-author", "Author a Tools plugin feature"], ["tools-chat-page", "Create a chat page with Generative UI"], ["tools-disk-review", "Review host disk use and worktrees"]] as const).map(([id, label]) =>
-          <Row key={id} title={label} trailing={<Button label={S.add.preview} disabled={busy} onPress={() => void check({ kind: "github", link: "https://github.com/itsjustanks/paseo-tools/tree/32ca738e1626e43cc47ed1cdd7bc47b96effe737/skills/" + id })} />} />)}
+          <Row key={id} title={label} trailing={<Button label={S.add.preview} disabled={busy} onPress={() => void check({ kind: "github", link: "https://github.com/itsjustanks/paseo-tools/tree/eeed05331ef4e5ce734ec6023ecd9a4b93b1580f/skills/" + id })} />} />)}
       </Card>}
       {mode === "github" ? <GithubForm busy={busy} onPreview={(link) => void check({ kind: "github", link })} /> : null}
       {mode === "write" ? <WriteForm busy={busy} onPreview={(fields) => void check({ kind: "write", ...fields })} /> : null}
