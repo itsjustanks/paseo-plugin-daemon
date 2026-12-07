@@ -116,7 +116,7 @@ export function AddSkill({ hostId, mode, onMode, onOpen, compact }: { hostId: st
       </Card>}
       {mode === "catalog" && <Card title="Host and cloud workers" icon="Server">
         {([["tools-memory-pressure", "Diagnose memory pressure"], ["tools-modal-worker", "Run a build on Modal"]] as const).map(([id, label]) =>
-          <Row key={id} title={label} trailing={<Button label={S.add.preview} disabled={busy} onPress={() => void check({ kind: "github", link: "https://github.com/itsjustanks/paseo-tools/tree/d20aed18cfaa8a1d8061d60408096fa1c25abf6a/skills/" + id })} />} />)}
+          <Row key={id} title={label} trailing={<Button label={S.add.preview} disabled={busy} onPress={() => void check({ kind: "github", link: "https://github.com/itsjustanks/paseo-tools/tree/0b2a63770e0a5053b6317f5f8dc52ed51a0303f3/skills/" + id })} />} />)}
       </Card>}
       {mode === "github" ? <GithubForm busy={busy} onPreview={(link) => void check({ kind: "github", link })} /> : null}
       {mode === "write" ? <WriteForm busy={busy} onPreview={(fields) => void check({ kind: "write", ...fields })} /> : null}
