@@ -1,3 +1,4 @@
+import { registerChatPages } from "./server/chat-page";
 import { registerGuestViews } from "./server/guest";
 import { registerEnvCatalogue } from "./server/env-catalog";
 import { registerSandboxes } from "./server/sandboxes";
@@ -164,6 +165,7 @@ export default function contribute(server: PluginServerContext) {
   server.handle(peer.peerForward, ({ id, port }, context) => runtime.withContext(context, () => runtime.peers.forward(id, port)));
   server.handle(peer.peerDisconnect, ({ id }, context) => runtime.withContext(context, () => runtime.peers.disconnect(id)));
   registerEnvCatalogue(server);
+  registerChatPages(server);
   const closeGuests = registerGuestViews(server);
   registerSandboxes(server);
   registerZeroSubUsage(server);

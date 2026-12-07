@@ -40,6 +40,12 @@ Tools reads the host's BB user library and optional private exports under
 `~/.local/share/paseo-tools/bb-library/<name>/SKILL.md`. Each import is a snapshot. Project skills follow
 their checkout.
 
+## Chat pages
+
+Open **Chat page** in a chat panel, search Command Center, or type `/pages`. Choose **Ask agent to create page** to request a self-contained HTML artifact and an inline Generative UI companion. Use **Refresh page** after a save. Each chat owns a separate file on its daemon, even when two chats share a project folder. You can also copy the path and edit the page directly.
+
+Clients with Paseo’s HtmlFrame render interactive pages on-device. Earlier desktop/web clients use an isolated frame. Earlier native clients offer source and the inline companion through the optional [Generative UI extension](https://paseo.sh/plugins/anh-chu/genui). Open **Skills → Add a skill → Tools authoring guides** for the page and disk review skills.
+
 ## Workspace browser
 
 Select the always-on remote host and open the workspace **Tools Browser** panel. Press **Open browser**
