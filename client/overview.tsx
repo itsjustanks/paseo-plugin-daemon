@@ -9,6 +9,7 @@ import { Transfers } from "./transfers";
 
 const FEATURES: Record<Exclude<TabId, "overview">, string> = {
   host: "Check memory, disk space and watched services. Review problems on this computer.",
+  usage: "Compare reported costs across chats, or open a chat for individual turns.",
   processes: "Find CPU and memory usage by process, review heavy jobs and inspect browser sessions.",
   workspaces: "Find a project by name or folder, see its workspace skills and open a chat.",
   connections: "Connect computers, manage agent access and set up private links or SSH recovery.",

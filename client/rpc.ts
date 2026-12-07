@@ -74,6 +74,7 @@ export interface Snapshot {
       availableBytes: number;
       totalBytes: number;
       swapUsedBytes: number;
+      swapInPagesPerMinute?: number | null;
       swapTotalBytes: number;
       pressure: Pressure;
     };
@@ -135,6 +136,7 @@ export function toSnapshotView(wire: WireSnapshot): Snapshot {
         availableBytes: wire.memory.availableBytes,
         totalBytes: wire.memory.totalBytes,
         swapUsedBytes: wire.memory.swapUsedBytes,
+        swapInPagesPerMinute: wire.memory.swapInPagesPerMinute,
         swapTotalBytes: wire.memory.swapTotalBytes,
         pressure: { state: wire.memory.pressure, reasons: wire.memory.reasons },
       },

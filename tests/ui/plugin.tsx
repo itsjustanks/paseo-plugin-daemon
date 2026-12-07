@@ -249,7 +249,7 @@ const stub = async (name: string, input: any) => {
       timestamp: Date.now(), sampling: "live", platform: "linux", supported: true, warnings: [], uptimeSeconds: 3600,
       scope: { status: unverified ? "unavailable" : "ready", projects: empty ? [] : projects, message: unverified ? "Paseo projects could not be verified. Refresh this host; sharing and process controls are paused." : "Verified against this host's Paseo projects and workspaces." }, hiddenProcesses: 48,
       cpu: { percent: 12, cores: 8, load1: 0.8, load5: 1.2, load15: 1, psiSome10: 0, pressure: "normal", reasons: [] },
-      memory: { totalBytes: 16e9, usedBytes: 5e9, availableBytes: 11e9, swapTotalBytes: 4e9, swapUsedBytes: 0, psiSome10: 0, pressureSignal: "normal", pressure: "normal", reasons: [] },
+      memory: { totalBytes: 16e9, usedBytes: 5e9, availableBytes: 11e9, swapTotalBytes: 4e9, swapUsedBytes: 0, swapInPagesPerMinute: 12, psiSome10: 0, pressureSignal: "normal", pressure: "normal", reasons: [] },
       services: all.filter((process) => process.service), processes: filtered.slice(offset, offset + input.limit), totalProcesses: all.length, matchedProcesses: filtered.length, truncated: filtered.length > input.limit,
     };
   }
@@ -257,7 +257,7 @@ const stub = async (name: string, input: any) => {
 };
 /** A fake Paseo session for "Ask an agent": three chats, one busy in this workspace. ?noagents hides the feature, as on an app without it. */
 const fakeAgents = [
-  { id: "a1", title: "Fix the checkout flow", status: "running", provider: "claude", model: "opus-5.5", workspaceId: "ws-fixture", updatedAt: "2026-10-06T06:00:00Z", archivedAt: null },
+  { id: "a1", sessionMetrics: [{ label: "Cost", value: "$4.25" }], title: "Fix the checkout flow", status: "running", provider: "claude", model: "opus-5.5", workspaceId: "ws-fixture", updatedAt: "2026-10-06T06:00:00Z", archivedAt: null },
   { id: "a2", title: "Tidy the API tests", status: "idle", provider: "codex", model: "gpt-6.1-sol", workspaceId: "ws-fixture", updatedAt: "2026-10-06T05:00:00Z", archivedAt: null },
   { id: "a3", title: "Release notes", status: "idle", provider: "claude", model: "opus-5.5", workspaceId: "ws-other", updatedAt: "2026-10-06T04:00:00Z", archivedAt: null },
 ];

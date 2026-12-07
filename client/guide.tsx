@@ -3,7 +3,7 @@ import { Linking, Text, View, type LayoutChangeEvent } from "react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { openSkillEditor } from "./memories/skills-nav";
 import type { Fold, TabId } from "../shared/tabs";
-import { Accordion, AccordionItem, Button, Divider, HostIcon, IconBadge, Link, Meta, RADIUS, Row, SectionTitle, SPACE, TYPE, tint, toneColor } from "./kit";
+import { Accordion, AccordionItem, Button, Divider, Field, HostIcon, IconBadge, Link, Meta, RADIUS, Row, SectionTitle, SPACE, TYPE, tint, toneColor } from "./kit";
 
 type Theme = PluginTheme;
 type Go = (tab: TabId, fold?: Fold) => void;
@@ -177,6 +177,21 @@ type Question = { icon: string; question: string; answer: readonly string[]; act
 /** Help's plain questions (0.11.0), each folded; what "What you can do here" and the troubleshooting list used to say. */
 export function helpQuestions(minutes: string, shortcuts: boolean): Question[] {
   return [
+    {
+      icon: "Network", question: "Which computers have a connector?",
+      answer: ["Open Machines and choose Compare connectors. Search for an MCP to see which online computers have a user-level configuration. Open Connectors on the computer to inspect the apps, accounts and project scopes."],
+      action: { label: "Compare computers", tab: "connections" },
+    },
+    {
+      icon: "Activity", question: "Is this computer running out of memory?",
+      answer: ["In Host, open Physical memory. Headroom shows what programs can still use. Resident swap can stay allocated for hours. Pages read back from swap tells you whether the computer is touching that data now. Open Processes to see which jobs own the memory."],
+      action: { label: "Check physical memory", tab: "host" },
+    },
+    {
+      icon: "Flame", question: "How much are my chats costing?",
+      answer: ["Open Usage for provider-reported session costs by chat. In a chat, /burn opens its session readings and the cost of individual turns. Some providers only report tokens."],
+      action: { label: "Review chat usage", tab: "usage" },
+    },
     {
       icon: "Network", question: "How can agents on my computers work together?",
       answer: [
@@ -361,22 +376,31 @@ export function helpQuestions(minutes: string, shortcuts: boolean): Question[] {
  * Hosts work?".
  */
 export function HelpTab({ theme, compact, go, minutes, shortcuts }: { theme: Theme; compact: boolean; go: Go; minutes: string; shortcuts: boolean }) {
-  return (
+  const [search, setSearch] = useState("");
+  const terms = search.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  const matches = (words: string) => terms.every(term => words.toLowerCase().includes(term));
+  const topics = helpQuestions(minutes, shortcuts).filter(item => matches([item.question, ...item.answer, item.action?.label].join(" ")));
+  const intro = matches("Introduce Tools create author publish skill plugin commands /tools-intro /burn /create-skill");
+  const remote = matches("remote browser laptop closed offline recovery setup headless SSH");
+  const tour = matches("How does Tools work Hosts walkthrough guide glossary");
+  return <View style={{ gap: SPACE.md }}>
+    <Field theme={theme} label="Search the guide" placeholder="Try memory, connectors or skills" value={search} onChangeText={setSearch} />
+    {!topics.length && !intro && !remote && !tour && <Meta theme={theme}>No matching topics. Try a shorter search.</Meta>}
     <Accordion theme={theme}>
-      <AccordionItem theme={theme} compact={compact} icon="BookOpen" title="Introduce Tools or create a skill" summary="Commands for this chat and guides for authors">
+      {intro && <AccordionItem theme={theme} compact={compact} icon="BookOpen" title="Introduce Tools or create a skill" summary="Commands for this chat and guides for authors">
         <Meta theme={theme}>In a chat, run /tools-intro to send an introduction, or /burn to see its usage. Run /create-skill to open the skill editor.</Meta>
         <Row>
           <Button theme={theme} label="Write a skill" onPress={() => openSkillEditor()} />
           <Link theme={theme} label="Skill creator guide" onPress={() => { void Linking.openURL("https://github.com/itsjustanks/paseo-tools/blob/main/skills/tools-skill-creator/SKILL.md"); }} />
           <Link theme={theme} label="Plugin author guide" onPress={() => { void Linking.openURL("https://github.com/itsjustanks/paseo-tools/blob/main/skills/tools-plugin-author/SKILL.md"); }} />
         </Row>
-      </AccordionItem>
-      <AccordionItem theme={theme} compact={compact} icon="LifeBuoy" title="How do I work with my laptop closed?" summary="Watch a remote browser, connect hosts, or recover an offline target">
+      </AccordionItem>}
+      {remote && <AccordionItem theme={theme} compact={compact} icon="LifeBuoy" title="How do I work with my laptop closed?" summary="Watch a remote browser, connect hosts, or recover an offline target">
         <Text style={{ ...TYPE.body, color: theme.colors.foreground }}>Select an always-on remote host in Paseo. Processes → Browsers observes its existing Agent Browser sessions inside Paseo; the browser keeps running on the selected host. Hosts does not install or start a browser. A sleeping laptop cannot keep its own local host running.</Text>
         <Text style={{ ...TYPE.body, color: theme.colors.foreground }}>Agent access under Machines shares full daemon authority only after explicit confirmation; it is separate from private app and file grants. For an offline target, select an online helper and open Recover another host. Saved SSH connections never run automatically.</Text>
         <Row><Button theme={theme} label="Recover another host" onPress={() => go("connections", "recovery")} /><Link theme={theme} label="Headless setup guide" onPress={() => { void Linking.openURL("https://github.com/itsjustanks/paseo-tools/blob/main/docs/headless-setup.md").catch(() => undefined); }} /></Row>
-      </AccordionItem>
-      <AccordionItem theme={theme} compact={compact} icon="BookOpen" title="How does Hosts work?" summary="What it watches, what it does about it, and the words it uses">
+      </AccordionItem>}
+      {tour && <AccordionItem theme={theme} compact={compact} icon="BookOpen" title="How does Tools work?" summary="What it watches, what it does about it, and the words it uses">
         <WhatIs theme={theme} />
         <Divider theme={theme} />
         <HowItWorks theme={theme} compact={compact} />
@@ -384,13 +408,13 @@ export function HelpTab({ theme, compact, go, minutes, shortcuts }: { theme: The
         <HowToUse theme={theme} go={go} />
         <Divider theme={theme} />
         <Glossary theme={theme} />
-      </AccordionItem>
-      {helpQuestions(minutes, shortcuts).map((item) => (
+      </AccordionItem>}
+      {topics.map((item) => (
         <AccordionItem key={item.question} theme={theme} compact={compact} icon={item.icon} title={item.question}>
           {item.answer.map((line) => <Text key={line} style={{ ...TYPE.body, color: theme.colors.foreground }}>{line}</Text>)}
           {item.action ? <Row><Button theme={theme} label={item.action.label} onPress={() => go(item.action!.tab, item.action!.fold)} /></Row> : null}
         </AccordionItem>
       ))}
     </Accordion>
-  );
+  </View>;
 }

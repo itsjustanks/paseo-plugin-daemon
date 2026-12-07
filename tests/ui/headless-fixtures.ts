@@ -28,6 +28,7 @@ export const fixtureHosts = [{ serverId: "fixture-helper", label: "Always-on hel
 export function registerPreviewDaemons() {
   let enabled = false;
   return registerDaemon({
+    connectorNames: async () => ["demo-calendar", "demo-files"],
     status: async () => ({ serverId: "fixture-helper", switchedOn: enabled, available: true }),
     describe: async () => ({ serverId: "fixture-helper", switchedOn: enabled, member: null }),
     listPeers: async () => [], setPeers: async () => {},

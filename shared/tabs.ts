@@ -1,7 +1,7 @@
 /** Hosts destinations and backwards-compatible links. Connections separates agent access from workspace inventory. */
 
-export const TAB_LABELS: Record<TabId, string> = { overview: "Overview", host: "Host", processes: "Processes", workspaces: "Workspaces", connections: "Machines", connectors: "Connectors", skills: "Skills", memories: "Memories", help: "Help", enhancements: "Paseo Enhancements" };
-export const TAB_IDS = ["overview", "host", "processes", "workspaces", "connections", "connectors", "skills", "memories", "help", "enhancements"] as const;
+export const TAB_LABELS: Record<TabId, string> = { overview: "Overview", host: "Host", usage: "Usage", processes: "Processes", workspaces: "Workspaces", connections: "Machines", connectors: "Connectors", skills: "Skills", memories: "Memories", help: "Help", enhancements: "Paseo Enhancements" };
+export const TAB_IDS = ["overview", "host", "processes", "usage", "workspaces", "connections", "connectors", "skills", "memories", "help", "enhancements"] as const;
 export type TabId = (typeof TAB_IDS)[number];
 
 /** The fold-outs that an old tab id or a button can open: on Dev servers, and (0.12.1) Project Sync on Overview. */
@@ -34,6 +34,7 @@ const LEGACY: Record<string, TabTarget> = {
   storage: { tab: "workspaces", fold: null },
   cleanup: { tab: "workspaces", fold: "cleanup" },
   recovery: { tab: "connections", fold: "recovery" },
+  burn: { tab: "usage", fold: null },
   guide: { tab: "help", fold: null },
 };
 

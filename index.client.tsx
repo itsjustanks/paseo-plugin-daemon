@@ -39,6 +39,12 @@ export default function contribute(client: PluginClientContext) {
   client.addCommandCenterItem({ id: "guest-view", title: "Share this chat with a guest", icon: "Users", context: "agent", keywords: ["guest", "share", "pin"], onSelect({ openPanel }) { openPanel("guest-view"); } });
   client.addWorkspacePanel({ id: "chat-burn", title: "Chat usage", icon: "Flame", context: "agent", locations: ["workspace", "explorer"], Component: ChatBurn });
   client.addCommandCenterItem({ id: "chat-burn", title: "Show this chat's usage", icon: "Flame", context: "agent", keywords: ["burn", "tokens", "cost"], onSelect({ openPanel }) { openPanel("chat-burn"); } });
+  client.addCommandCenterItem({ id: "tools-usage", title: "Compare chat usage", icon: "Flame", context: "global",
+    keywords: ["burn", "cost", "tokens"], onSelect(command) { openMainScreen(command, MAIN_SCREEN, { tab: "usage" }); },
+  });
+  client.addCommandCenterItem({ id: "tools-guide", title: "Search the Tools guide", icon: "BookOpen", context: "global",
+    keywords: ["help", "author", "skills"], onSelect(command) { openMainScreen(command, MAIN_SCREEN, { tab: "help" }); },
+  });
   client.addCommandCenterItem({ id: "tools-introduction", title: "Send the Tools introduction to this chat", icon: "BookOpen", context: "agent",
     async onSelect({ paseo, agent }) { await paseo.agents.ref(agent.id).send(toolsIntro); },
   });

@@ -6,6 +6,7 @@ import { settingsRpc } from "@getpaseo/plugin";
 import { crossDaemonSettings, describeDaemon, shareDaemon, listPeers, setPeers } from "../../shared/cross-daemon/cross-daemon.shared";
 import { daemonRequest } from "./requests.client";
 
+import { hostConnectorNames } from "../../shared/connectors/contracts";
 import { hostHealth, type HealthVerdict } from "../../shared/health";
 
 const switchSettings = settingsRpc(crossDaemonSettings.id);
@@ -15,6 +16,7 @@ export type PeerUpdate = z.input<typeof setPeers.input>;
 
 export interface DaemonPort {
   generation?(): number;
+  connectorNames?(): Promise<string[]>;
   resources?(): Promise<Pick<HealthVerdict, "checkedAt" | "load" | "disk">>;
   describe(): Promise<DaemonDescription>;
   status(): Promise<z.output<typeof describeDaemon.output>>;
@@ -27,6 +29,7 @@ export function createDaemonPort(rpc: PluginClientContext["rpc"]): DaemonPort {
   let generation = 0;
   return {
     generation: () => generation,
+    connectorNames: async () => (await rpc(hostConnectorNames, {})).names,
     resources: async () => {
       const { checkedAt, load, disk } = await rpc(hostHealth, {});
       return { checkedAt, load, disk };

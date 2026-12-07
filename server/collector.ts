@@ -114,6 +114,7 @@ export class Collector {
   private readonly cacheMs: number;
   private readonly portCacheMs: number;
   private readonly tracked = new Map<string, TrackedProcess>();
+  private lastSwapIn: Point | null = null;
   private readonly system: SystemHistory = { last: null, cpuPercent: null, cpuEma: null, highSince: null, swap: [] };
   private containerCpu: { at: number; usec: number } | null = null;
   private oomKills: number | null = null;
@@ -348,6 +349,12 @@ export class Collector {
   private memoryView(sample: RawSystemSample, at: number): Snapshot["memory"] {
     pushPoint(this.system.swap, { at, value: sample.swapUsedBytes }, at);
     const swapGrowth = growth(this.system.swap);
+    const previous = this.lastSwapIn;
+    const pages = sample.swapInPages;
+    this.lastSwapIn = pages == null ? null : { at, value: pages };
+    const swapInPagesPerMinute = previous && pages != null && pages >= previous.value && at > previous.at
+      ? round1((pages - previous.value) * 60_000 / (at - previous.at))
+      : null;
     const classified = classifyMemoryPressure({
       totalBytes: sample.memoryTotalBytes,
       availableBytes: sample.memoryAvailableBytes,
@@ -360,6 +367,7 @@ export class Collector {
     });
     return {
       totalBytes: sample.memoryTotalBytes,
+      swapInPagesPerMinute,
       usedBytes: Math.max(0, sample.memoryTotalBytes - sample.memoryAvailableBytes),
       availableBytes: sample.memoryAvailableBytes,
       swapTotalBytes: sample.swapTotalBytes,

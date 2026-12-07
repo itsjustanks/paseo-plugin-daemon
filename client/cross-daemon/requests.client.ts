@@ -1,7 +1,7 @@
 import type { DaemonPort } from "./peer-sync.client";
 
 export const DAEMON_REQUEST_MS = 5_000;
-type Operation = "resources" | "describe" | "status" | "authority" | "listPeers" | "setPeers";
+type Operation = "connectorNames" | "resources" | "describe" | "status" | "authority" | "listPeers" | "setPeers";
 declare global {
   var __hostsCrossDaemonPendingV1: WeakMap<DaemonPort, Set<Operation>> | undefined;
 }

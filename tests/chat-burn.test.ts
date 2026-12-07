@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { burnReport } from "../shared/chat-burn";
+import { burnReport, formatUsd, meteredTotal, sessionUsage, turnsInRange } from "../shared/chat-burn";
 
 describe("provider chat readings", () => {
   it("keeps session totals separate and shows turns newest first without chat content", () => {
@@ -13,5 +13,26 @@ describe("provider chat readings", () => {
   });
   it("preserves missing costs and accepts old or partial history", () => {
     expect(burnReport({ entries: [null, { seq: 1, timestamp: "old" }] })).toEqual({ session: [], turns: [] });
+  });
+});
+
+describe("loaded usage", () => {
+  it("totals numeric USD only, preserving zero, absent costs and provider upper bounds", () => {
+    const read = (value: string) => sessionUsage([{ label: "Cost", value }]);
+    const rows = [read("$0"), read("$2.34"), read("<$0.001"), read("£10"), sessionUsage(null)];
+    expect(rows.map(row => row.dollars)).toEqual([0, 2.34, null, null, null]);
+    expect(rows[2]?.value).toBe("<$0.001");
+    expect(meteredTotal(rows)).toEqual({ priced: 2, dollars: 2.34 });
+    expect(formatUsd(0.004)).toBe("$0.004");
+    expect(formatUsd(2)).toBe("$2.00");
+  });
+
+  it("counts local calendar days and excludes future timestamps", () => {
+    const now = new Date(2026, 4, 15, 18);
+    const turns = [15, 14, 9, 8, 16].map((day, seq) => ({ seq, timestamp: new Date(2026, 4, day).toISOString(), rows: [] }));
+    expect(turnsInRange(turns, "Today", now)).toEqual(turns.slice(0, 1));
+    expect(turnsInRange(turns, "7 days", now)).toEqual(turns.slice(0, 3));
+    expect(turnsInRange(turns, "30 days", now)).toEqual(turns.slice(0, 4));
+    expect(turnsInRange(turns, "All loaded", now)).toBe(turns);
   });
 });

@@ -105,6 +105,7 @@ describe("LinuxAdapter", () => {
       "/proc/meminfo": fx.MEMINFO,
       "/proc/pressure/cpu": fx.PRESSURE_CPU,
       "/proc/uptime": fx.UPTIME,
+      "/proc/vmstat": "pswpin 42\npswpout 123\n",
       "/proc/net/tcp": fx.NET_TCP,
       "/proc/net/tcp6": fx.NET_TCP6,
       "/proc/1458488/stat": fx.PID_STAT_DAEMON,
@@ -133,6 +134,7 @@ describe("LinuxAdapter", () => {
     expect(sample.memoryTotalBytes).toBe(32864204 * 1024);
     expect(sample.uptimeSeconds).toBe(190635);
     expect(sample.load1).toBe(2.04);
+    expect(sample.swapInPages).toBe(42);
   });
 
   it("returns only same-user processes with derived fields", async () => {

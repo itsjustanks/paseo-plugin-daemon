@@ -272,14 +272,16 @@ export class LinuxAdapter implements PlatformAdapter {
   }
 
   async sampleSystem(): Promise<RawSystemSample> {
-    const [stat, load, mem, psiCpu, psiMem, up] = await Promise.all([
+    const [stat, load, mem, psiCpu, psiMem, up, vmstat] = await Promise.all([
       this.fs.readFile("/proc/stat"),
       optional(this.fs.readFile("/proc/loadavg")),
       this.fs.readFile("/proc/meminfo"),
       optional(this.fs.readFile("/proc/pressure/cpu")),
       optional(this.fs.readFile("/proc/pressure/memory")),
       optional(this.fs.readFile("/proc/uptime")),
+      optional(this.fs.readFile("/proc/vmstat")),
     ]);
+    const swapIns = /^pswpin\s+(\d+)$/m.exec(vmstat ?? "");
     const cpu = parseProcStat(stat);
     const loads = load ? parseLoadavg(load) : { load1: loadavg()[0] ?? 0, load5: loadavg()[1] ?? 0, load15: loadavg()[2] ?? 0 };
     const memory = parseMeminfo(mem);
@@ -295,6 +297,7 @@ export class LinuxAdapter implements PlatformAdapter {
       memoryTotalBytes: memory.totalBytes,
       memoryAvailableBytes: memory.availableBytes,
       swapTotalBytes: memory.swapTotalBytes,
+      swapInPages: swapIns ? Number(swapIns[1]) : null,
       swapUsedBytes: Math.max(0, memory.swapTotalBytes - memory.swapFreeBytes),
       pressureSignal: null,
       uptimeSeconds: up ? parseUptime(up) : uptime(),
