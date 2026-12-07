@@ -1,3 +1,4 @@
+import { registerChatThemes } from "./client/chat-themes";
 import { MachineSetup } from "./client/machine-setup";
 import { registerMachinePicker } from "./client/machine-picker";
 import { ChatPage } from "./client/chat-page";
@@ -39,6 +40,7 @@ export default function contribute(client: PluginClientContext) {
     keywords: ["checkout", "repository", "branch", "files", "machine", "worker"], onSelect({ openPanel }) { openPanel("machine-setup"); } });
   const removeMachinePicker = registerMachinePicker(client, () => openMainScreen(client, MAIN_SCREEN, { tab: "connections", open: "add-machine" }), openCopy);
   const removeNestedSidebar = registerNestedSidebar(client);
+  registerChatThemes(client);
   const stopCrossDaemonSync = contributeCrossDaemonClient(client);
   const browserNavigation = createBrowserChatNavigation(client);
   const removeBrowserChat = registerBrowserChat(client, browserNavigation.open);

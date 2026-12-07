@@ -7,7 +7,7 @@ const fixture = vi.hoisted(() => {
   const project = ref("project", "p"), workspace = ref("workspace", "root"), chat = ref("agent", "parent"), dispatched = ref("workspace", "child");
   return { project, workspace, chat, dispatched, legacyGrouping: vi.fn(), readWorkspace: vi.fn(), readAgent: vi.fn(),
     projects: [{ ref: project, rootPath: "/app", displayName: "Project" }],
-    workspaces: [{ ref: workspace, project, name: "root", title: null, directory: "/app", background: false, archivingAt: null }, { ref: dispatched, project, parentAgent: chat, name: "child", title: "Release workspace", directory: "/app/job", background: false, archivingAt: null }],
+    workspaces: [{ ref: workspace, project, projectDisplayName: "Project", name: "root", title: null, directory: "/app", background: false, archivingAt: null }, { ref: dispatched, project, projectDisplayName: "Project", parentAgent: chat, name: "child", title: "Release workspace", directory: "/app/job", background: false, archivingAt: null }],
     agents: [{ ref: chat, workspace, title: "Chat", provider: "codex", hostId: "host", background: false }],
   };
 });
@@ -35,9 +35,10 @@ vi.mock("@getpaseo/plugin/client", () => {
   };
 });
 vi.mock("react-native", () => ({
-  Text: "Text", View: "View", Pressable: "Pressable", TextInput: "TextInput",
+  ScrollView: "ScrollView", Text: "Text", View: "View", Pressable: "Pressable", TextInput: "TextInput",
   FlatList: ({ data, renderItem, keyExtractor, ListEmptyComponent }: any) => data.length ? data.map((item: any) => <React.Fragment key={keyExtractor(item)}>{renderItem({item})}</React.Fragment>) : ListEmptyComponent,
 }));
+vi.mock("@getpaseo/plugin/client/react-native", () => ({ Icon: () => null }));
 const { registerNestedSidebar } = await import("../client/nested-sidebar");
 it("starts compact, searches folded names without hidden row lookups, and preserves browsing and refs", async () => {
   expect(registerNestedSidebar({})).toBeUndefined();
@@ -53,6 +54,8 @@ it("starts compact, searches folded names without hidden row lookups, and preser
   try {
     fixture.readWorkspace.mockClear(); fixture.readAgent.mockClear();
     await act(async () => { ui = create(<view.Component {...props} />); });
+    fixture.readWorkspace.mockClear(); fixture.readAgent.mockClear();
+    await act(async () => press("Browse workspace tree"));
     expect(fixture.legacyGrouping).toHaveBeenCalledWith(expect.arrayContaining(['agent:["host","older"]']));
     expect(fixture.readWorkspace).not.toHaveBeenCalled();
     expect(fixture.readAgent).not.toHaveBeenCalled();
@@ -107,6 +110,7 @@ it("keeps initial/empty and no-result states actionable while collection data ar
   let ui!: ReactTestRenderer;
   try {
     await act(async () => { ui = create(<Component {...props} />); });
+    await act(async () => ui.root.findByProps({ accessibilityLabel: "Browse workspace tree" }).props.onPress());
     expect(JSON.stringify(ui.toJSON())).toContain("Connected hosts appear as they load");
     fixture.projects.push(...originals.projects); fixture.workspaces.push(...originals.workspaces); fixture.agents.push(...originals.agents);
     await act(async () => ui.update(<Component {...props} />));
@@ -117,4 +121,23 @@ it("keeps initial/empty and no-result states actionable while collection data ar
     fixture.agents.splice(0, fixture.agents.length, ...originals.agents);
     await act(async () => ui?.unmount());
   }
+});
+
+it("opens a chat or the native project composer from the chat list and filters Attention", async () => {
+  const register = vi.fn(); registerNestedSidebar({ addSidebarView: register });
+  const [{ Component, id, title }] = register.mock.calls[0];
+  expect([id, title]).toEqual(["nested-chats", "Chats"]);
+  const navigation = { openProject: vi.fn(), openAgent: vi.fn(), openWorkspace: vi.fn() };
+  let ui!: ReactTestRenderer;
+  try {
+    await act(async () => { ui = create(<Component theme={{ colors: {} }} active={{}} navigation={navigation} />); });
+    const press = (label: string) => ui.root.findByProps({ accessibilityLabel: label }).props.onPress();
+    await act(async () => press("Chat, Idle, Project"));
+    expect(navigation.openAgent).toHaveBeenCalledWith(fixture.chat);
+    await act(async () => press("Attention"));
+    expect(JSON.stringify(ui.toJSON())).toContain("You’re all caught up.");
+    await act(async () => press("Project"));
+    await act(async () => press("New chat"));
+    expect(navigation.openProject).toHaveBeenCalledWith(fixture.project);
+  } finally { await act(async () => ui.unmount()); }
 });

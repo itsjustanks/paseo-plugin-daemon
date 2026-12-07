@@ -764,6 +764,7 @@ The transfer implementation here uses the plugin’s relay and separate per-proj
 
 [MIT](LICENSE)
 
-In **Settings → Sidebar**, choose **Nested chats and workspaces** to use the Tools sidebar view.
+In **Settings → Sidebar**, choose **Chats** for project filters, Attention and expandable chat rows.
+Use **Browse workspace tree** for the full hierarchy.
 Expand a project, workspace or chat to see its children. Selecting a chat or workspace opens it in Paseo.
 A workspace created by a subagent appears under the creating chat when the host supplies that relationship.

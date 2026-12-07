@@ -18,7 +18,7 @@ export function PaseoEnhancements({ theme, compact, hostLabel }: Props) {
     <PageHeading title="Enhancements" compact={compact} caption={hostLabel}
       colors={{ fg: colors.foreground, muted: colors.foregroundMuted, border: colors.border }} />
     <Card theme={theme} title="Sidebar" icon="PanelLeft" flush>
-      <Text style={body}>Choose a view in Settings → Sidebar → Sidebar view. Your installed views appear there, including Tools’ searchable “Nested chats and workspaces”.</Text>
+      <Text style={body}>Choose a view in Settings → Sidebar → Sidebar view. Your installed views appear there, including Tools’ “Chats” view with project filters and a workspace tree.</Text>
       <Text style={body}>Select Search to open the Command Center. In Settings → Sidebar, keep Search and Tools visible and hide the header actions you use less often.</Text>
     </Card>
   </ScrollView>;
