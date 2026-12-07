@@ -2,45 +2,119 @@ import React from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { expect, it, vi } from "vitest";
 
-const { project, workspace, chat, dispatched, legacyGroup } = vi.hoisted(() => {
-  const ref = (kind: string, id: string) => ({ kind, id, hostId: "host", key: JSON.stringify(["host", id]) });
-  return { legacyGroup: vi.fn(), project: ref("project", "p"), workspace: ref("workspace", "root"), chat: ref("agent", "parent"), dispatched: ref("workspace", "child") };
+const fixture = vi.hoisted(() => {
+  const ref = (kind: string, id: string, hostId = "host") => ({ kind, id, hostId, key: JSON.stringify([hostId, id]) });
+  const project = ref("project", "p"), workspace = ref("workspace", "root"), chat = ref("agent", "parent"), dispatched = ref("workspace", "child");
+  return { project, workspace, chat, dispatched, legacyGrouping: vi.fn(), readWorkspace: vi.fn(), readAgent: vi.fn(),
+    projects: [{ ref: project, rootPath: "/app", displayName: "Project" }],
+    workspaces: [{ ref: workspace, project, name: "root", title: null, directory: "/app", background: false, archivingAt: null }, { ref: dispatched, project, parentAgent: chat, name: "child", title: "Release workspace", directory: "/app/job", background: false, archivingAt: null }],
+    agents: [{ ref: chat, workspace, title: "Chat", provider: "codex", hostId: "host", background: false }],
+  };
 });
-vi.mock("@getpaseo/plugin/client", () => ({
-  useProjects: () => [{ key: "/app", items: [project] }],
-  useWorkspaces: () => [{ key: "project:" + project.key, items: [workspace, dispatched] }, { key: "agent:" + chat.key, items: [dispatched] }],
-  useAgents: (query: {groupBy: (a: object) => string[]}) => {
-    legacyGroup(query.groupBy({ workspace, hostId: "host", parentAgentId: "older" }));
-    return [{ key: "workspace:" + workspace.key, items: [chat] }];
-  },
-  useProject: () => ({ displayName: "Project" }),
-  useWorkspace: (ref: typeof workspace) => ({ name: ref.id }),
-  useAgent: () => ({ title: "Chat" }),
-}));
+vi.mock("@getpaseo/plugin/client", () => {
+  // Stock public Query.groupBy semantics, including descriptors, multiple groups and title updates.
+  const groups = (items: any[], query: any) => {
+    const result = new Map<string, { key: string; title: string | null; items: object[] }>();
+    for (const item of items.filter(item => !query.where || query.where(item))) {
+      const grouping = query.groupBy(item);
+      for (const value of Array.isArray(grouping) ? grouping : [grouping]) {
+        const descriptor = typeof value === "string" ? { key: value } : value;
+        const group: { key: string; title: string | null; items: object[] } = result.get(descriptor.key) ?? { key: descriptor.key, title: descriptor.title ?? null, items: [] };
+        group.items.push(item.ref); result.set(group.key, group);
+      }
+    }
+    return [...result.values()];
+  };
+  return {
+    useProjects: (query: any) => groups(fixture.projects, query),
+    useWorkspaces: (query: any) => groups(fixture.workspaces, query),
+    useAgents: (query: any) => { fixture.legacyGrouping(query.groupBy({ ref: fixture.chat, workspace: fixture.workspace, hostId: "host", parentAgentId: "older", title: "Chat", provider: "codex" })); return groups(fixture.agents, query); },
+    useProject: () => fixture.projects[0],
+    useWorkspace: (ref: any) => { fixture.readWorkspace(ref); return fixture.workspaces.find(w => w.ref.id === ref.id); },
+    useAgent: (ref: any) => { fixture.readAgent(ref); return fixture.agents.find(a => a.ref.id === ref.id); },
+  };
+});
 vi.mock("react-native", () => ({
-  Text: "Text", View: "View", Pressable: "Pressable",
-  FlatList: ({ data, renderItem, keyExtractor }: { data: unknown[]; renderItem(args: {item: unknown}): React.ReactNode; keyExtractor(item: unknown): string }) =>
-    data.map(item => <React.Fragment key={keyExtractor(item)}>{renderItem({item})}</React.Fragment>),
+  Text: "Text", View: "View", Pressable: "Pressable", TextInput: "TextInput",
+  FlatList: ({ data, renderItem, keyExtractor, ListEmptyComponent }: any) => data.length ? data.map((item: any) => <React.Fragment key={keyExtractor(item)}>{renderItem({item})}</React.Fragment>) : ListEmptyComponent,
 }));
 const { registerNestedSidebar } = await import("../client/nested-sidebar");
-it("registers a selectable view, opens chat and workspace refs, and folds the workspace beneath its creator", async () => {
+it("starts compact, searches folded names without hidden row lookups, and preserves browsing and refs", async () => {
   expect(registerNestedSidebar({})).toBeUndefined();
-  const cleanup = vi.fn();
-  const addSidebarView = vi.fn(() => cleanup);
+  const cleanup = vi.fn(), addSidebarView = vi.fn(() => cleanup);
   expect(registerNestedSidebar({ addSidebarView })).toBe(cleanup);
-  const [view] = vi.mocked(addSidebarView).mock.calls[0] as unknown as [{ Component: React.ComponentType<Record<string, unknown>> }];
+  const [view] = addSidebarView.mock.calls[0] as unknown as [{ Component: React.ComponentType<any> }];
   const navigation = { openWorkspace: vi.fn(), openAgent: vi.fn() };
+  const props = { theme: { colors: {} }, active: { workspace: null, agent: null }, navigation };
+  let ui!: ReactTestRenderer;
+  const texts = () => ui.root.findAllByType("Text" as never).flatMap(node => node.children).join(" ");
+  const press = (label: string) => ui.root.findByProps({ accessibilityLabel: label }).props.onPress();
+  const search = (text: string) => ui.root.findByType("TextInput" as never).props.onChangeText(text);
+  try {
+    fixture.readWorkspace.mockClear(); fixture.readAgent.mockClear();
+    await act(async () => { ui = create(<view.Component {...props} />); });
+    expect(fixture.legacyGrouping).toHaveBeenCalledWith(expect.arrayContaining(['agent:["host","older"]']));
+    expect(fixture.readWorkspace).not.toHaveBeenCalled();
+    expect(fixture.readAgent).not.toHaveBeenCalled();
+    await act(async () => press("Expand Project"));
+    await act(async () => press("Expand root"));
+    expect(texts()).toContain("Chat");
+    expect(texts()).not.toContain("Release workspace");
+    fixture.readAgent.mockClear();
+    await act(async () => search("release"));
+    expect(fixture.readAgent).not.toHaveBeenCalled();
+    expect(texts()).toContain("Release workspace");
+    expect(texts()).toContain("Workspace › Project › root › Chat › host");
+    await act(async () => press("Release workspace, Workspace › Project › root › Chat › host"));
+    expect(navigation.openWorkspace).toHaveBeenCalledWith(fixture.dispatched);
+    // Navigation does not erase the query or unrelated browsing. Clearing restores the old folds.
+    await act(async () => press("Clear sidebar search"));
+    expect(texts()).not.toContain("Release workspace");
+    expect(texts()).toContain("Chat");
+    await act(async () => search("child")); // workspace name alias, despite its different title
+    expect(texts()).toContain("Release workspace");
+    await act(async () => search("nothing matches"));
+    expect(texts()).toContain("No matching projects");
+    await act(async () => search("  "));
+    expect(texts()).toContain("Chat");
+    // A newly active descendant opens its path, then a manual collapse stays collapsed on rename/rerender.
+    const active = { workspace: fixture.dispatched, agent: null };
+    await act(async () => ui.update(<view.Component {...props} active={active} />));
+    expect(texts()).toContain("Release workspace");
+    await act(async () => press("Collapse Chat"));
+    await act(async () => ui.update(<view.Component {...props} active={active} />));
+    expect(texts()).not.toContain("Release workspace");
+    await act(async () => search("chat"));
+    await act(async () => press("Chat, Chat › Project › root › host"));
+    expect(navigation.openAgent).toHaveBeenCalledWith(fixture.chat);
+    await act(async () => ui.root.findByType("TextInput" as never).props.onKeyPress({ nativeEvent: { key: "Escape" } }));
+    expect(ui.root.findByType("TextInput" as never).props.value).toBe("");
+    await act(async () => search("Project"));
+    await act(async () => press("Project, Project › host"));
+    expect(ui.root.findByType("TextInput" as never).props.value).toBe("");
+    expect(texts()).toContain("root");
+    expect(texts()).not.toContain("Release workspace"); // explicit Chat collapse survived browsing a project
+
+  } finally { await act(async () => ui?.unmount()); }
+});
+
+it("keeps initial/empty and no-result states actionable while collection data arrives", async () => {
+  const originals = { projects: [...fixture.projects], workspaces: [...fixture.workspaces], agents: [...fixture.agents] };
+  fixture.projects.length = 0; fixture.workspaces.length = 0; fixture.agents.length = 0;
+  const register = vi.fn(); registerNestedSidebar({ addSidebarView: register });
+  const [{ Component }] = register.mock.calls[0] as [{ Component: React.ComponentType<any> }];
+  const props = { theme: { colors: {} }, active: { workspace: null, agent: null }, navigation: { openAgent: vi.fn(), openWorkspace: vi.fn() } };
   let ui!: ReactTestRenderer;
   try {
-    await act(async () => { ui = create(<view.Component theme={{ colors: {} }} active={{ workspace, agent: chat }} navigation={navigation} />); });
-    expect(legacyGroup).toHaveBeenCalledWith(["workspace:" + workspace.key, 'agent:["host","older"]']);
-    const pressText = (word: string) => ui.root.findAllByType("Pressable" as never).find(node => node.findAllByType("Text" as never).some(text => text.children.includes(word)))!.props.onPress();
-    await act(async () => { pressText("Chat"); pressText("child"); });
-    expect(navigation.openAgent).toHaveBeenCalledWith(chat);
-    expect(navigation.openWorkspace).toHaveBeenCalledWith(dispatched);
-    await act(async () => { ui.root.findByProps({ accessibilityLabel: "Collapse Chat" }).props.onPress(); });
-    expect(ui.root.findAll(node => node.type === ("Text" as never) && node.children.includes("child"))).toHaveLength(0);
+    await act(async () => { ui = create(<Component {...props} />); });
+    expect(JSON.stringify(ui.toJSON())).toContain("Connected hosts appear as they load");
+    fixture.projects.push(...originals.projects); fixture.workspaces.push(...originals.workspaces); fixture.agents.push(...originals.agents);
+    await act(async () => ui.update(<Component {...props} />));
+    expect(ui.root.findByProps({ accessibilityLabel: "Expand Project" })).toBeDefined();
   } finally {
+    fixture.projects.splice(0, fixture.projects.length, ...originals.projects);
+    fixture.workspaces.splice(0, fixture.workspaces.length, ...originals.workspaces);
+    fixture.agents.splice(0, fixture.agents.length, ...originals.agents);
     await act(async () => ui?.unmount());
   }
 });

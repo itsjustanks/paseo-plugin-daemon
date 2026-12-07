@@ -4,9 +4,43 @@ import type { AddressInfo } from "node:net";
 
 const digest = (s: string) => createHash("sha256").update(s).digest();
 const escape = (s: string) => s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-const style = "body{color-scheme:light dark;font:1rem/1.5 system-ui,sans-serif;max-width:42rem;margin:5vh auto;padding:1rem}textarea,input,button{font:inherit;padding:.6rem}textarea{display:block;width:95%;margin:.6rem 0}article{white-space:pre-wrap;border-block-end:1px solid #8886;padding:1rem 0}button{cursor:pointer}";
-const login = '<form method="post" action="/login"><label>Guest PIN <input name="pin" type="password" inputmode="numeric" required maxlength="12" autocomplete="off"></label> <button>Sign in</button></form>';
+type Prompt = { id: string; text: string; state: "pending" | "sending" | "sent" | "unknown" };
+type GuestSession = { csrf: string; lastPrompt: number; recent: Prompt[] };
+const promptStatus = {
+  pending: "Awaiting host approval", sending: "Approved · Sending to chat",
+  sent: "Sent to chat", unknown: "Delivery unconfirmed",
+};
+
+const style = `
+:root { color-scheme: light dark; font: 100%/1.55 Inter, system-ui, sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0 auto; max-width: 42rem; padding: clamp(1rem, 5vw, 3rem) 1.25rem; }
+h1 { font-size: 1.6rem; } h2 { font-size: 1.15rem; margin: 0 0 .65rem; }
+section { border-top: 1px solid #8886; margin: 1.5rem 0; padding-top: 1rem; }
+input, textarea, button { font: inherit; border-radius: .4rem; padding: .55rem .75rem; }
+input, textarea { display: block; width: 100%; margin: .35rem 0 .75rem; border: 1px solid #888; }
+input { max-width: 14rem; } textarea { min-height: 5rem; resize: vertical; }
+button { cursor: pointer; min-height: 44px; } a { text-underline-offset: .2em; }
+ol { list-style: none; padding: 0; } li + li { border-top: 1px solid #8884; margin-top: .75rem; padding-top: .75rem; }
+article, li p { white-space: pre-wrap; overflow-wrap: anywhere; } li p { margin: .15rem 0; }
+`;
+const login = '<form method="post" action="/login"><label>Guest PIN <input name="pin" type="password" inputmode="numeric" required maxlength="12" autocomplete="off"></label><button>Sign in</button></form>';
 const page = (content: string) => '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Guest view</title><style>' + style + '</style><main><h1>Guest view</h1>' + content + '</main></html>';
+
+function conversation(session: GuestSession, queue: readonly Prompt[], replies: readonly string[]) {
+  const recent = session.recent.slice().reverse().map(prompt => {
+    const status = prompt.state === "pending" && !queue.includes(prompt) ? "Dismissed by host" : promptStatus[prompt.state];
+    return `<li><strong>${status}</strong><p>${escape(prompt.text)}</p></li>`;
+  });
+  const published = replies.map(text => `<article>${escape(text)}</article>`).join("");
+  return `<section><h2>Suggest a prompt</h2><form method="post" action="/prompt">
+    <input type="hidden" name="csrf" value="${session.csrf}">
+    <textarea name="text" aria-label="Prompt for the host" required maxlength="4000"></textarea>
+    <button>Send to host for review</button></form></section>
+    ${recent.length ? `<section><h2>Your recent suggestions</h2><ol>${recent.join("")}</ol></section>` : ""}
+    <section><h2>Host replies</h2>${published || "<p>No replies published yet.</p>"}</section>
+    <a href="/">Refresh conversation</a>`;
+}
 
 async function form(req: IncomingMessage) {
   if ((req.headers["content-type"] || "").split(";")[0] !== "application/x-www-form-urlencoded") return null;
@@ -23,13 +57,13 @@ async function form(req: IncomingMessage) {
 /** One new loopback listener per share. It holds published text and has no Paseo or shell access. */
 export async function guestPage(pin: string, expires: number) {
   const pinHash = digest(pin);
-  const prompts: { id: string; text: string; state: "pending" | "sending" | "sent" | "unknown" }[] = [];
+  const prompts: Prompt[] = [];
   const replies: string[] = [];
-  const sessions = new Map<string, { csrf: string; lastPrompt: number }>();
+  const sessions = new Map<string, GuestSession>();
   let attempts = 0, since = Date.now(), port = 0, closed = false;
   const cookie = "__Host-tools-guest";
   function finish(res: ServerResponse, code: number, text: string, html = false) {
-    res.writeHead(code, { "Content-Type": html ? "text/html; charset=utf-8" : "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'" });
+    res.writeHead(code, { "Content-Type": html ? "text/html; charset=utf-8" : "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'" });
     res.end(text);
   }
   async function serve(req: IncomingMessage, res: ServerResponse) {
@@ -39,7 +73,7 @@ export async function guestPage(pin: string, expires: number) {
     const key = (req.headers.cookie || "").split(";").map(v => v.trim()).find(v => v.startsWith(cookie + "="))?.slice(cookie.length + 1);
     const session = key ? sessions.get(key) : undefined;
     if (req.method === "GET" && req.url === "/") {
-      const view = session ? '<h2>Conversation</h2>' + (replies.map(v => '<article>' + escape(v) + '</article>').join("") || '<p>The host can share replies here.</p>') + '<a href="/">Refresh replies</a><h2>Suggest a prompt</h2><form method="post" action="/prompt"><input type="hidden" name="csrf" value="' + session.csrf + '"><textarea name="text" aria-label="Prompt for the host" required maxlength="4000"></textarea><button>Send to host for review</button></form>' : login;
+      const view = session ? conversation(session, prompts, replies) : login;
       return finish(res, 200, page(view), true);
     }
     if (req.method !== "POST" || !["/login", "/prompt"].includes(req.url || "")) return finish(res, 404, "Page unavailable.");
@@ -52,7 +86,7 @@ export async function guestPage(pin: string, expires: number) {
       if (!timingSafeEqual(digest(fields.get("pin") ?? ""), pinHash)) return finish(res, 403, "Incorrect PIN.");
       const token = randomBytes(32).toString("base64url");
       if (key) sessions.delete(key);
-      sessions.set(token, { csrf: randomBytes(24).toString("base64url"), lastPrompt: 0 });
+      sessions.set(token, { csrf: randomBytes(24).toString("base64url"), lastPrompt: 0, recent: [] });
       res.setHeader("Set-Cookie", cookie + "=" + token + "; Path=/; HttpOnly; Secure; SameSite=Strict");
     } else {
       if (!session || fields.get("csrf") !== session.csrf) return finish(res, 403, "Sign in to suggest a prompt.");
@@ -60,7 +94,10 @@ export async function guestPage(pin: string, expires: number) {
       if (!text || text.length > 4000) return finish(res, 400, "Enter up to 4,000 characters.");
       if (Date.now() - session.lastPrompt < 3000 || prompts.length >= 50) return finish(res, 429, "Please wait before sending another prompt.");
       session.lastPrompt = Date.now();
-      prompts.push({ id: randomUUID(), text, state: "pending" });
+      const prompt: Prompt = { id: randomUUID(), text, state: "pending" };
+      prompts.push(prompt);
+      session.recent.push(prompt);
+      if (session.recent.length > 12) session.recent.shift();
       return finish(res, 200, page('<p>Your prompt is with the host for review.</p><a href="/">Back to conversation</a>'), true);
     }
     res.writeHead(303, { Location: "/", "Cache-Control": "no-store" }); res.end();

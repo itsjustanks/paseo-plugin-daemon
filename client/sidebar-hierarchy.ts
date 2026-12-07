@@ -4,7 +4,7 @@ type Kind = "project" | "workspace" | "agent";
 export type Ref<K extends Kind = Kind> = { readonly kind: K; readonly key: string; readonly hostId: string; readonly id: string };
 export type Group<K extends Kind> = { readonly key: string; readonly items: readonly Ref<K>[] };
 export const rowKey = (ref: Pick<Ref, "kind" | "hostId" | "id">) => ref.kind + ":" + JSON.stringify([ref.hostId, ref.id]);
-type Row = { key: string; ref: Ref; parent: string | null };
+export type Row = { key: string; ref: Ref; parent: string | null };
 
 /** Collection group keys are directories for projects and typed parent refs for the other rows. */
 export function sidebarHierarchy(projects: readonly Group<"project">[], workspaces: readonly Group<"workspace">[], agents: readonly Group<"agent">[]) {
@@ -81,4 +81,56 @@ export function visibleSidebarRows(tree: ReturnType<typeof sidebarHierarchy>, fo
     for (let i = children.length - 1; i >= 0; i--) pending.push({ item: children[i]!, depth: next.depth + 1 });
   }
   return rows;
+}
+
+export type SidebarNames = ReadonlyMap<string, { label: string; aliases: string[] }>;
+
+/** Public group descriptors carry names without mounting an entity hook for every hidden row. */
+export function sidebarNames(groups: readonly (Group<Ref["kind"]> & { title?: string | null })[]) {
+  const names = new Map<string, { label: string; aliases: string[] }>();
+  for (const group of groups) {
+    if (!group.key.startsWith("name:") && !group.key.startsWith("alias:")) continue;
+    for (const ref of group.items) {
+      const key = rowKey(ref), entry = names.get(key) ?? { label: "", aliases: [] };
+      if (group.key.startsWith("name:")) entry.label = group.title ?? "";
+      else if (group.title) entry.aliases.push(group.title);
+      names.set(key, entry);
+    }
+  }
+  return names;
+}
+
+export function sidebarAncestors(tree: ReturnType<typeof sidebarHierarchy>) {
+  const byKey = new Map([...tree.values()].flat().map(row => [row.key, row]));
+  return (key: string) => {
+    const path: Row[] = [];
+    let row = byKey.get(key);
+    while (row?.parent) {
+      const parent = byKey.get(row.parent);
+      if (!parent) break;
+      path.unshift(parent);
+      row = parent;
+    }
+    return path;
+  };
+}
+
+/** Search ignores folds but never changes them, and retains the original navigation refs. */
+export function searchSidebarRows(tree: ReturnType<typeof sidebarHierarchy>, names: SidebarNames, query: string) {
+  const terms = query.trim().toLocaleLowerCase().split(/\s+/);
+  const ancestors = sidebarAncestors(tree);
+  return visibleSidebarRows(tree, new Set()).map(row => row.item).filter(item => {
+    const name = names.get(item.key);
+    const text = [name?.label ?? "", ...(name?.aliases ?? [])].join(" ").toLocaleLowerCase();
+    return terms.every(term => text.includes(term));
+  }).map(item => ({ item, depth: 0, context: [
+    item.ref.kind === "agent" ? "Chat" : item.ref.kind === "workspace" ? "Workspace" : "Project",
+    ...ancestors(item.key).map(parent => names.get(parent.key)?.label || parent.ref.id),
+    item.ref.hostId,
+  ].join(" › ") }));
+}
+
+/** Unknown branches start folded. Explicit browsing choices override that compact default. */
+export function sidebarFolds(tree: ReturnType<typeof sidebarHierarchy>, expanded: ReadonlyMap<string, boolean>) {
+  return new Set([...tree.keys()].filter((key): key is string => key !== null && expanded.get(key) !== true));
 }

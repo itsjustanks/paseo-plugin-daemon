@@ -59,3 +59,7 @@ resident swap and pages read back from swap. Usage ranks loaded chats by their p
 Open a chat and use `/burn` to review individual turns for today, seven days or thirty days.
 Set a per-chat USD budget in that panel to see warnings at 80% and 100% of provider-reported session cost.
 Search Help for instructions or use the Command Center action **Search the Tools guide**.
+
+The optional Nested chats and workspaces sidebar view starts compact and searches
+names across folded branches. Clear search to return to your browsing folds.
+See the [nested sidebar guide](docs/nested-sidebar.md) for scope and controls.

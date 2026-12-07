@@ -23,6 +23,25 @@ it("requires the per-view PIN and accepts only a signed-in guest's form for the 
   expect((await send("/prompt", {csrf,text:"Please check the design"}, cookie)).status).toBe(200);
   expect(current.prompts).toHaveLength(1);
   expect(current.prompts[0]?.text).toBe("Please check the design");
+  const read = async (session: string) => (await fetch(base, { headers: { host, cookie: session } })).text();
+  expect(await read(cookie)).toContain("Awaiting host approval");
+
+  const secondLogin = await send("/login", { pin: "123456" });
+  const secondCookie = secondLogin.headers.get("set-cookie")!.split(";")[0]!;
+  expect(await read(secondCookie)).not.toContain("Please check the design");
+  const secondCsrf = /name="csrf" value="([^"]+)"/.exec(await read(secondCookie))![1]!;
+  await send("/prompt", { csrf: secondCsrf, text: "Review A & B" }, secondCookie);
+  expect(await read(secondCookie)).toContain("Review A &amp; B");
+  expect(await read(cookie)).not.toContain("Review A &amp; B");
+
+  const first = current.prompts[0]!;
+  first.state = "sending";
+  expect(await read(cookie)).toContain("Approved · Sending to chat");
+  first.state = "sent";
+  current.prompts.shift();
+  expect(await read(cookie)).toContain("Sent to chat");
+  current.prompts.pop();
+  expect(await read(secondCookie)).toContain("Dismissed by host");
 });
 
 it("refuses an expired share", async () => {
