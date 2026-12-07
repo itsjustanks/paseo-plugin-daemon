@@ -679,7 +679,14 @@ describe("native snapshot from the live track", () => {
   it("binds each request to its own token, source-time floor, generation and byte cap", async () => {
     const { capture, helper } = setup();
     try {
-      await capture.read({ quality: "high", waitMs: 0 });
+      // Set a known zero offset for the mock helper's calibration round-trip.
+      // Later snapshot requests and their source frames still use the real clock.
+      const calibration = vi.spyOn(performance, "now").mockReturnValue(Math.floor(performance.now()));
+      try {
+        await capture.read({ quality: "high", waitMs: 0 });
+      } finally {
+        calibration.mockRestore();
+      }
       const requests = route(helper, (request) => ready(request));
       const before = Math.floor(performance.now() * 1000);
       const first = await capture.snapshot({ quality: 80, maxBytes: 900_000 });
