@@ -1,3 +1,5 @@
+import { recommendedPlugins, installRecommendation } from "./shared/recommendations";
+import { createRecommendations } from "./server/recommendations";
 import { registerChatPages } from "./server/chat-page";
 import { createDiskBrowser } from "./server/disk-browser";
 import { diskBrowseRoots, diskBrowseList, diskBrowseMeasure, diskBrowseStatus, diskBrowseCancel } from "./shared/disk-browser";
@@ -79,6 +81,9 @@ function housekeepingReader(handle: SettingsHandle): () => Promise<HousekeepingS
 
 export default function contribute(server: PluginServerContext) {
   adoptToolSettings();
+  const catalog = createRecommendations();
+  server.handle(recommendedPlugins, () => catalog.list());
+  server.handle(installRecommendation, ({ id }) => catalog.install(id));
   const diskBrowser = createDiskBrowser();
   server.handle(diskBrowseRoots, () => diskBrowser.roots());
   server.handle(diskBrowseList, ({ path, offset }) => diskBrowser.list(path, offset));

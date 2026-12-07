@@ -10,7 +10,7 @@ import { CrossDaemonSection, refreshMachines } from "./cross-daemon/section";
 import { BrowserSessions } from "./browser-sessions";
 import { type PluginSurfaceProps, useRpc, useSettings } from "@getpaseo/plugin/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { hostHealth } from "../shared/health";
 import * as rpc from "../shared/link";
@@ -102,6 +102,7 @@ function DaemonBody(props: DaemonProps) {
   const { actions, stopReview, liveForceTarget, forcePlan, forceMutation, setForceTarget } = useProcessActions({ theme, rpc: monitor, snapshot: local.data, pendingStops, refresh });
   const go = (requested: TabId, nextFold: Fold | null = null, pairing = false) => {
     const next = nextFold ? FOLD_TAB[nextFold] : requested;
+    if (next === tab && !nextFold && !fold.id) return;
     setMessage(null);
     setTab(next);
     setFold((previous) => ({ id: nextFold, asked: previous.asked + 1 }));
@@ -110,12 +111,15 @@ function DaemonBody(props: DaemonProps) {
   };
   // A link that opens this screen again while it's showing (the dot's "See heavy processes") moves it to that tab.
   const paramTab = props.params?.tab, paramOpen = props.params?.open;
-  useEffect(() => {
-    if (props.params === undefined) return;
+  const appliedRoute = useRef({ paramTab, paramOpen });
+  useLayoutEffect(() => {
+    if (appliedRoute.current.paramTab === paramTab && appliedRoute.current.paramOpen === paramOpen) return;
+    appliedRoute.current = { paramTab, paramOpen };
     const target = resolveTab(paramTab, paramOpen);
+    if (tab === target.tab && fold.id === target.fold) return;
     setTab(target.tab);
     setFold((previous) => ({ id: target.fold, asked: previous.asked + 1 }));
-  }, [paramTab, paramOpen]);
+  }, [paramTab, paramOpen, tab, fold.id]);
   // 0.14.0: the disk report is read (and polled) only while Workspaces shows. A check never starts by itself:
   // "Check disk space" there, Refresh on Workspaces, or the Command Center's "Check disk space" starts one.
   const disk = useDiskReport(props.host.id, tab === "workspaces");
@@ -162,7 +166,7 @@ function DaemonBody(props: DaemonProps) {
   const foldKey = (id: Fold) => `${id}-${fold.id === id ? fold.asked : "closed"}`;
 
   return (
-    <ToolsFrame theme={theme} compact={layout.compact} tab={tab} go={go}>
+    <ToolsFrame theme={theme} compact={layout.compact} hostId={props.host.id} hostLabel={props.host.label} workspacePanel={!!props.workspaceId} tab={tab} go={go}>
     {tab === "skills" ? <SkillsSurface theme={theme} host={props.host} layout={layout} /> :
       tab === "memories" ? <MemoriesSurface theme={theme} host={props.host} layout={layout} /> :
       tab === "connectors" ? <McpSurface theme={theme} host={props.host} layout={layout} embedded workspaceLinks={<ConnectorWorkspaces {...props} />} /> :

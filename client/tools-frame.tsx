@@ -7,6 +7,8 @@ import { ToolsNavigation } from "./tools-navigation";
 import { PaseoEnhancements } from "./paseo-enhancements";
 
 type Mode = "rail" | "bar";
+// Native screen pushes can remount the component at the same pane width.
+let lastScreen: { hostId: string; mode: Mode } | undefined;
 
 export function navigationMode(width: number, previous: Mode | null): Mode | null {
   if (width <= 0) return previous;
@@ -15,22 +17,24 @@ export function navigationMode(width: number, previous: Mode | null): Mode | nul
   return width >= 920 ? "rail" : "bar";
 }
 
-export function ToolsFrame({ theme, compact, tab, go, children }: {
-  theme: PluginTheme; compact: boolean; tab: TabId; go(id: TabId): void; children: ReactNode;
+export function ToolsFrame({ theme, compact, hostId = "", hostLabel, workspacePanel = false, tab, go, children }: {
+  theme: PluginTheme; compact: boolean; hostId?: string; hostLabel?: string; workspacePanel?: boolean; tab: TabId; go(id: TabId): void; children: ReactNode;
 }) {
-  const [mode, setMode] = useState<Mode | null>(null);
-  const ready = compact || mode !== null;
-  const rail = !compact && mode === "rail";
+  const [mode, setMode] = useState<Mode | null>(() => !workspacePanel && lastScreen?.hostId === hostId ? lastScreen.mode : null);
+  // Paseo can mount a new screen before sending its first layout event.
+  const rail = !compact && mode !== "bar";
   const nav = <ToolsNavigation theme={theme} rail={rail} active={tab} onSelect={go} />;
   return <View testID="tools-frame" onLayout={event => {
     const width = event.nativeEvent.layout.width;
-    setMode(previous => navigationMode(width, previous));
+    const next = navigationMode(width, mode);
+    if (next && !compact && !workspacePanel) lastScreen = { hostId, mode: next };
+    setMode(next);
   }} style={{ flex: 1, minHeight: 0, minWidth: 0, flexDirection: rail ? "row" : "column", backgroundColor: theme.colors.surface0 }}>
-    {ready && (rail ? <ScrollView accessibilityLabel="Tools sidebar" style={{ width: 216, flexGrow: 0, flexShrink: 0, borderRightWidth: 1, borderColor: theme.colors.border }}
-      contentContainerStyle={{ padding: SPACE.md }}>{nav}</ScrollView> : nav)}
-    {ready && <View style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
-      <View testID="tools-page" style={{ flex: 1, alignSelf: "center", width: "100%", maxWidth: PAGE_CONTENT_WIDTH + SPACE.section * 2, minHeight: 0 }}>{tab === "enhancements" ? <PaseoEnhancements theme={theme} /> : children}</View>
-    </View>}
+    {rail ? <ScrollView accessibilityLabel="Tools sidebar" style={{ width: 216, flexGrow: 0, flexShrink: 0, borderRightWidth: 1, borderColor: theme.colors.border }}
+      contentContainerStyle={{ padding: SPACE.md }}>{nav}</ScrollView> : nav}
+    <View style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
+      <View testID="tools-page" style={{ flex: 1, alignSelf: "center", width: "100%", maxWidth: PAGE_CONTENT_WIDTH + SPACE.section * 2, minHeight: 0 }}>{tab === "enhancements" ? <PaseoEnhancements key={hostId} theme={theme} compact={compact} hostId={hostId} hostLabel={hostLabel} /> : children}</View>
+    </View>
   </View>;
 }
 
@@ -40,7 +44,7 @@ export type FrameScreen = (tab: TabId, Screen: React.ComponentType<ScreenProps>)
 /** Native feature links and commands keep the same navigation as the main Tools screen. */
 export function frameScreens(go: (id: TabId) => void): FrameScreen {
   return (tab, Screen) => function FeatureScreen(props) {
-    return <ToolsFrame theme={props.theme} compact={props.layout.compact} tab={tab} go={id => { if (id !== tab) go(id); }}>
+    return <ToolsFrame theme={props.theme} compact={props.layout.compact} hostId={props.host.id} hostLabel={props.host.label} tab={tab} go={id => { if (id !== tab) go(id); }}>
       <Screen {...props} />
     </ToolsFrame>;
   };

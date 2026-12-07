@@ -1,15 +1,67 @@
-import React from "react";
-import { ScrollView, Text } from "react-native";
+import React, { useState } from "react";
+import { ScrollView, Text, View } from "react-native";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type { PluginTheme } from "@getpaseo/plugin";
+import { useRpc } from "@getpaseo/plugin/client";
+import { Button, Card, SPACE, TYPE } from "./kit";
+import { openExternal } from "./web";
+import { recommendations, recommendedPlugins, installRecommendation, type RecommendationId } from "../shared/recommendations";
 
-/** The native app owns global sidebar preferences; do not simulate its controls. */
-export function PaseoEnhancements({ theme }: { theme: PluginTheme }) {
-  return <ScrollView contentContainerStyle={{ padding: 24, gap: 16, width: "100%", maxWidth: 760 }}>
-    <Text accessibilityRole="header" style={{ color: theme.colors.foreground, fontSize: 24, fontWeight: "700" }}>Paseo Enhancements</Text>
-    <Text style={{ color: theme.colors.foreground, fontSize: 18, fontWeight: "600" }}>Paseo sidebar</Text>
-    <Text style={{ color: theme.colors.foreground, lineHeight: 22 }}>In Settings → Sidebar, keep Search and Tools visible. Hide New workspace, History and Schedules to shorten the header on this device.</Text>
-    <Text style={{ color: theme.colors.foreground, lineHeight: 22 }}>Select Search to open the Command Center. Search for a hidden action by name, or type “Tools” to find plugin shortcuts.</Text>
-    <Text style={{ color: theme.colors.foreground, lineHeight: 22 }}>For a collapsible project and chat tree, choose Nested chats and workspaces under Settings → Sidebar → Sidebar view on clients that offer sidebar views.</Text>
-    <Text style={{ color: theme.colors.foregroundMuted, lineHeight: 22 }}>Tools destinations are grouped in the desktop rail. On smaller screens, use the Tools destination picker.</Text>
+export function PaseoEnhancements({ theme, compact, hostId, hostLabel }: {
+  theme: PluginTheme; compact: boolean; hostId: string; hostLabel?: string;
+}) {
+  const list = useRpc(recommendedPlugins), install = useRpc(installRecommendation);
+  const [expanded, setExpanded] = useState(false);
+  const [review, setReview] = useState<RecommendationId | null>(null);
+  const [notice, setNotice] = useState("");
+  const inventory = useQuery({
+    queryKey: ["daemon-link", hostId, "recommended-plugins"], queryFn: () => list({}), retry: false, staleTime: 15000,
+  });
+  const action = useMutation({
+    mutationFn: (id: RecommendationId) => install({ id }),
+    onSuccess: async result => {
+      setReview(null);
+      setNotice(`${recommendations.find(item => item.id === result.id)?.name} is ${result.state} on this host.`);
+      await inventory.refetch();
+    },
+    onError: async () => {
+      setReview(null);
+      setNotice("Could not verify the installation. Check Settings → Plugins for details.");
+      await inventory.refetch();
+    },
+  });
+  const colors = theme.colors;
+  const body = { ...TYPE.body, color: colors.foregroundMuted, lineHeight: 22 };
+  return <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: compact ? SPACE.md : SPACE.section, gap: SPACE.md, width: "100%" }}>
+    <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 24, fontWeight: "700" }}>Paseo Enhancements</Text>
+    <Card theme={theme} title="Sidebar" icon="PanelLeft" flush>
+      <Text style={body}>Choose Tree Sidebar in Settings → Sidebar → Sidebar view to see agents nested across worktrees. Tools’ “Nested chats and workspaces” is an optional searchable view.</Text>
+      <Text style={body}>Select Search to open the Command Center. In Settings → Sidebar, keep Search and Tools visible and hide the header actions you use less often.</Text>
+    </Card>
+    <Card theme={theme} title="Recommended plugins" icon="Puzzle" subtitle={hostLabel || "Selected host"} flush>
+      {inventory.isError && <Button theme={theme} label="Retry plugin inventory" onPress={() => void inventory.refetch()} />}
+      {notice ? <Text accessibilityLiveRegion="polite" style={body}>{notice}</Text> : null}
+      {(expanded ? recommendations : recommendations.slice(0, 3)).map(item => {
+        const state = inventory.data?.find(row => row.id === item.id)?.state;
+        const installing = action.isPending && action.variables === item.id;
+        const status = inventory.isError ? "Inventory unavailable" : !state ? "Checking…" : state === "running" ? "Running" : state === "disabled" ? "Installed · disabled" : state === "installed" ? "Installed" : "Available";
+        return <View key={item.id} style={{ paddingVertical: SPACE.row, gap: SPACE.sm, borderTopWidth: 1, borderColor: colors.border }}>
+          <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: SPACE.sm }}>
+            <Text style={{ ...TYPE.body, fontWeight: "600", color: colors.foreground }}>{item.name}</Text>
+            <Text style={{ ...TYPE.secondary, color: colors.foregroundMuted }}>{status}</Text>
+          </View>
+          <Text style={body}>{item.detail}</Text>
+          {review === item.id && <Text style={body}>Install {item.source} on {hostLabel || "this host"}? Paseo plugins run with the daemon user’s permissions.</Text>}
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: SPACE.sm }}>
+            <Button theme={theme} label="Registry" accessibilityLabel={`View ${item.name} in the registry`} onPress={() => { void openExternal(`https://paseo.sh/plugins/${item.source}`).catch(() => setNotice("Could not open the registry.")); }} />
+            {state === "available" && !inventory.isError && (review === item.id
+              ? <><Button theme={theme} primary label="Confirm install" accessibilityLabel={`Confirm install of ${item.name}`} busy={installing} onPress={() => action.mutate(item.id)} />
+                  <Button theme={theme} label="Cancel" disabled={action.isPending} onPress={() => setReview(null)} /></>
+              : <Button theme={theme} label="Install" accessibilityLabel={`Install ${item.name}`} disabled={action.isPending} onPress={() => { setNotice(""); setReview(item.id); }} />)}
+          </View>
+        </View>;
+      })}
+      <Button theme={theme} label={expanded ? "Show fewer plugins" : "Show more plugins"} onPress={() => setExpanded(value => !value)} />
+    </Card>
   </ScrollView>;
 }

@@ -9,9 +9,10 @@ import { clearItem, processReportFixture, processRow, workspaceUsage } from "./r
 
 const connectorApi = vi.hoisted(() => ({ workspaces: { list: vi.fn() } }));
 const settings = vi.hoisted(() => ({ state: {} as Record<string, unknown>, save: vi.fn() }));
+const catalog = vi.hoisted(() => ({ list: vi.fn(), install: vi.fn() }));
 const rpc = vi.hoisted(() => ({ report: vi.fn(), preview: vi.fn(), stop: vi.fn(), other: vi.fn() }));
 vi.mock("@getpaseo/plugin/client", () => ({
-  useRpc: (contract: { name: string }) => contract.name === "daemon-link.processes.report" ? rpc.report : contract.name === "daemon-link.processes.preview" ? rpc.preview : contract.name === "daemon-link.processes.stop" ? rpc.stop : rpc.other,
+  useRpc: (contract: { name: string }) => contract.name === "daemon-link.recommendations.list" ? catalog.list : contract.name === "daemon-link.recommendations.install" ? catalog.install : contract.name === "daemon-link.processes.report" ? rpc.report : contract.name === "daemon-link.processes.preview" ? rpc.preview : contract.name === "daemon-link.processes.stop" ? rpc.stop : rpc.other,
   usePaseo: () => connectorApi,
   useSettings: () => settings.state,
 }));
@@ -212,6 +213,23 @@ describe("readable host navigation", () => {
     await press(renderer, "Help");
     expect(select).toHaveBeenCalledWith("help");
   });
+  it("requires host-specific confirmation before installing and preserves disabled choices", async () => {
+    const item = { id: "tree-sidebar", state: "available" };
+    catalog.list.mockImplementation(async () => [item, { id: "zerosub", state: "disabled" }]);
+    catalog.install.mockImplementation(async () => { item.state = "running"; return item; });
+    const { renderer } = await mount(<ToolsFrame theme={theme} hostId="demo" hostLabel="Build machine" compact tab="enhancements" go={vi.fn()}>{null}</ToolsFrame>);
+    await rendered(() => expect(buttons(renderer, "Install Tree Sidebar")).toHaveLength(1));
+    expect(buttons(renderer, "Install ZeroSub")).toHaveLength(0);
+    await press(renderer, "Install Tree Sidebar");
+    expect(text(renderer.toJSON())).toContain("Build machine");
+    await press(renderer, "Cancel");
+    expect(catalog.install).not.toHaveBeenCalled();
+    await press(renderer, "Install Tree Sidebar");
+    await press(renderer, "Confirm install of Tree Sidebar");
+    await rendered(() => expect(buttons(renderer, "Install Tree Sidebar")).toHaveLength(0));
+    expect(catalog.install).toHaveBeenCalledWith({ id: "tree-sidebar" });
+    expect(text(renderer.toJSON())).toContain("Installed · disabled");
+  });
   it("points to stock sidebar settings and the Command Center", async () => {
     const { renderer } = await mount(<ToolsFrame theme={theme} compact tab="enhancements" go={vi.fn()}>{null}</ToolsFrame>);
     expect(text(renderer.toJSON())).toContain("Settings → Sidebar");
@@ -222,8 +240,10 @@ describe("readable host navigation", () => {
     const frame = (tab: typeof TAB_IDS[number]) => <ToolsFrame theme={theme} compact={false} tab={tab} go={select}>{null}</ToolsFrame>;
     const { renderer, client } = await mount(frame("skills"));
     const resize = (width: number) => act(async () => renderer.root.findAllByProps({ testID: "tools-frame" })[0]!.props.onLayout({ nativeEvent: { layout: { width } } }));
-    expect(buttons(renderer, "Skills")).toHaveLength(0);
+    expect(buttons(renderer, "Skills")).toHaveLength(1);
+    const initialPage = renderer.root.findByProps({ testID: "tools-page" });
     await resize(1050);
+    expect(renderer.root.findByProps({ testID: "tools-page" })).toBe(initialPage);
     const rail = renderer.root.findByProps({ accessibilityLabel: "Tools sidebar" });
     const page = renderer.root.findByProps({ testID: "tools-page" });
     const { maxWidth } = page.props.style;
