@@ -235,7 +235,7 @@ export class Sandboxes {
           await this.save(rows);
 
         }
-        await stopWorker(client, id, Boolean(row.spec?.idleMinutes));
+        await stopWorker(client, id, row);
         row.lastSandboxId = id;
         row.id = null;
         row.phase = "paused";
@@ -253,9 +253,11 @@ export class Sandboxes {
         await this.save(rows);
         if (row.id) {
           const id = row.id;
-          await stopWorker(client, id, Boolean(row.spec?.idleMinutes));
+          await stopWorker(client, id, row);
         }
-        for (const imageId of [...row.previousImages, ...(row.image ? [row.image] : [])]) await forgetMissing(() => client.images.delete(imageId));
+        for (const imageId of new Set([...row.previousImages, ...(row.image ? [row.image] : [])])) {
+          if (imageId !== row.spec?.source) await forgetMissing(() => client.images.delete(imageId));
+        }
         await this.save(rows.filter(s => s !== row));
       } else throw Error("Finish the current sandbox operation before continuing.");
       return { ok: true as const };
@@ -303,16 +305,17 @@ function workerStatus(row?: SandboxRecord & { syncUnavailable?: boolean }) {
 }
 
 // Manual pause already has an indefinite snapshot. Delete the extra exit image on manual stop or removal.
-async function stopWorker(client: ModalClient, id: string, capturesExit: boolean) {
+async function stopWorker(client: ModalClient, id: string, row: SandboxRecord) {
   await forgetMissing(async () => {
     const box = await client.sandboxes.fromId(id);
     await forgetMissing(() => box.terminate({ wait: true }));
-    if (!capturesExit) return;
+    if (!row.spec?.idleMinutes) return;
     const { SnapshotCreationError } = await import("modal");
     let image;
     try { image = await box.experimentalGetExitSnapshot({ timeoutMs: 5000 }); }
     catch (error) { if (error instanceof SnapshotCreationError) return; throw error; }
-    await forgetMissing(() => client.images.delete(image.imageId));
+    if (image.imageId !== row.image && image.imageId !== row.spec.source && !row.previousImages.includes(image.imageId))
+      await forgetMissing(() => client.images.delete(image.imageId));
   });
 }
 

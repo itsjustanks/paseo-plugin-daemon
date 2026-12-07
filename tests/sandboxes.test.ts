@@ -126,3 +126,14 @@ it("keeps the manual checkpoint across an interrupted cleanup and removes a paus
   expect(client.images.delete).toHaveBeenCalledWith("test-image");
   expect(await service.list()).toEqual([]);
 });
+
+it("retains a manual checkpoint when Modal returns the same ID for its exit image", async () => {
+  const { service, box, client } = await fixture();
+  await service.savePreferences({ ...defaults, idleMinutes: 15 }, null);
+  const worker = await service.startChatWorker("shared-image");
+  box.experimentalGetExitSnapshot.mockResolvedValue({ imageId: "test-image" });
+  await service.change(worker!.name, "pause");
+  expect(client.images.delete).not.toHaveBeenCalled();
+  await service.startChatWorker("shared-image");
+  expect(client.images.fromId).toHaveBeenCalledWith("test-image");
+});
