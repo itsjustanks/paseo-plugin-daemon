@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { PluginHandlerContext } from "@getpaseo/plugin/server";
-import { sandboxSize } from "../shared/sandboxes";
+import { readMachine } from "../shared/thread-machine";
+import { presetName } from "../shared/modal-setup";
 import { redactSecrets } from "./redaction";
 import type { createRuntime } from "./runtime";
 import type { Sandboxes } from "./sandboxes";
@@ -34,9 +35,16 @@ export function registerChatOperations(server: object, runtime: Runtime, boxes: 
         });
       }),
       tool("tools_modal_worker_status", "Check Modal authentication and this chat's saved worker without starting compute.", z.object({}), async () =>
-        ({ ...await boxes.account(), worker: await boxes.chatWorker(request.agentId) })),
-      tool("tools_modal_start_worker", "Start or reuse this chat's billed Modal Linux worker for a requested build, test or typecheck. Same-size retries reuse the worker.", z.object({ size: sandboxSize }), async ({ size }) =>
-        boxes.startChatWorker(request.agentId, size)),
+        ({ ...await boxes.account(), worker: await boxes.chatWorker(request.agentId), ...await boxes.choices() })),
+      tool("tools_modal_start_worker", "Start or reuse this chat's billed Modal Linux worker for a requested build, test or typecheck. Same-size retries reuse the worker.", z.object({ size: presetName.optional(), image: presetName.optional() }), async ({ size, image }, context) => {
+        const snapshot = (await context.paseo.agents.ref(request.agentId).refresh())?.agent;
+        if (!snapshot) throw Error("Could not read this chat's worker selection.");
+        const target = readMachine((("metadata" in snapshot && snapshot.metadata) || {}) as Record<string, unknown>);
+        if (target && "serverId" in target) throw Error("This chat is set to a remote computer. Review the Machine selection.");
+        if (target && ((size && target.size && size !== target.size) || (image && target.image && image !== target.image)))
+          throw Error("The requested worker differs from the size or image selected beside the composer.");
+        return boxes.startChatWorker(request.agentId, target?.size ?? size, target?.image ?? image);
+      }),
       tool("tools_modal_remove_worker", "After exporting results, remove this chat's identified worker and its saved images. Ends billing for its compute.", z.object({ sandboxId: z.string().min(1) }), async ({ sandboxId }) =>
         boxes.removeChatWorker(request.agentId, sandboxId)),
     ];

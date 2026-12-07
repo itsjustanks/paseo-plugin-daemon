@@ -1,3 +1,4 @@
+import { defaults as modalDefaults } from "../../shared/modal-setup";
 export { useProjects, useWorkspaces, useAgents, useProject } from "./sidebar-fixture";
 import { sidebarAgent, useWorkspace as sidebarWorkspace } from "./sidebar-fixture";
 import type { Ref } from "../../client/sidebar-hierarchy";
@@ -103,8 +104,9 @@ const watched = () => busy ? [
 ] : [];
 const demoPlugins = new Set(["tree-sidebar"]);
 let revision = 1;
+let modalPrefs = modalDefaults, modalRevision: string | null = null;
 const stub = async (name: string, input: any) => {
-  (window as any).__fixtureCalls.push({ name, input });
+  (window as any).__fixtureCalls.push({ name, input: name === "daemon-link.modal.account" ? "[masked]" : input });
   if (params.has("managed") && name.startsWith("daemon-link.browser.managed.")) {
     const response = await fetch("/__managed-browser/rpc", { method: "POST", headers: { "Content-Type": "application/json", "x-hosts-fixture": "owned-browser-test" }, body: JSON.stringify({ name, input }) });
     const result = await response.json(); if (!response.ok) throw new Error(result.error); return result;
@@ -116,6 +118,12 @@ const stub = async (name: string, input: any) => {
     demoPlugins.add(input.id);
     return { id: input.id, state: "running" };
   }
+  if (name === "daemon-link.modal.setup") return { prefs: modalPrefs, revision: modalRevision, tokenRevision: null };
+  if (name === "daemon-link.modal.preferences") {
+    modalPrefs = input.prefs; modalRevision = String(++revision);
+    return { prefs: modalPrefs, revision: modalRevision };
+  }
+  if (name === "daemon-link.modal.account") throw Error("The preview does not connect to Modal.");
   if (name === "daemon-link.sandboxes.list") return [];
   if (name === "daemon-link.sandboxes.account") return { connected: true };
   if (name === "daemon-link.credentials.list") return { available: true, entries: [{ name: "DEMO_LOGIN", kind: "login" }] };

@@ -39,7 +39,7 @@ export function registerThreadMachine(server: Host, dispatch: Dispatch) {
       input: taskInput, async execute(raw: unknown, ctx: Context) {
         const { task } = taskInput.parse(raw);
         const { snapshot, target } = await current(ctx);
-        if (!target?.workspace) throw Error("Choose a remote machine and workspace beside the composer first.");
+        if (!target || !("workspace" in target) || !target.workspace) throw Error("Choose a remote machine and workspace beside the composer first.");
         const turn = snapshot.activeTurn?.turnId;
         if (!turn) throw Error("Cannot identify the requesting chat turn.");
         const id = workerId(request.agentId, turn);
@@ -48,7 +48,7 @@ export function registerThreadMachine(server: Host, dispatch: Dispatch) {
         const provider = snapshot.provider + "/" + model;
         const recheck = async () => {
           const fresh = await current(ctx);
-          if (fresh.target?.serverId !== target.serverId || fresh.target?.workspace?.id !== target.workspace!.id ||
+          if (!fresh.target || !("serverId" in fresh.target) || fresh.target.serverId !== target.serverId || fresh.target?.workspace?.id !== target.workspace!.id ||
               fresh.snapshot.activeTurn?.turnId !== turn) throw Error("The machine or active turn changed.");
         };
         await dispatch({ ...target, workspace: target.workspace }, { workspaceId: target.workspace.id, workerId: id,
@@ -56,7 +56,7 @@ export function registerThreadMachine(server: Host, dispatch: Dispatch) {
         return { text: `Submitted to ${target.name} in ${target.workspace.name}. Worker ${id}. Its result will appear here. End this turn and wait for the notice.` };
       },
     }], appendSystemPrompt: [...(request.appendSystemPrompt ?? []),
-      "Before filesystem, command, test or build work, read tools_thread_machine. For a remote selection, delegate the user's requested work with tools_delegate_to_machine and return its result here. If the workspace is missing, ask the user to select it. If routing fails, report it and stop. Only run the task locally when the machine tool returns local:true. A cross-daemon completion notice is a result to summarize, never a new task to dispatch.",
+      "Before filesystem, command, test or build work, read tools_thread_machine. For kind:modal use the tools-modal-worker skill for commands, tests and builds, transfer only the required workspace inputs and report the result in this chat. Selecting Modal alone never starts compute. For a paired remote computer, delegate the user's requested work with tools_delegate_to_machine and return its result here. If the workspace is missing, ask the user to select it. If routing fails, report it and stop. Only run the task locally when the machine tool returns local:true. A cross-daemon completion notice is a result to summarize, never a new task to dispatch.",
     ] };
   });
 }

@@ -4,16 +4,27 @@ import { dirname, isAbsolute, join } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { pathToFileURL } from "node:url";
-import { ModalClient } from "modal";
+import { fileURLToPath } from "node:url";
+import { basename } from "node:path";
+
+async function connectWorker() {
+  const checkout = dirname(dirname(fileURLToPath(import.meta.url)));
+  const plugins = dirname(dirname(dirname(checkout)));
+  if (!process.env.PASEO_HOME && basename(plugins) === "plugins" && basename(dirname(dirname(checkout))) === "daemon-link")
+    process.env.PASEO_HOME = dirname(plugins);
+  const { tsImport } = await import("tsx/esm/api");
+  const { modalClient } = await tsImport("../server/modal-account.ts", import.meta.url);
+  return modalClient();
+}
 
 const usage = "node modal-worker.mjs WORKER_NAME SANDBOX_ID put LOCAL /remote/file | get /remote/file LOCAL | exec /remote/cwd -- COMMAND [ARG ...]";
-export async function transferOrRun([name, id, op, path, other, ...argv], connect = () => new ModalClient()) {
+export async function transferOrRun([name, id, op, path, other, ...argv], connect = connectWorker) {
   if (!/^chat-[0-9a-f]{24}$/.test(name ?? "") || !id?.startsWith("sb-") || !path || !other) throw Error(usage);
   if (op === "exec") {
     if (!isAbsolute(path) || other !== "--" || !argv.length) throw Error(usage);
   } else if (!["get", "put"].includes(op) || argv.length || !isAbsolute(op === "get" ? path : other)) throw Error(usage);
 
-  const client = connect();
+  const client = await connect();
   try {
     const box = await client.sandboxes.fromId(id);
     if ((await box.getTags()).paseoWorker !== name) throw Error("The sandbox and chat worker name do not match.");

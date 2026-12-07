@@ -6,19 +6,19 @@ description: Use Modal for a build, test, typecheck or heavy Linux job from Pase
 1. Keep the conversation on its current host. An explicit “use Modal for this build” authorizes the worker
    for that build. For ordinary local work, run a scoped check. If a larger task would benefit from cloud
    compute, follow the user's cloud-execution policy. Creating or resuming starts billing.
-2. Call `tools_modal_worker_status`. Use `tools_modal_start_worker` with `Light` (2 CPUs, 4 GiB),
-   `Typecheck` (4 CPUs, 16 GiB) or `Build` (4 CPUs, 32 GiB). Reuse the same chat worker for follow-up checks.
+2. Call `tools_modal_worker_status` for this host’s sizes, images and defaults. Call `tools_modal_start_worker`
+   with optional `size` and `image`. Omit both to use the composer choices or host defaults. Reuse the chat worker.
    Record its returned name and sandbox ID. If allocation times out, check status before retrying.
    The worker also appears in Tools → Machines → Sandboxes. Use the same host and Modal profile as the chat.
 3. Find the installed Tools checkout on the current daemon with `paseo plugin ls daemon-link --json`.
    Its `path` contains `scripts/modal-worker.mjs`. Set `runner` to that absolute file, and `worker` and
-   `id` to the returned name and ID. The helper uses the plugin's installed Modal SDK and the host profile.
+   `id` to the returned name and ID. The helper uses the installed SDK and the same saved account as Machines.
 4. Prepare the exact task inputs. For a clean committed checkout use `git archive` of the intended commit.
    For dirty work, include the tracked edits, deletions and necessary reviewed untracked files in a fresh
    source archive. Check the manifest. Exclude credentials, .env files, dependency caches and unrelated files.
    Use a separate worker directory for each input revision. Upload explicitly and compare the SHA-256 digests.
 5. Run the repository's documented setup and command using its required Node/package-manager versions.
-   The initial worker image is Node 22 on Debian. A local filesystem, running service or native Mac tool
+   Check which image was selected. A local filesystem, running service or native Mac tool
    requires separate setup. Example command forms:
 
        node "$runner" "$worker" "$id" put "$archive" /tmp/source.tar

@@ -7,6 +7,7 @@ vi.mock("@getpaseo/plugin/client", () => ({
   useComposer: () => ({ context: "agent", agent: { metadata: state.metadata }, setMetadata: async (patch: object) => Object.assign(state.metadata, patch) }),
   useRpc: (rpc: { name: string }) => async () => {
     if (rpc.name.endsWith("list-peers")) return { peers: [{ serverId: "mini", name: "Mac mini" }] };
+    if (rpc.name.endsWith("modal.choices")) return { sizes: [{ name: "Light" }], images: ["Base"] };
     if (state.fail) throw Error("Offline");
     return state.rows;
   },
@@ -16,13 +17,22 @@ import { registerMachinePicker } from "../client/machine-picker";
 
 it("uses native composer pickers, remembers the remote checkout, and keeps the remote selection offline", async () => {
   const addComposerItem = vi.fn(() => () => {});
-  registerMachinePicker({ addComposerItem } as never);
+  const openSetup = vi.fn();
+  registerMachinePicker({ addComposerItem } as never, openSetup);
   const { Component } = (addComposerItem.mock.calls as unknown as [{ Component: React.ComponentType }][])[0][0];
   let view!: ReactTestRenderer;
   await act(() => { view = create(<Component />); });
   const pickers = () => view.root.findAll(n => n.type as unknown === "Picker");
   const show = () => act(() => view.update(<Component />));
-  const [local, mini] = await pickers()[0].props.search({ query: "" });
+  const [local, mini, modal, add] = await pickers()[0].props.search({ query: "" });
+  await pickers()[0].props.onSelect({ item: add });
+  expect(openSetup).toHaveBeenCalledOnce();
+  expect(state.metadata[machineKey]).toBeUndefined();
+  await pickers()[0].props.onSelect({ item: modal }); await show();
+  expect(pickers().map(p => p.props.title)).toEqual(["Machine", "Worker size", "Worker image"]);
+  const [base] = await pickers()[2].props.search({ query: "Base" });
+  await pickers()[2].props.onSelect({ item: base }); await show();
+  expect(state.metadata[machineKey]).toEqual({ kind: "modal", size: null, image: "Base" });
   state.rows = [{ id: "one", name: "Checkout", directory: "/first" }, { id: "two", name: "Checkout", directory: "/second" }];
   await pickers()[0].props.onSelect({ item: mini }); await show();
   expect(pickers()[1].props.value).toBeNull();
