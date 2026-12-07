@@ -1,0 +1,50 @@
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { PaseoCli, runCli, type CliRun } from "./paseo-cli";
+import { recommendations, type RecommendationId } from "../shared/recommendations";
+import { z } from "zod";
+
+const inventory = z.array(z.object({
+  id: z.string(), status: z.string(), enabled: z.boolean(),
+  installation: z.object({ identity: z.object({ registry: z.object({ id: z.string() }).nullish() }).nullish() }).nullish(),
+}));
+
+export function createRecommendations(
+  cli = new PaseoCli(), run: CliRun = runCli,
+  home = process.env.PASEO_HOME || join(homedir(), ".paseo"),
+) {
+  const ownerArgs = ["--home", home, "plugin"];
+  async function list() {
+    const file = await cli.resolve();
+    if (!file) throw new Error("The Paseo CLI is unavailable on this host.");
+    const reply = await run(file, [...ownerArgs, "ls", "--json"], 10000);
+    if (reply.code !== 0) throw new Error("Could not read installed plugins on this host.");
+    let rows: z.infer<typeof inventory>;
+    try { rows = inventory.parse(JSON.parse(reply.stdout)); }
+    catch { throw new Error("The Paseo CLI returned an unreadable plugin inventory."); }
+    return recommendations.map(({ id, source }) => {
+      const row = rows.find(item => item.id === id || item.installation?.identity?.registry?.id === source);
+      const state = !row ? "available" : !row.enabled ? "disabled" : row.status === "running" ? "running" : "installed";
+      return { id, state } as const;
+    });
+  }
+  let active = false;
+  async function install(id: RecommendationId) {
+    const item = recommendations.find(candidate => candidate.id === id);
+    if (!item) throw new Error("Unknown recommendation.");
+    if (active) throw new Error("Another plugin installation is in progress.");
+    active = true;
+    try {
+      const status = async () => (await list()).find(row => row.id === id)!;
+      const before = await status();
+      if (before.state !== "available") return before;
+      const file = await cli.resolve();
+      if (!file) throw new Error("The Paseo CLI is unavailable on this host.");
+      await run(file, [...ownerArgs, "add", item.source, "--json"], 90000);
+      const after = await status();
+      if (after.state === "available") throw new Error("Installation could not be verified. Check Settings → Plugins on this host.");
+      return after;
+    } finally { active = false; }
+  }
+  return { list, install };
+}

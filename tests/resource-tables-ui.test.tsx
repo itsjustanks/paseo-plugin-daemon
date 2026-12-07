@@ -222,8 +222,10 @@ describe("readable host navigation", () => {
     const frame = (tab: typeof TAB_IDS[number]) => <ToolsFrame theme={theme} compact={false} tab={tab} go={select}>{null}</ToolsFrame>;
     const { renderer, client } = await mount(frame("skills"));
     const resize = (width: number) => act(async () => renderer.root.findAllByProps({ testID: "tools-frame" })[0]!.props.onLayout({ nativeEvent: { layout: { width } } }));
-    expect(buttons(renderer, "Skills")).toHaveLength(0);
+    expect(buttons(renderer, "Skills")).toHaveLength(1);
+    const initialPage = renderer.root.findByProps({ testID: "tools-page" });
     await resize(1050);
+    expect(renderer.root.findByProps({ testID: "tools-page" })).toBe(initialPage);
     const rail = renderer.root.findByProps({ accessibilityLabel: "Tools sidebar" });
     const page = renderer.root.findByProps({ testID: "tools-page" });
     const { maxWidth } = page.props.style;

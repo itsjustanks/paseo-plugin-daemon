@@ -62,7 +62,7 @@ export default function contribute(client: PluginClientContext) {
     });
   }
   const openConnectors = workspaceConnectorOpener(client);
-  const Surface = (props: PluginSurfaceProps & { params?: Record<string, string> }) => <DaemonSurface {...props} onNavigate={(tab, fold) => openMainScreen(client, MAIN_SCREEN, { tab, ...(fold ? { open: fold } : {}) })} openConnectors={openConnectors} shortcuts={shortcuts} onWatchBrowser={onWatchBrowser} />;
+  const Surface = (props: PluginSurfaceProps & { params?: Record<string, string> }) => <DaemonSurface {...props} onNavigate={typeof client.openScreen === "function" ? (tab, fold) => openMainScreen(client, MAIN_SCREEN, { tab, ...(fold ? { open: fold } : {}) }) : undefined} openConnectors={openConnectors} shortcuts={shortcuts} onWatchBrowser={onWatchBrowser} />;
   // A screen and the app's own sidebar row on Paseo 0.11 apps; the surface and sidebar item before.
   // On 0.11 the row also carries a status dot; pressing it opens a quick health check.
   registerMainScreen(client, { id: MAIN_SCREEN, title: "Tools", icon: "Network", Component: Surface, Trailing: makeStatusTrailing(makeQuickHealth(MAIN_SCREEN)) });

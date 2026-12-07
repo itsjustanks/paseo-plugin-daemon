@@ -32,3 +32,12 @@ per-item hook or remote lookup for folded rows or context ancestors. Only
 rendered rows subscribe to individual entities. Search still scans the name
 index, and the result list is virtualized. The view does not promise server-side
 search, match ranking, saved folds, or automatic scrolling to the active row.
+
+**Tree Sidebar** by nightwatcher314 is a separate registry plugin. Select it
+in Settings → Sidebar → Sidebar view for an agent-first tree across worktrees.
+Paseo displays one selected sidebar view at a time. The Tools workspace finder
+and dispatch actions also work while Tree Sidebar is selected.
+
+In Tools → Paseo Enhancements, review recommended plugins for the selected
+daemon. Each Install action names the registry source and host before
+confirmation. Existing and disabled installations keep their settings.

@@ -98,12 +98,20 @@ const watched = () => busy ? [
   { id: "omniroute-ai-router", name: "OmniRoute (AI Router)", target: "router.example.test/health", state: "slow", latencyMs: 4200, usualMs: 110, status: 200, checkedAt: Date.now(), message: "OmniRoute (AI Router) is slow: 4.2 s, usually 110 ms.", history: [110, 95, 120, 105, 130, 2900, 4200].map((latencyMs, i) => ({ at: i, state: latencyMs > 2000 ? "slow" : "up", latencyMs })) },
   { id: "status-page", name: "Status page", target: "status.example.com/health", state: "up", latencyMs: 180, usualMs: 170, status: 200, checkedAt: Date.now(), message: "Status page answered in 180 ms.", history: [160, 170, 180, 175, 180].map((latencyMs, i) => ({ at: i, state: "up", latencyMs })) },
 ] : [];
+const demoPlugins = new Set(["tree-sidebar"]);
 let revision = 1;
 const stub = async (name: string, input: any) => {
   (window as any).__fixtureCalls.push({ name, input });
   if (params.has("managed") && name.startsWith("daemon-link.browser.managed.")) {
     const response = await fetch("/__managed-browser/rpc", { method: "POST", headers: { "Content-Type": "application/json", "x-hosts-fixture": "owned-browser-test" }, body: JSON.stringify({ name, input }) });
     const result = await response.json(); if (!response.ok) throw new Error(result.error); return result;
+  }
+  if (name === "daemon-link.recommendations.list") return ["tree-sidebar", "zerosub", "personal-assistants"].map(id => ({
+    id, state: demoPlugins.has(id) ? "running" : id === "zerosub" ? "disabled" : "available",
+  }));
+  if (name === "daemon-link.recommendations.install") {
+    demoPlugins.add(input.id);
+    return { id: input.id, state: "running" };
   }
   if (name === "daemon-link.sandboxes.list") return [];
   if (name === "daemon-link.sandboxes.account") return { connected: true };

@@ -1,0 +1,46 @@
+import { expect, it, vi } from "vitest";
+import { PaseoCli, type CliResult, type CliRun } from "../server/paseo-cli";
+import { createRecommendations } from "../server/recommendations";
+import { recommendations } from "../shared/recommendations";
+
+const home = "/host/selected";
+const ok = (stdout: string): CliResult => ({ stdout, code: 0, stderr: "", timedOut: false });
+const present = (id: string, enabled: boolean) => ({ id, enabled, status: enabled ? "running" : "disabled" });
+function fixture(respond: CliRun) {
+  const run = vi.fn<CliRun>(respond);
+  return { run, catalog: createRecommendations(new PaseoCli(async () => ok("0.19.3"), ["paseo"]), run, home) };
+}
+it("scopes every operation to the owning daemon and verifies the installation against its fresh inventory", async () => {
+  let installed = false;
+  const { run, catalog } = fixture(async (_, args) => {
+    if (args.includes("add")) { installed = true; return ok("{}"); }
+    return ok(JSON.stringify(installed ? [present("tree-sidebar", true)] : []));
+  });
+  expect(await catalog.install("tree-sidebar")).toEqual({ id: "tree-sidebar", state: "running" });
+  expect(run.mock.calls.map(([, args]) => args)).toEqual([
+    ["--home", home, "plugin", "ls", "--json"], ["--home", home, "plugin", "add", "nightwatcher314/tree-sidebar", "--json"],
+    ["--home", home, "plugin", "ls", "--json"],
+  ]);
+});
+it("keeps disabled plugins and installations with custom IDs", async () => {
+  const row = { ...present("alias", false), installation: { identity: { registry: { id: "kapybara-org/zerosub" } } } };
+  const { run, catalog } = fixture(async () => ok(JSON.stringify([row])));
+  expect((await catalog.install("zerosub")).state).toBe("disabled");
+  expect(run).toHaveBeenCalledTimes(1);
+});
+it("never installs after an unreadable inventory or when the source is outside the list", async () => {
+  const { run, catalog } = fixture(async () => ok("{}"));
+  await expect(catalog.install("tree-sidebar")).rejects.toThrow("unreadable");
+  await expect(catalog.install("unknown" as never)).rejects.toThrow("Unknown");
+  expect(run).toHaveBeenCalledTimes(1);
+  expect(recommendations.map(row => row.id)).not.toContain("linear");
+});
+it("handles concurrent requests and a command that completed without registering", async () => {
+  let finish!: (v: CliResult) => void;
+  const { catalog } = fixture(async (_, args) => args.includes("add") ? new Promise(resolve => { finish = resolve; }) : ok("[]"));
+  const attempt = catalog.install("tree-sidebar");
+  await expect(catalog.install("zerosub")).rejects.toThrow("in progress");
+  await vi.waitFor(() => expect(finish).toBeTypeOf("function"));
+  finish(ok("{}"));
+  await expect(attempt).rejects.toThrow("could not be verified");
+});
