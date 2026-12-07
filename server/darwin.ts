@@ -278,6 +278,7 @@ export class DarwinAdapter implements PlatformAdapter {
     const memoryTotalBytes = totalmem();
     const available = vm ? availableBytesFromVmStat(parseVmStat(vm)) : 0;
     const swapUsage = parseSwapUsage(swap);
+    const swapIns = /^Swapins:\s+(\d+)\.?$/m.exec(vm);
     return {
       cpuBusy: busy,
       cpuTotal: total,
@@ -291,6 +292,7 @@ export class DarwinAdapter implements PlatformAdapter {
       memoryAvailableBytes: Math.min(memoryTotalBytes, available),
       swapTotalBytes: swapUsage.totalBytes,
       swapUsedBytes: swapUsage.usedBytes,
+      swapInPages: swapIns ? Number(swapIns[1]) : null,
       pressureSignal: parsePressureLevel(level),
       uptimeSeconds: uptime(),
     };

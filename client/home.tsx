@@ -13,6 +13,7 @@ import type { Fold, TabId } from "../shared/tabs";
 import { formatMinutes } from "../shared/tunnel-lease";
 import { Accordion, AccordionItem, Button, Dot, Fact, HeroCard, HostIcon, Meta, QuietLine, Row, SPACE, StatusLine, TYPE, toneColor, type Tone } from "./kit";
 import { memoryWords, shareTone, type Say } from "./processes";
+import type { Snapshot } from "./rpc";
 import { formatBytes } from "./ui";
 import { AskAgentButton } from "./ask";
 import { RestartPlugin, StopProcess } from "./guard";
@@ -167,9 +168,10 @@ function TechnicalDetails({ theme, hostId, verdict, report }: { theme: Theme; ho
 }
 
 /** Live health and recovery actions for the selected host. */
-export function HostTab({ theme, compact, hostId, verdict, report, devServers, liveLinks, setupDone, go, say }: {
+export function HostTab({ theme, compact, hostId, verdict, report, physicalMemory, devServers, liveLinks, setupDone, go, say }: {
   theme: Theme; compact: boolean; hostId: string;
   verdict: HealthVerdict | undefined; report: ProcessReport | undefined;
+  physicalMemory?: Snapshot["system"]["memory"];
   devServers: number; liveLinks: number; setupDone: boolean;
   go: Go; say: Say;
 }) {
@@ -211,6 +213,13 @@ export function HostTab({ theme, compact, hostId, verdict, report, devServers, l
         </Row>
       </HeroCard>
       <Accordion theme={theme}>
+        {physicalMemory && physicalMemory.totalBytes > 0 && <AccordionItem theme={theme} compact={compact} icon="Activity"
+          title="Physical memory" summary={formatBytes(physicalMemory.availableBytes) + " headroom on this computer"}>
+          <Fact theme={theme} label="Available to programs" value={formatBytes(physicalMemory.availableBytes)} />
+          <Fact theme={theme} label="Resident swap" value={formatBytes(physicalMemory.swapUsedBytes) + " of " + formatBytes(physicalMemory.swapTotalBytes)} />
+          <Fact theme={theme} label="Pages read back from swap" value={physicalMemory.swapInPagesPerMinute == null ? "Waiting for comparable samples" : physicalMemory.swapInPagesPerMinute.toLocaleString() + " pages/min"} />
+          {physicalMemory.pressure.reasons.map(reason => <Meta key={reason} theme={theme}>{reason}</Meta>)}
+        </AccordionItem>}
         {verdict && verdict.issues.some((issue) => issue.code !== "projects-unavailable") ? (
           <AccordionItem key={`attention-${verdict.issues.length}`} theme={theme} compact={compact} icon="TriangleAlert" tone={hero.tone === "danger" ? "danger" : "warning"} title="What needs attention" summary="Each problem, with a fix or an agent to ask" open>
             <AttentionList theme={theme} verdict={verdict} say={say} onDone={changed} />

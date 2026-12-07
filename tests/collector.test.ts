@@ -64,6 +64,21 @@ describe("Collector", () => {
     expect(adapter.portScans).toBe(2);
   });
 
+  it("measures swap reads and resets the baseline after an unavailable or rewound counter", async () => {
+    const { adapter, clock, collector } = setup();
+    async function read(pages: number | null) {
+      clock.advance(30_000);
+      adapter.sample = system({ swapInPages: pages });
+      return (await collector.snapshot({})).memory.swapInPagesPerMinute;
+    }
+    expect(await read(50)).toBeNull();
+    expect(await read(65)).toBe(30);
+    expect(await read(65)).toBe(0);
+    expect(await read(3)).toBeNull();
+    expect(await read(null)).toBeNull();
+    expect(await read(10)).toBeNull();
+  });
+
   it("bounds history and prunes exited processes", async () => {
     const { adapter, clock, collector } = setup();
     adapter.processes = [proc({ pid: 1 + 100 }), proc({ pid: 101 })];

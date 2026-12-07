@@ -24,6 +24,8 @@ export interface RawSystemSample {
   memoryAvailableBytes: number;
   swapTotalBytes: number;
   swapUsedBytes: number;
+  /** Pages read back from swap since boot, when the OS exposes the counter. */
+  swapInPages?: number | null;
   /** Kernel-reported memory pressure level when the platform exposes one. */
   pressureSignal: "normal" | "warn" | "critical" | null;
   uptimeSeconds: number;

@@ -7,6 +7,8 @@ import {
   handleMcpAuth,
   handleMcpDefAll,
   handleMcpEditOne,
+  buildDestinations,
+  destNamesAll,
   handleMcpMatrix,
   handleMcpRemove,
   handleMcpRename,
@@ -48,6 +50,7 @@ import {
   mcpEditOne,
   mcpHealth,
   mcpHealthCached,
+  hostConnectorNames,
   mcpMatrix,
   mcpPaseoTools,
   mcpRemove,
@@ -105,6 +108,10 @@ export default function contribute(server: PluginServerContext) {
   server.registerSettings(hostCatalogSettings);
   const stopInjection = registerHooks(server);
   const stopNotices = registerChatNotices(server);
+  handle(hostConnectorNames, async (_input, { paseo }) => {
+    const destinations = await buildDestinations(paseo);
+    return { names: [...new Set(destinations.flatMap(dest => [...destNamesAll(dest)]))].sort() };
+  });
   handle(mcpMatrix, handleMcpMatrix);
   handle(mcpAdd, handleMcpAdd);
   handle(mcpApply, handleMcpApply);

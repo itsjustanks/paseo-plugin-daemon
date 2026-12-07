@@ -1,0 +1,52 @@
+import React, { useState } from "react";
+import { Text, View } from "react-native";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import type { PluginSurfaceProps } from "@getpaseo/plugin/client";
+import { formatUsd, meteredTotal, sessionUsage } from "../shared/chat-burn";
+import { useOptionalPaseo } from "./ask";
+import { Button, Field, ItemTitle, Meta, Row, SPACE, TYPE } from "./kit";
+
+export function HostUsage({ host, theme, navigation }: PluginSurfaceProps) {
+  const api = useOptionalPaseo();
+  const [search, setSearch] = useState("");
+  const query = useInfiniteQuery({
+    queryKey: ["daemon-link", host.id, "session-usage"],
+    initialPageParam: undefined as string | undefined,
+    enabled: !!api, retry: false, staleTime: 30_000,
+    queryFn: async ({ pageParam }) => {
+      const page = await api!.agents.list({ filter: { includeArchived: true }, page: { cursor: pageParam, limit: 50 } });
+      return {
+        entries: page.entries.map(({ agent }) => ({
+          id: agent.id, title: agent.title || agent.provider + " chat", provider: agent.provider,
+          ...sessionUsage("sessionMetrics" in agent ? agent.sessionMetrics : undefined),
+        })),
+        next: page.pageInfo.hasMore ? page.pageInfo.nextCursor : null,
+      };
+    },
+    getNextPageParam: (page, _pages, _last, seen) => page.next && !seen.includes(page.next) ? page.next : undefined,
+  });
+  const entries = query.data?.pages.flatMap(page => page.entries) ?? [];
+  const chats = [...new Map(entries.map(chat => [chat.id, chat])).values()]
+    .filter(chat => (chat.title + " " + chat.provider).toLowerCase().includes(search.trim().toLowerCase()))
+    .sort((a, b) => (b.dollars ?? -1) - (a.dollars ?? -1) || a.title.localeCompare(b.title));
+  const total = meteredTotal(chats);
+  return <View style={{ gap: SPACE.row }}>
+    <Field theme={theme} label="Filter chats" value={search} onChangeText={setSearch} placeholder="Chat name or provider" />
+    {!api ? <Meta theme={theme}>This client cannot list chats.</Meta> : query.isLoading ? <Meta theme={theme}>Reading session totals…</Meta> : null}
+    {query.isError && <Meta theme={theme}>Could not read this page of chats. Refresh to try again.</Meta>}
+    {query.data && <>
+      <Text accessibilityRole="header" style={{ ...TYPE.lead, color: theme.colors.foreground }}>{total.priced ? formatUsd(total.dollars) + " reported" : "No numeric costs reported"}</Text>
+      <Meta theme={theme}>{total.priced} of {chats.length} matching loaded chats report a numeric session cost. Totals use rounded provider readings.</Meta>
+      {chats.map(chat => <View key={chat.id} style={{ paddingVertical: SPACE.sm, borderBottomWidth: 1, borderColor: theme.colors.border, gap: SPACE.xs }}>
+        <ItemTitle theme={theme}>{chat.title}</ItemTitle>
+        <Meta theme={theme}>{[chat.provider, chat.value ?? "Cost unavailable", chat.tokens && chat.tokens + " tokens"].filter(Boolean).join(" · ")}</Meta>
+        {navigation?.openAgent && <Button theme={theme} label="Open chat" accessibilityLabel={"Open " + chat.title} onPress={() => navigation.openAgent!({ agentId: chat.id, serverId: host.id })} />}
+      </View>)}
+      {!chats.length && <Meta theme={theme}>No matching chats in these pages.</Meta>}
+    </>}
+    <Row>
+      {query.hasNextPage && <Button theme={theme} label="Load more chats" disabled={query.isFetching} onPress={() => { void query.fetchNextPage(); }} />}
+      {api && <Button theme={theme} label="Refresh usage" disabled={query.isFetching} onPress={() => { void query.refetch(); }} />}
+    </Row>
+  </View>;
+}

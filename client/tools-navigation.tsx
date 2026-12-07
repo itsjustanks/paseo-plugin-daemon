@@ -4,7 +4,7 @@ import type { PluginTheme } from "@getpaseo/plugin";
 import { TAB_IDS, TAB_LABELS, type TabId } from "../shared/tabs";
 import { TabBar } from "./navigation";
 export const DESTINATION_GROUPS = [
-  { title: "Monitor", ids: ["overview", "host", "processes"] },
+  { title: "Monitor", ids: ["overview", "host", "processes", "usage"] },
   { title: "Manage", ids: ["workspaces", "connections", "connectors"] },
   { title: "Knowledge", ids: ["skills", "memories"] },
   { title: "Support", ids: ["help", "enhancements"] },

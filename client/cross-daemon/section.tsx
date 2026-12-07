@@ -11,6 +11,7 @@ import { useCrossDaemonHosts } from "./hosts.client";
 import { describeDaemons, type DaemonReading as Daemon } from "./readings.client";
 import { listRegisteredDaemons, requestPeerSync } from "./sync-scheduler.client";
 
+import { MachineConnectors } from "./machine-connectors";
 import { MachineResources, machineResourceKey } from "./machine-resources";
 
 const KEY = ["hosts-cross-daemon", "daemons"];
@@ -72,6 +73,9 @@ export function CrossDaemonSection({ theme, layout }: Pick<PluginSurfaceProps, "
         </View>;
       })}
     </>}</ResourceTable>}
+    {!!hosts?.length && <Disclosure theme={theme} label="Compare connectors">
+      <MachineConnectors theme={theme} hosts={hosts} daemons={daemons.data?.daemons ?? []} />
+    </Disclosure>}
     {toggle.isError ? <Note theme={theme} tone="warning">The change could not be confirmed. Check the refreshed host status before trying again.</Note> : null}
     <Meta theme={theme}>Turning off clears local peers and pending deliveries. It does not revoke full-control links already shared; rotate pairing credentials separately to revoke access.</Meta>
     {hosts && hosts.length > 0 ? <Meta theme={theme}>{nextStep}</Meta> : null}

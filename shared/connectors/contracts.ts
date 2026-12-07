@@ -30,6 +30,13 @@ export const McpServerRowSchema = z.object({
 });
 export type McpServerRow = z.infer<typeof McpServerRowSchema>;
 
+/** Name-only user-scope inventory for the app's connected-host comparison. */
+export const hostConnectorNames = defineRpc({
+  name: "tools.connector-names",
+  input: z.object({}),
+  output: z.object({ names: z.array(z.string()) }),
+});
+
 export const mcpMatrix = defineRpc({
   name: "paseo-mcp.matrix",
   input: z.object({}),

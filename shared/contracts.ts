@@ -48,6 +48,7 @@ export const MemorySnapshotSchema = z.object({
   availableBytes: z.number().min(0),
   swapTotalBytes: z.number().min(0),
   swapUsedBytes: z.number().min(0),
+  swapInPagesPerMinute: z.number().nonnegative().nullish(),
   /** Linux PSI "some" avg10 for memory, when the kernel exposes it. */
   psiSome10: z.number().min(0).max(100).nullable(),
   /** macOS `memory_pressure` level or Linux-derived equivalent, when known. */

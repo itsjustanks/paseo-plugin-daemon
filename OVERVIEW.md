@@ -53,3 +53,8 @@ Tools destinations use a grouped desktop rail and a labelled mobile picker.
 Paseo Enhancements displays native sidebar preferences when the app supplies
 them. Otherwise it explains Paseo’s Settings → Sidebar controls and the host
 extension needed for global header overflow. Tools does not simulate that menu.
+
+Machines can compare user-level MCP names across connected computers. Host shows physical memory headroom,
+resident swap and pages read back from swap. Usage ranks loaded chats by their provider-reported session cost.
+Open a chat and use `/burn` to review individual turns for today, seven days or thirty days.
+Search Help for instructions or use the Command Center action **Search the Tools guide**.

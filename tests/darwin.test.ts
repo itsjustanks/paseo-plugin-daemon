@@ -79,7 +79,7 @@ describe("DarwinAdapter", () => {
     if (file === "ps" && args[0] === "-axo" && args[1] === PS_TREE_FORMAT) return fx.PS_TREE_OUTPUT;
     if (file === "ps" && args.includes("comm=")) return "/usr/local/bin/node\n";
     if (file === "ps" && args[0] === "-o") return fx.PS_OUTPUT.split("\n").filter((l) => l.trim().startsWith(`${args[3]} `)).join("\n");
-    if (file === "vm_stat") return fx.VM_STAT;
+    if (file === "vm_stat") return fx.VM_STAT + "\nSwapins:   291.\n";
     if (file === "sysctl" && args[1] === "vm.swapusage") return fx.SWAPUSAGE;
     if (file === "sysctl") return "2\n";
     if (file === "lsof" && args[0] === "-nP") return fx.LSOF_LISTEN;
@@ -91,6 +91,7 @@ describe("DarwinAdapter", () => {
 
   it("samples system facts with fixed argv only", async () => {
     const sample = await adapter.sampleSystem();
+    expect(sample.swapInPages).toBe(291);
     expect(sample.pressureSignal).toBe("warn");
     expect(sample.swapUsedBytes).toBe(1234.5 * 1024 ** 2);
     expect(sample.psiCpuSome10).toBeNull();
