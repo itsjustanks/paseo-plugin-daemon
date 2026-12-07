@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it } from "vitest";
 import { mkdtemp, rm, writeFile, symlink, link, readdir, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { chatPage } from "../server/chat-page";
+import { registerChatPages, chatPage } from "../server/chat-page";
 import { PAGE_BYTES, pageAuthorPrompt } from "../shared/chat-page";
 
 let home: string;
@@ -40,4 +40,12 @@ it("refuses symbolic and hard links and oversized files", async () => {
   await mkdir(join(home, "external"));
   await symlink(join(home, "external"), dirname(two.path));
   await expect(chatPage(home, "two", true)).rejects.toThrow();
+});
+
+it("rejects missing chats and denies authoring for archived chats before touching storage", async () => {
+  const handlers = new Map<string, (args: { agentId: string }, ctx: unknown) => Promise<unknown>>();
+  registerChatPages({ handle(contract: { name: string }, fn: never) { handlers.set(contract.name, fn); } } as never);
+  const ctx = (agent: unknown) => ({ paseo: { agents: { ref: () => ({ refresh: async () => ({ agent }) }) } } });
+  await expect(handlers.get("daemon-link.pages.read")!({ agentId: "deleted" }, ctx(null))).rejects.toThrow("unavailable");
+  await expect(handlers.get("daemon-link.pages.prepare")!({ agentId: "archived" }, ctx({ id: "archived", archivedAt: 1 }))).rejects.toThrow("active chat");
 });

@@ -20,6 +20,7 @@ export async function chatPage(home: string, agentId: string, prepare = false) {
     if (!stat) return { path, html: null, revision: null };
     if (!stat.isDirectory() || await fs.realpath(dir) !== dir) throw Error("Page storage contains a linked or invalid directory.");
   }
+  if (prepare) return { path, html: null, revision: null };
   const file = await fs.open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK).catch(e => {
     if (!missing(e)) throw Error("The page could not be opened as a regular file.");
     return null;

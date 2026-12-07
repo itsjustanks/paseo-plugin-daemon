@@ -32,7 +32,7 @@ function Page({ agentId, host, theme }: PluginAgentPanelProps) {
     {page.error && <Text style={text}>{page.error.message}</Text>}
     {html === null && <Meta theme={theme}>Keep a report, comparison or decision beside this conversation. Your agent can revise the same page as the work changes.</Meta>}
     <Row>
-      {page.data && <Button theme={theme} primary label={html === null ? "Ask agent to create page" : "Ask agent to update page"} disabled={author.isPending} onPress={() => author.mutate()} />}
+      {(page.data || page.isError) && <Button theme={theme} primary label={page.isError ? "Ask agent to repair page" : html === null ? "Ask agent to create page" : "Ask agent to update page"} disabled={author.isPending} onPress={() => author.mutate()} />}
       <Button theme={theme} label="Refresh page" disabled={page.isFetching} onPress={() => { void page.refetch(); }} />
       {page.data && <Button theme={theme} label="Copy page path" onPress={() => { void copy(page.data.path, "Page path copied", { verbatim: true }); }} />}
       {typeof html === "string" && <Button theme={theme} label={source ? "Preview" : "Source"} onPress={() => setSource(!source)} />}
