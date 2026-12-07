@@ -1957,7 +1957,7 @@ function McpBody({
 
   const back = (
     <View style={{ flexDirection: "row" }}>
-      <Button label="← All connectors" variant="ghost" onPress={() => selectServer(null)} />
+      <Button icon="ArrowLeft" label="All connectors" variant="ghost" onPress={() => selectServer(null)} />
     </View>
   );
 
@@ -2613,7 +2613,7 @@ function McpBody({
   const transferSection = (
     <View style={{ gap: t.space.section }}>
       <View style={{ flexDirection: "row" }}>
-        <Button label="← Back to the gallery" variant="ghost" onPress={() => { go("servers", { server: null }); setCatalogOpen(true); }} />
+        <Button icon="ArrowLeft" label="Back to the gallery" variant="ghost" onPress={() => { go("servers", { server: null }); setCatalogOpen(true); }} />
       </View>
       <View style={{ gap: t.space.xs }}>
         <Text accessibilityRole="header" style={t.text.display}>Add with a link</Text>
@@ -3023,7 +3023,7 @@ export function WorkspaceBody({
   ) : server && data ? (
     <View style={{ gap: t.space.section }}>
       <View style={{ flexDirection: "row" }}>
-        <Button label="← Back" variant="ghost" onPress={() => setSelected(null)} />
+        <Button icon="ArrowLeft" label="Back" variant="ghost" onPress={() => setSelected(null)} />
       </View>
       <View style={{ gap: t.space.sm }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: t.space.sm }}>

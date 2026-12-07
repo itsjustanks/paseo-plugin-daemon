@@ -4,7 +4,7 @@ import type { PluginTheme } from "@getpaseo/plugin";
 import { useRpc } from "@getpaseo/plugin/client";
 import { diskClear, diskPreview, formatSize, isBigDelete, type DiskJob, type DiskPlan } from "../shared/disk";
 import { redactSecrets } from "../shared/redaction";
-import { CancelButton, DangerLine, DestructiveButton, Sheet, UnderstandBox, errorText, useOnce } from "./feedback";
+import { CancelButton, DangerLine, DestructiveButton, ReviewActions, Sheet, UnderstandBox, errorText, useOnce } from "./feedback";
 import { ItemTitle, Meta, Note, SPACE, TYPE } from "./kit";
 
 /**
@@ -98,10 +98,10 @@ export function DeleteDialog({ theme, tokens, open, onClose, onStarted }: {
         ) : null}
         {plan ? <Meta theme={theme}>{checkedWords(plan.checkedAt)}</Meta> : null}
         {big ? <UnderstandBox theme={theme} checked={understood} onChange={setUnderstood} label="I understand these will be deleted" /> : null}
-        <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", gap: SPACE.sm }}>
+        <ReviewActions theme={theme}>
           <CancelButton theme={theme} label={plan && !plan.count ? "Close" : "Cancel"} onPress={onClose} disabled={starting} accessibilityLabel={`Cancel: ${title}`} />
           {plan && plan.count > 0 ? <DestructiveButton theme={theme} label={`Delete ${formatSize(plan.bytes)}`} busy={starting} disabled={!ready} onPress={confirm} /> : null}
-        </View>
+        </ReviewActions>
       </View>
     </Sheet>
   );

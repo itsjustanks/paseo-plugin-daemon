@@ -1,13 +1,14 @@
 import React, { useState } from "react";
 import type { PluginTheme } from "@getpaseo/plugin";
 import * as HostRN from "@getpaseo/plugin/client/react-native";
-import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { redactNode, redactSecrets } from "../shared/redaction";
 
 type Theme = PluginTheme;
 export type Tone = "success" | "warning" | "danger" | "neutral";
 
 export { TYPE, SPACE, RADIUS, PAGE_CONTENT_WIDTH } from "./design";
+import { DetailField } from "./detail-controls";
 import { TYPE, SPACE, RADIUS, actionLayout } from "./design";
 
 /** The app's icon component, when the host provides one (Paseo 0.9 does). Lucide names. */
@@ -105,22 +106,9 @@ export function Button({ theme, label, onPress, primary, danger, busy, disabled,
 }
 
 export function Field({ theme, label, value, onChangeText, placeholder, secure }: { theme: Theme; label: string; value: string; onChangeText: (next: string) => void; placeholder: string; secure?: boolean }) {
-  return (
-    <View style={{ gap: SPACE.xs }}>
-      <Text style={{ ...TYPE.secondary, color: theme.colors.foreground, fontWeight: "500" }}>{label}</Text>
-      <TextInput
-        accessibilityLabel={label}
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={theme.colors.foregroundMuted}
-        secureTextEntry={secure}
-        autoCapitalize="none"
-        autoCorrect={false}
-        style={{ backgroundColor: theme.colors.surface0, borderColor: theme.colors.border, borderWidth: 1, borderRadius: RADIUS.control, paddingHorizontal: SPACE.row, paddingVertical: SPACE.sm + SPACE.hair, color: theme.colors.foreground, fontSize: TYPE.body.fontSize }}
-      />
-    </View>
-  );
+  const c = theme.colors;
+  return <DetailField label={label} value={value} onChangeText={onChangeText} placeholder={placeholder} secure={secure}
+    color={{ fg: c.foreground, muted: c.foregroundMuted, placeholder: c.foregroundMuted, accent: c.accent, surface0: c.surface0, border: c.border }} />;
 }
 
 /** A sentence of body text. Neutral notes use the full foreground colour, so what matters is never faint. */

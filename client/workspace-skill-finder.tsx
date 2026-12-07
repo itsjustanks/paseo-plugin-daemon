@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { useRpc } from "@getpaseo/plugin/client";
 import { useQuery } from "@tanstack/react-query";
@@ -7,7 +7,7 @@ import { skillsWorkspace } from "../shared/memories/skill-contracts";
 import { KEY } from "./memories/freshness";
 import { canOpenScreen } from "./memories/screens";
 import { openSkills } from "./memories/skills-nav";
-import { Button, Meta, SPACE } from "./kit";
+import { Button, Meta, RADIUS, SPACE, TYPE } from "./kit";
 import { ResourceToolbar } from "./resource-table";
 
 export function WorkspaceSkillFinder({ theme, hostId, workspaceId }: { theme: PluginTheme; hostId: string; workspaceId: string }) {
@@ -32,10 +32,13 @@ export function WorkspaceSkillFinder({ theme, hostId, workspaceId }: { theme: Pl
   return <View style={{ gap: SPACE.sm }}>
     <ResourceToolbar theme={theme} label="Search skills for this workspace" search={query} onSearch={value => { setQuery(value); setLimit(5); }} />
     <Meta theme={theme}>{matches.length ? `Showing ${Math.min(limit, matches.length)} of ${matches.length} available skills` : "No matching skills in this workspace."}</Meta>
-    {matches.slice(0, limit).map(s => <View key={s.skillId}>
-      <Button theme={theme} label={s.name} disabled={!canOpenScreen()} onPress={() => openSkills({ tab: "skills", skillId: s.skillId })} />
-      <Meta theme={theme}>{s.scope === "project" ? "This project" : recent.has(s.skillId) ? "Recently used here" : "All projects"}</Meta>
-    </View>)}
+    {matches.slice(0, limit).map(skill => <Pressable key={skill.skillId} accessibilityRole="button" accessibilityLabel={skill.name}
+      disabled={!canOpenScreen()} accessibilityState={{ disabled: !canOpenScreen() }} onPress={() => openSkills({ tab: "skills", skillId: skill.skillId })}
+      style={({ pressed }) => ({ minHeight: 44, gap: SPACE.hair, borderRadius: RADIUS.control, padding: SPACE.sm, backgroundColor: pressed ? theme.colors.surface2 : theme.colors.surface1 })}>
+      <Text style={{ ...TYPE.item, color: theme.colors.foreground }}>{skill.name}</Text>
+      {skill.description ? <Text style={{ ...TYPE.secondary, color: theme.colors.foreground }}>{skill.description}</Text> : null}
+      <Meta theme={theme}>{skill.scope === "project" ? "This project" : recent.has(skill.skillId) ? "Recently used here" : "All projects"}</Meta>
+    </Pressable>)}
     {matches.length > limit && <Button theme={theme} label="Show more skills" onPress={() => setLimit(limit + 5)} />}
   </View>;
 }

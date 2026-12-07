@@ -1,4 +1,4 @@
-import { CancelButton, DangerLine, DestructiveButton, errorText, useCopy, useOnce, Sheet } from "./feedback";
+import { CancelButton, DangerLine, DestructiveButton, errorText, useCopy, useOnce, ReviewActions, Sheet } from "./feedback";
 import React, { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
@@ -282,11 +282,11 @@ export function StopSheet({ theme, plan, busy, onCancel, onConfirm, automaticFor
               ? `${ready.length + children === 1 ? "It is" : `These ${ready.length + children} processes are`} asked to stop first. Anything still running after ${plan!.graceSeconds} seconds is stopped forcefully, which can lose unsaved work. Every step is logged.`
               : "Hosts requests a graceful stop and waits for the process to exit. If it remains running, you can review Force stop separately. Unsaved work and browser links may be lost. Every step is logged."}</Note>
           ) : null}
-          <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", gap: SPACE.sm }}>
+          <ReviewActions theme={theme}>
             {/* 0.16.0: like every warning dialog: Cancel is the default, Enter never stops anything. */}
             {plan ? <CancelButton theme={theme} label={ready.length ? "Cancel" : "Close"} onPress={onCancel} disabled={busy} /> : null}
             {ready.length ? <DestructiveButton theme={theme} label={ready.length + children === 1 ? "Stop it" : `Stop ${ready.length + children} processes`} busy={busy} onPress={confirmOnce} /> : null}
-          </View>
+          </ReviewActions>
         </View>
     </Sheet>
   );

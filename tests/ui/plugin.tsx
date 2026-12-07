@@ -1,3 +1,6 @@
+export { useProjects, useWorkspaces, useAgents, useProject } from "./sidebar-fixture";
+import { sidebarAgent, useWorkspace as sidebarWorkspace } from "./sidebar-fixture";
+import type { Ref } from "../../client/sidebar-hierarchy";
 import { headlessFixture, fixtureHosts } from "./headless-fixtures";
 import React, { useCallback, useEffect, useState } from "react";
 import { Pressable, Switch, Text, TextInput, View } from "react-native";
@@ -10,8 +13,8 @@ let forwards: { id: string; peerId: string; remotePort: number; localPort: numbe
 import { createPortal } from "react-dom";
 import { HOUSEKEEPING_DEFAULTS } from "../../shared/housekeeping";
 import { matchesProcess, processOrder } from "../../shared/processes";
-import { inventory, findings } from "../../shared/memories/contracts";
-import { skillsUsage, skillsInventory, skillsWorkspace } from "../../shared/memories/skill-contracts";
+import { inventory, findings, noteAdd, notePreview } from "../../shared/memories/contracts";
+import { skillsCatalog, skillDetail, skillsUsage, skillsInventory, skillsWorkspace } from "../../shared/memories/skill-contracts";
 import { DiskReportSchema } from "../../shared/disk";
 import { clearItem, workspaceUsage } from "../resource-table-fixtures";
 import { composeAskMessage } from "../../shared/ask";
@@ -121,13 +124,27 @@ const stub = async (name: string, input: any) => {
   if (name === skillsWorkspace.name) return { directory: "/projects/website", used: [], agents: [{ agent: "claude", skills: [
     { skillId: "sk_0123456789abcdef01234567", name: "layout-review", description: "Review spacing and usability", scope: "project", state: "on", shadows: [] },
   ] }], notes: [] };
+  if (name === skillsCatalog.name) return skillsCatalog.output.parse({ bbSkills: ["guided-product-ui", "layout-review"], entries: [] });
+  if (name === notePreview.name) return notePreview.output.parse({ title: "Layout review", targets: [
+    { id: "fixture", agent: "codex", kind: "append", label: "Design library instructions", path: "/projects/library/AGENTS.md" },
+  ] });
+  if (name === noteAdd.name) throw new Error("Saving notes is disabled in the fictional preview.");
   if (name === skillsUsage.name) return skillsUsage.output.parse({
     days: input.days, firstDay: "2026-11-07", lastDay: "2026-12-06", rows: [],
     totals: { uses: 0, claude: 0, codex: 0, typed: 0 }, state: { state: "off" },
   });
-  if (name === skillsInventory.name) return skillsInventory.output.parse({
-    checkedAt, skills: [], usage: { state: "off" }, counts: { skills: 0, places: 0, projects: 0, accounts: 0 },
-  });
+  if (name === skillsInventory.name || name === skillDetail.name) {
+    const path = "/projects/library/.agents/skills/layout-review";
+    const skill = { id: "sk_0123456789abcdef01234567", name: "layout-review", folder: "layout-review", path,
+      description: "Review long labels, touch targets and focus order across layouts.", locations: [{ path, root: "project-agents" }],
+      provenance: "local", scope: "project", projectPath: "/projects/library", access: "read-only", readBy: ["codex"],
+      files: 1, bytes: 140, listing: { claude: 0, codex: 44 }, can: {} };
+    if (name === skillDetail.name) return skillDetail.output.parse({ skill, body: "# Layout review\n\nCheck keyboard focus before approving the layout.",
+      fileList: [{ path: "SKILL.md", bytes: 140, kind: "text", executable: false }] });
+    const populated = params.has("populated");
+    return skillsInventory.output.parse({ checkedAt, skills: populated ? [skill] : [], usage: { state: "off" },
+      counts: { skills: Number(populated), places: Number(populated), projects: Number(populated), accounts: 0 } });
+  }
   if (name === inventory.name) return inventory.output.parse({
     checkedAt, accounts: [], sources: [], counts: { claudeMemoryFolders: 0, claudeMemoryFiles: 0, codexHomes: 0, projects: 0, sources: 0, bytes: 0 },
   });
@@ -303,9 +320,10 @@ const paseo = params.has("noagents") ? null : {
   terminals: { create: async () => ({ id: "term-1" }) },
 };
 export function useHosts() { return fixtureHosts; }
-export function useAgent<T>(id: string, selector: (agent: (typeof fakeAgents)[number]) => T): T | undefined {
+export function useAgent<T>(id: string | Ref, selector?: (agent: (typeof fakeAgents)[number]) => T) {
+  if (typeof id !== "string") return sidebarAgent(id);
   const agent = fakeAgents.find((entry) => entry.id === id);
-  return agent ? selector(agent) : undefined;
+  return agent ? selector?.(agent) : undefined;
 }
 export function usePaseo() { return paseo; }
 export function useRpc(contract: { name: string }) { return useCallback((input: unknown) => stub(contract.name, input), [contract.name]); }
@@ -326,7 +344,8 @@ export function useSettings(definition?: any) {
   return { ...state, save: async (values: unknown, rev: string) => { await stub("settings." + id + ".write", { revision: rev, values }); await load(); return true; }, reset: async () => true, reload: load };
 }
 /** The fixture workspace is the Website project; its directory matches the `~/projects/website` cwd rows. */
-export function useWorkspace(_id: string, selector: (workspace: any) => unknown) {
+export function useWorkspace(_id: string | Ref, selector: (workspace: any) => unknown) {
+  if (typeof _id !== "string") return sidebarWorkspace(_id);
   return selector({ id: "ws-fixture", directory: "/home/fixture/projects/website", projectRootPath: "/home/fixture/projects/website", name: "Main" });
 }
 // Fixture colours only: the real SDK supplies its own styles in the app.

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Linking, Text, View } from "react-native";
 import { useRpc, type PluginSurfaceProps } from "@getpaseo/plugin/client";
 import { Button, Field, Note, Row, SPACE, TYPE, ToggleRow } from "../kit";
-import { CancelButton, Sheet, useOnce } from "../feedback";
+import { CancelButton, ReviewActions, Sheet, useOnce } from "../feedback";
 import { PRESET_LABELS, RECOVERY_PROFILE_MAX, RecoveryDetailsSchema, recoveryCancel, recoveryConfirm, recoveryList, recoveryPreview, recoverySave, recoveryTest, recoveryWarning, recoveryActionLabel, type RecoveryAction, type RecoveryDetails, type RecoveryPreview, type RecoveryProfile, type RecoveryResult } from "../../shared/recovery";
 
 const DEFAULT: RecoveryDetails = { name: "", hostname: "", user: "", port: null, auth: { kind: "config" }, preset: "docker", container: "paseo-dev-stack-paseo", unit: "paseo.service", sudo: false };
@@ -37,11 +37,11 @@ export function RecoveryConfirmation({ theme, host, preview, busy, onConfirm, on
       <Note theme={theme} tone={reboot || preview.action === "restart" || preview.action === "container_restart" ? "danger" : "warning"}>{recoveryWarning(preview.profile, preview.action, host.label)}</Note>
       <Text style={{ ...TYPE.small, color: theme.colors.foregroundMuted }}>Recovery runner: {host.label}. Confirmation expires in one minute. No automatic retries.</Text>
       {reboot ? <Field theme={theme} label={`Type ${preview.profile.name} to confirm reboot`} value={typed} onChangeText={setTyped} placeholder="Target connection name" /> : null}
-      <Row>
+      <ReviewActions theme={theme}>
         <CancelButton theme={theme} onPress={onCancel} disabled={busy} />
         <Button theme={theme} label={recoveryActionLabel(preview.profile, preview.action)} danger={preview.action !== "start"} primary={preview.action === "start"} busy={busy}
           disabled={busy || (reboot && typed !== preview.profile.name)} onPress={confirmOnce} />
-      </Row>
+      </ReviewActions>
     </View>
   </Sheet>;
 }

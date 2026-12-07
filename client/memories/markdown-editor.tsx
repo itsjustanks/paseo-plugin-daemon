@@ -41,12 +41,13 @@ function ToolButton({ icon, label, short, onPress, disabled }: { icon: string; l
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       onPress={onPress}
       hitSlop={t.control.hit}
       // Keeps the text field's selection on the web: the button never takes focus.
       {...(Platform.OS === "web" ? ({ onMouseDown: (event: { preventDefault(): void }) => event.preventDefault() } as object) : {})}
-      style={({ pressed }) => ({ minWidth: 34, height: 32, paddingHorizontal: SPACE.sm, borderRadius: RADIUS.control, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? t.color.surface2 : "transparent", opacity: disabled ? 0.4 : 1 })}
+      style={({ pressed }) => ({ minWidth: 44, minHeight: 44, paddingHorizontal: SPACE.sm, borderRadius: RADIUS.control, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? t.color.surface2 : "transparent", opacity: disabled ? 0.4 : 1 })}
     >
       {HostIcon ? <HostIcon name={icon} size={16} color={t.color.fg} /> : <Text style={{ ...TYPE.secondary, fontWeight: "700", color: t.color.fg }}>{short}</Text>}
     </Pressable>
@@ -84,6 +85,7 @@ export function MarkdownEditor({
     setPlaced(next);
   };
   const [width, setWidth] = useState<number | null>(null);
+  const [formatting, setFormatting] = useState(false);
   const [mode, setMode] = useState<"write" | "preview">("write");
   // One Undo step per change: button presses and typing (grouped by pauses and words).
   const history = useRef(new History());
@@ -182,28 +184,23 @@ export function MarkdownEditor({
   return (
     <View onLayout={onLayout} style={{ gap: SPACE.sm }}>
       {label ? <Text style={t.text.label}>{label}</Text> : null}
-      <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: SPACE.xs }}>
-        {!raw && (wide || mode === "write") ? (
-          <View accessibilityRole="toolbar" accessibilityLabel={MD_EDITOR.toolbar} style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: SPACE.hair, flexGrow: 1 }}>
-            {BUTTONS.map((button) => (
-              <ToolButton key={button.format} icon={button.icon} label={button.label} short={button.short} onPress={() => format(button.format)} />
-            ))}
-            <ToolButton icon="Undo2" label={MD_EDITOR.undo} short="↶" onPress={undo} disabled={!canUndo} />
-          </View>
-        ) : (
-          <View style={{ flexGrow: 1 }} />
-        )}
-        {wide ? null : (
-          <Segmented<"write" | "preview">
-            options={[
-              { value: "write", label: MD_EDITOR.write },
-              { value: "preview", label: MD_EDITOR.preview },
-            ]}
-            value={mode}
-            onChange={setMode}
-          />
-        )}
-      </View>
+      {!wide && <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: SPACE.xs }}>
+        <Segmented<"write" | "preview">
+          options={[{ value: "write", label: MD_EDITOR.write }, { value: "preview", label: MD_EDITOR.preview }]}
+          value={mode} onChange={setMode} />
+        {!raw && mode === "write" && <Pressable accessibilityRole="button" accessibilityLabel="Formatting"
+          accessibilityState={{ expanded: formatting }} aria-expanded={formatting} onPress={() => setFormatting(open => !open)}
+          style={{ flexDirection: "row", alignItems: "center", minHeight: 44, paddingHorizontal: SPACE.sm, gap: SPACE.xs }}>
+          <Text style={{ ...TYPE.control, color: t.color.fg }}>Formatting</Text>
+          <Text style={{ ...TYPE.small, color: t.color.muted }}>{formatting ? "▴" : "▾"}</Text>
+        </Pressable>}
+      </View>}
+      {!raw && (wide || (mode === "write" && formatting)) && (
+        <View accessibilityRole="toolbar" accessibilityLabel={MD_EDITOR.toolbar} style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: SPACE.hair, borderRadius: RADIUS.control, backgroundColor: t.color.surface2 }}>
+          {BUTTONS.map(button => <ToolButton key={button.format} icon={button.icon} label={button.label} short={button.short} onPress={() => format(button.format)} />)}
+          <ToolButton icon="Undo2" label={MD_EDITOR.undo} short="↶" onPress={undo} disabled={!canUndo} />
+        </View>
+      )}
       {wide ? (
         <View style={{ flexDirection: "row", gap: SPACE.row, alignItems: "stretch" }}>
           {input}

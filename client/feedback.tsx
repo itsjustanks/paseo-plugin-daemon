@@ -3,7 +3,7 @@ import { ActivityIndicator, Clipboard, Pressable, Text, View, type GestureRespon
 import type { PluginTheme } from "@getpaseo/plugin";
 import * as HostRN from "@getpaseo/plugin/client/react-native";
 import { redactSecrets } from "../shared/redaction";
-import { Button, HostIcon, Note, RADIUS, Row, SPACE, TYPE, type Tone } from "./kit";
+import { Button, HostIcon, Note, RADIUS, SPACE, TYPE, type Tone } from "./kit";
 
 /**
  * Paseo's own toasts, clipboard and dialogs (0.15.0), looked up at runtime so
@@ -180,6 +180,12 @@ export function Sheet({ title, icon, open, busy, onClose, colors, children }: {
   );
 }
 
+/** The decision stays with the reviewed details, including when button labels wrap. */
+export function ReviewActions({ theme, children }: { theme: PluginTheme; children: ReactNode }) {
+  return <View style={{ minWidth: 0, flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", alignItems: "center",
+    borderTopWidth: 1, borderTopColor: theme.colors.border, paddingTop: SPACE.row, gap: SPACE.sm }}>{children}</View>;
+}
+
 /** Paseo's dialog, or null on an app without one. */
 export const appModal = hostModal;
 
@@ -208,10 +214,10 @@ export function Confirm({ theme, open, title, text, confirmLabel, danger, busy, 
   const confirmOnce = useOnce(open, onConfirm);
   const words = redactSecrets(text);
   const buttons = open ? (
-    <Row>
+    <ReviewActions theme={theme}>
       <CancelButton theme={theme} label="Cancel" onPress={onCancel} disabled={busy} accessibilityLabel={`Cancel: ${title}`} />
       <Button theme={theme} label={confirmLabel} primary={!danger} danger={danger} busy={busy} onPress={confirmOnce} />
-    </Row>
+    </ReviewActions>
   ) : null;
   const HostModal = hostModal();
   if (!HostModal || inPlace) {
@@ -295,7 +301,7 @@ export function CancelButton({ theme, label = "Cancel", onPress, disabled, acces
 /** "I understand these will be deleted": the second step of a big delete. */
 export function UnderstandBox({ theme, checked, onChange, label }: { theme: PluginTheme; checked: boolean; onChange(next: boolean): void; label: string }) {
   return (
-    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked }} accessibilityLabel={label} onPress={() => onChange(!checked)} style={{ flexDirection: "row", alignItems: "center", gap: SPACE.sm, paddingVertical: SPACE.xs }}>
+    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked }} accessibilityLabel={label} onPress={() => onChange(!checked)} style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: SPACE.sm, paddingVertical: SPACE.xs }}>
       <View style={{ width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: checked ? theme.colors.statusDanger : theme.colors.border, backgroundColor: checked ? theme.colors.statusDanger : "transparent", alignItems: "center", justifyContent: "center" }}>
         {checked && HostIcon ? <HostIcon name="Check" size={14} color="#ffffff" /> : null}
       </View>

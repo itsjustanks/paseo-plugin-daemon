@@ -1,3 +1,4 @@
+import { DetailChoices, DetailField, DetailRow, type ChoiceProps, type DetailFieldProps, type DetailRowProps } from "../detail-controls";
 import { PageHeading } from "../page-heading";
 import type { PluginTheme } from "@getpaseo/plugin";
 import * as HostRN from "@getpaseo/plugin/client/react-native";
@@ -152,7 +153,7 @@ export function tokens(theme: PluginTheme, compact: boolean) {
     },
     space: SPACE,
     radius: { sm: 8, md: RADIUS.control, lg: RADIUS.card, pill: RADIUS.pill },
-    control: { min: compact ? 44 : 36, button: 44, hit: { top: 6, bottom: 6, left: 6, right: 6 } },
+    control: { min: 44, button: 44, hit: { top: 6, bottom: 6, left: 6, right: 6 } },
     maxWidth: PAGE_CONTENT_WIDTH,
   };
 }
@@ -447,90 +448,9 @@ export function Bullets({ items, columns, icon: name = "Check" }: { items: reado
  * flexWrap: a wrapping row is what pushes an action button off screen the
  * moment an account email gets long.
  */
-export function Row({
-  leading,
-  title,
-  subtitle,
-  meta,
-  trailing,
-  expanded,
-  onPress,
-  tone,
-  selected,
-  first,
-}: {
-  leading?: React.ReactNode;
-  title: React.ReactNode;
-  subtitle?: React.ReactNode;
-  meta?: React.ReactNode;
-  trailing?: React.ReactNode;
-  expanded?: React.ReactNode;
-  onPress?: () => void;
-  tone?: Status;
-  selected?: boolean;
-  first?: boolean;
-}) {
+export function Row({ tone, ...props }: DetailRowProps & { tone?: Status }) {
   const t = useTokens();
-  const body = (
-    <View style={{ gap: t.space.sm }}>
-      <View style={{ flexDirection: t.compact ? "column" : "row", alignItems: t.compact ? "stretch" : "center", gap: t.space.row }}>
-        {leading ? <View style={{ flexShrink: 0 }}>{leading}</View> : null}
-        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          {typeof title === "string" ? (
-            <Text numberOfLines={1} style={t.text.bodyStrong}>
-              {title}
-            </Text>
-          ) : (
-            title
-          )}
-          {typeof subtitle === "string" ? (
-            <Text numberOfLines={1} style={t.text.caption}>
-              {subtitle}
-            </Text>
-          ) : (
-            subtitle
-          )}
-          {meta}
-        </View>
-        {trailing ? (
-          <View
-            style={{
-              flexDirection: "row",
-              gap: t.space.sm,
-              flexShrink: 0,
-              alignItems: "center",
-              justifyContent: t.compact ? "flex-start" : "flex-end",
-            }}
-          >
-            {trailing}
-          </View>
-        ) : null}
-      </View>
-      {expanded}
-    </View>
-  );
-
-  const style = {
-    paddingVertical: t.space.row,
-    paddingHorizontal: t.compact ? SPACE.row : SPACE.md,
-    borderTopWidth: first ? 0 : 1,
-    borderTopColor: t.color.borderSubtle,
-    borderLeftWidth: tone ? 3 : 0,
-    borderLeftColor: tone ? statusColor(t, tone) : "transparent",
-    backgroundColor: selected ? t.color.accentWash : "transparent",
-  };
-
-  if (!onPress) return <View style={style}>{body}</View>;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ selected: Boolean(selected) }}
-      onPress={onPress}
-      style={({ pressed }) => [style, pressed ? { backgroundColor: alpha(t.color.muted, 0.1) } : null]}
-    >
-      {body}
-    </Pressable>
-  );
+  return <DetailRow {...props} color={t.color} rule={tone ? statusColor(t, tone) : undefined} />;
 }
 
 /** Up to three short facts, dot-separated — replaces long grey sentences. */
@@ -713,7 +633,7 @@ export function Pills<T extends string>({ options, value, onChange }: { options:
             onPress={() => onChange(option.value)}
             hitSlop={t.control.hit}
             style={{
-              minHeight: t.compact ? 40 : 34,
+              minHeight: 44, maxWidth: "100%",
               justifyContent: "center",
               paddingHorizontal: 12,
               borderRadius: t.radius.pill,
@@ -853,7 +773,7 @@ export function ConfirmButton({
   const [armed, setArmed] = useState(false);
   if (!armed) return <Button label={label} variant={variant} onPress={() => setArmed(true)} />;
   return (
-    <View style={{ flexDirection: "row", gap: t.space.sm }}>
+    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: t.space.sm }}>
       <Button
         label={confirmLabel}
         variant="danger"
@@ -867,51 +787,8 @@ export function ConfirmButton({
   );
 }
 
-export function Segmented<T extends string>({
-  options,
-  value,
-  onChange,
-}: {
-  options: Array<{ value: T; label: string; disabled?: boolean }>;
-  value: T;
-  onChange: (value: T) => void;
-}) {
-  const t = useTokens();
-  return (
-    <View
-      style={{
-        flexDirection: "row",
-        backgroundColor: t.color.surface2,
-        borderRadius: t.radius.md,
-        padding: 3,
-        alignSelf: "flex-start",
-      }}
-    >
-      {options.map((option) => {
-        const active = option.value === value;
-        return (
-          <Pressable
-            key={option.value}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: active, disabled: Boolean(option.disabled) }}
-            disabled={option.disabled}
-            onPress={() => onChange(option.value)}
-            hitSlop={t.control.hit}
-            style={{
-              paddingHorizontal: 14,
-              minHeight: t.control.min,
-              alignItems: "center",
-              justifyContent: "center",
-              borderRadius: t.radius.md - 2,
-              backgroundColor: active ? t.color.surface0 : "transparent",
-            }}
-          >
-            <Text style={{ ...TYPE.secondary, fontWeight: "600", color: option.disabled ? t.color.disabled : active ? t.color.fg : t.color.muted }}>{option.label}</Text>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
+export function Segmented<T extends string>(props: ChoiceProps<T>) {
+  return <DetailChoices {...props} color={useTokens().color} />;
 }
 
 const inputStyle = (t: Tokens, mono: boolean | undefined) =>
@@ -926,47 +803,9 @@ const inputStyle = (t: Tokens, mono: boolean | undefined) =>
     ...(mono ? { fontFamily: t.compact ? "monospace" : "Menlo", fontSize: TYPE.mono.fontSize } : { fontSize: TYPE.body.fontSize }),
   }) as const;
 
-export function Field({
-  label,
-  value,
-  onChangeText,
-  placeholder,
-  multiline,
-  mono,
-  minHeight,
-  autoFocus,
-  hint,
-}: {
-  label?: string;
-  value: string;
-  onChangeText: (value: string) => void;
-  placeholder?: string;
-  multiline?: boolean;
-  mono?: boolean;
-  minHeight?: number;
-  autoFocus?: boolean;
-  hint?: string;
-}) {
+export function Field(props: DetailFieldProps) {
   const t = useTokens();
-  return (
-    <View style={{ gap: 6 }}>
-      {label ? <Text style={t.text.label}>{label}</Text> : null}
-      <TextInput
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={t.color.placeholder}
-        accessibilityLabel={label ?? placeholder}
-        multiline={multiline}
-        autoFocus={autoFocus}
-        autoCorrect={false}
-        autoCapitalize="none"
-        spellCheck={false}
-        style={{ ...inputStyle(t, mono), minHeight: minHeight ?? (multiline ? 120 : t.control.min), textAlignVertical: multiline ? "top" : "center" }}
-      />
-      {hint ? <Text style={t.text.caption}>{hint}</Text> : null}
-    </View>
-  );
+  return <DetailField {...props} color={t.color} monoStyle={t.text.mono} />;
 }
 
 export function ComboBox({
@@ -1017,12 +856,15 @@ export function ComboBox({
           {matches.map((option, index) => (
             <Pressable
               key={option.value}
+              accessibilityRole="button"
+              accessibilityState={{ selected: option.value === value, disabled: !!option.disabled }}
               disabled={option.disabled}
               onPress={() => {
                 onChange(option.value);
                 setOpen(false);
               }}
               style={({ pressed }) => ({
+                minHeight: 44, justifyContent: "center",
                 paddingVertical: 10,
                 paddingHorizontal: 12,
                 borderTopWidth: index === 0 ? 0 : 1,
