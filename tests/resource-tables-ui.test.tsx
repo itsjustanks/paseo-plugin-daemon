@@ -231,7 +231,7 @@ describe("readable host navigation", () => {
     const item = { id: "tree-sidebar", state: "available" };
     catalog.list.mockImplementation(async () => [item, { id: "zerosub", state: "disabled" }]);
     catalog.install.mockImplementation(async () => { item.state = "running"; return item; });
-    const { renderer } = await mount(<ToolsFrame theme={theme} hostId="demo" hostLabel="Build machine" compact tab="enhancements" go={vi.fn()}>{null}</ToolsFrame>);
+    const { renderer } = await mount(<ToolsFrame theme={theme} hostId="demo" hostLabel="Build machine" compact tab="recommended" go={vi.fn()}>{null}</ToolsFrame>);
     await rendered(() => expect(buttons(renderer, "Install Tree Sidebar")).toHaveLength(1));
     expect(buttons(renderer, "Install ZeroSub")).toHaveLength(0);
     await press(renderer, "Install Tree Sidebar");
@@ -248,6 +248,7 @@ describe("readable host navigation", () => {
     const { renderer } = await mount(<ToolsFrame theme={theme} compact tab="enhancements" go={vi.fn()}>{null}</ToolsFrame>);
     expect(text(renderer.toJSON())).toContain("Settings → Sidebar");
     expect(text(renderer.toJSON())).toContain("Select Search to open the Command Center");
+    expect(text(renderer.toJSON())).not.toContain("Find a plugin");
   });
   it("keeps the rail mounted through tab changes and small width fluctuations", async () => {
     const select = vi.fn();
