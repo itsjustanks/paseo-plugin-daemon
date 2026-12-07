@@ -103,9 +103,55 @@ export class Sandboxes {
     return this.serialize(() => this.apply(name, action, size, undefined, image));
   }
 
+  // Only opt-in workers have provider-managed exits. Polling status never starts compute.
+  async inventory(chatId?: string) {
+    return this.serialize(async () => {
+      const rows = await this.list();
+      const selected = rows.filter(row => chatId === undefined || row.chatId === chatId);
+      const candidates = selected.filter(row => row.spec?.idleMinutes && row.id && (row.phase === "running" || row.phase === "saving-exit"));
+      const unavailable = new Set<string>();
+      let client: ModalClient | undefined;
+      try {
+        if (candidates.length) {
+          client = await this.connect();
+          const { environmentId } = await client.environments.fromContext();
+          for (const row of candidates) {
+            if (row.environmentId !== environmentId) { unavailable.add(row.name); continue; }
+            try { await this.observeExit(client, row, rows); }
+            catch { unavailable.add(row.name); }
+          }
+        }
+      } catch { candidates.forEach(row => unavailable.add(row.name)); }
+      finally { client?.close(); }
+      return selected.map(row => unavailable.has(row.name) ? { ...row, syncUnavailable: true } : row);
+    });
+  }
+
+  private async observeExit(client: ModalClient, row: SandboxRecord, rows: SandboxRecord[]) {
+    if (!row.id || !row.spec?.idleMinutes || (row.phase !== "running" && row.phase !== "saving-exit")) return;
+    const { NotFoundError, SnapshotCreationError, TimeoutError } = await import("modal");
+    const box = await client.sandboxes.fromId(row.id);
+    if (row.phase === "running" && await box.poll() === null) return;
+    let patch: Partial<SandboxRecord>;
+    try {
+      const snapshot = await box.experimentalGetExitSnapshot({ timeoutMs: 0 });
+      patch = { image: snapshot.imageId, exitImage: true, lastSandboxId: row.id, id: null, phase: "paused",
+        previousImages: row.image && row.image !== snapshot.imageId ? [...row.previousImages, row.image] : row.previousImages };
+    } catch (error) {
+      if (error instanceof TimeoutError) {
+        if (row.phase === "saving-exit") return;
+        patch = { phase: "saving-exit" };
+      } else if (error instanceof SnapshotCreationError || error instanceof NotFoundError) patch = { phase: "snapshot-failed" };
+      else throw error;
+    }
+    const updated = { ...row, ...patch };
+    await this.save(rows.map(item => item === row ? updated : item));
+    Object.assign(row, updated);
+  }
+
   async chatWorker(chatId: string) {
-    const row = (await this.list()).find(item => item.chatId === chatId);
-    return row ? { name: row.name, id: row.id, size: row.size, phase: row.phase } : null;
+    const [row] = await this.inventory(chatId);
+    return workerStatus(row);
   }
 
   startChatWorker(chatId: string, size?: string, image?: string) {
@@ -116,13 +162,13 @@ export class Sandboxes {
       if (row && image && image !== (row.spec?.imageName ?? defaults.defaultImage)) throw Error("This chat already has a worker with a different image.");
       if (row && size && row.size !== size) throw Error("This chat already has a " + row.size + " worker. Export its results before changing size.");
       await this.apply(name, row?.phase === "paused" ? "resume" : "create", size, chatId, image);
-      return this.chatWorker(chatId);
+      return workerStatus((await this.list()).find(item => item.chatId === chatId));
     });
   }
 
   removeChatWorker(chatId: string, sandboxId: string) {
     return this.serialize(async () => {
-      const worker = await this.chatWorker(chatId);
+      const worker = workerStatus((await this.list()).find(item => item.chatId === chatId));
       if (!worker) return { removed: true };
       if (!worker.id || worker.id !== sandboxId) throw Error("Worker identity changed. Check this chat’s worker status.");
       await this.apply(worker.name, "remove", worker.size);
@@ -140,7 +186,7 @@ export class Sandboxes {
       const preset = prefs.sizes.find(p => p.name === (size ?? prefs.defaultSize));
       const base = prefs.images.find(p => p.name === (image ?? prefs.defaultImage));
       if (!preset || !base) throw Error("Choose a configured worker size and image.");
-      row = { name, size: preset.name, spec: { app: prefs.app, cpu: preset.cpu, memoryMiB: preset.memoryMiB, imageName: base.name, source: base.source }, ...(chatId ? { chatId } : {}), previousImages: [], generation: 0, phase: "creating", id: null, image: null };
+      row = { name, size: preset.name, spec: { idleMinutes: prefs.idleMinutes, app: prefs.app, cpu: preset.cpu, memoryMiB: preset.memoryMiB, imageName: base.name, source: base.source }, ...(chatId ? { chatId } : {}), previousImages: [], generation: 0, phase: "creating", id: null, image: null };
       rows.push(row);
     }
     const client = await this.connect();
@@ -151,6 +197,12 @@ export class Sandboxes {
         // Bind before allocation so an expired token can be replaced using the new token alone.
         row.environmentId = environmentId;
         await this.save(rows);
+      }
+      if (action !== "remove") {
+        await this.observeExit(client, row, rows);
+        if (row.phase === "saving-exit") throw Error("Modal is saving the filesystem. Check worker status again.");
+        if (row.phase === "snapshot-failed") throw Error("The latest filesystem snapshot is unavailable. Review this worker in Machines.");
+        if (chatId && row.phase === "paused" && action === "create") action = "resume";
       }
       if ((action === "create" || action === "resume") && row.phase === "running") {
         if (chatId) {
@@ -172,16 +224,19 @@ export class Sandboxes {
         row.phase = "running";
         await this.save(rows);
       } else if (action === "pause" && row.id && (row.phase === "running" || row.phase === "pausing")) {
-        const box = await client.sandboxes.fromId(row.id);
+        const id = row.id;
         if (row.phase === "running") {
+          const box = await client.sandboxes.fromId(id);
           const snapshot = await box.snapshotFilesystem({ ttlMs: null });
           if (row.image) row.previousImages.push(row.image);
           row.image = snapshot.imageId;
+          row.exitImage = false;
           row.phase = "pausing";
           await this.save(rows);
 
         }
-        await forgetMissing(() => box.terminate({ wait: true }));
+        await stopWorker(client, id, row);
+        row.lastSandboxId = id;
         row.id = null;
         row.phase = "paused";
         await this.save(rows);
@@ -198,9 +253,11 @@ export class Sandboxes {
         await this.save(rows);
         if (row.id) {
           const id = row.id;
-          await forgetMissing(async () => (await client.sandboxes.fromId(id)).terminate({ wait: true }));
+          await stopWorker(client, id, row);
         }
-        for (const imageId of [...row.previousImages, ...(row.image ? [row.image] : [])]) await forgetMissing(() => client.images.delete(imageId));
+        for (const imageId of new Set([...row.previousImages, ...(row.image ? [row.image] : [])])) {
+          if (imageId !== row.spec?.source) await forgetMissing(() => client.images.delete(imageId));
+        }
         await this.save(rows.filter(s => s !== row));
       } else throw Error("Finish the current sandbox operation before continuing.");
       return { ok: true as const };
@@ -232,7 +289,9 @@ export class Sandboxes {
       const base = !row.image && layers ? client.images.fromRegistry(layers.base) : null;
       const image = base && layers ? (layers.commands.length ? base.dockerfileCommands(layers.commands) : base)
         : await client.images.fromId(row.image ?? source);
-      box = await client.sandboxes.create(app, image, { name, cpu: spec.cpu, memoryMiB: spec.memoryMiB, timeoutMs: 24 * 60 * 60_000, tags: { owner: key, ...(row.chatId ? { paseoWorker: row.name } : {}) } });
+      box = await client.sandboxes.create(app, image, { name, cpu: spec.cpu, memoryMiB: spec.memoryMiB, timeoutMs: 24 * 60 * 60_000,
+        ...(row.spec?.idleMinutes ? { idleTimeoutMs: row.spec.idleMinutes * 60_000, experimentalOptions: { enable_exit_snapshot: true } } : {}),
+        tags: { owner: key, ...(row.chatId ? { paseoWorker: row.name } : {}) } });
     }
     const tags = await box.getTags();
     if (tags.owner !== key) throw Error("The cloud sandbox belongs to a different host.");
@@ -240,9 +299,29 @@ export class Sandboxes {
   }
 }
 
+function workerStatus(row?: SandboxRecord & { syncUnavailable?: boolean }) {
+  return row ? { name: row.name, id: row.id ?? (row.phase === "paused" ? row.lastSandboxId ?? null : null), size: row.size, phase: row.phase,
+    ...(row.spec?.idleMinutes ? { idleMinutes: row.spec.idleMinutes } : {}), ...(row.syncUnavailable ? { syncUnavailable: true } : {}) } : null;
+}
+
+// Manual pause already has an indefinite snapshot. Delete the extra exit image on manual stop or removal.
+async function stopWorker(client: ModalClient, id: string, row: SandboxRecord) {
+  await forgetMissing(async () => {
+    const box = await client.sandboxes.fromId(id);
+    await forgetMissing(() => box.terminate({ wait: true }));
+    if (!row.spec?.idleMinutes) return;
+    const { SnapshotCreationError } = await import("modal");
+    let image;
+    try { image = await box.experimentalGetExitSnapshot({ timeoutMs: 5000 }); }
+    catch (error) { if (error instanceof SnapshotCreationError) return; throw error; }
+    if (image.imageId !== row.image && image.imageId !== row.spec.source && !row.previousImages.includes(image.imageId))
+      await forgetMissing(() => client.images.delete(image.imageId));
+  });
+}
+
 export function registerSandboxes(server: PluginServerContext) {
   const service = new Sandboxes();
-  server.handle(sandboxList, () => service.list());
+  server.handle(sandboxList, () => service.inventory());
   server.handle(sandboxAccount, () => service.account());
   server.handle(modalChoices, () => service.choices());
   server.handle(modalSetup, () => service.setup());

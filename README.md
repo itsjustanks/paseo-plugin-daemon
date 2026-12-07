@@ -33,7 +33,10 @@ Pair a computer through Paseo’s host picker. For a cloud command worker, open 
 **Worker preferences** sets the app, named CPU and memory sizes, and Dockerfile or prebuilt image defaults.
 
 Select **Modal worker** beside the composer to remember a size and image for that chat. Selection is free.
-Starting or resuming the worker starts billing. Worker files survive a manual **Pause**. Export results before removal.
+Starting or resuming the worker starts billing. A manual **Pause** saves the filesystem before stopping compute.
+Under **Worker preferences → Pause when idle**, select 15, 30 or 60 minutes for new workers. The default is Off.
+Modal tracks command activity on its servers. After shutdown, Tools checks for the exit snapshot when you open Machines
+or request worker status. A successful automatic snapshot can be restored for 30 days. Export results before removal.
 
 ## Find a project or a skill
 
