@@ -1,6 +1,6 @@
 ---
 name: tools-modal-worker
-description: Use Modal for this build, test, typecheck or large Linux job from a Paseo chat. Stage exact inputs, run commands, return results and retire the worker.
+description: Use Modal for a build, test, typecheck or heavy Linux job from Paseo. Return results and retire the worker.
 ---
 
 1. Keep the conversation on its current host. An explicit “use Modal for this build” authorizes the worker
