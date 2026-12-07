@@ -13,13 +13,13 @@ type HeadingProps = {
 };
 
 export function PageHeading({ title, colors, compact, panel, caption, statusColor, action }: HeadingProps) {
-  const size = panel ? 22 : compact ? 26 : TYPE.page.fontSize;
+  const size = panel ? 18 : compact ? 22 : 26;
   return <View testID="tools-page-heading" style={{
     gap: SPACE.xs, borderBottomWidth: 1, borderColor: colors.border, paddingBottom: compact || panel ? SPACE.row : SPACE.md,
   }}>
     <View style={{ flexDirection: "row", alignItems: "center", minHeight: 44, gap: SPACE.row }}>
       <Text accessibilityRole="header" aria-level={1} style={{
-        flex: 1, minWidth: 0, fontSize: size, lineHeight: size + 8, fontWeight: "600", letterSpacing: -0.65, color: colors.fg,
+        flex: 1, minWidth: 0, fontSize: size, lineHeight: size + 8, fontWeight: "600", letterSpacing: -0.4, color: colors.fg,
       }}>{title}</Text>
       {action ? <View style={{ maxWidth: "50%", flexShrink: 0 }}>{action}</View> : null}
     </View>

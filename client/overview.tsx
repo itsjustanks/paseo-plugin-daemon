@@ -16,6 +16,7 @@ const FEATURES: Record<Exclude<TabId, "overview">, string> = {
   connections: "Paired computers and private links",
   connectors: "MCP servers, accounts and project access",
   skills: "Install skills and review where they run",
+  instructions: "Default prompt, appended instructions and agent profiles",
   memories: "Account and project instructions",
   enhancements: "Sidebar views and navigation",
   recommended: "Browse and install plugins for this host",
@@ -33,6 +34,9 @@ export function ToolsOverview({ theme, compact, hostId, checks, go, fold, openPa
   }).filter(Boolean).join(" · ");
   return <View style={{ gap: SPACE.section }}>
     <Accordion theme={theme}>
+      <AccordionItem theme={theme} compact={compact} icon="Users" title="Share a chat" summary="Guest access and prompt approvals">
+        <Text style={{ ...TYPE.body, color: theme.colors.foreground }}>Open the chat and enter /guest, or choose Share this chat with a guest in Command Center. Set a PIN, publish the replies you want to share and review each proposed prompt before it runs.</Text>
+      </AccordionItem>
       <AccordionItem key={fold.id === "setup" ? fold.asked : "setup"} theme={theme} compact={compact} icon="ListChecks"
         title="Setup checks" summary={summary} open={fold.id === "setup"}>
         <Checks theme={theme} checks={checks} />

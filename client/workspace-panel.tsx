@@ -40,16 +40,22 @@ const ROWS_FOLDED = 8;
 export function WorkspacePanel(props: PluginWorkspacePanelProps & { onWatchBrowser?(workspaceId: string): void }) {
   const settings = useSettings(hostsSettings);
   // Hooks run unconditionally; the scope decision happens after them.
-  const tokens = useUi(props.theme, props.layout.compact);
+  const [narrowPane, setNarrowPane] = useState(false);
+  const compact = props.layout.compact || narrowPane;
+  const tokens = useUi(props.theme, compact);
   const values = settings.status === "ready" ? settings.values : HOSTS_SETTINGS_DEFAULTS;
-  if (values.panelScope === "host") return <DaemonSurface {...props} />;
-  return (
+  return <View style={{ flex: 1, minWidth: 0 }} onLayout={({ nativeEvent }) => {
+    const width = nativeEvent.layout.width;
+    if (width > 0) setNarrowPane(width < 640);
+  }}>
+    {values.panelScope === "host" ? <DaemonSurface {...props} layout={{ ...props.layout, compact }} /> : (
     <TokensProvider value={tokens}>
       <HostsNavigationProvider navigation={props.navigation} hostId={props.host.id}>
       <SayRoot><WorkspaceBody key={`${props.host.id}:${props.workspaceId}`} theme={props.theme} hostId={props.host.id} hostLabel={props.host.label} workspaceId={props.workspaceId} intervalSeconds={values.snapshotIntervalSeconds} minutes={values.tunnelMinutes} settingsLoading={settings.status === "loading"} onWatchBrowser={props.onWatchBrowser ? () => props.onWatchBrowser!(props.workspaceId) : undefined} /></SayRoot>
       </HostsNavigationProvider>
     </TokensProvider>
-  );
+    )}
+  </View>;
 }
 
 /**

@@ -42,6 +42,7 @@ export type SkillLocation = z.infer<typeof SkillLocationSchema>;
 export const SkillProblemSchema = z.object({ code: z.string(), severity: z.string(), message: z.string() });
 
 export const SkillSchema = z.object({
+  modifiedAt: z.number().optional(),
   /** Opaque: stable across reads while the skill's folder stays where it is. */
   id: z.string(),
   name: z.string(),

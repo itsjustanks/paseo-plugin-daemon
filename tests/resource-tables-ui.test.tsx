@@ -18,7 +18,7 @@ vi.mock("@getpaseo/plugin/client", () => ({
 }));
 vi.mock("@getpaseo/plugin/client/ui", async () => {
   const React = await import("react");
-  return { SettingsCard: ({ children }: { children: React.ReactNode }) => React.createElement("SettingsCard", {}, children), SettingsSelect: (props: Record<string, unknown>) => React.createElement("SettingsSelect", props) };
+  return { AgentChat: (props: Record<string, unknown>) => React.createElement("AgentChat", props), HtmlFrame: (props: Record<string, unknown>) => React.createElement("HtmlFrame", props), SettingsCard: ({ children }: { children: React.ReactNode }) => React.createElement("SettingsCard", {}, children), SettingsSelect: (props: Record<string, unknown>) => React.createElement("SettingsSelect", props) };
 });
 vi.mock("@getpaseo/plugin/client/react-native", () => ({ Icon: () => null, useToast: undefined, copyText: undefined, Modal: undefined }));
 // Housekeeping has its own settings/RPC tests; these tests exercise table actions only.
@@ -26,8 +26,10 @@ vi.mock("../client/housekeeping", () => ({ HousekeepingSection: () => React.crea
 vi.mock("react-native", async () => {
   const React = await import("react");
   const make = (name: string) => (props: Record<string, unknown>) => React.createElement(name, props, props.children as React.ReactNode);
-  return { Modal: (props: Record<string, unknown>) => props.visible ? React.createElement("Modal", props, props.children as React.ReactNode) : null, ...Object.fromEntries(["View", "Text", "Pressable", "TextInput", "ScrollView", "ActivityIndicator"].map((name) => [name, make(name)])) };
+  return { Platform: { OS: "web" }, Modal: (props: Record<string, unknown>) => props.visible ? React.createElement("Modal", props, props.children as React.ReactNode) : null, ...Object.fromEntries(["View", "Text", "Pressable", "TextInput", "ScrollView", "ActivityIndicator"].map((name) => [name, make(name)])) };
 });
+const { GuestPanel } = await import("../client/guest");
+const { ChatPage } = await import("../client/chat-page");
 const { ProcessesTab, processesKey, ProcessItem } = await import("../client/processes");
 const { WorkspaceList, WorkspaceRow, CacheList } = await import("../client/workspaces");
 const { ConnectorWorkspaces, workspaceConnectorOpener } = await import("../client/connectors");
@@ -226,6 +228,15 @@ describe("readable host navigation", () => {
     for (const label of ["Overview", "Processes", "Workspaces", "Machines", "Connectors", "Help"]) expect(text(renderer.toJSON())).toContain(label);
     await press(renderer, "Help");
     expect(select).toHaveBeenCalledWith("help");
+  });
+  it.each([true, false])("keeps account routes usable during inventory retry (compact=%s)", async compact => {
+    catalog.list.mockResolvedValueOnce({ malformed: true }).mockResolvedValueOnce([{ id: "zerosub", state: "running" }]);
+    const { renderer } = await mount(<ToolsFrame theme={theme} hostId="demo" compact={compact} tab="zerosub" go={vi.fn()}>{null}</ToolsFrame>);
+    await rendered(() => expect(buttons(renderer, "Retry plugin inventory")).toHaveLength(1));
+    expect(buttons(renderer, "Provider accounts")).toHaveLength(1);
+    await press(renderer, "Retry plugin inventory");
+    await rendered(() => expect(buttons(renderer, "Retry plugin inventory")).toHaveLength(0));
+    expect(buttons(renderer, "Switching preferences")).toHaveLength(1);
   });
   it("requires host-specific confirmation before installing and preserves disabled choices", async () => {
     const item = { id: "tree-sidebar", state: "available" };
@@ -444,5 +455,36 @@ describe("workspace browser integration", () => {
   it("keeps unlinked folders without an invented browser workspace action", async () => {
     const { renderer } = await mount(<WorkspaceRow theme={theme} compact workspace={workspaceUsage({ state: "unlinked" })} checking={false} onWatchBrowser={vi.fn()} />);
     expect(renderer.root.findAll(node => (node.type as unknown) === "Pressable" && String(node.props.accessibilityLabel).startsWith("Watch agent browser"))).toHaveLength(0);
+  });
+});
+
+describe("Paseo 0.20 owner panels", () => {
+  const context: React.ComponentProps<typeof GuestPanel> = {
+    context: "agent", host: { id: "demo", label: "Test host" }, agentId: "current-chat",
+    workspaceId: "workspace", layout: { compact: false, platform: "web" }, theme,
+  };
+  it("mounts the owner's current chat on demand without a guest composer or sends", async () => {
+    rpc.other.mockResolvedValue({ active: true, state: "open", prompts: [], expires: Date.now() + 1000 });
+    const { renderer } = await mount(<GuestPanel {...context} />);
+    await rendered(() => expect(buttons(renderer, "Review the conversation")).toHaveLength(1));
+    const chats = () => renderer.root.findAll(node => (node.type as unknown) === "AgentChat");
+    expect(chats()).toHaveLength(0);
+    await press(renderer, "Review the conversation");
+    expect(chats()[0].props).toMatchObject({ agentId: "current-chat", hostId: "demo", composer: false });
+    await press(renderer, "Hide conversation");
+    expect(chats()).toHaveLength(0);
+    expect(rpc.other.mock.calls.every(([input]) => input.agentId === "current-chat")).toBe(true);
+  });
+  it("sizes a saved page in the host frame and keeps source available after a script error", async () => {
+    rpc.other.mockResolvedValue({ html: "<h1>Decision</h1>", revision: "first", path: "page.html" });
+    const { renderer } = await mount(<ChatPage {...context} />);
+    const frames = () => renderer.root.findAll(node => (node.type as unknown) === "HtmlFrame");
+    await rendered(() => expect(frames()).toHaveLength(1));
+    expect(frames()[0].props).toMatchObject({ html: "<h1>Decision</h1>", autoHeight: { min: 160, max: 760 } });
+    await act(() => frames()[0].props.onError({ type: "script" }));
+    expect(text(renderer.toJSON())).toContain("preview reported an error");
+    await press(renderer, "Source");
+    expect(frames()).toHaveLength(0);
+    expect(text(renderer.toJSON())).toContain("<h1>Decision</h1>");
   });
 });

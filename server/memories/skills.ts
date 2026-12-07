@@ -92,7 +92,7 @@ export type SkillsDiscovery = {
 
 // ------------------------------------------------------------------ caches (stat-keyed, nothing but headers and counts)
 
-type HeaderEntry = { stamp: string; header: SkillHeader; hash: string; bytes: number; runs: string | null };
+type HeaderEntry = { stamp: string; modifiedAt: number; header: SkillHeader; hash: string; bytes: number; runs: string | null };
 type FolderEntry = { stamp: string; files: number; bytes: number; scripts: number };
 const headers = new Map<string, HeaderEntry>();
 const folders = new Map<string, FolderEntry>();
@@ -154,7 +154,7 @@ async function readHeader(path: string, seen: Set<string>): Promise<HeaderEntry 
     ...(parsed.userInvocable !== undefined ? { userInvocable: parsed.userInvocable } : {}),
   };
   const runs = skillMdRunsCommands(source);
-  const entry = { stamp, header, hash: sha256(bytes), bytes: bytes.length, runs: runs === null ? null : own(runs) };
+  const entry = { stamp, modifiedAt: stat.mtimeMs, header, hash: sha256(bytes), bytes: bytes.length, runs: runs === null ? null : own(runs) };
   headers.set(path, entry);
   return entry;
 }
@@ -486,6 +486,7 @@ export async function discoverSkills(paseo: Paseo | null, { refresh = false } = 
         state: {},
         can: { turnOff: [], remove: false, link: false },
         skillMd,
+        modifiedAt: head.modifiedAt,
         header,
         hash: head.hash,
         homeRoot,

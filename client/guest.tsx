@@ -1,3 +1,4 @@
+import * as HostUI from "@getpaseo/plugin/client/ui";
 import { useRpc, type PluginAgentPanelProps } from "@getpaseo/plugin/client";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import React, { useState } from "react";
@@ -5,6 +6,9 @@ import { ScrollView, Text, TextInput, View } from "react-native";
 import { guestApprove, guestCreate, guestDismiss, guestPublish, guestStatus, guestStop } from "../shared/guest";
 import { Button, Meta, Row, SectionTitle, SPACE, TYPE } from "./kit";
 import { useCopy } from "./feedback";
+
+// Public in Paseo 0.20; older clients omit this component.
+const { AgentChat } = HostUI as { AgentChat?: React.ComponentType<{ agentId: string; hostId: string; composer: false }> };
 
 export function GuestPanel(props: PluginAgentPanelProps) {
   return <GuestChat key={props.host.id + "/" + props.agentId} {...props} />;
@@ -15,6 +19,7 @@ function GuestChat({ agentId, host, theme }: PluginAgentPanelProps) {
   const approve = useRpc(guestApprove);
   const copy = useCopy();
   const [pin, setPin] = useState(""), [text, setText] = useState("");
+  const [showChat, setShowChat] = useState(false);
   const view = useQuery({ queryKey: ["daemon-link", host.id, agentId, "guest"], queryFn: () => read({ agentId }), refetchInterval: q => q.state.data?.active ? 4000 : false, retry: false });
   const action = useMutation({ mutationFn: (f: () => Promise<unknown>) => f(), onSettled: () => view.refetch() });
   const body = { ...TYPE.body, color: theme.colors.foreground };
@@ -25,6 +30,8 @@ function GuestChat({ agentId, host, theme }: PluginAgentPanelProps) {
     {view.isError && <Button theme={theme} label="Retry guest view" onPress={() => { void view.refetch(); }} />}
     {action.isError && <Text style={body}>The action failed. Check the view and retry.</Text>}
     {view.data && (view.data.active ? <>
+      {AgentChat && <Button theme={theme} label={showChat ? "Hide conversation" : "Review the conversation"} onPress={() => setShowChat(!showChat)} />}
+      {showChat && AgentChat && <View style={{ height: 400 }}><AgentChat agentId={agentId} hostId={host.id} composer={false} /></View>}
       <Meta theme={theme}>{view.data.state} · Expires {new Date(view.data.expires!).toLocaleTimeString()}</Meta>
       <Row>{view.data.url && <Button theme={theme} label="Copy guest link" primary onPress={() => { void copy(view.data!.url!, "Guest link copied", { verbatim: true }); }} />}
         <Button theme={theme} label="End guest access" disabled={action.isPending} onPress={() => action.mutate(() => stop({ agentId }))} /></Row>

@@ -2,10 +2,10 @@ import { defineRpc } from "@getpaseo/plugin";
 import { z } from "zod";
 
 export const recommendations = [
+  { id: "genui", source: "anh-chu/genui", name: "Generative UI", detail: "Show interactive cards inside chats." },
   { id: "tree-sidebar", source: "nightwatcher314/tree-sidebar", name: "Tree Sidebar", detail: "Follow agents and their children across projects and worktrees." },
   { id: "zerosub", source: "kapybara-org/zerosub", name: "ZeroSub", detail: "Manage multiple provider accounts." },
   { id: "personal-assistants", source: "zwmmm/personal-assistants", name: "Paseo Bots", detail: "Run personal assistants on this host." },
-  { id: "genui", source: "anh-chu/genui", name: "Generative UI", detail: "Show interactive cards inside chats." },
   { id: "beautiful-chat", source: "aborakati/beautiful-chat", name: "Beautiful Chat", detail: "Customize how conversations look." },
   { id: "remote-browser", source: "sbhas2k/remote-browser", name: "Remote Browser", detail: "Use a browser on a connected machine." },
   { id: "computer-use", source: "kevinle128/computer-use", name: "Computer Use", detail: "Interact with the host desktop." },

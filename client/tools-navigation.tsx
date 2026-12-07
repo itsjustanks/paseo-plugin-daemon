@@ -7,7 +7,7 @@ import { TAB_ICONS, TabBar } from "./navigation";
 export const DESTINATION_GROUPS = [
   { title: "Monitor", ids: ["overview", "host", "processes", "usage"] },
   { title: "Manage", ids: ["workspaces", "connections", "connectors", "zerosub"] },
-  { title: "Knowledge", ids: ["skills", "memories"] },
+  { title: "Knowledge", ids: ["skills", "memories", "instructions"] },
   { title: "Customize", ids: ["enhancements", "recommended"] },
   { title: "Support", ids: ["help"] },
 ] as const;

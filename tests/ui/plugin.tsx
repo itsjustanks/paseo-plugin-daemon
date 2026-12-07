@@ -105,6 +105,7 @@ const watched = () => busy ? [
 ] : [];
 const demoPlugins = new Set(params.has("disabledZeroSub") ? ["tree-sidebar"] : ["tree-sidebar", "zerosub"]);
 let revision = 1;
+let instructionRevision = 1, defaultPrompt = "", inventoryReads = 0;
 let modalPrefs = modalDefaults, modalRevision: string | null = null;
 const stub = async (name: string, input: any) => {
   (window as any).__fixtureCalls.push({ name, input: name === "daemon-link.modal.account" ? "[masked]" : input });
@@ -112,6 +113,7 @@ const stub = async (name: string, input: any) => {
     const response = await fetch("/__managed-browser/rpc", { method: "POST", headers: { "Content-Type": "application/json", "x-hosts-fixture": "owned-browser-test" }, body: JSON.stringify({ name, input }) });
     const result = await response.json(); if (!response.ok) throw new Error(result.error); return result;
   }
+  if (name === "daemon-link.recommendations.list" && params.has("inventoryRetry") && inventoryReads++ === 0) throw new Error("Host unavailable");
   if (name === "daemon-link.recommendations.list") return ["tree-sidebar", "zerosub", "personal-assistants"].map(id => ({
     id, state: demoPlugins.has(id) ? "running" : id === "zerosub" ? "disabled" : "available",
   }));
@@ -150,7 +152,7 @@ const stub = async (name: string, input: any) => {
     const skill = { id: "sk_0123456789abcdef01234567", name: "layout-review", folder: "layout-review", path,
       description: "Review long labels, touch targets and focus order across layouts.", locations: [{ path, root: "project-agents" }],
       provenance: "local", scope: "project", projectPath: "/projects/library", access: "read-only", readBy: ["codex"],
-      files: 1, bytes: 140, listing: { claude: 0, codex: 44 }, can: {} };
+      modifiedAt: Date.UTC(2026, 10, 2), files: 1, bytes: 140, listing: { claude: 0, codex: 44 }, can: {} };
     if (name === skillDetail.name) return skillDetail.output.parse({ skill, body: "# Layout review\n\nCheck keyboard focus before approving the layout.",
       fileList: [{ path: "SKILL.md", bytes: 140, kind: "text", executable: false }] });
     const populated = params.has("populated");
@@ -294,6 +296,13 @@ const stub = async (name: string, input: any) => {
     budgetValues = input.values;
     return { status: "saved", revision: String(budgetRevision), values: budgetValues };
   }
+  if (name === "settings.agent-instructions.read") return { status: "ready", revision: String(instructionRevision), values: { defaultPrompt } };
+  if (name === "settings.agent-instructions.write") {
+    if (input.revision !== String(instructionRevision)) throw new Error("Settings changed");
+    defaultPrompt = input.values.defaultPrompt; instructionRevision++;
+    return { status: "saved", revision: String(instructionRevision), values: { defaultPrompt } };
+  }
+  if (name === "paseo-memories.prompt-get") return { value: "", masked: false, providers: [], note: "", secrets: 0, bytes: 0, tokens: 0 };
   if (name === "settings.hosts.read") return { status: "ready", revision: String(revision), values: settings };
   if (name === "settings.hosts.write") { settings = input.values; revision++; return { status: "saved", revision: String(revision), values: settings }; }
   if (name === "daemon-link.peers.status") return { relayState: "off", grants: [], peers: empty ? [] : [peer], forwards };
@@ -356,7 +365,7 @@ export const Modal = Object.assign(({ children, open, title }: any) => open ? cr
 export function useSettings(definition?: any) {
   if (definition?.id === "browser-display-preferences") return { status: "ready", values: { captureQuality: "medium", favoritePresetIds: [] }, revision: "1", saving: false, saveError: null, save: async () => true, reload: async () => {}, reset: async () => true };
   const [state, setState] = useState<any>({ status: "loading", saving: false, saveError: null });
-  const id = definition?.id === "chat-spend-warnings" ? definition.id : "hosts";
+  const id = ["chat-spend-warnings", "agent-instructions"].includes(definition?.id) ? definition.id : "hosts";
   const load = useCallback(async () => { const result = await stub("settings." + id + ".read", {}); setState({ ...result, saving: false, saveError: null }); }, [id]);
   useEffect(() => { void load(); }, [load]);
   return { ...state, save: async (values: unknown, rev: string) => { await stub("settings." + id + ".write", { revision: rev, values }); await load(); return true; }, reset: async () => true, reload: load };

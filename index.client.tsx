@@ -58,6 +58,7 @@ export default function contribute(client: PluginClientContext) {
   if (shortcuts) {
     client.addSlashCommand({ name: "pages", description: "Open this chat’s persistent page", argumentHint: "", context: "agent", onSubmit({ openPanel }) { openPanel("chat-page"); } });
     client.addSlashCommand({ name: "burn", description: "Show provider cost and tokens for this chat", argumentHint: "", context: "agent", onSubmit({ openPanel }) { openPanel("chat-burn"); } });
+    client.addSlashCommand({ name: "guest", description: "Share replies and review guest prompts for this chat", argumentHint: "", context: "agent", onSubmit({ openPanel }) { openPanel("guest-view"); } });
     client.addSlashCommand({ name: "create-skill", description: "Write and preview a reusable skill", argumentHint: "", context: "agent", onSubmit() { openSkillEditor(); } });
     client.addSlashCommand({ name: "tools-intro", description: "Send the Tools introduction to this chat", argumentHint: "", context: "agent",
       async onSubmit({ paseo, agent }) { await paseo.agents.ref(agent.id).send(toolsIntro); },
@@ -99,6 +100,11 @@ export default function contribute(client: PluginClientContext) {
     id: "open-recommended-plugins", title: "Recommended plugins", icon: "Puzzle", context: "global",
     keywords: ["tools", "gallery", "install"],
     onSelect(command) { openMainScreen(command, MAIN_SCREEN, { tab: "recommended" }); },
+  });
+  client.addCommandCenterItem({
+    id: "open-instructions", title: "Edit agent instructions", icon: "NotebookPen", context: "global",
+    keywords: ["system prompt", "defaults", "profiles", "knowledge"],
+    onSelect(command) { openMainScreen(command, MAIN_SCREEN, { tab: "instructions" }); },
   });
   client.addCommandCenterItem({
     id: "open-zerosub", title: "Manage ZeroSub", icon: "Users", context: "global",

@@ -446,7 +446,7 @@ function FileEditor({ hostId, source, workspaceId, stamp, codexLock }: { hostId:
   );
 }
 
-function PromptEditor({ hostId }: { hostId: string }) {
+export function PromptEditor({ hostId }: { hostId: string }) {
   const t = useTokens();
   const plain = usePlain();
   const get = useRpc(promptGet);

@@ -197,6 +197,10 @@ function SkillsOverview({ hostId, onGo }: { hostId: string; onGo: (place: Skills
   const { act } = useFindingAction(hostId, onGo);
   // "Show me" on the hero opens the list, so a fix is always pressed where it is explained.
   const [listOpen, setListOpen] = useState(false);
+  const recent = useMemo(() => (inv?.skills ?? [])
+    .filter(skill => skill.modifiedAt !== undefined)
+    .sort((a, b) => b.modifiedAt! - a.modifiedAt! || a.name.localeCompare(b.name) || a.id.localeCompare(b.id))
+    .slice(0, 5), [inv]);
   const empty = inv ? inv.skills.length === 0 : false;
   return (
     <>
@@ -226,7 +230,14 @@ function SkillsOverview({ hostId, onGo }: { hostId: string; onGo: (place: Skills
           {!plain ? inv.checked.concat(inv.notes).map((line) => <Meta key={line}>{line}</Meta>) : null}
         </Disclosure>
       ) : null}
-      <SkillsAbout open={empty} />
+      {recent.length > 0 && <Card>
+        <SectionTitle icon="Clock">Recently updated skills</SectionTitle>
+        {recent.map(skill => <View key={skill.id} style={{ gap: t.space.xs }}>
+          <Link label={skill.name} onPress={() => onGo({ tab: "skills", skillId: skill.id })} />
+          <Meta>{new Date(skill.modifiedAt!).toLocaleDateString()} · {skill.scope}</Meta>
+        </View>)}
+      </Card>}
+      {inv && <SkillsAbout open />}
       {canOpenScreen() ? <QuietLine icon="Brain" links={[{ label: PLAIN.overview.openMemories, onPress: () => openScreenById("memories") }]}>{PLAIN.overview.memoriesPointer}</QuietLine> : null}
     </>
   );
