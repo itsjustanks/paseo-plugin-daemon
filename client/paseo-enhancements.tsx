@@ -30,9 +30,9 @@ export function RecommendedPlugins({ theme, compact, hostId, hostLabel }: Props)
   const [review, setReview] = useState<RecommendationId | null>(null);
   const [notice, setNotice] = useState("");
   const inventory = useQuery({
-    queryKey: ["daemon-link", hostId, "recommended-plugins"], queryFn: () => list({}), retry: false, staleTime: 15000,
+    queryKey: ["daemon-link", hostId, "recommended-plugins"], queryFn: async () => recommendedPlugins.output.parse(await list({})), retry: false, staleTime: 15000,
   });
-  const matches = recommendations.filter(item => (item.name + " " + item.detail).toLowerCase().includes(search.trim().toLowerCase()));
+  const matches = recommendations.filter(item => item.id !== "beautiful-chat" && (item.name + " " + item.detail).toLowerCase().includes(search.trim().toLowerCase()));
   const action = useMutation({
     mutationFn: (id: RecommendationId) => install({ id }),
     onSuccess: async result => {

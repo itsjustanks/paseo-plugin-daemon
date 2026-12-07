@@ -1,3 +1,4 @@
+import { registerDefaultInstructions } from "./server/agent-instructions";
 import { registerChatOperations } from "./server/chat-operations";
 import { recommendedPlugins, installRecommendation } from "./shared/recommendations";
 import { createRecommendations } from "./server/recommendations";
@@ -92,6 +93,7 @@ export default function contribute(server: PluginServerContext) {
   server.handle(diskBrowseStatus, ({ id }) => diskBrowser.status(id));
   server.handle(diskBrowseCancel, ({ id }) => diskBrowser.cancel(id));
   server.handle(connectorSummary, () => readConnectorSummary());
+  const removeDefaultInstructions = registerDefaultInstructions(server);
   const removeResourceGuidance = registerResourceGuidance(server);
   const closeManagedBrowser = contributeManagedBrowser(server);
   server.registerSettings(chatBudgets);
@@ -189,7 +191,7 @@ export default function contribute(server: PluginServerContext) {
   return () => stopActiveWork({
     cross: stopCrossDaemon, recovery: closeRecovery,
     housekeeping: () => runtime.housekeeper.close(), browsers: () => browsers.close(),
-    cancel: [() => closeOperations?.(), () => diskBrowser.close(), closeGuests, closeMemories, closeConnectors, removeHooks, removeResourceGuidance, () => { if (typeof offArchived === "function") offArchived(); }, unsubscribe,
+    cancel: [() => closeOperations?.(), () => diskBrowser.close(), closeGuests, closeMemories, closeConnectors, removeHooks, removeDefaultInstructions, removeResourceGuidance, () => { if (typeof offArchived === "function") offArchived(); }, unsubscribe,
       () => health.close(), () => runtime.guard?.close(), () => runtime.processes.close()],
     close: [closeManagedBrowser, () => runtime.disk.close(), () => runtime.links.close(), () => runtime.peers.close(), () => runtime.transfers.close()],
   }).then(() => undefined);

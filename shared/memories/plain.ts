@@ -433,7 +433,7 @@ export const PLAIN = {
     firstNote: "This project has no notes from Claude yet; the first one you save starts them.",
   },
   prompt: {
-    note: "Agents started from now on follow these; agents already running keep what they started with. Copilot doesn't get them.",
+    note: "Supported providers read these when an agent starts or relaunches. A running agent picks up edits at its next launch. ACP support depends on the provider.",
     placeholder: "Nothing here yet.",
   },
   addNote: {

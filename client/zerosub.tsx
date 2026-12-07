@@ -13,22 +13,26 @@ export function ZeroSub({ theme, compact, hostId, hostLabel, browse }: {
   theme: PluginTheme; compact: boolean; hostId: string; hostLabel?: string; browse(): void;
 }) {
   const list = useRpc(recommendedPlugins);
-  const inventory = useQuery({ queryKey: ["daemon-link", hostId, "recommended-plugins"], queryFn: () => list({}), retry: false, staleTime: 15000 });
-  const installation = inventory.data?.find(row => row.id === "zerosub");
+  const inventory = useQuery({ queryKey: ["daemon-link", hostId, "recommended-plugins"], queryFn: async () => recommendedPlugins.output.parse(await list({})), retry: false, staleTime: 15000 });
+  const installation = Array.isArray(inventory.data) ? inventory.data.find(row => row?.id === "zerosub") : undefined;
   const state = installation?.state;
   const [error, setError] = useState("");
   const colors = theme.colors;
   return <ScrollView contentContainerStyle={{ padding: compact ? SPACE.md : SPACE.section, gap: SPACE.md }}>
     <PageHeading title="ZeroSub" compact={compact} caption={hostLabel} colors={{ fg: colors.foreground, muted: colors.foregroundMuted, border: colors.border }} />
-    {inventory.isError ? <Button theme={theme} label="Retry plugin inventory" onPress={() => void inventory.refetch()} /> : state === "running" ? <>
+    {inventory.isError && <View style={{ gap: SPACE.sm }}>
+      <Meta theme={theme}>{installation ? "Showing the last known plugin status." : "Plugin inventory is unavailable. You can still open ZeroSub on this host."}</Meta>
+      <Button theme={theme} label="Retry plugin inventory" disabled={inventory.isFetching} onPress={() => void inventory.refetch({ cancelRefetch: false })} />
+    </View>}
+    {state === "running" || (!installation && inventory.isError) ? <>
       <View style={{ backgroundColor: colors.surface1, borderRadius: 10, borderWidth: 1, borderColor: colors.border }}>
         {(["accounts", "preferences"] as const).map(destination => {
           const accounts = destination === "accounts", path = zeroSubPath(hostId, destination, installation?.installedId);
           const label = accounts ? "Provider accounts" : "Switching preferences";
           // A same-client link on web/Electron, or Paseo’s registered scheme on native.
-          const link = Platform.OS === "web" ? { href: path } : { onPress: () => {
+          const link = Platform?.OS === "web" ? { href: path } : { onPress: async () => {
             setError("");
-            void Linking.openURL(`paseo:/${path}`).catch(() => setError("Open ZeroSub in this host’s plugin settings."));
+            try { await Linking.openURL(`paseo:/${path}`); } catch { setError("Open ZeroSub in this host’s plugin settings."); }
           } };
           return <Pressable key={destination} accessibilityRole="link" accessibilityLabel={label} {...link}
             style={({ pressed }) => ({ minHeight: 64, flexDirection: "row", alignItems: "center", gap: SPACE.row, padding: SPACE.md, backgroundColor: pressed ? colors.surface2 : "transparent", borderTopWidth: accounts ? 0 : 1, borderColor: colors.border })}>

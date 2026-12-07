@@ -1,5 +1,5 @@
-import { useCallback, useMemo, useRef, useState } from "react";
-import { Text } from "react-native";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Text, View } from "react-native";
 import { useRpc, useSettings, type PluginSurfaceProps, type SettingsState } from "@getpaseo/plugin/client";
 import { SettingsAction, SettingsCard, SettingsInput, SettingsSection, SettingsSelect, SettingsSwitch, type SettingsInputHandle } from "@getpaseo/plugin/client/ui";
 import { useQuery } from "@tanstack/react-query";
@@ -7,6 +7,7 @@ import { SNAPSHOT_INTERVAL_MAX, SNAPSHOT_INTERVAL_MIN, WATCHED_SERVICES_MAX, hos
 import { watchId, watchSuggestions, watchTarget, watchUrlProblem } from "../shared/watch";
 import { TUNNEL_MINUTES, TUNNEL_MINUTES_DEFAULT, formatMinutes, isTunnelMinutes } from "../shared/tunnel-lease";
 
+import { SectionTabs } from "./section-tabs";
 import { HousekeepingSettingsSection } from "./housekeeping";
 import { HeavyJobThresholdSelect } from "./heavy-job-settings";
 
@@ -84,97 +85,114 @@ function intervalError(text: string): string | null {
   return null;
 }
 
-function HostsControls({ settings }: { settings: Ready }) {
+const categories = [
+  { id: "workspace", label: "Workspace", icon: "PanelsTopLeft" },
+  { id: "monitor", label: "Monitoring", icon: "Activity" },
+  { id: "storage", label: "Storage", icon: "HardDrive" },
+  { id: "machines", label: "Machines", icon: "Server" },
+] as const;
+type Category = (typeof categories)[number]["id"];
+
+function HostsControls({ settings, category }: { settings: Ready; category: Category }) {
   // The interval is a typed draft: it only persists once it is a valid number in range.
   const [intervalText, setIntervalText] = useState(String(settings.values.snapshotIntervalSeconds));
+  const [visitedMonitor, setVisitedMonitor] = useState(false);
+  useEffect(() => { if (category === "monitor") setVisitedMonitor(true); }, [category]);
   const draftError = intervalError(intervalText);
   const dirty = !draftError && Number(intervalText) !== settings.values.snapshotIntervalSeconds;
   const save = useCallback((patch: Partial<Ready["values"]>) => { void settings.save({ ...settings.values, ...patch }, settings.revision); }, [settings]);
   const saveInterval = useCallback(() => { if (!draftError) save({ snapshotIntervalSeconds: Number(intervalText) }); }, [draftError, intervalText, save]);
   return (
     <>
-      <SettingsSection title="Workspace panel" info="Controls the Tools tab inside each workspace. The Tools screen in the sidebar always shows the whole host.">
-        <SettingsCard>
-          <SettingsSelect<PanelScope>
-            label="Panel shows"
-            hint="Workspace only lists dev servers and processes running inside the open workspace's directory."
-            value={settings.values.panelScope}
-            options={SCOPES}
-            disabled={settings.saving}
-            onValueChange={(panelScope) => save({ panelScope })}
-          />
-          <SettingsInput
-            label="Refresh interval (seconds)"
-            hint={`Between ${SNAPSHOT_INTERVAL_MIN} and ${SNAPSHOT_INTERVAL_MAX}. Lower values use more CPU on the host.`}
-            initialValue={String(settings.values.snapshotIntervalSeconds)}
-            placeholder={String(settings.values.snapshotIntervalSeconds)}
-            onChangeText={setIntervalText}
-            disabled={settings.saving}
-            error={draftError ?? undefined}
-          />
-          <SettingsAction label="Apply refresh interval" actionLabel="Save" disabled={settings.saving || !dirty} onPress={saveInterval} />
-        </SettingsCard>
-      </SettingsSection>
-      <SettingsSection title="Health checks" info="The daemon re-checks host health on the refresh interval (memory, CPU, heavy jobs and watched services) and keeps one answer that every workspace and the sidebar dot read.">
-        <SettingsCard>
-          <SettingsSwitch
-            label="Check host health in the background"
-            hint="Off means health only refreshes when a Hosts panel or pill asks for it."
-            value={settings.values.backgroundHealthChecks}
-            disabled={settings.saving}
-            onValueChange={(backgroundHealthChecks) => save({ backgroundHealthChecks })}
-          />
-          <SettingsSwitch
-            label="Show a chip when a chat needs attention"
-            hint="A small chip under a chat's message box, only when that workspace needs you: its dev server stopped, a link failed, or one of its jobs is slowing the host down. A calm chat shows nothing."
-            value={settings.values.showComposerPill}
-            disabled={settings.saving}
-            onValueChange={(showComposerPill) => save({ showComposerPill })}
-          />
-        </SettingsCard>
-      </SettingsSection>
-      <SettingsSection title="Heavy processes" info="Builds, tests, type checks, installs and dev servers running at once. Counts above the warning threshold are flagged in Hosts and on the sidebar dot. The warning never stops anything. Memory guard and live Housekeeping have separate controls.">
-        <SettingsCard>
-          <HeavyJobThresholdSelect value={settings.values.maxHeavyJobs} disabled={settings.saving} onChange={(maxHeavyJobs) => save({ maxHeavyJobs })} />
-          <SettingsSwitch
-            label="Stop a runaway automatically when memory is nearly full"
-            hint="Off by default. When memory has been nearly full for over a minute, Hosts stops the biggest job it would let you stop by hand: verified as started from a live Paseo daemon; a workspace folder alone never qualifies. Never Paseo itself, an agent, a terminal's shell or a database. It's logged, and the sidebar dot tells you."
-            value={settings.values.autoStopRunaways}
-            disabled={settings.saving}
-            onValueChange={(autoStopRunaways) => save({ autoStopRunaways })}
-          />
-        </SettingsCard>
-      </SettingsSection>
-      <WatchedServices settings={settings} save={save} />
-      <SettingsSection title="Browser links" info="A temporary browser link is a public HTTPS URL to one verified dev server. It always expires; Extend renews a live link without a new URL, up to 24 hours after it was started.">
-        <SettingsCard>
-          <SettingsSelect<string>
-            label="Link duration"
-            hint="How long Open keeps a new link alive, and how much each Extend adds. Longer is more convenient; shorter limits how long the URL stays public."
-            value={String(settings.values.tunnelMinutes)}
-            options={DURATIONS}
-            disabled={settings.saving}
-            onValueChange={(value) => { const minutes = Number(value); if (isTunnelMinutes(minutes)) save({ tunnelMinutes: minutes }); }}
-          />
-        </SettingsCard>
-      </SettingsSection>
-      <SettingsSection title="Workspace cleanup">
-        <SettingsCard>
-          <SettingsSwitch
-            label="Close browser links on archive"
-            hint="When a workspace is archived, stop temporary browser links that point at dev servers running inside it."
-            value={settings.values.closeTunnelsOnArchive}
-            disabled={settings.saving}
-            onValueChange={(closeTunnelsOnArchive) => save({ closeTunnelsOnArchive })}
-          />
-        </SettingsCard>
-      </SettingsSection>
+      <View style={{ display: category === "workspace" ? "flex" : "none" }}>
+        <SettingsSection title="Workspace panel" info="Controls the Tools tab inside each workspace. The Tools screen in the sidebar always shows the whole host.">
+          <SettingsCard>
+            <SettingsSelect<PanelScope>
+              label="Panel shows"
+              hint="Workspace only lists dev servers and processes running inside the open workspace's directory."
+              value={settings.values.panelScope}
+              options={SCOPES}
+              disabled={settings.saving}
+              onValueChange={(panelScope) => save({ panelScope })}
+            />
+            <SettingsInput
+              label="Refresh interval (seconds)"
+              hint={`Between ${SNAPSHOT_INTERVAL_MIN} and ${SNAPSHOT_INTERVAL_MAX}. Lower values use more CPU on the host.`}
+              initialValue={String(settings.values.snapshotIntervalSeconds)}
+              placeholder={String(settings.values.snapshotIntervalSeconds)}
+              onChangeText={setIntervalText}
+              disabled={settings.saving}
+              error={draftError ?? undefined}
+            />
+            <SettingsAction label="Apply refresh interval" actionLabel="Save" disabled={settings.saving || !dirty} onPress={saveInterval} />
+          </SettingsCard>
+        </SettingsSection>
+      </View>
+      {(visitedMonitor || category === "monitor") && <View style={{ display: category === "monitor" ? "flex" : "none" }}>
+        <SettingsSection title="Health checks" info="The daemon re-checks host health on the refresh interval (memory, CPU, heavy jobs and watched services) and keeps one answer that every workspace and the sidebar dot read.">
+          <SettingsCard>
+            <SettingsSwitch
+              label="Check host health in the background"
+              hint="Off means health only refreshes when a Hosts panel or pill asks for it."
+              value={settings.values.backgroundHealthChecks}
+              disabled={settings.saving}
+              onValueChange={(backgroundHealthChecks) => save({ backgroundHealthChecks })}
+            />
+            <SettingsSwitch
+              label="Show a chip when a chat needs attention"
+              hint="A small chip under a chat's message box, only when that workspace needs you: its dev server stopped, a link failed, or one of its jobs is slowing the host down. A calm chat shows nothing."
+              value={settings.values.showComposerPill}
+              disabled={settings.saving}
+              onValueChange={(showComposerPill) => save({ showComposerPill })}
+            />
+          </SettingsCard>
+        </SettingsSection>
+        <SettingsSection title="Heavy processes" info="Builds, tests, type checks, installs and dev servers running at once. Counts above the warning threshold are flagged in Hosts and on the sidebar dot. The warning never stops anything. Memory guard and live Housekeeping have separate controls.">
+          <SettingsCard>
+            <HeavyJobThresholdSelect value={settings.values.maxHeavyJobs} disabled={settings.saving} onChange={(maxHeavyJobs) => save({ maxHeavyJobs })} />
+            <SettingsSwitch
+              label="Stop a runaway automatically when memory is nearly full"
+              hint="Off by default. When memory has been nearly full for over a minute, Hosts stops the biggest job it would let you stop by hand: verified as started from a live Paseo daemon; a workspace folder alone never qualifies. Never Paseo itself, an agent, a terminal's shell or a database. It's logged, and the sidebar dot tells you."
+              value={settings.values.autoStopRunaways}
+              disabled={settings.saving}
+              onValueChange={(autoStopRunaways) => save({ autoStopRunaways })}
+            />
+          </SettingsCard>
+        </SettingsSection>
+        <WatchedServices settings={settings} save={save} />
+      </View>}
+      <View style={{ display: category === "workspace" ? "flex" : "none" }}>
+        <SettingsSection title="Browser links" info="A temporary browser link is a public HTTPS URL to one verified dev server. It always expires; Extend renews a live link without a new URL, up to 24 hours after it was started.">
+          <SettingsCard>
+            <SettingsSelect<string>
+              label="Link duration"
+              hint="How long Open keeps a new link alive, and how much each Extend adds. Longer is more convenient; shorter limits how long the URL stays public."
+              value={String(settings.values.tunnelMinutes)}
+              options={DURATIONS}
+              disabled={settings.saving}
+              onValueChange={(value) => { const minutes = Number(value); if (isTunnelMinutes(minutes)) save({ tunnelMinutes: minutes }); }}
+            />
+          </SettingsCard>
+        </SettingsSection>
+        <SettingsSection title="Workspace cleanup">
+          <SettingsCard>
+            <SettingsSwitch
+              label="Close browser links on archive"
+              hint="When a workspace is archived, stop temporary browser links that point at dev servers running inside it."
+              value={settings.values.closeTunnelsOnArchive}
+              disabled={settings.saving}
+              onValueChange={(closeTunnelsOnArchive) => save({ closeTunnelsOnArchive })}
+            />
+          </SettingsCard>
+        </SettingsSection>
+      </View>
     </>
   );
 }
 
-export function HostsSettings({ theme, host, openModal }: PluginSurfaceProps & { openModal?(): void }) {
+export function HostsSettings({ theme, host, layout, openModal }: PluginSurfaceProps & { openModal?(): void }) {
   const settings = useSettings(hostsSettings);
+  const [category, setCategory] = useState<Category>("workspace");
   const style = useMemo(() => ({ color: theme.colors.foreground }), [theme]);
   const muted = useMemo(() => ({ color: theme.colors.foregroundMuted }), [theme]);
   if (settings.status === "loading") return <Text style={muted}>Loading Hosts settings…</Text>;
@@ -191,11 +209,14 @@ export function HostsSettings({ theme, host, openModal }: PluginSurfaceProps & {
   }
   return (
     <>
-      {openModal && <SettingsSection title="Machines">
+      <SectionTabs<Category> tabs={openModal ? categories : categories.filter(item => item.id !== "machines")} active={category}
+        onSelect={setCategory} name="Settings categories" compact={layout.compact}
+        colors={{ fg: theme.colors.foreground, muted: theme.colors.foregroundMuted, accent: theme.colors.foreground, surface2: theme.colors.surface2 }} />
+      {category === "machines" && openModal && <SettingsSection title="Machines">
         <SettingsCard><SettingsAction label="Modal account and worker preferences" hint="Set the token, app, sizes and images on this host." actionLabel="Configure" onPress={openModal} /></SettingsCard>
       </SettingsSection>}
-      <HostsControls key={settings.revision} settings={settings} />
-      <HousekeepingSettingsSection theme={theme} hostId={host.id} />
+      <HostsControls key={settings.revision} settings={settings} category={category} />
+      {category === "storage" && <HousekeepingSettingsSection theme={theme} hostId={host.id} />}
       {settings.saveError ? <Text accessibilityRole="alert" style={style}>{settings.saveError}</Text> : null}
     </>
   );

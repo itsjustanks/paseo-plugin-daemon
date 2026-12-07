@@ -7,7 +7,13 @@ an empty child chat with its parent’s provider and model. Open **Tools Browser
 The Tools sidebar stays visible on wide screens. Narrow panels keep labeled tabs.
 **Tools → Connectors** opens the MCP manager. Manage accounts and sign-ins, browse the gallery with **Add a connector**,
 or open a workspace’s connector panel under **Projects**. Use `/connectors` to open the panel for the current chat.
-Use **Skills** to browse installed skills and **Memories** to review agent instructions and project notes.
+Use **Skills** for recently updated skills and **Memories** for project notes.
+**Knowledge → Agent instructions** edits this host’s new-chat default and appended
+instructions, and opens native agent profiles. A profile’s explicit prompt
+takes precedence over the host default. Provider support varies.
+In a chat, **/guest** opens PIN sharing and prompt approvals. On Paseo 0.20,
+owners can review the live conversation there. **/pages** opens the chat’s
+saved HTML in Paseo’s sandboxed frame on clients that provide it.
 Both pages and their workspace panels ship with Tools.
 When upgrading from the standalone Connectors plugin, finish pending sign-ins, disable `paseo-mcp`, then update Tools.
 Tools adopts existing settings on startup and uses the same provider accounts and grants.

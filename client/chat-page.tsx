@@ -7,7 +7,7 @@ import { pageAuthorPrompt, prepareChatPage, readChatPage } from "../shared/chat-
 import { Button, Meta, Row, SectionTitle, SPACE, TYPE } from "./kit";
 import { useCopy } from "./feedback";
 
-const { HtmlFrame } = HostUI as { HtmlFrame?: ComponentType<{ html: string; height: number; autoHeight: false }> };
+const { HtmlFrame } = HostUI as { HtmlFrame?: ComponentType<{ html: string; height: number; autoHeight: { min: number; max: number }; onError(event: { type: string }): void }> };
 // Older desktop and web clients still isolate the page under an opaque origin.
 export function isolatedPage(html: string) {
   return '<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; script-src \'unsafe-inline\'; img-src data:; font-src data:; media-src data:; form-action \'none\'; base-uri \'none\'">' + html;
@@ -20,6 +20,7 @@ function Page({ agentId, host, theme }: PluginAgentPanelProps) {
   const read = useRpc(readChatPage), prepare = useRpc(prepareChatPage), paseo = usePaseo(), copy = useCopy();
   const page = useQuery({ queryKey: ["daemon-link", host.id, agentId, "chat-page"], queryFn: () => read({ agentId }), retry: false, refetchOnWindowFocus: false });
   const [source, setSource] = useState(false);
+  const [failedRevision, setFailedRevision] = useState<string | null>(null);
   const author = useMutation({ mutationFn: async () => {
     const { path } = await prepare({ agentId });
     await paseo.agents.ref(agentId).send(pageAuthorPrompt(path));
@@ -40,7 +41,11 @@ function Page({ agentId, host, theme }: PluginAgentPanelProps) {
     {author.isSuccess && <Meta theme={theme}>Request sent. Refresh after the agent saves the page.</Meta>}
     {author.error && <Text style={text}>{author.error.message}</Text>}
     {typeof html === "string" && (source ? <Text selectable style={text}>{html}</Text>
-      : HtmlFrame ? <HtmlFrame html={html} height={580} autoHeight={false} />
+      : HtmlFrame ? <>
+        <HtmlFrame key={page.data?.revision} html={html} height={360} autoHeight={{ min: 160, max: 760 }}
+          onError={event => { if (event.type === "load" || event.type === "script") setFailedRevision(page.data?.revision ?? null); }} />
+        {failedRevision && failedRevision === page.data?.revision && <Meta theme={theme}>The preview reported an error. Open Source to inspect the page or ask the agent to update it.</Meta>}
+      </>
       : Platform.OS === "web" ? <View>{React.createElement("iframe", { title: "Chat page", sandbox: "allow-scripts", referrerPolicy: "no-referrer", srcDoc: isolatedPage(html), style: { width: "100%", height: 580, border: 0 } })}</View>
       : <Meta theme={theme}>Use the Generative UI companion in the chat, or open Source here. This client does not provide an HTML frame.</Meta>)}
   </ScrollView>;

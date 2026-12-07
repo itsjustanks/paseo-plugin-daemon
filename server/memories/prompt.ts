@@ -17,10 +17,10 @@ import { backupsRoot, newSession } from "./write";
  * Paseo's `appendSystemPrompt`, through `paseo.config.get()/patch()` only:
  * the smallest patch, read back, a mismatch reported (paseo-mcp 0.11.0
  * `server/paseo-tools.ts:175-220`). It reaches new and relaunched agents of
- * Claude, Codex, OpenCode, pi and omp; ACP providers get nothing.
+ * Claude, Codex, OpenCode, pi and omp. Plugin providers decide how to use launch instructions.
  */
 
-const APPLIES = "Agents started or relaunched from now on get it; running agents keep what they started with. Copilot (ACP) never gets it.";
+const APPLIES = "Supported providers read these instructions at launch. Running agents pick up edits at their next launch. ACP support depends on the provider.";
 
 export async function handlePromptGet({ reveal }: { reveal?: boolean }, { paseo }: PluginHandlerContext) {
   const { appendSystemPrompt } = await readDaemon(paseo, true);
