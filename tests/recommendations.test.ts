@@ -27,6 +27,7 @@ it("keeps disabled plugins and installations with custom IDs", async () => {
   const { run, catalog } = fixture(async () => ok(JSON.stringify([row])));
   expect((await catalog.install("zerosub")).state).toBe("disabled");
   expect(run).toHaveBeenCalledTimes(1);
+  expect((await catalog.list()).find(item => item.id === "zerosub")?.installedId).toBe("alias");
 });
 it("never installs after an unreadable inventory or when the source is outside the list", async () => {
   const { run, catalog } = fixture(async () => ok("{}"));

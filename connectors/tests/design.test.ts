@@ -21,7 +21,7 @@ const filled = (text: string) => text.split("{host}").join("this computer");
 
 test("four tabs, each a label and an icon, and no intro block under the bar (0.19.0)", () => {
   assert.deepEqual([...TAB_ORDER], ["overview", "servers", "projects", "guide"]);
-  assert.deepEqual(TAB_ORDER.map((id) => TABS_META[id].label), ["Overview", "Connectors", "Projects", "Help"]);
+  assert.deepEqual(TAB_ORDER.map((id) => TABS_META[id].label), ["Overview", "Inventory", "Projects", "Help"]);
   for (const id of Object.keys(TABS_META) as Array<keyof typeof TABS_META>) assert.ok(TABS_META[id].label && TABS_META[id].icon, id);
   const root = decodeURIComponent(new URL("../../", import.meta.url).pathname);
   assert.doesNotMatch(readFileSync(`${root}client/connectors/navigation.tsx`, "utf8"), /export function TabIntro/, "the stacked intro block is gone");

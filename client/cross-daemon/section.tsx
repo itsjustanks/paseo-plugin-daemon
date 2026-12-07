@@ -12,6 +12,7 @@ import { describeDaemons, type DaemonReading as Daemon } from "./readings.client
 import { listRegisteredDaemons, requestPeerSync } from "./sync-scheduler.client";
 
 import { MachineConnectors } from "./machine-connectors";
+import { MachineIdentity } from "../machine-identity";
 import { MachineResources, machineResourceKey } from "./machine-resources";
 
 const KEY = ["hosts-cross-daemon", "daemons"];
@@ -60,7 +61,8 @@ export function CrossDaemonSection({ theme, layout }: Pick<PluginSurfaceProps, "
         const connection = hosts?.find((host) => host.serverId === row.serverId)?.status;
         return <View key={row.serverId} style={{ paddingVertical: SPACE.row, borderBottomWidth: 1, borderBottomColor: theme.colors.border }}>
           <ResourceCells theme={theme} columns={columns} compact={narrow} cells={{
-            computer: <View><ItemTitle theme={theme}>{safeCrossDaemonText(row.label)}</ItemTitle><Meta theme={theme}>{connection === "online" ? "Connected to Paseo" : connection === "connecting" ? "Connecting to Paseo…" : "Not connected to Paseo"}</Meta>
+            computer: <View style={{ gap: SPACE.sm }}><MachineIdentity theme={theme} kind="computer" name={safeCrossDaemonText(row.label)}
+              state={connection === "online" ? "Connected to Paseo" : connection === "connecting" ? "Connecting to Paseo…" : "Not connected to Paseo"} />
               {connection === "online" && daemon ? <MachineResources theme={theme} serverId={row.serverId} port={daemon.port} /> : null}
             </View>,
             status: <View><ItemTitle theme={theme}>{row.state === "on" ? "On" : row.state === "off" ? "Off" : row.state === "checking" ? "Checking" : "Unavailable"}</ItemTitle><Meta theme={theme}>{safeCrossDaemonText(row.detail)}</Meta></View>,
@@ -73,13 +75,13 @@ export function CrossDaemonSection({ theme, layout }: Pick<PluginSurfaceProps, "
         </View>;
       })}
     </>}</ResourceTable>}
-    {!!hosts?.length && <Disclosure theme={theme} label="Compare connectors">
+    {!!hosts?.length && <Disclosure theme={theme} label="Connectors by machine">
       <MachineConnectors theme={theme} hosts={hosts} daemons={daemons.data?.daemons ?? []} />
     </Disclosure>}
     {toggle.isError ? <Note theme={theme} tone="warning">The change could not be confirmed. Check the refreshed host status before trying again.</Note> : null}
     <Meta theme={theme}>Turning off clears local peers and pending deliveries. It does not revoke full-control links already shared; rotate pairing credentials separately to revoke access.</Meta>
     {hosts && hosts.length > 0 ? <Meta theme={theme}>{nextStep}</Meta> : null}
-    <Disclosure theme={theme} label="Setup guide and example task" initiallyOpen={!hosts || hosts.length < 2} quiet>
+    <Disclosure theme={theme} label="Setup guide and example task" initiallyOpen={hosts?.length === 0} quiet>
     <View style={{ gap: SPACE.sm, padding: SPACE.md, borderWidth: 1, borderColor: theme.colors.border, borderRadius: 10 }}>
       <ItemTitle theme={theme}>1. Add your computers to Paseo</ItemTitle>
       <Meta theme={theme}>Already connected? Your computers are listed above. Otherwise, add the other computer using its Paseo pairing link.</Meta>

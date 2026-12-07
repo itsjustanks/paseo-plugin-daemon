@@ -11,7 +11,7 @@ type Theme = PluginTheme;
 /** Task-focused destinations. Legacy links follow the moved sections in shared/tabs.ts. */
 export const TAB_ICONS: Record<TabId, string> = {
   overview: "LayoutDashboard", host: "Server", usage: "Flame", processes: "Cpu", workspaces: "FolderTree", connections: "Network",
-  connectors: "Plug", skills: "Sparkles", memories: "Brain", help: "CircleHelp", enhancements: "PanelLeft",
+  connectors: "Plug", skills: "Sparkles", memories: "Brain", help: "CircleHelp", enhancements: "PanelLeft", recommended: "Puzzle", zerosub: "Users",
 };
 export { TAB_IDS, type TabId };
 
@@ -29,7 +29,7 @@ export function TabBar({ theme, compact, tabs, active, onSelect, vertical = fals
   const items = tabs.map((id) => {
     const label = TAB_LABELS[id];
     const selected = id === active;
-    const color = selected ? theme.colors.accent : theme.colors.foregroundMuted;
+    const color = selected ? theme.colors.foreground : theme.colors.foregroundMuted;
     return (
       <Pressable
         key={id}
@@ -43,21 +43,20 @@ export function TabBar({ theme, compact, tabs, active, onSelect, vertical = fals
           alignItems: "center",
           justifyContent: vertical ? "flex-start" : "center",
           ...(vertical ? {} : { minWidth: 88 }),
-          gap: SPACE.xs,
+          gap: vertical ? 10 : SPACE.xs,
           paddingHorizontal: tight ? SPACE.sm : SPACE.row,
-          paddingVertical: vertical ? SPACE.sm : SPACE.row,
-          minHeight: 44,
+          paddingVertical: vertical ? SPACE.xs : SPACE.row,
+          minHeight: vertical ? 34 : 44,
           marginBottom: vertical ? 0 : -1,
           borderBottomWidth: vertical ? 0 : 2,
           borderRadius: vertical ? RADIUS.control : 0,
           backgroundColor: vertical && selected ? theme.colors.surface2 : "transparent",
-          ...(vertical ? { borderLeftWidth: 2, borderLeftColor: selected ? theme.colors.accent : "transparent" } : {}),
           borderColor: selected ? theme.colors.accent : "transparent",
           ...(tight ? { flexShrink: 0 } : {}),
         }}
       >
-        {HostIcon && !tight ? <HostIcon name={TAB_ICONS[id]} size={16} color={color} /> : null}
-        <Text numberOfLines={vertical ? undefined : 1} style={{ ...TYPE.secondary, flexShrink: 1, color: selected ? theme.colors.accent : theme.colors.foreground, fontWeight: selected ? "600" : "400" }}>{label}</Text>
+        {HostIcon && !tight ? <View style={{ width: 20, alignItems: "center" }}><HostIcon name={TAB_ICONS[id]} size={16} color={color} /></View> : null}
+        <Text numberOfLines={vertical ? undefined : 1} style={{ ...TYPE.secondary, flexShrink: 1, color: theme.colors.foreground, fontWeight: selected ? "600" : "400" }}>{label}</Text>
       </Pressable>
     );
   });

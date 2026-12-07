@@ -1,3 +1,4 @@
+import * as Lucide from "lucide-react";
 import { defaults as modalDefaults } from "../../shared/modal-setup";
 export { useProjects, useWorkspaces, useAgents, useProject } from "./sidebar-fixture";
 import { sidebarAgent, useWorkspace as sidebarWorkspace } from "./sidebar-fixture";
@@ -102,7 +103,7 @@ const watched = () => busy ? [
   { id: "omniroute-ai-router", name: "OmniRoute (AI Router)", target: "router.example.test/health", state: "slow", latencyMs: 4200, usualMs: 110, status: 200, checkedAt: Date.now(), message: "OmniRoute (AI Router) is slow: 4.2 s, usually 110 ms.", history: [110, 95, 120, 105, 130, 2900, 4200].map((latencyMs, i) => ({ at: i, state: latencyMs > 2000 ? "slow" : "up", latencyMs })) },
   { id: "status-page", name: "Status page", target: "status.example.com/health", state: "up", latencyMs: 180, usualMs: 170, status: 200, checkedAt: Date.now(), message: "Status page answered in 180 ms.", history: [160, 170, 180, 175, 180].map((latencyMs, i) => ({ at: i, state: "up", latencyMs })) },
 ] : [];
-const demoPlugins = new Set(["tree-sidebar"]);
+const demoPlugins = new Set(params.has("disabledZeroSub") ? ["tree-sidebar"] : ["tree-sidebar", "zerosub"]);
 let revision = 1;
 let modalPrefs = modalDefaults, modalRevision: string | null = null;
 const stub = async (name: string, input: any) => {
@@ -124,7 +125,10 @@ const stub = async (name: string, input: any) => {
     return { prefs: modalPrefs, revision: modalRevision };
   }
   if (name === "daemon-link.modal.account") throw Error("The preview does not connect to Modal.");
-  if (name === "daemon-link.sandboxes.list") return [];
+  if (name === "daemon-link.sandboxes.list") return params.has("populated") ? [
+    { name: "build-worker", size: "standard", phase: "running", generation: 1, id: "sb-fixture", image: null, previousImages: [] },
+    { name: "ui-checks", size: "small", phase: "paused", generation: 1, id: null, image: "im-fixture", previousImages: [] },
+  ] : [];
   if (name === "daemon-link.sandboxes.account") return { connected: true };
   if (name === "daemon-link.credentials.list") return { available: true, entries: [{ name: "DEMO_LOGIN", kind: "login" }] };
   if (name === "daemon-link.guest.status") return { active: false, state: "closed", url: null, prompts: [] };
@@ -161,7 +165,10 @@ const stub = async (name: string, input: any) => {
   });
   if (name.startsWith("paseo-mcp.")) {
     switch (name) {
-      case "paseo-mcp.matrix": return { servers: [], destinations: [] };
+      case "paseo-mcp.matrix": return params.has("populated") ? {
+        servers: ["Design library", "Project tracker", "Release notes"].map(name => ({ name, transport: "http", detail: "https://example.test/mcp", authStyle: "oauth-or-none", inlineCredentialsIn: [], presentIn: ["example"] })),
+        destinations: [{ id: "example", provider: "claude", label: "Claude", account: "", providerId: "claude", configPath: "/example/config", format: "json-mcp" }],
+      } : { servers: [], destinations: [] };
       case "paseo-mcp.auth": return { accounts: [], projectServers: [] };
       case "paseo-mcp.login-status": return { sessions: [], daemonIsLocal: true, hostname: "fixture" };
       case "paseo-mcp.health-cached": return { report: { results: [], checkedAt }, checking: false };
@@ -339,7 +346,10 @@ const toasts: string[] = [];
 (window as any).__fixtureToasts = toasts;
 const toast = { show: (message: string) => { toasts.push(message); console.info(message); }, error: (message: string) => { toasts.push(`error: ${message}`); console.info(message); } };
 export function useToast() { return toast; }
-export function Icon({ color, name }: { color: string; name: string }) { return <Text style={{ color }}>{({ ArrowLeft: "←", ArrowRight: "→", RotateCw: "↻", EllipsisVertical: "⋮", MousePointer2: "↖", LogOut: "↗", Crown: "♛", PanelsTopLeft: "+", X: "×", FolderCode: "▣", Network: "⇄", Activity: "⌁", BookOpen: "▤", Laptop: "▱", Globe: "◎", Terminal: ">_", CircleCheck: "✓", Circle: "○", Server: "▥", TimerReset: "↻", ChevronDown: "▾", ChevronRight: "▸" } as Record<string, string>)[name] || "◇"}</Text>; }
+export function Icon({ color, name, size = 24 }: { color: string; name: string; size?: number }) {
+  const Glyph = (Lucide as unknown as Record<string, Lucide.LucideIcon>)[name];
+  return Glyph ? <Glyph color={color} size={size} aria-hidden /> : null;
+}
 /** Like Paseo's own Modal, a sheet above the page (a portal), so later rows never paint over it. */
 export const Modal = Object.assign(({ children, open, title }: any) => open ? createPortal(<View style={{ position: "fixed" as any, top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", paddingTop: 48, paddingHorizontal: 12, backgroundColor: "rgba(0,0,0,0.35)", zIndex: 10 }}><View style={{ width: "100%", maxWidth: 560, maxHeight: "90vh" as any, overflow: "auto" as any, backgroundColor: params.has("light") ? "#ffffff" : "#1a2029", borderWidth: 1, borderColor: "#8886", borderRadius: 16, boxShadow: "0 12px 40px rgba(0,0,0,0.35)" as any }}><Text style={{ padding: 16, paddingBottom: 0, fontSize: 17, fontWeight: "700", color: params.has("light") ? "#20252d" : "#eef1f6" }}>{title}</Text>{children}</View></View>, document.body) : null, { Content: ({ children }: any) => <View>{children}</View> });
 /** Settings hook: reads the fixture document through the same stub the pill uses, saves synchronously. */

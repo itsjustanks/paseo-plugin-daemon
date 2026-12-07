@@ -4,7 +4,8 @@ import type { PluginTheme } from "@getpaseo/plugin";
 import { PAGE_CONTENT_WIDTH, SPACE } from "./kit";
 import { type TabId } from "./navigation";
 import { ToolsNavigation } from "./tools-navigation";
-import { PaseoEnhancements } from "./paseo-enhancements";
+import { ZeroSub } from "./zerosub";
+import { PaseoEnhancements, RecommendedPlugins } from "./paseo-enhancements";
 
 type Mode = "rail" | "bar";
 // Native screen pushes can remount the component at the same pane width.
@@ -24,16 +25,21 @@ export function ToolsFrame({ theme, compact, hostId = "", hostLabel, workspacePa
   // Paseo can mount a new screen before sending its first layout event.
   const rail = !compact && mode !== "bar";
   const nav = <ToolsNavigation theme={theme} rail={rail} active={tab} onSelect={go} />;
+  const pageProps = { theme, compact, hostId, hostLabel };
+  const page = tab === "enhancements" ? <PaseoEnhancements {...pageProps} />
+    : tab === "recommended" ? <RecommendedPlugins key={hostId} {...pageProps} />
+    : tab === "zerosub" ? <ZeroSub key={hostId} {...pageProps} browse={() => go("recommended")} />
+    : children;
   return <View testID="tools-frame" onLayout={event => {
     const width = event.nativeEvent.layout.width;
     const next = navigationMode(width, mode);
     if (next && !compact && !workspacePanel) lastScreen = { hostId, mode: next };
     setMode(next);
   }} style={{ flex: 1, minHeight: 0, minWidth: 0, flexDirection: rail ? "row" : "column", backgroundColor: theme.colors.surface0 }}>
-    {rail ? <ScrollView accessibilityLabel="Tools sidebar" style={{ width: 216, flexGrow: 0, flexShrink: 0, borderRightWidth: 1, borderColor: theme.colors.border }}
+    {rail ? <ScrollView accessibilityLabel="Tools sidebar" style={{ width: 232, flexGrow: 0, flexShrink: 0, borderRightWidth: 1, borderColor: theme.colors.border }}
       contentContainerStyle={{ padding: SPACE.md }}>{nav}</ScrollView> : nav}
     <View style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
-      <View testID="tools-page" style={{ flex: 1, alignSelf: "center", width: "100%", maxWidth: PAGE_CONTENT_WIDTH + SPACE.section * 2, minHeight: 0 }}>{tab === "enhancements" ? <PaseoEnhancements key={hostId} theme={theme} compact={compact} hostId={hostId} hostLabel={hostLabel} /> : children}</View>
+      <View testID="tools-page" style={{ flex: 1, alignSelf: "center", width: "100%", maxWidth: PAGE_CONTENT_WIDTH + SPACE.section * 2, minHeight: 0 }}>{page}</View>
     </View>
   </View>;
 }

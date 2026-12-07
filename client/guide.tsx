@@ -179,8 +179,8 @@ export function helpQuestions(minutes: string, shortcuts: boolean): Question[] {
   return [
     {
       icon: "Network", question: "Which computers have a connector?",
-      answer: ["Open Machines and choose Compare connectors. Search for an MCP to see which online computers have a user-level configuration. Open Connectors on the computer to inspect the apps, accounts and project scopes."],
-      action: { label: "Compare computers", tab: "connections" },
+      answer: ["Open Machines and choose Connectors by machine. Search for an MCP to see which online computers have a user-level configuration. Open Connectors on the computer to inspect the apps, accounts and project scopes."],
+      action: { label: "Connectors by machine", tab: "connections" },
     },
     {
       icon: "Activity", question: "Is this computer running out of memory?",

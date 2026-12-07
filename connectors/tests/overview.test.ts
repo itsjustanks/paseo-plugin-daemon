@@ -84,3 +84,9 @@ test("plain words: no next step or pill uses the jargon a newcomer wouldn't know
     assert.doesNotMatch(text, jargon, text);
   }
 });
+
+test("an incomplete health report keeps unknown connectors visible", () => {
+  assert.deepEqual(overviewVerdict({ ...calm, unchecked: 2 }), { status: "neutral", label: "2 unchecked" });
+  assert.equal(overviewNextStep({ ...calm, unchecked: 2 }).target.section, "refresh");
+  assert.equal(overviewVerdict({ ...calm, unchecked: 2, broken: 1 }).status, "error");
+});

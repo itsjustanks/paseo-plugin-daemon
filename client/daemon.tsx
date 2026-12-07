@@ -1,3 +1,4 @@
+import { SectionTabs } from "./section-tabs";
 import { SandboxesSection } from "./sandboxes";
 import { MemoriesSurface } from "./memories/surface";
 import { SkillsSurface } from "./memories/skills-surface";
@@ -187,42 +188,43 @@ function DaemonBody(props: DaemonProps) {
       {tab === "processes" ? <ProcessesTab theme={theme} compact={layout.compact} hostId={props.host.id} say={setMessage} issues={verdict?.issues ?? []} onChanged={() => void health.refetch()} browserPanel={<BrowserSessions {...props} workspaceId={props.workspaceId} visible={props.visible} />} /> : null}
       {tab === "help" ? <HelpTab theme={theme} compact={layout.compact} go={toHelp} minutes={formatMinutes(minutes)} shortcuts={!!props.shortcuts} /> : null}
       {tab === "connections" ? <View style={{ gap: SPACE.section }}>
-        <Accordion theme={theme}>
-          <AccordionItem key={foldKey("add-machine")} open={foldOpen("add-machine")} theme={theme} compact={layout.compact} icon="Monitor" title="Add machine" summary="Pair a computer or start a cloud worker">
-            <Text style={t.text.bodyStrong}>Connect a computer</Text>
-            <Text style={t.text.body}>Run <Text selectable>paseo daemon pair</Text> on the new computer. In Paseo’s host picker choose Add host → Paste pairing link. Then turn on agent access under Your computers.</Text>
-            <Text style={t.text.bodyStrong}>Add a Modal worker</Text>
-            <Text style={t.text.body}>Choose the account, CPU, memory and image for a Linux command worker on {props.host.label}.</Text>
-            <Button label="Open Modal sandboxes" onPress={() => go("connections", "sandboxes", true)} />
-          </AccordionItem>
-        </Accordion>
-        <CrossDaemonSection theme={theme} layout={layout} />
-        <Accordion theme={theme}>
-          <AccordionItem key={foldKey("sandboxes")} open={foldOpen("sandboxes")} theme={theme} compact={layout.compact} icon="Box" title="Sandboxes" summary="Create, pause and resume Modal command workers">
-            <SandboxesSection key={props.host.id} hostId={props.host.id} />
-          </AccordionItem>
-        </Accordion>
-        <View style={{ gap: SPACE.sm }}>
-          <SectionTitle theme={theme} icon="ShieldCheck">Other ways to connect</SectionTitle>
-          <Text style={t.text.caption}>Private app and file grants and SSH forwards are separate from agent access above. SSH recovery is for an offline computer and always asks first.</Text>
-        </View>
-        <Accordion theme={theme}>
-          <AccordionItem key={foldKey("private")} theme={theme} compact={layout.compact} icon="Laptop" title="Private apps and project files" summary={forwards.length ? `${forwards.length} private link${forwards.length === 1 ? "" : "s"} open · nothing is published` : "Pair with your own computer; nothing is published"} open={foldOpen("private")}>
-            <Text style={t.text.body}>Switch Paseo's host picker to your own computer, then pair it with {props.host.label}. Its dev servers then open at 127.0.0.1 on your computer.</Text>
-            {apps.length ? apps.map((app) => (
-              <View key={processKey(app)} style={{ gap: t.space.xs }}>
-                <Text style={t.text.bodyStrong}>{app.project?.name || app.name}</Text>
-                <PrivateRow ports={app.ports} forwards={forwards} onSsh={privateRoute} onPair={() => go("workspaces", "private", true)} />
-              </View>
-            )) : null}
-            <Peers initialView={pairingRequested ? "pair" : "apps"} hostId={props.host.id} hostLabel={props.host.label} onBrowserLink={() => go("workspaces")} onGuide={() => go("help")} />
-          </AccordionItem>
-          <AccordionItem key={foldKey("ssh")} theme={theme} compact={layout.compact} icon="KeyRound" title="SSH port forwards" summary={profiles.length ? `${profiles.length} saved forward${profiles.length === 1 ? "" : "s"}` : "For a host you already reach with SSH"} open={foldOpen("ssh")}>
-            <Text style={t.text.body}>Save a forward on your own computer's daemon: the server then answers at 127.0.0.1 on your laptop and nothing is published. Pairing is simpler when both computers run Paseo.</Text>
-            <Connections profiles={profiles} states={links.data?.connections || []} refresh={() => { void links.refetch(); }} initialRemotePort={sshRemotePort} />
-          </AccordionItem>
-          <AccordionItem key={foldKey("recovery")} theme={theme} compact={layout.compact} icon="LifeBuoy" title="SSH recovery for an offline computer" summary="Saved SSH connections on this runner · no automatic recovery" open={foldOpen("recovery")}><RecoverySection {...props} /></AccordionItem>
-        </Accordion>
+        <SectionTabs name="Machine inventory" compact={layout.compact} colors={t.color}
+          tabs={[{ id: "computers", label: "Computers", icon: "Monitor" }, { id: "sandboxes", label: "Sandboxes", icon: "Box" }]}
+          active={fold.id === "sandboxes" ? "sandboxes" : "computers"}
+          onSelect={id => go("connections", id === "sandboxes" ? "sandboxes" : null)} />
+        {fold.id === "sandboxes" ? <SandboxesSection key={props.host.id} hostId={props.host.id} /> : <>
+          <CrossDaemonSection theme={theme} layout={layout} />
+          <Accordion theme={theme}>
+            <AccordionItem key={foldKey("add-machine")} open={foldOpen("add-machine")} theme={theme} compact={layout.compact} icon="Monitor" title="Add machine" summary="Pair a computer or start a cloud worker">
+              <Text style={t.text.bodyStrong}>Connect a computer</Text>
+              <Text style={t.text.body}>Run <Text selectable>paseo daemon pair</Text> on the new computer. In Paseo’s host picker choose Add host → Paste pairing link. Then turn on agent access under Your computers.</Text>
+              <Text style={t.text.bodyStrong}>Add a Modal worker</Text>
+              <Text style={t.text.body}>Choose the account, CPU, memory and image for a Linux command worker on {props.host.label}.</Text>
+              <Button label="Open Modal sandboxes" onPress={() => go("connections", "sandboxes", true)} />
+            </AccordionItem>
+          </Accordion>
+          <View style={{ gap: SPACE.sm }}>
+            <SectionTitle theme={theme} icon="ShieldCheck">Other ways to connect</SectionTitle>
+            <Text style={t.text.caption}>Private app and file grants and SSH forwards are separate from agent access above. SSH recovery is for an offline computer and always asks first.</Text>
+          </View>
+          <Accordion theme={theme}>
+            <AccordionItem key={foldKey("private")} theme={theme} compact={layout.compact} icon="Laptop" title="Private apps and project files" summary={forwards.length ? `${forwards.length} private link${forwards.length === 1 ? "" : "s"} open · nothing is published` : "Pair with your own computer; nothing is published"} open={foldOpen("private")}>
+              <Text style={t.text.body}>Switch Paseo's host picker to your own computer, then pair it with {props.host.label}. Its dev servers then open at 127.0.0.1 on your computer.</Text>
+              {apps.length ? apps.map((app) => (
+                <View key={processKey(app)} style={{ gap: t.space.xs }}>
+                  <Text style={t.text.bodyStrong}>{app.project?.name || app.name}</Text>
+                  <PrivateRow ports={app.ports} forwards={forwards} onSsh={privateRoute} onPair={() => go("workspaces", "private", true)} />
+                </View>
+              )) : null}
+              <Peers initialView={pairingRequested ? "pair" : "apps"} hostId={props.host.id} hostLabel={props.host.label} onBrowserLink={() => go("workspaces")} onGuide={() => go("help")} />
+            </AccordionItem>
+            <AccordionItem key={foldKey("ssh")} theme={theme} compact={layout.compact} icon="KeyRound" title="SSH port forwards" summary={profiles.length ? `${profiles.length} saved forward${profiles.length === 1 ? "" : "s"}` : "For a host you already reach with SSH"} open={foldOpen("ssh")}>
+              <Text style={t.text.body}>Save a forward on your own computer's daemon: the server then answers at 127.0.0.1 on your laptop and nothing is published. Pairing is simpler when both computers run Paseo.</Text>
+              <Connections profiles={profiles} states={links.data?.connections || []} refresh={() => { void links.refetch(); }} initialRemotePort={sshRemotePort} />
+            </AccordionItem>
+            <AccordionItem key={foldKey("recovery")} theme={theme} compact={layout.compact} icon="LifeBuoy" title="SSH recovery for an offline computer" summary="Saved SSH connections on this runner · no automatic recovery" open={foldOpen("recovery")}><RecoverySection {...props} /></AccordionItem>
+          </Accordion>
+        </>}
       </View> : null}
       {tab === "workspaces" && <View style={{ gap: t.space.xl }}>
         <Accordion theme={theme}>

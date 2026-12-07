@@ -50,10 +50,12 @@ Read the [headless setup guide](docs/headless-setup.md), [browser support detail
 and [full README](README.md). This trusted plugin runs with the selected daemon user's privileges.
 
 Tools destinations use a grouped desktop rail and a labelled mobile picker.
-Paseo Enhancements displays native sidebar preferences when the app supplies
-them. Otherwise it explains Paseo’s Settings → Sidebar controls and the host
-extension needed for global header overflow. Tools does not simulate that menu.
+Under Manage, ZeroSub opens the selected host’s provider accounts and switching preferences.
+Under Customize, Enhancements explains the native sidebar controls. Recommended plugins
+has a searchable host inventory and installation actions.
 
+Machines opens on Computers. Switch to Sandboxes for Modal workers, lifecycle controls,
+provider credentials and worker preferences. A worker attached to a chat can open that chat.
 Machines can compare user-level MCP names across connected computers. Host shows physical memory headroom,
 resident swap and pages read back from swap. Usage ranks loaded chats by their provider-reported session cost.
 Open a chat and use `/burn` to review individual turns for today, seven days or thirty days.
