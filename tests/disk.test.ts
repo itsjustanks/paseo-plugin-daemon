@@ -101,8 +101,8 @@ describe("0.16.0: exactly one delete path, for build folders inside a workspace"
   const diskFiles = readdirSync(join(__dirname, "..", "server")).filter((name) => name.startsWith("disk-")).map((name) => `server/${name}`);
 
   it("only disk-remove deletes (quarantine + rm with stay-on-one-disk); the scan, git, worker and children never do", () => {
-    expect(diskFiles.sort()).toEqual(["server/disk-children.ts", "server/disk-clear.ts", "server/disk-git.ts", "server/disk-inuse.ts", "server/disk-nodemodules.ts", "server/disk-quarantine.ts", "server/disk-remove.ts", "server/disk-scan.ts", "server/disk-worker.ts"]);
-    for (const file of ["server/disk-children.ts", "server/disk-git.ts", "server/disk-scan.ts", "server/disk-worker.ts", "server/disk-inuse.ts", "server/disk-clear.ts", "server/disk-nodemodules.ts"]) {
+    expect(diskFiles.sort()).toEqual(["server/disk-browser.ts", "server/disk-children.ts", "server/disk-clear.ts", "server/disk-git.ts", "server/disk-inuse.ts", "server/disk-nodemodules.ts", "server/disk-quarantine.ts", "server/disk-remove.ts", "server/disk-scan.ts", "server/disk-worker.ts"]);
+    for (const file of ["server/disk-browser.ts", "server/disk-children.ts", "server/disk-git.ts", "server/disk-scan.ts", "server/disk-worker.ts", "server/disk-inuse.ts", "server/disk-clear.ts", "server/disk-nodemodules.ts"]) {
       expect(code(file), file).not.toMatch(/\b(unlink|rmdir|rm|rename|truncate|mkdtemp)(Sync)?\s*\(/);
       expect(code(file), file).not.toMatch(/["'](rm|rmdir|unlink)["']/);
     }
