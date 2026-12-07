@@ -142,7 +142,6 @@ export class Sandboxes {
       if (!preset || !base) throw Error("Choose a configured worker size and image.");
       row = { name, size: preset.name, spec: { app: prefs.app, cpu: preset.cpu, memoryMiB: preset.memoryMiB, imageName: base.name, source: base.source }, ...(chatId ? { chatId } : {}), previousImages: [], generation: 0, phase: "creating", id: null, image: null };
       rows.push(row);
-      await this.save(rows);
     }
     const client = await this.connect();
     try {

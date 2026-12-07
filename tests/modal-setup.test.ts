@@ -42,6 +42,10 @@ it("verifies and encrypts an account without allocation, handles stale edits and
   expect(credentials.tokens()).toEqual(tokens);
   expect(sdk.apps.fromName).not.toHaveBeenCalled();
   expect(sdk.sandboxes.create).not.toHaveBeenCalled();
+  revoked.add(tokens.tokenId);
+  await expect(service.change("failed-auth", "create")).rejects.toThrow();
+  expect(await service.list()).toEqual([]);
+  revoked.delete(tokens.tokenId);
   await service.change("a", "create");
   await expect(service.setAccount({ ...tokens, tokenId: "other" }, tokenRevision)).rejects.toThrow("environment");
   revoked.add(tokens.tokenId);
