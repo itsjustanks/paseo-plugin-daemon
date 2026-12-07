@@ -71,7 +71,8 @@ export async function createGate(options: {
       } catch { /* A relative redirect already resolves against the tunnel. */ }
     }
     result["cache-control"] = "no-store";
-    result["referrer-policy"] = "no-referrer";
+    // HTML forms need their own origin on POST. Never forward a policy that sends referrers off-site.
+    result["referrer-policy"] = raw["referrer-policy"] === "same-origin" ? "same-origin" : "no-referrer";
     return result;
   }
 
@@ -81,7 +82,7 @@ export async function createGate(options: {
     if (!hostAllowed(req)) return reject(403, "Host rejected.");
     if (req.url === BOOTSTRAP && req.method === "GET") {
       res.writeHead(200, {
-        "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "referrer-policy": "no-referrer",
+        "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "referrer-policy": "same-origin",
         "content-security-policy": `default-src 'none'; script-src 'sha256-${SCRIPT_HASH}'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'`,
       });
       res.end(PAGE); return;

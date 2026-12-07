@@ -19,6 +19,8 @@ async function fixture() {
   let seen: IncomingHttpHeaders = {};
   const app = createServer((req, res) => {
     seen = req.headers;
+    if (req.url === "/form") res.setHeader("referrer-policy", "same-origin");
+    if (req.url === "/other-policy") res.setHeader("referrer-policy", "unsafe-url");
     if (req.url === "/redirect") { res.writeHead(302, { location: `http://localhost:${(app.address() as { port: number }).port}/login` }); res.end(); return; }
     if (req.url === "/relative") { res.writeHead(302, { location: "/login" }); res.end(); return; }
     res.setHeader("set-cookie", ["app=value; Path=/"]);
@@ -40,6 +42,13 @@ async function fixture() {
 }
 
 describe("temporary web gate", () => {
+  it("keeps same-origin form submissions working at the bootstrap and guest page", async () => {
+    const { gate, cookie } = await fixture();
+    expect((await call(gate, "/__daemon_link")).headers["referrer-policy"]).toBe("same-origin");
+    expect((await call(gate, "/form", { cookie })).headers["referrer-policy"]).toBe("same-origin");
+    expect((await call(gate, "/other-policy", { cookie })).headers["referrer-policy"]).toBe("no-referrer");
+  });
+
   it("requires a private session and matching host/origin before proxying resources", async () => {
     const { gate, cookie, session, port, seen } = await fixture();
     expect(session.status).toBe(204);

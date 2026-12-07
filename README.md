@@ -629,7 +629,8 @@ name stops the transaction. Later changes are independent.
 
 A PIN holder can propose a prompt for the chat you shared. Open **Guest View → Approve and run** to submit
 the displayed text to that chat. An interrupted acknowledgement is marked for you to check in the chat.
-Publish replies explicitly when you want guests to see them.
+Guests can refresh the page to see the status of their own recent suggestions in the same session.
+Publish replies explicitly when you want everyone with the guest link and PIN to see them.
 
 ## Scope, privacy, and limits
 

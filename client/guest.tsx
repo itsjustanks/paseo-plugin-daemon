@@ -36,12 +36,12 @@ function GuestChat({ agentId, host, theme }: PluginAgentPanelProps) {
         <Row>
           {p.state === "pending" && <Button theme={theme} label="Approve and run in this chat" primary disabled={action.isPending} onPress={() => action.mutate(() => approve({ agentId, id: p.id }))} />}
           <Button theme={theme} label="Copy prompt" onPress={() => { void copy(p.text, "Prompt copied", { verbatim: true }); }} />
-          <Button theme={theme} label="Dismiss" onPress={() => action.mutate(() => dismiss({ agentId, id: p.id }))} />
+          <Button theme={theme} label={p.state === "pending" ? "Dismiss suggestion" : "Clear from list"} disabled={action.isPending || p.state === "sending"} onPress={() => action.mutate(() => dismiss({ agentId, id: p.id }))} />
         </Row>
       </View>)}
       <SectionTitle theme={theme} icon="MessageSquare">Reply to guests</SectionTitle>
       <TextInput style={field} accessibilityLabel="Reply visible to everyone with this guest link" multiline value={text} maxLength={4000} onChangeText={setText} placeholder="Write or paste a reply to share" />
-      <Button theme={theme} label="Publish reply to guests" disabled={!text.trim() || action.isPending} onPress={() => action.mutate(async () => { await publish({ agentId, text }); setText(""); })} />
+      <Button theme={theme} label="Publish reply to guests" disabled={!text.trim() || action.isPending} onPress={() => action.mutate(async () => { await publish({ agentId, text }); setText(draft => draft === text ? "" : draft); })} />
     </> : <>
       <Text style={body}>Create a four-hour guest link for this chat. Guests sign in with the PIN, see replies you publish and submit prompts for your review.</Text>
       <TextInput style={field} accessibilityLabel="Guest PIN" secureTextEntry keyboardType="number-pad" value={pin} maxLength={12} onChangeText={setPin} placeholder="Choose a 6–12 digit PIN" />
