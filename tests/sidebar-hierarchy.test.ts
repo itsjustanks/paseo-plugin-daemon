@@ -25,3 +25,16 @@ it("falls back to a visible owner and prevents host collisions, cycles and hidde
   expect(all.map(r => r.item.ref.id).sort()).toEqual(["a","b","d","p","w"]);
   expect(tree.get(rowKey(project))?.map(r => r.ref.id)).toContain("d");
 });
+
+it("follows an explicit remote dispatch and uses nested folders only within a project", () => {
+  const remote = ref("project", "p", "mini"), remoteRoot = ref("workspace", "w", "mini");
+  const folder = ref("workspace", "folder", "mini"), job = ref("workspace", "job", "mini"), runner = ref("agent", "runner", "mini");
+  const tree = sidebarHierarchy([group("/app", project, remote)], [
+    group(rowKey(project), workspace), group(rowKey(remote), remoteRoot, folder, job),
+    group("directory:/app", workspace, remoteRoot), group("directory:/app/local", folder),
+    group("directory:/app/local/jobs", job), group(rowKey(parent), job),
+  ], [group(rowKey(workspace), parent), group(rowKey(job), runner), group(rowKey(parent), runner)]);
+  expect(tree.get(rowKey(remoteRoot))?.map(r => r.ref)).toEqual([folder]);
+  expect(tree.get(rowKey(parent))?.map(r => r.ref)).toEqual([job]);
+  expect(tree.get(rowKey(job))?.map(r => r.ref)).toEqual([runner]);
+});

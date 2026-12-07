@@ -5,8 +5,8 @@ import * as clientSdk from "@getpaseo/plugin/client";
 import { rowKey, sidebarHierarchy, visibleSidebarRows, type Group, type Ref } from "./sidebar-hierarchy";
 
 type Project = { rootPath: string; displayName: string };
-type Workspace = { project: Ref<"project">; parentAgent?: Ref<"agent"> | null; parentWorkspace?: Ref<"workspace"> | null; archivingAt: string | null; background: boolean; name: string; title: string | null };
-type Agent = { workspace: Ref<"workspace">; parentAgent: Ref<"agent"> | null; background: boolean; title: string | null; provider: string };
+type Workspace = { directory: string; project: Ref<"project">; parentAgent?: Ref<"agent"> | null; parentWorkspace?: Ref<"workspace"> | null; archivingAt: string | null; background: boolean; name: string; title: string | null };
+type Agent = { hostId: string; parentAgentId?: string | null; workspace: Ref<"workspace">; parentAgent: Ref<"agent"> | null; background: boolean; title: string | null; provider: string };
 type Collection<S, K extends Ref["kind"]> = (query: { orderBy: keyof S; where?(item: S): boolean; groupBy(item: S): string | string[] }) => readonly Group<K>[];
 type ViewProps = { theme: PluginTheme; active: { agent: Ref<"agent"> | null; workspace: Ref<"workspace"> | null }; navigation: { openWorkspace(ref: Ref<"workspace">): void; openAgent(ref: Ref<"agent">): void } };
 
@@ -44,9 +44,12 @@ function AgentRow({ item, ...props }: Props & { item: Ref<"agent"> }) {
 function NestedSidebar(view: ViewProps) {
   const projects = sdk.useProjects({ orderBy: "displayName", groupBy: p => p.rootPath });
   const workspaces = sdk.useWorkspaces({ orderBy: "name", where: w => !w.background && !w.archivingAt,
-    groupBy: w => [rowKey(w.project), ...(w.parentWorkspace ? [rowKey(w.parentWorkspace)] : []), ...(w.parentAgent ? [rowKey(w.parentAgent)] : [])] });
+    groupBy: w => [rowKey(w.project), "directory:" + w.directory, ...(w.parentWorkspace ? [rowKey(w.parentWorkspace)] : []), ...(w.parentAgent ? [rowKey(w.parentAgent)] : [])] });
   const agents = sdk.useAgents({ orderBy: "title", where: a => !a.background,
-    groupBy: a => [rowKey(a.workspace), ...(a.parentAgent ? [rowKey(a.parentAgent)] : [])] });
+    groupBy: a => {
+      const parent = a.parentAgent ?? (a.parentAgentId ? { kind: "agent" as const, hostId: a.hostId, id: a.parentAgentId } : null);
+      return parent ? [rowKey(a.workspace), rowKey(parent)] : [rowKey(a.workspace)];
+    } });
   const tree = useMemo(() => sidebarHierarchy(projects, workspaces, agents), [projects, workspaces, agents]);
   const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
   const rows = useMemo(() => visibleSidebarRows(tree, folded), [tree, folded]);

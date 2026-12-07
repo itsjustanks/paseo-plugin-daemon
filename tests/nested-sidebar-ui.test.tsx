@@ -2,14 +2,17 @@ import React from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { expect, it, vi } from "vitest";
 
-const { project, workspace, chat, dispatched } = vi.hoisted(() => {
+const { project, workspace, chat, dispatched, legacyGroup } = vi.hoisted(() => {
   const ref = (kind: string, id: string) => ({ kind, id, hostId: "host", key: JSON.stringify(["host", id]) });
-  return { project: ref("project", "p"), workspace: ref("workspace", "root"), chat: ref("agent", "parent"), dispatched: ref("workspace", "child") };
+  return { legacyGroup: vi.fn(), project: ref("project", "p"), workspace: ref("workspace", "root"), chat: ref("agent", "parent"), dispatched: ref("workspace", "child") };
 });
 vi.mock("@getpaseo/plugin/client", () => ({
   useProjects: () => [{ key: "/app", items: [project] }],
   useWorkspaces: () => [{ key: "project:" + project.key, items: [workspace, dispatched] }, { key: "agent:" + chat.key, items: [dispatched] }],
-  useAgents: () => [{ key: "workspace:" + workspace.key, items: [chat] }],
+  useAgents: (query: {groupBy: (a: object) => string[]}) => {
+    legacyGroup(query.groupBy({ workspace, hostId: "host", parentAgentId: "older" }));
+    return [{ key: "workspace:" + workspace.key, items: [chat] }];
+  },
   useProject: () => ({ displayName: "Project" }),
   useWorkspace: (ref: typeof workspace) => ({ name: ref.id }),
   useAgent: () => ({ title: "Chat" }),
@@ -30,6 +33,7 @@ it("registers a selectable view, opens chat and workspace refs, and folds the wo
   let ui!: ReactTestRenderer;
   try {
     await act(async () => { ui = create(<view.Component theme={{ colors: {} }} active={{ workspace, agent: chat }} navigation={navigation} />); });
+    expect(legacyGroup).toHaveBeenCalledWith(["workspace:" + workspace.key, 'agent:["host","older"]']);
     const pressText = (word: string) => ui.root.findAllByType("Pressable" as never).find(node => node.findAllByType("Text" as never).some(text => text.children.includes(word)))!.props.onPress();
     await act(async () => { pressText("Chat"); pressText("child"); });
     expect(navigation.openAgent).toHaveBeenCalledWith(chat);
