@@ -48,3 +48,8 @@ the provider console. Housekeeping retains its existing preview/live confirmatio
 
 Read the [headless setup guide](docs/headless-setup.md), [browser support details](docs/browser-viewing.md)
 and [full README](README.md). This trusted plugin runs with the selected daemon user's privileges.
+
+Tools → More → Paseo Enhancements lets you keep frequent Tools destinations
+visible and tuck others into a scrollable More menu. The active destination stays
+visible. This configures Tools navigation; Paseo owns its global sidebar.
+Preferences persist in the current browser, or for the session on native clients.
