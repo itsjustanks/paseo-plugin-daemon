@@ -23,7 +23,7 @@ async function form(req: IncomingMessage) {
 /** One new loopback listener per share. It holds published text and has no Paseo or shell access. */
 export async function guestPage(pin: string, expires: number) {
   const pinHash = digest(pin);
-  const prompts: { id: string; text: string }[] = [];
+  const prompts: { id: string; text: string; state: "pending" | "sending" | "sent" | "unknown" }[] = [];
   const replies: string[] = [];
   const sessions = new Map<string, { csrf: string; lastPrompt: number }>();
   let attempts = 0, since = Date.now(), port = 0, closed = false;
@@ -60,7 +60,7 @@ export async function guestPage(pin: string, expires: number) {
       if (!text || text.length > 4000) return finish(res, 400, "Enter up to 4,000 characters.");
       if (Date.now() - session.lastPrompt < 3000 || prompts.length >= 50) return finish(res, 429, "Please wait before sending another prompt.");
       session.lastPrompt = Date.now();
-      prompts.push({ id: randomUUID(), text });
+      prompts.push({ id: randomUUID(), text, state: "pending" });
       return finish(res, 200, page('<p>Your prompt is with the host for review.</p><a href="/">Back to conversation</a>'), true);
     }
     res.writeHead(303, { Location: "/", "Cache-Control": "no-store" }); res.end();

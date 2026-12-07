@@ -602,6 +602,35 @@ Other plugins can read this host's health without depending on the plugin’s in
 Both carry the status, plain issue sentences, memory and heavy-job figures and watched services; never
 paths, commands, URLs or tokens.
 
+### Environment catalogue
+
+On a paired host, open **Tools → Connectors → Environment catalogue** to find, open, add or edit a
+credential. Secret fields start masked. Select the host that owns the vault from any paired device. The
+vault supports API secrets, SSH keys, FTP accounts and site logins. A guest link only exposes the guest
+page.
+
+Tools encrypts each record with AES-256-GCM. Back up the encrypted database in
+`$PASEO_HOME/plugin-data/daemon-link/vault` and its separate key in `~/.paseo-tools/vault-keys` using
+private backups. The key filename corresponds to the absolute Paseo home. Both are needed for recovery.
+Vault access requires Node with the built-in SQLite module.
+
+To copy a BB Env Catalog into this host, run the following in the installed plugin checkout from a shell
+that can use the source BB catalogue. Set `PASEO_HOME` to the daemon’s actual data directory first.
+
+```sh
+node --import tsx scripts/import-bb-vault.ts --copy
+```
+
+The importer reads through BB’s issuance journal, verifies every credential after reopening the vault, and
+reports counts. Identical credentials can be imported again. A different destination record with the same
+name stops the transaction. Later changes are independent.
+
+### Guest prompt approval
+
+A PIN holder can propose a prompt for the chat you shared. Open **Guest View → Approve and run** to submit
+the displayed text to that chat. An interrupted acknowledgement is marked for you to check in the chat.
+Publish replies explicitly when you want guests to see them.
+
 ## Scope, privacy, and limits
 
 Tools verifies project directories and workspaces through Paseo's SDK, then matches them

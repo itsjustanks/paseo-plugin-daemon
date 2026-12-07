@@ -1,15 +1,26 @@
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
-import { credentialLabel } from "../shared/env-catalog";
+import type { PluginServerContext } from "@getpaseo/plugin/server";
+import { envCatalogue, issueCredential, saveCredential } from "../shared/env-catalog";
+import { existsSync } from "node:fs";
+import { Vault, vaultPaths } from "./vault";
 
-const run = promisify(execFile);
+function withVault<T>(run: (vault: Vault) => T) {
+  const vault = Vault.open();
+  try { return run(vault); } finally { vault.close(); }
+}
 
-/** Only enumerate labels. Do not pass vault values, masks, site URLs or error output to clients. */
-export async function readEnvCatalogue(read = async () => (await run("bb", ["env-catalog", "list", "--json"], { timeout: 6000, maxBuffer: 4 * 1024 * 1024, windowsHide: true })).stdout) {
-  try {
-    const data: unknown = JSON.parse(await read());
-    if (!Array.isArray(data)) throw Error("Invalid inventory");
-    const entries = data.map(row => credentialLabel.parse(row)).sort((a, b) => a.name.localeCompare(b.name));
-    return { available: true, entries };
-  } catch { return { available: false, entries: [] }; }
+export function registerEnvCatalogue(server: PluginServerContext) {
+  server.handle(envCatalogue, () => {
+    try {
+      if (!existsSync(vaultPaths().database)) return { available: Boolean(process.getBuiltinModule?.("node:sqlite")), entries: [] };
+      return { available: true, entries: withVault(vault => vault.labels()) };
+    }
+    catch { return { available: false, entries: [] }; }
+  });
+  server.handle(issueCredential, ({ name }) => {
+    try { return withVault(vault => vault.issue(name)); } catch { throw Error("Unable to open this credential."); }
+  });
+  server.handle(saveCredential, ({ record, expectedRevision }) => {
+    try { withVault(vault => vault.save(record, expectedRevision)); } catch { throw Error("Save failed. Refresh and check the account fields."); }
+    return { ok: true as const };
+  });
 }

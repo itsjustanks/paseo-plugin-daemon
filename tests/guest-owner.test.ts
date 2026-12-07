@@ -1,9 +1,10 @@
 import { expect, it, vi } from "vitest";
-import { guestCreate, guestDismiss, guestPublish, guestStatus, guestStop } from "../shared/guest";
+import { guestApprove, guestCreate, guestDismiss, guestPublish, guestStatus, guestStop } from "../shared/guest";
 import { registerGuestViews } from "../server/guest";
 
+const captured = vi.hoisted(() => ({ port: 0 }));
 vi.mock("../server/tunnels", () => ({ TunnelManager: class {
-  async start() { return { id: "fixture" }; }
+  async start({port}: {port:number}) { captured.port = port; return { id: "fixture" }; }
   list() { return [{ id: "fixture", state: "connected" }]; }
   open() { return { url: "https://example.invalid/guest" }; }
   async close() {}
@@ -30,5 +31,49 @@ it("starts only on request, limits the owner view to its chat and revokes on arc
     await hooks.get("agent.archived")!({agent:{id:"one"}});
     expect(call(guestStatus, {agentId:"one"}).active).toBe(false);
     await call(guestStop, {agentId:"one"});
+  } finally { await close(); }
+});
+
+it("sends only after owner approval to the original chat and handles ambiguous delivery", async () => {
+  const handlers = new Map<string, Function>();
+  const refresh = vi.fn(async () => ({ agent:{workspaceId:"fixture",archivedAt:null} }));
+  const send = vi.fn(async (_text:string, _opts:unknown) => {});
+  const close = registerGuestViews({ handle(r:{name:string}, fn:Function) { handlers.set(r.name,fn); } } as never);
+  const call = (rpc:{name:string}, agentId="signed-in-chat", args={}) => handlers.get(rpc.name)!({agentId,...args},{paseo:{agents:{ref:()=>({refresh,send})}}});
+  try {
+    await call(guestCreate,undefined,{pin:"112233"});
+    const host="localhost:"+captured.port, base="http://"+host;
+    async function suggest(text:string) {
+      const post = (path:string, fields:Record<string,string>, cookie="") => fetch(base+path,{
+        method:"POST",headers:{host,origin:base,cookie,"content-type":"application/x-www-form-urlencoded"},
+        redirect:"manual",body:new URLSearchParams(fields).toString(),
+      });
+      const cookie=(await post("/login",{pin:"112233"})).headers.get("set-cookie")!.split(";")[0];
+      const view=await (await fetch(base,{headers:{host,cookie}})).text();
+      const csrf=/name="csrf" value="([^"]+)"/.exec(view)![1];
+      expect((await post("/prompt",{text,csrf},cookie)).status).toBe(200);
+      return call(guestStatus).prompts.at(-1).id;
+    }
+    const id=await suggest("Exact reviewed text");
+    expect(send).not.toHaveBeenCalled();
+    await expect(call(guestApprove,"another-chat",{id})).rejects.toThrow();
+    refresh.mockRejectedValueOnce(new Error("offline"));
+    await expect(call(guestApprove,undefined,{id})).rejects.toThrow(/No message/);
+    const delivery=call(guestApprove,undefined,{id});
+    await expect(call(guestApprove,undefined,{id})).rejects.toThrow();
+    await delivery;
+    await call(guestApprove,undefined,{id});
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith("Exact reviewed text",{messageId:id,activeTurnBehavior:"steer"});
+    const ambiguous=await suggest("Another suggestion");
+    send.mockRejectedValueOnce(new Error("lost acknowledgement"));
+    await expect(call(guestApprove,undefined,{id:ambiguous})).rejects.toThrow(/acknowledge/);
+    await expect(call(guestApprove,undefined,{id:ambiguous})).rejects.toThrow();
+    expect(call(guestStatus).prompts.at(-1).state).toBe("unknown");
+    await call(guestDismiss,undefined,{id:ambiguous});
+    await expect(call(guestApprove,undefined,{id:ambiguous})).rejects.toThrow();
+    await call(guestStop);
+    await expect(call(guestApprove,undefined,{id})).rejects.toThrow();
+    expect(send).toHaveBeenCalledTimes(2);
   } finally { await close(); }
 });
