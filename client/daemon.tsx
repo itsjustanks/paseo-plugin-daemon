@@ -49,7 +49,7 @@ import { Button, Notice, StatusPill, TokensProvider, formatBytes, useTokens, use
  * shared/tabs.ts preserves links to moved sections.
  */
 /** `params.tab` (and `params.open`) arrive with Paseo 0.11 screens; `initialTab` is for the preview. */
-type DaemonProps = PluginSurfaceProps & { shortcuts?: boolean; openConnectors?: OpenConnectors; params?: Record<string, string>; initialTab?: string; workspaceId?: string; visible?: boolean; onWatchBrowser?(workspaceId: string): void };
+type DaemonProps = PluginSurfaceProps & { SidebarHeaderPreferences?: React.ComponentType; onNavigate?(tab: TabId, fold: Fold | null): void; shortcuts?: boolean; openConnectors?: OpenConnectors; params?: Record<string, string>; initialTab?: string; workspaceId?: string; visible?: boolean; onWatchBrowser?(workspaceId: string): void };
 
 export function DaemonSurface(props: DaemonProps) {
   return <TokensProvider value={useUi(props.theme, props.layout.compact)}><HostsNavigationProvider navigation={props.navigation} hostId={props.host.id}><SayRoot><DaemonBody key={props.host.id} {...props} /></SayRoot></HostsNavigationProvider></TokensProvider>;
@@ -105,6 +105,7 @@ function DaemonBody(props: DaemonProps) {
     setTab(next);
     setFold((previous) => ({ id: nextFold, asked: previous.asked + 1 }));
     setPairingRequested(pairing);
+    props.onNavigate?.(next, nextFold);
   };
   // A link that opens this screen again while it's showing (the dot's "See heavy processes") moves it to that tab.
   const paramTab = props.params?.tab, paramOpen = props.params?.open;
@@ -112,7 +113,7 @@ function DaemonBody(props: DaemonProps) {
     if (props.params === undefined) return;
     const target = resolveTab(paramTab, paramOpen);
     setTab(target.tab);
-    if (target.fold) setFold((previous) => ({ id: target.fold, asked: previous.asked + 1 }));
+    setFold((previous) => ({ id: target.fold, asked: previous.asked + 1 }));
   }, [paramTab, paramOpen]);
   // 0.14.0: the disk report is read (and polled) only while Workspaces shows. A check never starts by itself:
   // "Check disk space" there, Refresh on Workspaces, or the Command Center's "Check disk space" starts one.
@@ -160,7 +161,7 @@ function DaemonBody(props: DaemonProps) {
   const foldKey = (id: Fold) => `${id}-${fold.id === id ? fold.asked : "closed"}`;
 
   return (
-    <ToolsFrame theme={theme} compact={layout.compact} tab={tab} go={go}>
+    <ToolsFrame theme={theme} compact={layout.compact} tab={tab} go={go} SidebarHeaderPreferences={props.SidebarHeaderPreferences}>
     {tab === "skills" ? <SkillsSurface theme={theme} host={props.host} layout={layout} /> :
       tab === "memories" ? <MemoriesSurface theme={theme} host={props.host} layout={layout} /> :
       tab === "connectors" ? <McpSurface theme={theme} host={props.host} layout={layout} embedded workspaceLinks={<ConnectorWorkspaces {...props} />} /> :

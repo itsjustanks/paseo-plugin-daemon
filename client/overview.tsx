@@ -15,7 +15,7 @@ const FEATURES: Record<Exclude<TabId, "overview">, string> = {
   connectors: "Browse the MCP gallery, sign in and choose which projects can use each server.",
   skills: "Browse and install agent skills. See where they are available and how often they run.",
   memories: "Review and edit the instructions your agents load for an account or project.",
-  enhancements: "Choose which Tools destinations stay visible or move into More.",
+  enhancements: "Learn about Paseo’s native sidebar settings and current extension limits.",
   help: "Find setup guides, troubleshooting steps and answers about permissions.",
 };
 
