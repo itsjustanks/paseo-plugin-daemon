@@ -1,0 +1,14 @@
+import { defineRpc } from "@getpaseo/plugin";
+import { z } from "zod";
+export const DISK_BROWSER_LIMITS = { rows: 100, entries: 10000, depth: 12, milliseconds: 5000 } as const;
+const path = z.string().min(1).max(4096);
+export const DiskBrowserEntry = z.object({ name: z.string(), path, kind: z.enum(["directory", "file", "symlink", "other", "unavailable"]), allocated: z.number().nonnegative(), measured: z.boolean(), partial: z.boolean(), note: z.string().nullable() });
+export type BrowserEntry = z.infer<typeof DiskBrowserEntry>;
+export const DiskBrowserListing = z.object({ path, parent: path.nullable(), entries: z.array(DiskBrowserEntry), nextOffset: z.number().nullable(), partial: z.boolean(), note: z.string().nullable() });
+export const DiskBrowserJob = z.object({ id: z.string(), path, startedAt: z.string(), phase: z.enum(["running", "complete", "partial", "cancelled"]), entries: z.array(DiskBrowserEntry), visited: z.number(), note: z.string().nullable() });
+export type BrowserJob = z.infer<typeof DiskBrowserJob>;
+export const diskBrowseRoots = defineRpc({ name: "daemon-link.disk-browser.roots", input: z.object({}), output: z.array(z.object({ label: z.string(), path })) });
+export const diskBrowseList = defineRpc({ name: "daemon-link.disk-browser.list", input: z.object({ path, offset: z.number().int().min(0).max(10000).default(0) }), output: DiskBrowserListing });
+export const diskBrowseMeasure = defineRpc({ name: "daemon-link.disk-browser.measure", input: z.object({ path }), output: DiskBrowserJob });
+export const diskBrowseStatus = defineRpc({ name: "daemon-link.disk-browser.status", input: z.object({ id: z.string() }), output: DiskBrowserJob });
+export const diskBrowseCancel = defineRpc({ name: "daemon-link.disk-browser.cancel", input: z.object({ id: z.string() }), output: DiskBrowserJob });

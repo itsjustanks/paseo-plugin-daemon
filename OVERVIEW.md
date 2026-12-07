@@ -63,3 +63,8 @@ Search Help for instructions or use the Command Center action **Search the Tools
 The optional Nested chats and workspaces sidebar view starts compact and searches
 names across folded branches. Clear search to return to your browsing folds.
 See the [nested sidebar guide](docs/nested-sidebar.md) for scope and controls.
+
+Host → Host disk browser lists folders outside projects, with allocated-size
+sorting and bounded pages. Recursive measurement is explicit and reports partial
+results. It reads metadata only and leaves workspace cleanup unchanged. See the
+[host disk browser guide](docs/host-disk-browser.md) for limits and scope.

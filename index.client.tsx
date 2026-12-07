@@ -1,3 +1,4 @@
+import { ChatPage } from "./client/chat-page";
 import { registerNestedSidebar } from "./client/nested-sidebar";
 import { GuestPanel } from "./client/guest";
 import { frameScreens } from "./client/tools-frame";
@@ -37,6 +38,8 @@ export default function contribute(client: PluginClientContext) {
   const shortcuts = typeof client.addSlashCommand === "function";
   client.addWorkspacePanel({ id: "hosts-browser", title: "Tools Browser", icon: "Globe", context: "workspace", locations: ["workspace", "explorer"], Component: browserNavigation.wrap(WorkspaceBrowserPanel) });
   client.addCommandCenterItem({ id: "open-hosts-browser", title: "Open Tools Browser", icon: "Globe", context: "workspace", keywords: ["browser", "agent-browser", "remote", "live", "hosts"], onSelect({ openPanel }) { openPanel("hosts-browser"); } });
+  client.addWorkspacePanel({ id: "chat-page", title: "Chat page", icon: "FileText", context: "agent", locations: ["workspace", "explorer"], Component: ChatPage });
+  client.addCommandCenterItem({ id: "chat-page", title: "Open this chat’s page", icon: "FileText", context: "agent", keywords: ["pages", "artifact", "genui"], onSelect({ openPanel }) { openPanel("chat-page"); } });
   client.addWorkspacePanel({ id: "guest-view", title: "Guest view", icon: "Users", context: "agent", locations: ["workspace", "explorer"], Component: GuestPanel });
   client.addCommandCenterItem({ id: "guest-view", title: "Share this chat with a guest", icon: "Users", context: "agent", keywords: ["guest", "share", "pin"], onSelect({ openPanel }) { openPanel("guest-view"); } });
   client.addWorkspacePanel({ id: "chat-burn", title: "Chat usage", icon: "Flame", context: "agent", locations: ["workspace", "explorer"], Component: ChatBurn });
@@ -51,6 +54,7 @@ export default function contribute(client: PluginClientContext) {
     async onSelect({ paseo, agent }) { await paseo.agents.ref(agent.id).send(toolsIntro); },
   });
   if (shortcuts) {
+    client.addSlashCommand({ name: "pages", description: "Open this chat’s persistent page", argumentHint: "", context: "agent", onSubmit({ openPanel }) { openPanel("chat-page"); } });
     client.addSlashCommand({ name: "burn", description: "Show provider cost and tokens for this chat", argumentHint: "", context: "agent", onSubmit({ openPanel }) { openPanel("chat-burn"); } });
     client.addSlashCommand({ name: "create-skill", description: "Write and preview a reusable skill", argumentHint: "", context: "agent", onSubmit() { openSkillEditor(); } });
     client.addSlashCommand({ name: "tools-intro", description: "Send the Tools introduction to this chat", argumentHint: "", context: "agent",
@@ -113,6 +117,7 @@ export default function contribute(client: PluginClientContext) {
       openMainScreen(command, MAIN_SCREEN, { tab: "host" });
     },
   });
+  client.addCommandCenterItem({ id: "browse-host-disk", title: "Browse host disk", icon: "HardDrive", context: "global", keywords: ["filesystem", "folders", "home", "tmp", "histories", "allocated", "disk"], onSelect(command) { openMainScreen(command, MAIN_SCREEN, { tab: "host", open: "disk-browser" }); } });
   // 0.14.0: disk space in the Command Center. Checking is the one place besides Refresh that starts a scan.
   client.addCommandCenterItem({
     id: "check-disk-space", title: "Check disk space", icon: "HardDrive", context: "global",
