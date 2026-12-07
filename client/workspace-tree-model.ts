@@ -8,7 +8,7 @@ function directory(path: string) {
   return path.replace(/\\/g, "/").replace(/\/+$/, "");
 }
 
-function parentDirectory(path: string, owners: ReadonlyMap<string, string | null>) {
+export function parentDirectory(path: string, owners: ReadonlyMap<string, string | null>) {
   let current = directory(path);
   while (current.includes("/")) {
     current = current.slice(0, current.lastIndexOf("/"));
@@ -18,7 +18,7 @@ function parentDirectory(path: string, owners: ReadonlyMap<string, string | null
   return null;
 }
 
-function directoryOwners(items: { path: string; key: string }[]) {
+export function directoryOwners(items: { path: string; key: string }[]) {
   const owners = new Map<string, string | null>();
   for (const { path, key } of items) {
     const normalized = directory(path);
@@ -59,6 +59,10 @@ export function workspaceTree(projects: Project[], workspaces: Workspace[], chat
     rows.set(key, { key, id: a.id, kind: "chat", chat: { id: a.id, workspaceId: a.workspaceId, provider: a.provider, model: a.model, status: a.status }, title: a.title || a.provider + " chat",
       parent: parent && ids.has(parent) ? "a:" + parent : a.workspaceId ? "w:" + a.workspaceId : null });
   }
+  return indexTree(rows);
+}
+
+export function indexTree<T extends { key: string; parent: string | null }>(rows: Map<string, T>) {
   // Broken or circular links must leave every row reachable, exactly once.
   const checked = new Set<string>();
   for (const node of rows.values()) {
@@ -72,7 +76,7 @@ export function workspaceTree(projects: Project[], workspaces: Workspace[], chat
     }
     for (const key of path) checked.add(key);
   }
-  const children = new Map<string | null, TreeItem[]>();
+  const children = new Map<string | null, T[]>();
   for (const node of rows.values()) {
     const list = children.get(node.parent) ?? [];
     list.push(node);

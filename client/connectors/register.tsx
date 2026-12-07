@@ -127,7 +127,7 @@ export default function contribute(client: PluginClientContext, frame: FrameScre
     id: "open-mcp",
     title: `Open ${MCP_NAME}`,
     icon: "Plug",
-    keywords: ["mcp", "connectors", "servers", "oauth", "add", "sync"],
+    keywords: ["tools", "mcp", "connectors", "servers", "oauth", "add", "sync"],
     context: "global",
     onSelect(context) {
       openMain(context as typeof context & { openScreen?: OpenScreen });

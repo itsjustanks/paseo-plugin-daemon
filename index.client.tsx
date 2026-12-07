@@ -1,3 +1,4 @@
+import { registerNestedSidebar } from "./client/nested-sidebar";
 import { GuestPanel } from "./client/guest";
 import { frameScreens } from "./client/tools-frame";
 import contributeMemories from "./client/memories/entry";
@@ -27,6 +28,7 @@ import { openSkillEditor } from "./client/memories/skills-nav";
 const MAIN_SCREEN = "daemon-link";
 
 export default function contribute(client: PluginClientContext) {
+  const removeNestedSidebar = registerNestedSidebar(client);
   const stopCrossDaemonSync = contributeCrossDaemonClient(client);
   const browserNavigation = createBrowserChatNavigation(client);
   const removeBrowserChat = registerBrowserChat(client, browserNavigation.open);
@@ -40,7 +42,7 @@ export default function contribute(client: PluginClientContext) {
   client.addWorkspacePanel({ id: "chat-burn", title: "Chat usage", icon: "Flame", context: "agent", locations: ["workspace", "explorer"], Component: ChatBurn });
   client.addCommandCenterItem({ id: "chat-burn", title: "Show this chat's usage", icon: "Flame", context: "agent", keywords: ["burn", "tokens", "cost"], onSelect({ openPanel }) { openPanel("chat-burn"); } });
   client.addCommandCenterItem({ id: "tools-usage", title: "Compare chat usage", icon: "Flame", context: "global",
-    keywords: ["burn", "cost", "tokens"], onSelect(command) { openMainScreen(command, MAIN_SCREEN, { tab: "usage" }); },
+    keywords: ["tools", "usage", "burn", "cost", "tokens"], onSelect(command) { openMainScreen(command, MAIN_SCREEN, { tab: "usage" }); },
   });
   client.addCommandCenterItem({ id: "tools-guide", title: "Search the Tools guide", icon: "BookOpen", context: "global",
     keywords: ["help", "author", "skills"], onSelect(command) { openMainScreen(command, MAIN_SCREEN, { tab: "help" }); },
@@ -74,23 +76,33 @@ export default function contribute(client: PluginClientContext) {
   });
   client.addCommandCenterItem({
     id: "open-daemon-link", title: "Open Tools", icon: "Network", context: "global",
-    keywords: ["hosts", "sync", "daemon link", "daemon-link", "monitor", "ports", "dev server", "tunnel", "ssh"],
+    keywords: ["overview", "hosts", "sync", "daemon link", "daemon-link", "monitor", "ports", "dev server", "tunnel", "ssh"],
     onSelect(command) { openMainScreen(command, MAIN_SCREEN); },
   });
   client.addCommandCenterItem({
+    id: "open-host", title: "Open Tools Host", icon: "Activity", context: "global",
+    keywords: ["health", "memory", "disk", "monitor"],
+    onSelect(command) { openMainScreen(command, MAIN_SCREEN, { tab: "host" }); },
+  });
+  client.addCommandCenterItem({
+    id: "open-paseo-enhancements", title: "Open Paseo Enhancements", icon: "PanelLeft", context: "global",
+    keywords: ["tools", "sidebar", "search", "command center", "navigation"],
+    onSelect(command) { openMainScreen(command, MAIN_SCREEN, { tab: "enhancements" }); },
+  });
+  client.addCommandCenterItem({
     id: "show-machines", title: "Show machines", icon: "Network", context: "global",
-    keywords: ["hosts", "computers", "machines", "connections", "agent access"],
+    keywords: ["tools", "hosts", "computers", "machines", "connections", "agent access"],
     onSelect(command) { openMainScreen(command, MAIN_SCREEN, { tab: "connections" }); },
   });
   client.addCommandCenterItem({
     id: "workspace-tree", title: "Find a project or workspace", icon: "FolderTree", context: "global",
-    keywords: ["projects", "folders", "search", "workspace tree", "subthreads", "children", "nested workspaces"],
+    keywords: ["tools", "workspaces", "projects", "folders", "search", "workspace tree", "subthreads", "children", "nested workspaces"],
     onSelect(command) { openMainScreen(command, MAIN_SCREEN, { tab: "workspaces", open: "tree" }); },
   });
   client.addCommandCenterItem({ id: "recover-host", title: "Recover another host", icon: "LifeBuoy", context: "global", keywords: ["hosts", "recovery", "offline", "ssh", "restart"], onSelect(command) { openMainScreen(command, MAIN_SCREEN, { tab: "connections", open: "recovery" }); } });
   client.addCommandCenterItem({
     id: "open-heavy-processes", title: "Show heavy processes", icon: "Cpu", context: "global",
-    keywords: ["processes", "cpu", "memory", "runaway", "kill", "stop", "slow", "build", "limit", "container", "hosts"],
+    keywords: ["tools", "processes", "cpu", "memory", "runaway", "kill", "stop", "slow", "build", "limit", "container", "hosts"],
     onSelect(command) { openMainScreen(command, MAIN_SCREEN, { tab: "processes" }); },
   });
   client.addCommandCenterItem({
@@ -160,7 +172,7 @@ export default function contribute(client: PluginClientContext) {
   const frame = frameScreens(tab => openMainScreen(client, MAIN_SCREEN, tab === "overview" ? {} : { tab }));
   const closeMemories = contributeMemories(client, frame);
   const closeConnectors = contributeConnectors(client, frame);
-  return () => { closeMemories(); closeConnectors(); stopCrossDaemonSync(); removeBrowserChat(); removeBrowserPresence(); browserNavigation.stop(); removePills(); void removeAttachments(); };
+  return () => { void removeNestedSidebar?.(); closeMemories(); closeConnectors(); stopCrossDaemonSync(); removeBrowserChat(); removeBrowserPresence(); browserNavigation.stop(); removePills(); void removeAttachments(); };
 }
 
 /** Asks the daemon for a fresh health check; the screen, panel and sidebar dot then read it. A failure just opens the page as it is. */
