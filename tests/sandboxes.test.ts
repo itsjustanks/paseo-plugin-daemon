@@ -11,12 +11,12 @@ afterEach(async () => { for (const dir of dirs.splice(0)) await rm(dir, { recurs
 async function fixture() {
   const dir = await mkdtemp(join(tmpdir(), "sandbox-list-"));
   dirs.push(dir);
-  let owner = "";
-  const box = { sandboxId: "test-id", getTags: async () => ({ owner }), snapshotFilesystem: vi.fn(async () => ({ imageId: "test-image" })), terminate: vi.fn(async () => 0) };
+  let tags: Record<string, string> = {};
+  const box = { sandboxId: "test-id", getTags: async () => tags, poll: vi.fn(async (): Promise<number | null> => null), snapshotFilesystem: vi.fn(async () => ({ imageId: "test-image" })), terminate: vi.fn(async () => 0) };
   const client = {
     close: vi.fn(), getImageBuilderVersion: vi.fn(async () => "test"),
     apps: { fromName: vi.fn(async () => ({})) },
-    sandboxes: { fromName: vi.fn(async () => { throw new NotFoundError("test"); }), create: vi.fn(async (_app, _image, opts) => { owner = opts.tags.owner; return box; }), fromId: vi.fn(async () => box) },
+    sandboxes: { fromName: vi.fn(async () => { throw new NotFoundError("test"); }), create: vi.fn(async (_app, _image, opts) => { tags = opts.tags; return box; }), fromId: vi.fn(async () => box) },
     images: { fromRegistry: vi.fn(), fromId: vi.fn(), delete: vi.fn() },
   };
   const service = new Sandboxes(dir, async () => client as unknown as ModalClient);
@@ -50,4 +50,23 @@ it("coalesces a repeated create; a failed snapshot keeps compute and resume uses
   await service.change("demo", "remove");
   expect(client.images.delete).toHaveBeenCalledWith("test-image");
   expect(await service.list()).toEqual([]);
+});
+
+it("reuses a chat worker on retry and refuses a changed worker identity, size or chat owner", async () => {
+  const { service, client, box } = await fixture();
+  const [first, second] = await Promise.all([service.startChatWorker("chat-a", "Build"), service.startChatWorker("chat-a", "Build")]);
+  expect(first).toEqual(second);
+  expect(client.sandboxes.create).toHaveBeenCalledTimes(1);
+  expect(await service.chatWorker("chat-b")).toBeNull();
+  await expect(service.startChatWorker("chat-a", "Light")).rejects.toThrow("Build");
+  await expect(service.removeChatWorker("chat-a", "old-id")).rejects.toThrow("identity");
+  await service.removeChatWorker("chat-b", first!.id!);
+  expect(box.terminate).not.toHaveBeenCalled();
+  box.poll.mockResolvedValue(0);
+  await expect(service.startChatWorker("chat-a", "Build")).rejects.toThrow("no longer running");
+  await service.removeChatWorker("chat-a", first!.id!);
+  expect(box.terminate).toHaveBeenCalledTimes(1);
+  expect(await service.chatWorker("chat-a")).toBeNull();
+  await service.change(first!.name, "create");
+  await expect(service.startChatWorker("chat-a", "Build")).rejects.toThrow("name");
 });

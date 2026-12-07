@@ -43,25 +43,63 @@ export class Sandboxes {
     finally { client?.close(); }
   }
 
-  change(name: string, action: Action, size: SandboxRecord["size"] = "Light") {
-    const next = this.queue.then(() => this.apply(name, action, size));
+  private serialize<T>(operation: () => Promise<T>) {
+    const next = this.queue.then(operation);
     this.queue = next.catch(() => {});
     return next;
   }
 
-  private async apply(name: string, action: Action, size: SandboxRecord["size"]) {
+  change(name: string, action: Action, size: SandboxRecord["size"] = "Light") {
+    return this.serialize(() => this.apply(name, action, size));
+  }
+
+  async chatWorker(chatId: string) {
+    const row = (await this.list()).find(item => item.chatId === chatId);
+    return row ? { name: row.name, id: row.id, size: row.size, phase: row.phase } : null;
+  }
+
+  startChatWorker(chatId: string, size: SandboxRecord["size"]) {
+    return this.serialize(async () => {
+      const name = "chat-" + createHash("sha256").update(chatId).digest("hex").slice(0, 24);
+      const row = (await this.list()).find(item => item.name === name);
+      if (row && row.chatId !== chatId) throw Error("That worker name is already in use.");
+      if (row && row.size !== size) throw Error("This chat already has a " + row.size + " worker. Export its results before changing size.");
+      await this.apply(name, row?.phase === "paused" ? "resume" : "create", size, chatId);
+      return this.chatWorker(chatId);
+    });
+  }
+
+  removeChatWorker(chatId: string, sandboxId: string) {
+    return this.serialize(async () => {
+      const worker = await this.chatWorker(chatId);
+      if (!worker) return { removed: true };
+      if (!worker.id || worker.id !== sandboxId) throw Error("Worker identity changed. Check this chat’s worker status.");
+      await this.apply(worker.name, "remove", worker.size);
+      return { removed: true };
+    });
+  }
+
+  private async apply(name: string, action: Action, size: SandboxRecord["size"], chatId?: string) {
     const rows = await this.list();
     let row = rows.find(s => s.name === name);
     if (!row && action === "remove") return { ok: true as const };
     if (!row && action !== "create") throw Error("Choose a saved sandbox on this host.");
     if (!row) {
-      row = { name, size, previousImages: [], generation: 0, phase: "creating", id: null, image: null };
+      row = { name, size, ...(chatId ? { chatId } : {}), previousImages: [], generation: 0, phase: "creating", id: null, image: null };
       rows.push(row);
       await this.save(rows);
     }
     const client = await this.connect();
     try {
-      if ((action === "create" || action === "resume") && row.phase === "running") return { ok: true as const };
+      if ((action === "create" || action === "resume") && row.phase === "running") {
+        if (chatId) {
+          if (!row.id) throw Error("No sandbox ID was recorded for this worker.");
+          const box = await client.sandboxes.fromId(row.id);
+          if ((await box.getTags()).paseoWorker !== row.name || await box.poll() !== null)
+            throw Error("The saved worker is no longer running or its identity changed. Review it in Machines.");
+        }
+        return { ok: true as const };
+      }
       if (action === "pause" && row.phase === "paused") return { ok: true as const };
       if (action === "resume" && row.phase === "paused") {
         row.generation++;
@@ -127,7 +165,7 @@ export class Sandboxes {
       if (!(error instanceof NotFoundError)) throw error;
       const app = await client.apps.fromName(APP, { createIfMissing: true });
       const image = row.image ? await client.images.fromId(row.image) : client.images.fromRegistry("node:22-bookworm");
-      box = await client.sandboxes.create(app, image, { name, ...sizes[row.size], timeoutMs: 24 * 60 * 60_000, tags: { owner: key } });
+      box = await client.sandboxes.create(app, image, { name, ...sizes[row.size], timeoutMs: 24 * 60 * 60_000, tags: { owner: key, ...(row.chatId ? { paseoWorker: row.name } : {}) } });
     }
     const tags = await box.getTags();
     if (tags.owner !== key) throw Error("The cloud sandbox belongs to a different host.");
@@ -140,4 +178,5 @@ export function registerSandboxes(server: PluginServerContext) {
   server.handle(sandboxList, () => service.list());
   server.handle(sandboxAccount, () => service.account());
   server.handle(sandboxChange, ({ name, action, size }) => service.change(name, action, size).catch(() => { throw Error("Modal could not finish. Refresh the sandbox inventory and retry the same action."); }));
+  return service;
 }
