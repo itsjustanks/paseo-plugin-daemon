@@ -2,7 +2,7 @@ import { useRpc, type PluginAgentPanelProps } from "@getpaseo/plugin/client";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import React, { useState } from "react";
 import { ScrollView, Text, TextInput, View } from "react-native";
-import { guestCreate, guestDismiss, guestPublish, guestStatus, guestStop } from "../shared/guest";
+import { guestApprove, guestCreate, guestDismiss, guestPublish, guestStatus, guestStop } from "../shared/guest";
 import { Button, Meta, Row, SectionTitle, SPACE, TYPE } from "./kit";
 import { useCopy } from "./feedback";
 
@@ -12,6 +12,7 @@ export function GuestPanel(props: PluginAgentPanelProps) {
 
 function GuestChat({ agentId, host, theme }: PluginAgentPanelProps) {
   const read = useRpc(guestStatus), start = useRpc(guestCreate), stop = useRpc(guestStop), dismiss = useRpc(guestDismiss), publish = useRpc(guestPublish);
+  const approve = useRpc(guestApprove);
   const copy = useCopy();
   const [pin, setPin] = useState(""), [text, setText] = useState("");
   const view = useQuery({ queryKey: ["daemon-link", host.id, agentId, "guest"], queryFn: () => read({ agentId }), refetchInterval: q => q.state.data?.active ? 4000 : false, retry: false });
@@ -30,7 +31,10 @@ function GuestChat({ agentId, host, theme }: PluginAgentPanelProps) {
       <SectionTitle theme={theme} icon="Inbox">Suggested prompts</SectionTitle>
       {!view.data.prompts.length && <Meta theme={theme}>Guest prompts appear here for your review.</Meta>}
       {view.data.prompts.map(p => <View key={p.id} style={{ gap: SPACE.xs }}>
-        <Text selectable style={body}>{p.text}</Text><Row>
+        <Text selectable style={body}>{p.text}</Text>
+        {p.state !== "pending" && <Meta theme={theme}>{p.state === "sent" ? "Sent to this chat" : p.state === "sending" ? "Sending…" : "Delivery unconfirmed. Check the chat."}</Meta>}
+        <Row>
+          {p.state === "pending" && <Button theme={theme} label="Approve and run in this chat" primary disabled={action.isPending} onPress={() => action.mutate(() => approve({ agentId, id: p.id }))} />}
           <Button theme={theme} label="Copy prompt" onPress={() => { void copy(p.text, "Prompt copied", { verbatim: true }); }} />
           <Button theme={theme} label="Dismiss" onPress={() => action.mutate(() => dismiss({ agentId, id: p.id }))} />
         </Row>

@@ -1,6 +1,5 @@
 import { registerGuestViews } from "./server/guest";
-import { envCatalogue } from "./shared/env-catalog";
-import { readEnvCatalogue } from "./server/env-catalog";
+import { registerEnvCatalogue } from "./server/env-catalog";
 import { registerSandboxes } from "./server/sandboxes";
 import { registerZeroSubUsage } from "./server/zerosub-usage";
 import { adoptToolSettings } from "./server/adopt-tool-settings";
@@ -162,7 +161,7 @@ export default function contribute(server: PluginServerContext) {
   server.handle(peer.peerServices, ({ id }, context) => runtime.withContext(context, () => runtime.peers.services(id)));
   server.handle(peer.peerForward, ({ id, port }, context) => runtime.withContext(context, () => runtime.peers.forward(id, port)));
   server.handle(peer.peerDisconnect, ({ id }, context) => runtime.withContext(context, () => runtime.peers.disconnect(id)));
-  server.handle(envCatalogue, () => readEnvCatalogue());
+  registerEnvCatalogue(server);
   const closeGuests = registerGuestViews(server);
   registerSandboxes(server);
   registerZeroSubUsage(server);

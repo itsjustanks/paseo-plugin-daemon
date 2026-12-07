@@ -1,6 +1,6 @@
 import { setTimeout, clearTimeout } from "node:timers";
 import type { PluginServerContext } from "@getpaseo/plugin/server";
-import { guestCreate, guestDismiss, guestPublish, guestStatus, guestStop } from "../shared/guest";
+import { guestApprove, guestCreate, guestDismiss, guestPublish, guestStatus, guestStop } from "../shared/guest";
 import { guestPage } from "./guest-page";
 import { TunnelManager } from "./tunnels";
 
@@ -52,10 +52,34 @@ export function registerGuestViews(server: PluginServerContext) {
     return { active: true, state, expires: share.expires, url: state === "connected" ? share.tunnel.open(share.id).url : null, prompts: [...share.page.prompts] };
   });
   server.handle(guestStop, ({ agentId }) => stop(agentId));
+  server.handle(guestApprove, async ({ agentId, id }, { paseo }) => {
+    const share = shares.get(agentId);
+    const prompt = share?.page.prompts.find(p => p.id === id);
+    if (!share?.page.active() || !prompt) throw Error("This suggestion is no longer available in this chat.");
+    if (prompt.state === "sent") return { ok: true as const };
+    if (prompt.state !== "pending") throw Error("Check the chat before taking further action on this suggestion.");
+    prompt.state = "sending";
+    const agent = paseo.agents.ref(agentId);
+    try {
+      const current = (await agent.refresh())?.agent;
+      if (!current || current.archivedAt || !share.page.active()) throw Error("Guest view or chat closed.");
+    } catch {
+      prompt.state = "pending";
+      throw Error("The chat could not be checked. No message was submitted.");
+    }
+    try {
+      await agent.send(prompt.text, { messageId: prompt.id, activeTurnBehavior: "steer" });
+      prompt.state = "sent";
+      return { ok: true as const };
+    } catch {
+      prompt.state = "unknown";
+      throw Error("Paseo did not acknowledge the message. Check this chat before sending it again.");
+    }
+  });
   server.handle(guestDismiss, ({ agentId, id }) => {
     const queue = shares.get(agentId)?.page.prompts;
     const index = queue?.findIndex(p => p.id === id) ?? -1;
-    if (queue && index >= 0) queue.splice(index, 1);
+    if (queue && index >= 0 && queue[index]?.state !== "sending") queue.splice(index, 1);
     return { ok: true as const };
   });
   server.handle(guestPublish, ({ agentId, text }) => {
