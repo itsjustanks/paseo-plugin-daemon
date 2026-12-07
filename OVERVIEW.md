@@ -57,4 +57,5 @@ extension needed for global header overflow. Tools does not simulate that menu.
 Machines can compare user-level MCP names across connected computers. Host shows physical memory headroom,
 resident swap and pages read back from swap. Usage ranks loaded chats by their provider-reported session cost.
 Open a chat and use `/burn` to review individual turns for today, seven days or thirty days.
+Set a per-chat USD budget in that panel to see warnings at 80% and 100% of provider-reported session cost.
 Search Help for instructions or use the Command Center action **Search the Tools guide**.

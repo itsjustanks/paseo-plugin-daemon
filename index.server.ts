@@ -21,6 +21,7 @@ import * as rpc from "./shared/link";
 import * as peer from "./shared/peers";
 import { createRuntime } from "./server/runtime";
 import { installCloudflared } from "./server/binaries";
+import { chatBudgets } from "./shared/chat-budget";
 import { HOSTS_SETTINGS_DEFAULTS, HostsSettingsSchema, hostsSettings, type HostsSettings } from "./shared/settings";
 import { hostHealth } from "./shared/health";
 import { processLog, processPreview, processReport, processStop } from "./shared/processes";
@@ -78,6 +79,7 @@ export default function contribute(server: PluginServerContext) {
   server.handle(connectorSummary, () => readConnectorSummary());
   const removeResourceGuidance = registerResourceGuidance(server);
   const closeManagedBrowser = contributeManagedBrowser(server);
+  server.registerSettings(chatBudgets);
   const handle = server.registerSettings(hostsSettings) as SettingsHandle;
   const stopCrossDaemon = contributeCrossDaemon(server);
   const closeRecovery = contributeRecovery(server);
