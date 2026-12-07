@@ -187,10 +187,19 @@ function DaemonBody(props: DaemonProps) {
       {tab === "processes" ? <ProcessesTab theme={theme} compact={layout.compact} hostId={props.host.id} say={setMessage} issues={verdict?.issues ?? []} onChanged={() => void health.refetch()} browserPanel={<BrowserSessions {...props} workspaceId={props.workspaceId} visible={props.visible} />} /> : null}
       {tab === "help" ? <HelpTab theme={theme} compact={layout.compact} go={toHelp} minutes={formatMinutes(minutes)} shortcuts={!!props.shortcuts} /> : null}
       {tab === "connections" ? <View style={{ gap: SPACE.section }}>
+        <Accordion theme={theme}>
+          <AccordionItem key={foldKey("add-machine")} open={foldOpen("add-machine")} theme={theme} compact={layout.compact} icon="Monitor" title="Add machine" summary="Pair a computer or start a cloud worker">
+            <Text style={t.text.bodyStrong}>Connect a computer</Text>
+            <Text style={t.text.body}>Run <Text selectable>paseo daemon pair</Text> on the new computer. In Paseo’s host picker choose Add host → Paste pairing link. Then turn on agent access under Your computers.</Text>
+            <Text style={t.text.bodyStrong}>Add a Modal worker</Text>
+            <Text style={t.text.body}>Choose the account, CPU, memory and image for a Linux command worker on {props.host.label}.</Text>
+            <Button label="Open Modal sandboxes" onPress={() => go("connections", "sandboxes", true)} />
+          </AccordionItem>
+        </Accordion>
         <CrossDaemonSection theme={theme} layout={layout} />
         <Accordion theme={theme}>
-          <AccordionItem theme={theme} compact={layout.compact} icon="Box" title="Sandboxes" summary="Create, pause and resume Modal command workers">
-            <SandboxesSection hostId={props.host.id} />
+          <AccordionItem key={foldKey("sandboxes")} open={foldOpen("sandboxes")} theme={theme} compact={layout.compact} icon="Box" title="Sandboxes" summary="Create, pause and resume Modal command workers">
+            <SandboxesSection key={props.host.id} hostId={props.host.id} />
           </AccordionItem>
         </Accordion>
         <View style={{ gap: SPACE.sm }}>

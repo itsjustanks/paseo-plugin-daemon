@@ -100,6 +100,14 @@ export class Vault {
       return { name, kind };
     }).sort((a,b) => a.name.localeCompare(b.name));
   }
+  revision(name: string) { return this.lookup(name)?.updatedAt ?? null; }
+  remove(name: string, revision: string | null) {
+    this.transaction(() => {
+      if (this.revision(name) !== revision) throw Error("Credential changed. Reopen it before saving.");
+      this.db.prepare("DELETE FROM credentials WHERE id=?").run(this.id(name));
+      this.audit("remove", name);
+    });
+  }
   issue(name: string) {
     return this.transaction(() => {
       const record = this.lookup(name);

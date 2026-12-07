@@ -25,6 +25,16 @@ The plugin requires Paseo 0.11.1 or newer. Existing installations use the `daemo
 *Actual plugin components rendered with fictional data. Every screenshot in this repository uses
 an isolated preview: no real accounts, host addresses, project names, credentials, or conversations.*
 
+## Add a machine or configure Modal
+
+Choose **Machine → Add machine** beside the chat composer, or find **Add machine** in Command Center.
+Pair a computer through Paseo’s host picker. For a cloud command worker, open **Tools → Machines → Sandboxes**.
+**Modal account** tests and encrypts a token ID and secret on this host. An existing Modal host profile also works.
+**Worker preferences** sets the app, named CPU and memory sizes, and Dockerfile or prebuilt image defaults.
+
+Select **Modal worker** beside the composer to remember a size and image for that chat. Selection is free.
+Starting or resuming the worker starts billing. Worker files survive a manual **Pause**. Export results before removal.
+
 ## Find a project or a skill
 
 Choose **Workspaces** from the Tools overview, or use **Find a project or workspace** in Command Center.

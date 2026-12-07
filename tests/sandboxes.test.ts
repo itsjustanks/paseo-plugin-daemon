@@ -14,10 +14,10 @@ async function fixture() {
   let tags: Record<string, string> = {};
   const box = { sandboxId: "test-id", getTags: async () => tags, poll: vi.fn(async (): Promise<number | null> => null), snapshotFilesystem: vi.fn(async () => ({ imageId: "test-image" })), terminate: vi.fn(async () => 0) };
   const client = {
-    close: vi.fn(), getImageBuilderVersion: vi.fn(async () => "test"),
+    close: vi.fn(), environments: { fromContext: vi.fn(async () => ({ environmentId: "en-test" })) },
     apps: { fromName: vi.fn(async () => ({})) },
     sandboxes: { fromName: vi.fn(async () => { throw new NotFoundError("test"); }), create: vi.fn(async (_app, _image, opts) => { tags = opts.tags; return box; }), fromId: vi.fn(async () => box) },
-    images: { fromRegistry: vi.fn(), fromId: vi.fn(), delete: vi.fn() },
+    images: { fromRegistry: vi.fn(() => ({ dockerfileCommands: vi.fn() })), fromId: vi.fn(), delete: vi.fn() },
   };
   const service = new Sandboxes(dir, async () => client as unknown as ModalClient);
   return { service, box, client };

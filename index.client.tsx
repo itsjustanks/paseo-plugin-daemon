@@ -30,7 +30,7 @@ import { openSkillEditor } from "./client/memories/skills-nav";
 const MAIN_SCREEN = "daemon-link";
 
 export default function contribute(client: PluginClientContext) {
-  const removeMachinePicker = registerMachinePicker(client);
+  const removeMachinePicker = registerMachinePicker(client, () => openMainScreen(client, MAIN_SCREEN, { tab: "connections", open: "add-machine" }));
   const removeNestedSidebar = registerNestedSidebar(client);
   const stopCrossDaemonSync = contributeCrossDaemonClient(client);
   const browserNavigation = createBrowserChatNavigation(client);
@@ -74,7 +74,7 @@ export default function contribute(client: PluginClientContext) {
     locations: ["workspace", "explorer"],
     Component: (props) => <WorkspacePanel {...props} onWatchBrowser={onWatchBrowser} />,
   });
-  client.addSettingsScreen({ id: "hosts", title: "Tools", icon: "Network", Component: HostsSettings });
+  client.addSettingsScreen({ id: "hosts", title: "Tools", icon: "Network", Component: props => <HostsSettings {...props} openModal={() => openMainScreen(client, MAIN_SCREEN, { tab: "connections", open: "sandboxes" })} /> });
   client.addCommandCenterItem({
     id: "configure-hosts", title: "Configure Tools", icon: "Settings", context: "global",
     keywords: ["hosts", "settings", "daemon link", "panel", "tunnel", "archive", "interval", "watch", "health url", "heavy jobs"],
@@ -105,6 +105,9 @@ export default function contribute(client: PluginClientContext) {
     keywords: ["tools", "workspaces", "projects", "folders", "search", "workspace tree", "subthreads", "children", "nested workspaces"],
     onSelect(command) { openMainScreen(command, MAIN_SCREEN, { tab: "workspaces", open: "tree" }); },
   });
+  client.addCommandCenterItem({ id: "add-machine", title: "Add machine", icon: "Monitor", context: "global",
+    keywords: ["computer", "pair", "modal", "sandbox", "token", "worker"],
+    onSelect(command) { openMainScreen(command, MAIN_SCREEN, { tab: "connections", open: "add-machine" }); } });
   client.addCommandCenterItem({ id: "recover-host", title: "Recover another host", icon: "LifeBuoy", context: "global", keywords: ["hosts", "recovery", "offline", "ssh", "restart"], onSelect(command) { openMainScreen(command, MAIN_SCREEN, { tab: "connections", open: "recovery" }); } });
   client.addCommandCenterItem({
     id: "open-heavy-processes", title: "Show heavy processes", icon: "Cpu", context: "global",

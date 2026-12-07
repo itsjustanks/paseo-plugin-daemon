@@ -173,7 +173,7 @@ function HostsControls({ settings }: { settings: Ready }) {
   );
 }
 
-export function HostsSettings({ theme, host }: PluginSurfaceProps) {
+export function HostsSettings({ theme, host, openModal }: PluginSurfaceProps & { openModal?(): void }) {
   const settings = useSettings(hostsSettings);
   const style = useMemo(() => ({ color: theme.colors.foreground }), [theme]);
   const muted = useMemo(() => ({ color: theme.colors.foregroundMuted }), [theme]);
@@ -191,6 +191,9 @@ export function HostsSettings({ theme, host }: PluginSurfaceProps) {
   }
   return (
     <>
+      {openModal && <SettingsSection title="Machines">
+        <SettingsCard><SettingsAction label="Modal account and worker preferences" hint="Set the token, app, sizes and images on this host." actionLabel="Configure" onPress={openModal} /></SettingsCard>
+      </SettingsSection>}
       <HostsControls key={settings.revision} settings={settings} />
       <HousekeepingSettingsSection theme={theme} hostId={host.id} />
       {settings.saveError ? <Text accessibilityRole="alert" style={style}>{settings.saveError}</Text> : null}

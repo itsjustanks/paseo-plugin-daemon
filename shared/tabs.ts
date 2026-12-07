@@ -5,10 +5,10 @@ export const TAB_IDS = ["overview", "host", "processes", "usage", "workspaces", 
 export type TabId = (typeof TAB_IDS)[number];
 
 /** The fold-outs that an old tab id or a button can open: on Dev servers, and (0.12.1) Project Sync on Overview. */
-export const FOLD_IDS = ["setup", "tree", "private", "ssh", "links", "sync", "caches", "cleanup", "recovery", "disk-browser"] as const;
+export const FOLD_IDS = ["setup", "tree", "private", "ssh", "links", "sync", "caches", "cleanup", "recovery", "disk-browser", "add-machine", "sandboxes"] as const;
 export type Fold = (typeof FOLD_IDS)[number];
 /** The tab each fold-out lives on. */
-export const FOLD_TAB: Record<Fold, TabId> = { setup: "overview", tree: "workspaces", private: "connections", ssh: "connections", links: "workspaces", sync: "overview", caches: "workspaces", cleanup: "workspaces", recovery: "connections", "disk-browser": "host" };
+export const FOLD_TAB: Record<Fold, TabId> = { setup: "overview", tree: "workspaces", private: "connections", ssh: "connections", links: "workspaces", sync: "overview", caches: "workspaces", cleanup: "workspaces", recovery: "connections", "disk-browser": "host", "add-machine": "connections", sandboxes: "connections" };
 
 export type TabTarget = { tab: TabId; fold: Fold | null };
 
