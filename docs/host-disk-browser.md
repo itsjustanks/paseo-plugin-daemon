@@ -13,7 +13,8 @@ Use the canonical paths returned by shortcuts on systems where tmp/home aliases
 are symlinks. Other mounted filesystems can be opened by their exact path or by
 browsing the filesystem root and drilling into their mount point.
 
-After a measurement, **Copy Gen-UI table** copies up to twelve rows with exact allocated bytes and coverage. Paste it in a chat to render it with Generative UI.
+After a measurement, **Copy Gen-UI table** copies up to twelve rows with exact allocated bytes and coverage.
+Paste it in a chat to render it with Generative UI.
 
 ## Listings and measurement
 
