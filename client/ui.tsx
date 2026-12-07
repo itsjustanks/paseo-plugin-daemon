@@ -2,6 +2,7 @@ import type { PluginTheme } from "@getpaseo/plugin";
 import { Icon } from "@getpaseo/plugin/client/react-native";
 import React, { createContext, useContext, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { actionLayout } from "./design";
 import { PAGE_CONTENT_WIDTH, RADIUS, SPACE, TYPE } from "./kit";
 import { redactNode, redactSecrets } from "../shared/redaction";
 import { appModal, useOnce } from "./feedback";
@@ -83,7 +84,7 @@ export function tokens(theme: PluginTheme, compact: boolean) {
     },
     text: {
       title: { ...TYPE.tabTitle, color: colors.foreground },
-      heading: { ...TYPE.item, color: colors.foreground },
+      heading: { ...TYPE.section, color: colors.foreground },
       body: { ...TYPE.body, fontWeight: "400" as const, color: colors.foreground },
       bodyStrong: { ...TYPE.body, fontWeight: "600" as const, color: colors.foreground },
       label: { ...TYPE.secondary, fontWeight: "500" as const, color: colors.foregroundMuted },
@@ -271,7 +272,7 @@ export function Button({
   const off = Boolean(disabled) || Boolean(loading);
   const palette = {
     primary: { bg: t.color.accent, border: t.color.accent, fg: t.color.accentFg },
-    secondary: { bg: t.color.surface2, border: t.color.border, fg: t.color.fg },
+    secondary: { bg: t.color.surface1, border: t.color.border, fg: t.color.fg },
     ghost: { bg: "transparent", border: "transparent", fg: t.color.fg },
     danger: { bg: alpha(t.color.danger, 0.14), border: alpha(t.color.danger, 0.45), fg: t.color.danger },
   }[variant];
@@ -285,24 +286,15 @@ export function Button({
       disabled={off}
       hitSlop={t.control.hit}
       style={({ pressed }) => ({
-        minHeight: t.control.min,
-        minWidth: 0,
-        maxWidth: "100%",
-        flexShrink: 1,
-        paddingHorizontal: variant === "ghost" ? t.space.sm : t.space.lg,
-        borderRadius: t.radius.sm,
+        ...actionLayout,
         borderWidth: 1,
         borderColor: off && variant !== "ghost" ? t.color.borderSubtle : palette.border,
         backgroundColor: off && variant === "primary" ? alpha(t.color.accent, 0.25) : palette.bg,
-        alignItems: "center",
-        justifyContent: "center",
-        flexDirection: "row",
-        gap: t.space.sm,
         opacity: pressed ? 0.75 : 1,
       })}
     >
       {loading ? <ActivityIndicator size="small" color={fg} /> : icon ? <Icon name={icon} size={16} color={fg} /> : null}
-      <Text style={[TYPE.body, { fontWeight: "600", color: fg, flexShrink: 1, minWidth: 0 }]}>{label}</Text>
+      <Text style={[TYPE.control, { textAlign: "center", color: fg, flexShrink: 1, minWidth: 0 }]}>{label}</Text>
     </Pressable>
   );
 }

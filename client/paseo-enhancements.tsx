@@ -1,3 +1,4 @@
+import { PageHeading } from "./page-heading";
 import React, { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -33,7 +34,8 @@ export function PaseoEnhancements({ theme, compact, hostId, hostLabel }: {
   const colors = theme.colors;
   const body = { ...TYPE.body, color: colors.foregroundMuted, lineHeight: 22 };
   return <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: compact ? SPACE.md : SPACE.section, gap: SPACE.md, width: "100%" }}>
-    <Text accessibilityRole="header" style={{ color: colors.foreground, fontSize: 24, fontWeight: "700" }}>Paseo Enhancements</Text>
+    <PageHeading title="Paseo Enhancements" compact={compact} caption={hostLabel}
+      colors={{ fg: colors.foreground, muted: colors.foregroundMuted, border: colors.border }} />
     <Card theme={theme} title="Sidebar" icon="PanelLeft" flush>
       <Text style={body}>Choose Tree Sidebar in Settings → Sidebar → Sidebar view to see agents nested across worktrees. Tools’ “Nested chats and workspaces” is an optional searchable view.</Text>
       <Text style={body}>Select Search to open the Command Center. In Settings → Sidebar, keep Search and Tools visible and hide the header actions you use less often.</Text>

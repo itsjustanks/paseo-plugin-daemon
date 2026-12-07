@@ -27,23 +27,23 @@ export function ResourceToolbar({ theme, label, search, onSearch, filters = [], 
 }) {
   return <View style={{ gap: SPACE.sm, minWidth: 0 }}>
     <TextInput accessibilityLabel={label} value={search} onChangeText={onSearch} maxLength={120} placeholder={label} placeholderTextColor={theme.colors.foregroundMuted} autoCapitalize="none" autoCorrect={false}
-      style={{ ...TYPE.body, minWidth: 0, color: theme.colors.foreground, backgroundColor: theme.colors.surface0, borderColor: theme.colors.border, borderWidth: 1, borderRadius: RADIUS.control, paddingHorizontal: SPACE.row, paddingVertical: SPACE.sm }} />
+      style={{ ...TYPE.body, minHeight: 44, minWidth: 0, color: theme.colors.foreground, backgroundColor: theme.colors.surface0, borderColor: theme.colors.border, borderWidth: 1, borderRadius: RADIUS.control, paddingHorizontal: SPACE.row, paddingVertical: SPACE.sm }} />
     {filters.length ? <View accessibilityLabel={`${label} filters`} style={{ flexDirection: "row", flexWrap: "wrap", gap: SPACE.xs }}>
       {filters.map((item) => <Pressable key={item.id} accessibilityRole="button" accessibilityLabel={`Filter: ${item.label}`} accessibilityState={{ selected: item.id === filter }} onPress={() => onFilter?.(item.id)}
-        style={{ paddingHorizontal: SPACE.sm, paddingVertical: SPACE.xs, borderRadius: RADIUS.control, borderWidth: 1, borderColor: item.id === filter ? theme.colors.accent : theme.colors.border }}>
-        <Text style={{ ...TYPE.secondary, color: item.id === filter ? theme.colors.accent : theme.colors.foreground }}>{item.label}</Text>
+        style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: SPACE.row, borderRadius: RADIUS.control, backgroundColor: item.id === filter ? theme.colors.surface2 : "transparent" }}>
+        <Text style={{ ...TYPE.secondary, fontWeight: item.id === filter ? "600" : "400", color: item.id === filter ? theme.colors.accent : theme.colors.foreground }}>{item.label}</Text>
       </Pressable>)}
     </View> : null}
     {children}
   </View>;
 }
 export function ResourceHeader({ theme, columns, compact, sort, onSort }: { theme: PluginTheme; columns: readonly ResourceColumn[]; compact: boolean; sort?: ResourceSort<string>; onSort?(id: string): void }) {
-  return <View style={{ flexDirection: "row", flexWrap: compact ? "wrap" : "nowrap", gap: SPACE.sm, paddingVertical: SPACE.sm, borderBottomWidth: 1, borderColor: theme.colors.border }}>
+  return <View style={{ flexDirection: "row", flexWrap: compact ? "wrap" : "nowrap", gap: SPACE.sm, alignItems: "center", borderBottomWidth: 1, borderColor: theme.colors.border }}>
     {columns.filter((column) => !compact || column.sortable).map((column) => {
       const active = sort && column.id === sort.id;
       const label = `${column.label}${active ? sort.direction === "desc" ? " ↓" : " ↑" : ""}`;
       const style = compact ? { paddingHorizontal: SPACE.xs } : resourceColumnStyle(column);
-      return column.sortable && onSort ? <Pressable key={column.id} accessibilityRole="button" accessibilityLabel={`Sort by ${column.label}${active ? `, ${sort.direction === "desc" ? "descending" : "ascending"}` : ""}`} accessibilityHint="Press to change sort direction" onPress={() => onSort(column.id)} style={style}>
+      return column.sortable && onSort ? <Pressable key={column.id} accessibilityRole="button" accessibilityLabel={`Sort by ${column.label}${active ? `, ${sort.direction === "desc" ? "descending" : "ascending"}` : ""}`} accessibilityHint="Press to change sort direction" onPress={() => onSort(column.id)} style={[style, { minHeight: 44, justifyContent: "center" }]}>
         <Text style={{ ...TYPE.secondary, textAlign: !compact && column.numeric ? "right" : "left", color: active ? theme.colors.accent : theme.colors.foregroundMuted }}>{label}</Text>
       </Pressable> : <View key={column.id} style={style}><Meta theme={theme}>{label}</Meta></View>;
     })}

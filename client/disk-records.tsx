@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import type { BrowserEntry } from "../shared/disk-browser";
 import { diskCoverage, diskRecords, type DiskSort } from "../shared/disk-records";
+import { SPACE } from "./design";
 import { formatSize } from "../shared/disk";
 import { nextResourceSort } from "../shared/resource-table";
 import { Button, useTokens } from "./ui";
@@ -31,9 +32,9 @@ export function DiskRecords({ entries, partialScope, measurement = false, onOpen
     {!rows.length && <Text style={t.text.body}>{entries.length ? "No matching records on this page. Clear search or use another page." : "No records in this page or snapshot."}</Text>}
     {rows.map(row => {
       const values = { name: row.name, kind: row.kind, allocated: row.kind === "unavailable" ? "Unavailable" : formatSize(row.allocated), coverage: diskCoverage(row, partialScope, measurement) };
-      return <View key={row.path} testID="disk-record-row" style={{ padding: 8, borderBottomWidth: 1, borderColor: t.color.border, gap: 8 }}>
+      return <View key={row.path} testID="disk-record-row" style={{ padding: SPACE.row, borderBottomWidth: 1, borderColor: t.color.border, gap: 8 }}>
         <View style={{ flexDirection: "row", flexWrap: compact ? "wrap" : "nowrap", gap: 8 }}>
-          {columns.map(column => <View key={column.id} style={compact ? { width: "100%", minWidth: 0 } : { flex: column.flex, minWidth: 0 }}>
+          {columns.map(column => <View key={column.id} style={compact ? { flexBasis: column.id === "name" ? "100%" : "40%", flexGrow: 1, minWidth: 0 } : { flex: column.flex, minWidth: 0 }}>
             {compact && <Text style={t.text.label}>{column.title}</Text>}
             <Text selectable style={column.id === "name" ? t.text.bodyStrong : t.text.body}>{values[column.id]}</Text>
           </View>)}

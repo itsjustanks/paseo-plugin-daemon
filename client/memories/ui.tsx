@@ -91,35 +91,8 @@ export const wrapAnywhere = (Platform.OS === "web" ? { overflowWrap: "anywhere",
 
 // ---------------------------------------------------------------------- type
 
-/**
- * One type scale for every view, the same as the other Paseo plugins (AI
- * Router's `TYPE`): nothing below 13 px, body text at 15, secondary at 14,
- * section titles at 17, tab titles at 20, the page title at 22 and headline
- * numbers at 26. Views use it through `t.text.*`.
- */
-export const TYPE = {
-  page: { fontSize: 22, lineHeight: 28, fontWeight: "700" },
-  tabTitle: { fontSize: 20, lineHeight: 26, fontWeight: "700" },
-  section: { fontSize: 17, lineHeight: 23, fontWeight: "600" },
-  lead: { fontSize: 16, lineHeight: 24 },
-  item: { fontSize: 15, lineHeight: 21, fontWeight: "600" },
-  body: { fontSize: 15, lineHeight: 22 },
-  secondary: { fontSize: 14, lineHeight: 20 },
-  small: { fontSize: 13, lineHeight: 18 },
-  mono: { fontSize: 13, lineHeight: 19, fontFamily: "monospace" },
-  /** A headline number. */
-  figure: { fontSize: 26, lineHeight: 32, fontWeight: "700" },
-} as const;
-
-/**
- * One spacing scale for every view (the shared design standard, AI Router
- * 0.15.0 `SPACE`): `section` between cards, `card` inside them, `md` the
- * narrow page's side padding and a button's, `row` between the lines of a
- * card, `sm`/`xs`/`hair` for tight pairs. Views use these names through
- * `t.space.*`, never raw numbers.
- */
-export const SPACE = { hair: 2, xs: 4, sm: 8, row: 12, md: 16, card: 20, section: 24 } as const;
-export const RADIUS = { card: 16, control: 10, pill: 999 } as const;
+export { TYPE, SPACE, RADIUS, PAGE_CONTENT_WIDTH } from "../design";
+import { TYPE, SPACE, RADIUS, actionLayout, PAGE_CONTENT_WIDTH } from "../design";
 
 /** The app's icon component (Lucide names), when the host provides one; looked up at runtime so an app without it still renders. */
 export const HostIcon = (HostRN as unknown as { Icon?: React.ComponentType<{ name: string; size?: number; color?: string }> }).Icon;
@@ -207,7 +180,7 @@ export function tokens(theme: PluginTheme, compact: boolean) {
     radius: RADIUS,
     control: { min: compact ? 44 : 40, hit: { top: 6, bottom: 6, left: 6, right: 6 } },
     /** The page width every plugin uses on a wide screen. */
-    maxWidth: 980,
+    maxWidth: PAGE_CONTENT_WIDTH,
   };
 }
 
@@ -388,9 +361,9 @@ export function HeroCard({ tone, icon, title, lead, children }: { tone: Status; 
   const color = tone === "neutral" || tone === "busy" ? t.color.accent : statusColor(t, tone);
   const pad = SPACE.card;
   return (
-    <View style={{ backgroundColor: t.color.surface1, borderColor: alpha(color, 0.4), borderWidth: 1, borderRadius: RADIUS.card, overflow: "hidden" }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: t.space.md, padding: pad, backgroundColor: alpha(color, 0.09) }}>
-        <IconBadge name={icon} tone={tone === "neutral" || tone === "busy" ? "accent" : tone} size={t.compact ? 44 : 52} />
+    <View style={{ backgroundColor: t.color.surface1, borderColor: tone === "error" ? color : t.color.border, borderWidth: 1, borderRadius: RADIUS.card, overflow: "hidden" }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: t.space.md, padding: pad, borderBottomWidth: children ? 1 : 0, borderColor: t.color.borderSubtle }}>
+        <IconBadge name={icon} tone={tone === "neutral" || tone === "busy" ? "accent" : tone} size={36} />
         <View style={{ flex: 1, minWidth: 0, gap: SPACE.xs }}>
           <Text accessibilityRole="header" style={[t.text.display, tone === "error" ? { color } : null]}>
             {title}
@@ -619,7 +592,7 @@ export function Button({
   const off = Boolean(disabled) || Boolean(loading);
   const palette = {
     primary: { bg: t.color.accent, border: t.color.accent, fg: t.color.accentFg },
-    secondary: { bg: t.color.surface2, border: t.color.border, fg: t.color.fg },
+    secondary: { bg: t.color.surface1, border: t.color.border, fg: t.color.fg },
     ghost: { bg: "transparent", border: "transparent", fg: t.color.accent },
     danger: { bg: t.color.dangerWash, border: t.color.dangerLine, fg: t.color.danger },
     "quiet-danger": { bg: "transparent", border: "transparent", fg: t.color.danger },
@@ -635,27 +608,17 @@ export function Button({
       disabled={off}
       hitSlop={t.control.hit}
       style={({ pressed }) => ({
+        ...actionLayout,
         flexGrow: grow ? 1 : 0,
         // A long label wraps inside the button instead of pushing past the edge.
-        flexShrink: 1,
-        minWidth: 0,
-        maxWidth: "100%",
-        minHeight: t.control.min,
-        paddingHorizontal: quiet ? 8 : 14,
-        paddingVertical: quiet ? 4 : 8,
-        borderRadius: RADIUS.control,
         borderWidth: 1,
         borderColor: off && !quiet ? t.color.borderSubtle : palette.border,
         backgroundColor: off && variant === "primary" ? alpha(t.color.accent, 0.25) : palette.bg,
-        alignItems: "center",
-        justifyContent: "center",
-        flexDirection: "row",
-        gap: SPACE.sm,
         opacity: pressed ? 0.75 : 1,
       })}
     >
       {loading ? <ActivityIndicator size="small" color={ink} /> : icon && HostIcon ? <HostIcon name={icon} size={16} color={ink} /> : null}
-      <Text style={[{ ...TYPE.body, fontWeight: "600", color: ink, flexShrink: 1, textAlign: "center" }, wrapAnywhere]}>{label}</Text>
+      <Text style={[{ ...TYPE.control, color: ink, flexShrink: 1, textAlign: "center" }, wrapAnywhere]}>{label}</Text>
     </Pressable>
   );
 }
@@ -664,7 +627,7 @@ export function Button({
 export function Link({ label, onPress, accessibilityLabel }: { label: string; onPress: () => void; accessibilityLabel?: string }) {
   const t = useTokens();
   return (
-    <Pressable accessibilityRole="link" accessibilityLabel={accessibilityLabel ?? label} onPress={onPress} hitSlop={t.control.hit} style={{ paddingVertical: SPACE.xs, alignSelf: "flex-start" }}>
+    <Pressable accessibilityRole="link" accessibilityLabel={accessibilityLabel ?? label} onPress={onPress} hitSlop={t.control.hit} style={{ minHeight: 44, justifyContent: "center", paddingVertical: SPACE.xs, alignSelf: "flex-start" }}>
       <Text style={[t.text.body, { color: t.color.accent, fontWeight: "600" }]}>{label}</Text>
     </Pressable>
   );
@@ -1211,7 +1174,7 @@ export function Disclosure({ title, openTitle, children, open: initial = false, 
         {...({ "aria-expanded": open } as object)}
         onPress={() => setOpen((value) => !value)}
         hitSlop={t.control.hit}
-        style={{ flexDirection: "row", alignItems: "center", gap: t.space.xs, paddingVertical: t.space.xs, alignSelf: "flex-start" }}
+        style={{ flexDirection: "row", alignItems: "center", gap: t.space.xs, minHeight: 44, paddingVertical: t.space.xs, alignSelf: "flex-start" }}
       >
         {HostIcon ? <HostIcon name={open ? "ChevronDown" : "ChevronRight"} size={quiet ? 14 : 16} color={color} /> : <Text style={[words, { color }]}>{open ? "▾" : "▸"}</Text>}
         <Text style={[words, { color, fontWeight: "600" }]}>{shown}</Text>
