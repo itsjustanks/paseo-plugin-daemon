@@ -5,7 +5,7 @@ import { launchSpec, presetName } from "./modal-setup";
 
 export const sandboxName = z.string().regex(/^[a-z][a-z0-9-]{0,39}$/);
 export const sandboxRecord = z.object({
-  name: sandboxName, chatId: z.string().optional(), size: presetName, spec: launchSpec.optional(), generation: z.number().int().nonnegative(),
+  name: sandboxName, chatId: z.string().optional(), size: presetName, spec: launchSpec.optional(), environmentId: z.string().min(1).optional(), generation: z.number().int().nonnegative(),
   phase: z.enum(["creating", "running", "pausing", "paused", "removing"]),
   previousImages: z.array(z.string()).default([]), id: z.string().nullable(), image: z.string().nullable(),
 });

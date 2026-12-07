@@ -54,12 +54,13 @@ export class Sandboxes {
   setAccount(tokens: ModalTokens | null, revision: string | null) {
     return this.serialize(async () => {
       if (this.credentials.revision() !== revision) throw Error("Account changed. Reload before saving.");
-      const hasWorkers = (await this.list()).length > 0;
-      if (tokens || hasWorkers) {
+      const workers = await this.list();
+      if (tokens || workers.length) {
         const next = await this.connect(tokens);
         try {
           const env = await next.environments.fromContext();
-          if (hasWorkers) {
+          if (workers.some(worker => worker.environmentId && worker.environmentId !== env.environmentId)) throw Error("different environment");
+          if (workers.some(worker => !worker.environmentId)) {
             const current = await this.connect();
             try {
               const old = await current.environments.fromContext();
@@ -67,7 +68,7 @@ export class Sandboxes {
             } finally { current.close(); }
           }
         } catch {
-          throw Error(hasWorkers ? "Use a verified token for the environment that owns your saved workers." : "Modal could not verify these credentials.");
+          throw Error(workers.length ? "Use a verified token for the environment that owns your saved workers." : "Modal could not verify these credentials.");
         } finally { next.close(); }
       }
       return { tokenRevision: this.credentials.save(tokens, revision) };
@@ -145,6 +146,13 @@ export class Sandboxes {
     }
     const client = await this.connect();
     try {
+      const { environmentId } = await client.environments.fromContext();
+      if (row.environmentId && row.environmentId !== environmentId) throw Error("Reconnect the Modal environment that owns this worker.");
+      if (!row.environmentId && !row.id && !row.image && row.phase === "creating") {
+        // Bind before allocation so an expired token can be replaced using the new token alone.
+        row.environmentId = environmentId;
+        await this.save(rows);
+      }
       if ((action === "create" || action === "resume") && row.phase === "running") {
         if (chatId) {
           if (!row.id) throw Error("No sandbox ID was recorded for this worker.");

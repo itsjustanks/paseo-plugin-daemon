@@ -20,16 +20,17 @@ async function fixture() {
     sandboxes: { fromName: vi.fn(async () => { throw new NotFoundError("missing"); }), fromId: vi.fn(async () => box),
       create: vi.fn(async (_app, _image, opts) => { tags = opts.tags; return box; }) },
     close: vi.fn() };
+  const revoked = new Set<string>();
   const connect = vi.fn(async (tokens: ModalTokens | null = credentials.tokens()) => ({ ...sdk, environments: { fromContext: async () => {
-    if (tokens?.tokenId === "invalid") throw Error(tokens.tokenSecret);
+    if (tokens && (tokens.tokenId === "invalid" || revoked.has(tokens.tokenId))) throw Error(tokens.tokenSecret);
     return { environmentId: tokens?.tokenId === "other" ? "en-other" : "en-owned" };
   } } }) as unknown as ModalClient);
   const service = new Sandboxes(dir, connect, credentials);
-  return { dir, credentials, sdk, image, service, connect };
+  return { dir, credentials, sdk, image, service, connect, revoked };
 }
 
 it("verifies and encrypts an account without allocation, handles stale edits and preserves the working token after failure", async () => {
-  const { service, credentials, sdk, dir } = await fixture();
+  const { service, credentials, sdk, dir, revoked } = await fixture();
   const tokens = { tokenId: "mine", tokenSecret: "fixture-secret-for-this-test" };
   expect(await service.setup()).toEqual({ revision: null, prefs: defaults, tokenRevision: null });
   const { tokenRevision } = await service.setAccount(tokens, null);
@@ -43,7 +44,10 @@ it("verifies and encrypts an account without allocation, handles stale edits and
   expect(sdk.sandboxes.create).not.toHaveBeenCalled();
   await service.change("a", "create");
   await expect(service.setAccount({ ...tokens, tokenId: "other" }, tokenRevision)).rejects.toThrow("environment");
-  expect(await service.setAccount(null, tokenRevision)).toEqual({ tokenRevision: null });
+  revoked.add(tokens.tokenId);
+  const rotated = await service.setAccount({ ...tokens, tokenId: "replacement" }, tokenRevision);
+  expect(rotated.tokenRevision).not.toBe(tokenRevision);
+  expect(await service.setAccount(null, rotated.tokenRevision)).toEqual({ tokenRevision: null });
   expect(credentials.tokens()).toBeNull();
 });
 
