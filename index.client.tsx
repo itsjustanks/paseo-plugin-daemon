@@ -96,6 +96,16 @@ export default function contribute(client: PluginClientContext) {
     onSelect(command) { openMainScreen(command, MAIN_SCREEN, { tab: "enhancements" }); },
   });
   client.addCommandCenterItem({
+    id: "open-recommended-plugins", title: "Recommended plugins", icon: "Puzzle", context: "global",
+    keywords: ["tools", "gallery", "install"],
+    onSelect(command) { openMainScreen(command, MAIN_SCREEN, { tab: "recommended" }); },
+  });
+  client.addCommandCenterItem({
+    id: "open-zerosub", title: "Manage ZeroSub", icon: "Users", context: "global",
+    keywords: ["accounts", "subscriptions", "preferences"],
+    onSelect(command) { openMainScreen(command, MAIN_SCREEN, { tab: "zerosub" }); },
+  });
+  client.addCommandCenterItem({
     id: "show-machines", title: "Show machines", icon: "Network", context: "global",
     keywords: ["tools", "hosts", "computers", "machines", "connections", "agent access"],
     onSelect(command) { openMainScreen(command, MAIN_SCREEN, { tab: "connections" }); },

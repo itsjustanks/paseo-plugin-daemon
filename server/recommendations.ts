@@ -25,7 +25,7 @@ export function createRecommendations(
     return recommendations.map(({ id, source }) => {
       const row = rows.find(item => item.id === id || item.installation?.identity?.registry?.id === source);
       const state = !row ? "available" : !row.enabled ? "disabled" : row.status === "running" ? "running" : "installed";
-      return { id, state } as const;
+      return { id, state, ...(row && row.id !== id ? { installedId: row.id } : {}) } as const;
     });
   }
   let active = false;

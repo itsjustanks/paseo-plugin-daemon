@@ -38,6 +38,6 @@ in Settings → Sidebar → Sidebar view for an agent-first tree across worktree
 Paseo displays one selected sidebar view at a time. The Tools workspace finder
 and dispatch actions also work while Tree Sidebar is selected.
 
-In Tools → Paseo Enhancements, review recommended plugins for the selected
+In Tools → Recommended plugins, browse integrations for the selected
 daemon. Each Install action names the registry source and host before
 confirmation. Existing and disabled installations keep their settings.

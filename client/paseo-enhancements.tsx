@@ -5,20 +5,34 @@ import { ScrollView, Text, View } from "react-native";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { useRpc } from "@getpaseo/plugin/client";
-import { Button, Card, Link, RADIUS, Row, SPACE, TYPE } from "./kit";
+import { Button, Card, Field, Link, RADIUS, Row, SPACE, TYPE } from "./kit";
 import { openExternal } from "./web";
 import { recommendations, recommendedPlugins, installRecommendation, type RecommendationId } from "../shared/recommendations";
 
-export function PaseoEnhancements({ theme, compact, hostId, hostLabel }: {
-  theme: PluginTheme; compact: boolean; hostId: string; hostLabel?: string;
-}) {
+type Props = { theme: PluginTheme; compact: boolean; hostId: string; hostLabel?: string };
+
+export function PaseoEnhancements({ theme, compact, hostLabel }: Props) {
+  const colors = theme.colors;
+  const body = { ...TYPE.body, color: colors.foregroundMuted, lineHeight: 22 };
+  return <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: compact ? SPACE.md : SPACE.section, gap: SPACE.md, width: "100%" }}>
+    <PageHeading title="Enhancements" compact={compact} caption={hostLabel}
+      colors={{ fg: colors.foreground, muted: colors.foregroundMuted, border: colors.border }} />
+    <Card theme={theme} title="Sidebar" icon="PanelLeft" flush>
+      <Text style={body}>Choose a view in Settings → Sidebar → Sidebar view. Your installed views appear there, including Tools’ searchable “Nested chats and workspaces”.</Text>
+      <Text style={body}>Select Search to open the Command Center. In Settings → Sidebar, keep Search and Tools visible and hide the header actions you use less often.</Text>
+    </Card>
+  </ScrollView>;
+}
+
+export function RecommendedPlugins({ theme, compact, hostId, hostLabel }: Props) {
   const list = useRpc(recommendedPlugins), install = useRpc(installRecommendation);
-  const [expanded, setExpanded] = useState(false);
+  const [search, setSearch] = useState("");
   const [review, setReview] = useState<RecommendationId | null>(null);
   const [notice, setNotice] = useState("");
   const inventory = useQuery({
     queryKey: ["daemon-link", hostId, "recommended-plugins"], queryFn: () => list({}), retry: false, staleTime: 15000,
   });
+  const matches = recommendations.filter(item => (item.name + " " + item.detail).toLowerCase().includes(search.trim().toLowerCase()));
   const action = useMutation({
     mutationFn: (id: RecommendationId) => install({ id }),
     onSuccess: async result => {
@@ -35,16 +49,13 @@ export function PaseoEnhancements({ theme, compact, hostId, hostLabel }: {
   const colors = theme.colors;
   const body = { ...TYPE.body, color: colors.foregroundMuted, lineHeight: 22 };
   return <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: compact ? SPACE.md : SPACE.section, gap: SPACE.md, width: "100%" }}>
-    <PageHeading title="Paseo Enhancements" compact={compact} caption={hostLabel}
+    <PageHeading title="Recommended plugins" compact={compact} caption={hostLabel}
       colors={{ fg: colors.foreground, muted: colors.foregroundMuted, border: colors.border }} />
-    <Card theme={theme} title="Sidebar" icon="PanelLeft" flush>
-      <Text style={body}>Choose a view in Settings → Sidebar → Sidebar view. Your installed views appear there, including Tools’ searchable “Nested chats and workspaces”.</Text>
-      <Text style={body}>Select Search to open the Command Center. In Settings → Sidebar, keep Search and Tools visible and hide the header actions you use less often.</Text>
-    </Card>
-    <Card theme={theme} title="Recommended plugins" icon="Puzzle" subtitle={hostLabel || "Selected host"} flush>
+    <Field theme={theme} label="Find a plugin" placeholder="Search by name or purpose" value={search} onChangeText={setSearch} />
+    <View style={{ gap: SPACE.xs }}>
       {inventory.isError && <Button theme={theme} label="Retry plugin inventory" onPress={() => void inventory.refetch()} />}
       {notice ? <Text accessibilityLiveRegion="polite" style={body}>{notice}</Text> : null}
-      {(expanded ? recommendations : recommendations.slice(0, 3)).map(item => {
+      {matches.map(item => {
         const state = inventory.data?.find(row => row.id === item.id)?.state;
         const installing = action.isPending && action.variables === item.id;
         const status = inventory.isError ? "Inventory unavailable" : !state ? "Checking…" : state === "running" ? "Running" : state === "disabled" ? "Installed · disabled" : state === "installed" ? "Installed" : "Available";
@@ -70,7 +81,7 @@ export function PaseoEnhancements({ theme, compact, hostId, hostLabel }: {
             </View>}
         </View>;
       })}
-      <Button theme={theme} label={expanded ? "Show fewer plugins" : "Show more plugins"} onPress={() => setExpanded(value => !value)} />
-    </Card>
+      {!matches.length && <Text style={body}>No matching plugins.</Text>}
+    </View>
   </ScrollView>;
 }

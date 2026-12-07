@@ -47,7 +47,7 @@ import { summarizeTools } from "../../shared/connectors/tools";
 import { hostModal } from "../../shared/connectors/host-features";
 import { redactSecrets } from "../../shared/connectors/redact";
 import { openRemoveSession, type RemoveSession } from "../../shared/connectors/remove-dialog";
-import { EVERYWHERE, EVERYWHERE_LINE, homeRelative, scopeLabel, scopeOrder, shadowLine, sourceLabel, thisProject } from "../../shared/connectors/scope";
+import { EVERYWHERE, homeRelative, scopeLabel, scopeOrder, shadowLine, sourceLabel, thisProject } from "../../shared/connectors/scope";
 import { JSON_EDIT_START, REVEAL_START, jsonDirty, jsonEditReducer, jsonToSave, jsonVersion, revealReducer, revealedValue } from "../../shared/connectors/json-edit";
 import { formatIssue } from "../../shared/connectors/issues";
 import {
@@ -94,10 +94,9 @@ import {
   ErrorText,
   Facts,
   Field,
-  Grid,
   Header,
   HeroCard,
-  IconButton,
+  HostIcon,
   Loading,
   Notice,
   Pills,
@@ -1203,25 +1202,22 @@ const KNOWN_SERVERS = CURATED_CATALOG.map((entry) => ({ url: entry.url, command:
  */
 function ServerGalleryCard({ card, checking, onOpen }: { card: ServerCardModel; checking: boolean; onOpen: () => void }) {
   const t = useTokens();
-  const attention = Boolean(card.health && healthNeedsAttention(card.health));
   const waiting = checking && !card.health;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`Open ${card.name}`} onPress={onOpen} style={({ pressed }) => ({ flexGrow: 1, opacity: pressed ? 0.85 : 1 })}>
-    <Card grow tone={attention && card.health ? healthStatus(card.health) : undefined}>
-      <View style={{ flexDirection: "row", alignItems: "flex-start", gap: t.space.sm }}>
-        <View style={{ flex: 1, minWidth: 0, gap: t.space.hair }}>
-          <Text numberOfLines={1} style={t.text.heading}>{card.name}</Text>
-          <Text numberOfLines={2} style={[t.text.body, { minHeight: 44 }]}>{card.description}</Text>
-        </View>
-        <IconButton icon="ChevronRight" label={`Open ${card.name}`} onPress={onOpen} />
-      </View>
-      <View style={{ gap: t.space.xs }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`Open ${card.name}`} onPress={onOpen}
+      style={({ pressed }) => ({ minHeight: 64, padding: t.space.md, gap: t.space.sm, backgroundColor: pressed ? t.color.surface2 : t.color.surface1 })}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: t.space.sm }}>
+        {HostIcon && <HostIcon name="Plug" size={16} color={t.color.muted} />}
+        <Text style={[t.text.bodyStrong, { flex: 1 }]}>{card.name}</Text>
         <StatusPill status={waiting ? "busy" : card.health ? healthStatus(card.health) : "neutral"} label={waiting ? "Checking…" : card.healthWord} />
-        <Text numberOfLines={2} style={{ ...TYPE.secondary, color: card.missing > 0 ? t.color.warning : t.color.fg }}>{card.apps}</Text>
-        <Text numberOfLines={1} style={{ ...TYPE.secondary, color: card.signIn === "needs" ? t.color.warning : t.color.fg }}>{card.signInText}</Text>
-        {card.alsoIn ? <Text numberOfLines={2} style={{ ...TYPE.secondary, color: t.color.muted }}>{card.alsoIn}</Text> : null}
+        {HostIcon && <HostIcon name="ChevronRight" size={16} color={t.color.muted} />}
       </View>
-    </Card>
+      {!!card.description && <Text numberOfLines={2} style={t.text.caption}>{card.description}</Text>}
+      <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: t.space.row, rowGap: t.space.xs }}>
+        <Text style={[t.text.caption, card.missing > 0 && { color: t.color.warning }]}>{card.apps}</Text>
+        <Text style={[t.text.caption, card.signIn === "needs" && { color: t.color.warning }]}>{card.signInText}</Text>
+        {card.alsoIn ? <Text style={t.text.caption}>{card.alsoIn}</Text> : null}
+      </View>
     </Pressable>
   );
 }
@@ -1325,7 +1321,7 @@ function McpBody({
   const callLoginCancel = useRpc(mcpLoginCancel);
   const callLogout = useRpc(mcpLogout);
 
-  const [section, setSection] = useState<SectionId>(tabParam ?? (filterAsked ? "servers" : "overview"));
+  const [section, setSection] = useState<SectionId>(tabParam ?? (embedded || filterAsked ? "servers" : "overview"));
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>(filterAsked?.filter ?? "all");
   const [mode, setMode] = useState<Mode>("add");
@@ -1771,6 +1767,7 @@ function McpBody({
     warnings: issueServers.length - brokenServers.length,
     signIn: signInServers.length,
     gaps: gapServers.length,
+    unchecked: ownServers.filter(server => !health?.has(server.name)).length,
     checking: !health || !authQuery.data || Boolean(authQuery.data.checking),
   };
   const headerPill: { status: Status; label: string } = overviewVerdict(overviewFacts);
@@ -1812,6 +1809,7 @@ function McpBody({
             ? { value: `${brokenServers.length} not working`, status: "error" as Status, hint: nameList(brokenServers), action: { label: "Show", onPress: toServers("issues") } }
             : issueServers.length > 0
               ? { value: `${plural(issueServers.length, "connector")} with a warning`, status: "attention" as Status, hint: nameList(issueServers), action: { label: "Show", onPress: toServers("issues") } }
+              : overviewFacts.unchecked ? { value: `${overviewFacts.unchecked} unchecked`, status: "neutral" as Status, hint: null }
               : { value: "all working", status: "ok" as Status, hint: healthQuery.data ? healthCheckedLabel(healthQuery.data) : null })}
       />
       <StatusLine
@@ -1944,13 +1942,9 @@ function McpBody({
         </Card>
       ) : null}
       {gallery.cards.length > 0 ? (
-        <Grid min={280}>
-          {gallery.cards.map((card) => (
-            <ServerGalleryCard key={card.name} card={card} checking={healthQuery.isFetching} onOpen={() => selectServer(card.name)} />
-          ))}
-          {/* Empty fillers keep a short last row at column width, as in the Add gallery. */}
-          {t.compact ? null : [0, 1, 2].map((index) => <View key={`filler-${index}`} />)}
-        </Grid>
+        <View style={{ borderRadius: t.radius.md, overflow: "hidden", borderWidth: 1, borderColor: t.color.border, backgroundColor: t.color.border, gap: t.space.hair }}>
+          {gallery.cards.map(card => <ServerGalleryCard key={card.name} card={card} checking={healthQuery.isFetching} onOpen={() => selectServer(card.name)} />)}
+        </View>
       ) : null}
     </View>
   );
@@ -2360,7 +2354,6 @@ function McpBody({
         }
       />
       {/* 0.20.0: where these live, once for the tab rather than on every card. */}
-      <Text style={t.text.body}>{EVERYWHERE_LINE}</Text>
       {filters}
       {filter === "gaps" && gallery.counts.gaps > 0 ? (
         <Notice tone="attention">

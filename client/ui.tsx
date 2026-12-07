@@ -336,6 +336,7 @@ export function ConfirmButton({
   target,
   disabled,
   loading,
+  variant = "danger",
   title,
   text,
 }: {
@@ -347,6 +348,7 @@ export function ConfirmButton({
   disabled?: boolean;
   loading?: boolean;
   /** 0.15.0: the question, and what happens if they say yes, shown in Paseo's dialog where the app has one. */
+  variant?: "secondary" | "danger";
   title?: string;
   text?: string;
 }) {
@@ -355,11 +357,11 @@ export function ConfirmButton({
   // Single use: two quick presses act once; it re-arms when the question opens again.
   const confirmOnce = useOnce(armed, () => { setArmed(false); onConfirm(); });
   const cancel = () => setArmed(false);
-  const trigger = <Button label={label} variant="danger" disabled={disabled} loading={loading} accessibilityLabel={`${label} ${target}`} onPress={() => setArmed(true)} />;
+  const trigger = <Button label={label} variant={variant} disabled={disabled} loading={loading} accessibilityLabel={`${label} ${target}`} onPress={() => setArmed(true)} />;
   const buttons = (
     <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", borderTopWidth: 1, borderColor: t.color.border, paddingTop: SPACE.row, gap: t.space.sm }}>
       {armed && <CancelButton theme={t.theme} accessibilityLabel={`Cancel: ${confirmLabel} ${target}`} onPress={cancel} />}
-      <Button label={confirmLabel} variant="danger" accessibilityLabel={`Confirm: ${confirmLabel} ${target}`} onPress={confirmOnce} />
+      <Button label={confirmLabel} variant={variant === "danger" ? "danger" : "primary"} accessibilityLabel={`Confirm: ${confirmLabel} ${target}`} onPress={confirmOnce} />
     </View>
   );
   const HostModal = appModal();

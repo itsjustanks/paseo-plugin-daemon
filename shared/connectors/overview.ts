@@ -28,6 +28,7 @@ export type OverviewFacts = {
    * working" a moment later.
    */
   checking?: boolean;
+  unchecked?: number;
 };
 
 export type OverviewTone = "ok" | "attention" | "error" | "neutral";
@@ -76,6 +77,7 @@ export function overviewVerdict(facts: OverviewFacts): { status: OverviewTone; l
     case "warnings":
       return { status: "attention", label: plural(facts.warnings, "warning") };
     default:
+      if (facts.unchecked) return { status: "neutral", label: `${facts.unchecked} unchecked` };
       return { status: "ok", label: "All working" };
   }
 }
@@ -109,6 +111,7 @@ export function overviewNextStep(facts: OverviewFacts): OverviewStep {
     case "warnings":
       return { title: `Check ${plural(facts.warnings, "connector")} with a warning`, detail: "A connector answered, but not cleanly. Open it to see what's wrong.", label: "Show them", target: { section: "servers", filter: "issues" } };
     default:
+      if (facts.unchecked) return { title: "Check connector health", detail: "Some connectors have no health result yet.", label: "Check now", target: { section: "refresh" } };
       return { title: "All set: your connectors are working", detail: "Your assistants can use them in any chat. Add another whenever you like.", label: "See your connectors", target: { section: "servers", filter: "all" } };
   }
 }

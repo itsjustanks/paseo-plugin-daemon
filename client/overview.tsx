@@ -17,7 +17,9 @@ const FEATURES: Record<Exclude<TabId, "overview">, string> = {
   connectors: "MCP servers, accounts and project access",
   skills: "Install skills and review where they run",
   memories: "Account and project instructions",
-  enhancements: "Sidebar preferences and recommended plugins",
+  enhancements: "Sidebar views and navigation",
+  recommended: "Browse and install plugins for this host",
+  zerosub: "Provider accounts and switching preferences",
   help: "Setup guides and troubleshooting",
 };
 

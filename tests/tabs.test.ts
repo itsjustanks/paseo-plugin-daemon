@@ -5,7 +5,7 @@ import { TAB_IDS, resolveTab, TAB_LABELS } from "../shared/tabs";
 
 describe("Hosts tabs (0.11.0)", () => {
   it("lists named tabs, in the order people come to do things", () => {
-    expect(TAB_IDS).toEqual(["overview", "host", "processes", "usage", "workspaces", "connections", "connectors", "skills", "memories", "help", "enhancements"]);
+    expect(TAB_IDS).toEqual(["overview", "host", "processes", "usage", "workspaces", "connections", "connectors", "zerosub", "skills", "memories", "help", "enhancements", "recommended"]);
     expect(resolveTab("burn")).toEqual({ tab: "usage", fold: null });
   });
 
@@ -28,7 +28,7 @@ describe("Hosts tabs (0.11.0)", () => {
   });
 
   it("names the header after the tab", () => {
-    expect(TAB_IDS.map(id => TAB_LABELS[id])).toEqual(["Overview", "Host", "Processes", "Usage", "Workspaces", "Machines", "Connectors", "Skills", "Memories", "Help", "Paseo Enhancements"]);
+    expect(TAB_IDS.map(id => TAB_LABELS[id])).toEqual(["Overview", "Host", "Processes", "Usage", "Workspaces", "Machines", "Connectors", "ZeroSub", "Skills", "Memories", "Help", "Enhancements", "Recommended plugins"]);
     expect(resolveTab("machines")).toEqual({ tab: "connections", fold: null });
     expect(resolveTab("cross-daemon")).toEqual({ tab: "connections", fold: null });
     // 0.14.0: old links to Dev servers land on Workspaces.

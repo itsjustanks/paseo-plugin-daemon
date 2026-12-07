@@ -1,0 +1,47 @@
+import React, { useState } from "react";
+import { Linking, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import type { PluginTheme } from "@getpaseo/plugin";
+import { useRpc } from "@getpaseo/plugin/client";
+import { useQuery } from "@tanstack/react-query";
+import { recommendedPlugins } from "../shared/recommendations";
+import { Button, HostIcon, Meta, SPACE, TYPE } from "./kit";
+import { PageHeading } from "./page-heading";
+
+import { zeroSubPath } from "../shared/zerosub-links";
+
+export function ZeroSub({ theme, compact, hostId, hostLabel, browse }: {
+  theme: PluginTheme; compact: boolean; hostId: string; hostLabel?: string; browse(): void;
+}) {
+  const list = useRpc(recommendedPlugins);
+  const inventory = useQuery({ queryKey: ["daemon-link", hostId, "recommended-plugins"], queryFn: () => list({}), retry: false, staleTime: 15000 });
+  const installation = inventory.data?.find(row => row.id === "zerosub");
+  const state = installation?.state;
+  const [error, setError] = useState("");
+  const colors = theme.colors;
+  return <ScrollView contentContainerStyle={{ padding: compact ? SPACE.md : SPACE.section, gap: SPACE.md }}>
+    <PageHeading title="ZeroSub" compact={compact} caption={hostLabel} colors={{ fg: colors.foreground, muted: colors.foregroundMuted, border: colors.border }} />
+    {inventory.isError ? <Button theme={theme} label="Retry plugin inventory" onPress={() => void inventory.refetch()} /> : state === "running" ? <>
+      <View style={{ backgroundColor: colors.surface1, borderRadius: 10, borderWidth: 1, borderColor: colors.border }}>
+        {(["accounts", "preferences"] as const).map(destination => {
+          const accounts = destination === "accounts", path = zeroSubPath(hostId, destination, installation?.installedId);
+          const label = accounts ? "Provider accounts" : "Switching preferences";
+          // A same-client link on web/Electron, or Paseo’s registered scheme on native.
+          const link = Platform.OS === "web" ? { href: path } : { onPress: () => {
+            setError("");
+            void Linking.openURL(`paseo:/${path}`).catch(() => setError("Open ZeroSub in this host’s plugin settings."));
+          } };
+          return <Pressable key={destination} accessibilityRole="link" accessibilityLabel={label} {...link}
+            style={({ pressed }) => ({ minHeight: 64, flexDirection: "row", alignItems: "center", gap: SPACE.row, padding: SPACE.md, backgroundColor: pressed ? colors.surface2 : "transparent", borderTopWidth: accounts ? 0 : 1, borderColor: colors.border })}>
+            {HostIcon && <HostIcon name={accounts ? "Users" : "SlidersHorizontal"} size={18} color={colors.foregroundMuted} />}
+            <View style={{ flex: 1, gap: SPACE.xs }}><Text style={{ ...TYPE.item, color: colors.foreground }}>{label}</Text>
+              <Meta theme={theme}>{accounts ? "View accounts, sign in and choose defaults" : "Manage limits, automatic switching and follow-ups"}</Meta></View>
+            {HostIcon && <HostIcon name="ChevronRight" size={16} color={colors.foregroundMuted} />}
+          </Pressable>;
+        })}
+      </View>
+      <Meta theme={theme}>You can hide Accounts (ZeroSub) in Paseo’s sidebar settings and open it here.</Meta>
+    </> : state === "available" ? <Button theme={theme} label="Find ZeroSub in recommended plugins" onPress={browse} /> :
+      <Meta theme={theme}>{!inventory.data ? "Checking this host…" : state === "disabled" ? "Enable ZeroSub in this host’s plugin settings to open its accounts and preferences." : "ZeroSub is unavailable. Check this host’s plugin settings."}</Meta>}
+    {error ? <Text accessibilityRole="alert" style={{ ...TYPE.secondary, color: colors.foreground }}>{error}</Text> : null}
+  </ScrollView>;
+}

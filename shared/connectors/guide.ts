@@ -21,7 +21,7 @@ export type TabMeta = {
 
 export const TABS_META = {
   overview: { label: "Overview", icon: "LayoutDashboard" },
-  servers: { label: "Connectors", icon: "Plug" },
+  servers: { label: "Inventory", icon: "Plug" },
   projects: { label: "Projects", icon: "FolderCode" },
   guide: { label: "Help", icon: "CircleHelp" },
   // Not in the tab bar since 0.19.0: adding with a link, pasting setup instructions and backups
