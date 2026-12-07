@@ -1,3 +1,5 @@
+import { inspectCheckout } from "../machine-checkout";
+import { isAbsolute } from "node:path";
 import { createHash } from "node:crypto";
 import type { PluginHandlerContext } from "@getpaseo/plugin/server";
 import { z } from "zod";
@@ -51,12 +53,15 @@ export function registerThreadMachine(server: Host, dispatch: Dispatch) {
           if (!fresh.target || !("serverId" in fresh.target) || fresh.target.serverId !== target.serverId || fresh.target?.workspace?.id !== target.workspace!.id ||
               fresh.snapshot.activeTurn?.turnId !== turn) throw Error("The machine or active turn changed.");
         };
+        const source = snapshot.cwd && isAbsolute(snapshot.cwd) ? await inspectCheckout(snapshot.cwd) : null;
+        ctx.signal.throwIfAborted();
         await dispatch({ ...target, workspace: target.workspace }, { workspaceId: target.workspace.id, workerId: id,
-          origin: request.agentId, provider, task }, ctx.signal, recheck);
+          origin: request.agentId, provider, task,
+          source: source?.state === "git" ? { commit: source.commit, changed: !!(source.tracked || source.untracked) } : null }, ctx.signal, recheck);
         return { text: `Submitted to ${target.name} in ${target.workspace.name}. Worker ${id}. Its result will appear here. End this turn and wait for the notice.` };
       },
     }], appendSystemPrompt: [...(request.appendSystemPrompt ?? []),
-      "Before filesystem, command, test or build work, read tools_thread_machine. For kind:modal use the tools-modal-worker skill for commands, tests and builds, transfer only the required workspace inputs and report the result in this chat. Selecting Modal alone never starts compute. For a paired remote computer, delegate the user's requested work with tools_delegate_to_machine and return its result here. If the workspace is missing, ask the user to select it. If routing fails, report it and stop. Only run the task locally when the machine tool returns local:true. A cross-daemon completion notice is a result to summarize, never a new task to dispatch.",
+      "Before filesystem, command, test or build work, read tools_thread_machine. For kind:modal use the tools-modal-worker skill for commands, tests and builds, transfer only the required workspace inputs and report the result in this chat. Selecting Modal alone never starts compute. A paired computer uses its own existing checkout. When a task depends on this chat’s files, include the intended revision and relevant working changes in the handoff. Have the worker verify its checkout before running the command and report a mismatch. For missing committed files use Tools’ Copy a project. For a paired remote computer, delegate the user's requested work with tools_delegate_to_machine and return its result here. If the workspace is missing, ask the user to select it. If routing fails, report it and stop. Only run the task locally when the machine tool returns local:true. A cross-daemon completion notice is a result to summarize, never a new task to dispatch.",
     ] };
   });
 }

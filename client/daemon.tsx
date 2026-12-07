@@ -196,6 +196,7 @@ function DaemonBody(props: DaemonProps) {
           onSelect={id => go("connections", id === "sandboxes" ? "sandboxes" : null)} />
         {fold.id === "sandboxes" ? <SandboxesSection key={props.host.id} hostId={props.host.id} /> : <>
           <CrossDaemonSection theme={theme} layout={layout} />
+          <Text style={t.text.body}>Choose Machine beside a chat’s composer. Open Review machine setup in its Command Center to compare folders and revisions.</Text>
           <Accordion theme={theme}>
             <AccordionItem key={foldKey("add-machine")} open={foldOpen("add-machine")} theme={theme} compact={layout.compact} icon="Monitor" title="Add machine" summary="Pair a computer or start a cloud worker">
               <Text style={t.text.bodyStrong}>Connect a computer</Text>

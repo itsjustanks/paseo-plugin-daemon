@@ -18,16 +18,16 @@ const { Combobox } = ui as unknown as { Combobox?: Control };
 const modal = { id: "@modal", label: "Modal worker", description: "Billed Linux compute for this chat’s commands" };
 const useDefault = { id: "@default", label: "Host default" };
 const add = { id: "@add", label: "Add machine…", description: "Connect a computer or configure Modal workers" };
-const local = { id: "@local", label: "This machine" };
+const local = { id: "@local", label: "This machine", description: "Use this chat’s files and local edits in place" };
+const copy = { id: "@copy", label: "Copy a project…", description: "Share committed files with a paired computer" };
 const matching = (rows: Option[], query: string) => rows.filter(row =>
   (row.label + " " + (row.description ?? "")).toLowerCase().includes(query.trim().toLowerCase()));
 
-function MachinePicker({ openSetup }: { openSetup(): void }) {
+function MachinePicker({ openSetup, openCopy }: { openSetup(): void; openCopy?: () => void }) {
   const composer = useComposer!();
   const setup = sdk.useRpc(modalChoices);
   const peers = sdk.useRpc(listPeers);
   const workspaces = sdk.useRpc(machineWorkspaces);
-  if (composer.context === "new-workspace") return null;
   let selected: MachineTarget | ModalTarget | null = null;
   let value: Option = local;
   try {
@@ -41,8 +41,9 @@ function MachinePicker({ openSetup }: { openSetup(): void }) {
   return <>
     <Picker title="Machine" icon="Monitor" value={value}
       search={async ({ query }) => matching([local, ...(await peers({}).catch(() => ({ peers: [] }))).peers.map(peer =>
-        ({ id: peer.serverId, label: peer.name })), modal, add], query)}
+        ({ id: peer.serverId, label: peer.name, description: "Use its existing checkout · Review with /machine-setup" })), modal, add, ...(openCopy ? [copy] : [])], query)}
       onSelect={async ({ item }) => {
+        if (item.id === copy.id) return openCopy?.();
         if (item.id === add.id) return openSetup();
         if (item.id === local.id) return save(null);
         if (item.id === modal.id) return save(cloud ?? { kind: "modal", size: null, image: null });
@@ -66,7 +67,7 @@ function MachinePicker({ openSetup }: { openSetup(): void }) {
   </>;
 }
 
-export function registerMachinePicker(client: sdk.PluginClientContext, openSetup: () => void) {
+export function registerMachinePicker(client: sdk.PluginClientContext, openSetup: () => void, openCopy?: () => void) {
   const modern = client as unknown as { addComposerItem?(item: { id: string; Component: ComponentType }): () => void };
-  if (useComposer && Combobox) return modern.addComposerItem?.({ id: "thread-machine", Component: () => <MachinePicker openSetup={openSetup} /> });
+  if (useComposer && Combobox) return modern.addComposerItem?.({ id: "thread-machine", Component: () => <MachinePicker openSetup={openSetup} openCopy={openCopy} /> });
 }

@@ -108,6 +108,13 @@ let revision = 1;
 let instructionRevision = 1, defaultPrompt = "", inventoryReads = 0;
 let modalPrefs = modalDefaults, modalRevision: string | null = null;
 const stub = async (name: string, input: any) => {
+  if (name === "daemon-link.chat-checkout" || name === "daemon-link.peer-checkout") {
+    const remote = name === "daemon-link.peer-checkout";
+    if (remote && params.has("offline")) throw Error("Offline");
+    return { directory: remote ? "/Users/demo/projects/design" : "/srv/projects/design",
+      state: "git", branch: remote ? "main" : "feature/forms", commit: (remote ? "b" : "a").repeat(40),
+      setupFiles: ["paseo.json", "pnpm-lock.yaml"], tracked: remote ? 0 : 2, untracked: 0 };
+  }
   (window as any).__fixtureCalls.push({ name, input: name === "daemon-link.modal.account" ? "[masked]" : input });
   if (params.has("managed") && name.startsWith("daemon-link.browser.managed.")) {
     const response = await fetch("/__managed-browser/rpc", { method: "POST", headers: { "Content-Type": "application/json", "x-hosts-fixture": "owned-browser-test" }, body: JSON.stringify({ name, input }) });
@@ -331,7 +338,9 @@ const stub = async (name: string, input: any) => {
 };
 /** A fake Paseo session for "Ask an agent": three chats, one busy in this workspace. ?noagents hides the feature, as on an app without it. */
 const fakeAgents = [
-  { id: "a1", sessionMetrics: [{ label: "Cost", value: "$4.25" }], title: "Fix the checkout flow", status: "running", provider: "claude", model: "opus-5.5", workspaceId: "ws-fixture", updatedAt: "2026-10-06T06:00:00Z", archivedAt: null },
+  { id: "a1", metadata: params.get("view") === "machine-setup" && !params.has("local")
+    ? { "daemon-link.threadMachine": params.has("modal") ? { kind: "modal", size: null, image: null }
+      : { serverId: "mini", name: "Mac mini", workspace: { id: "destination", name: "Design" } } } : {}, sessionMetrics: [{ label: "Cost", value: "$4.25" }], title: "Fix the checkout flow", status: "running", provider: "claude", model: "opus-5.5", workspaceId: "ws-fixture", updatedAt: "2026-10-06T06:00:00Z", archivedAt: null },
   { id: "a2", title: "Tidy the API tests", status: "idle", provider: "codex", model: "gpt-6.1-sol", workspaceId: "ws-fixture", updatedAt: "2026-10-06T05:00:00Z", archivedAt: null },
   { id: "a3", title: "Release notes", status: "idle", provider: "claude", model: "opus-5.5", workspaceId: "ws-other", updatedAt: "2026-10-06T04:00:00Z", archivedAt: null },
 ];

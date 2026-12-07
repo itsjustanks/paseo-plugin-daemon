@@ -2,9 +2,9 @@ import React from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { expect, it, vi } from "vitest";
 import { machineKey } from "../shared/thread-machine";
-const state = vi.hoisted(() => ({ metadata: {} as Record<string, unknown>, rows: [] as { id: string; name: string; directory: string }[], fail: false }));
+const state = vi.hoisted(() => ({ context: "agent", metadata: {} as Record<string, unknown>, rows: [] as { id: string; name: string; directory: string }[], fail: false }));
 vi.mock("@getpaseo/plugin/client", () => ({
-  useComposer: () => ({ context: "agent", agent: { metadata: state.metadata }, setMetadata: async (patch: object) => Object.assign(state.metadata, patch) }),
+  useComposer: () => ({ context: state.context, agent: { metadata: state.metadata }, setMetadata: async (patch: object) => Object.assign(state.metadata, patch) }),
   useRpc: (rpc: { name: string }) => async () => {
     if (rpc.name.endsWith("list-peers")) return { peers: [{ serverId: "mini", name: "Mac mini" }] };
     if (rpc.name.endsWith("modal.choices")) return { sizes: [{ name: "Light" }], images: ["Base"] };
@@ -51,5 +51,26 @@ it("uses native composer pickers, remembers the remote checkout, and keeps the r
   await pickers()[0].props.onSelect({ item: mini }); await show();
   expect(state.metadata[machineKey]).toMatchObject({ serverId: "mini", workspace: null });
   await expect(pickers()[1].props.search({ query: "" })).rejects.toThrow("Offline");
+  await act(() => view.unmount());
+});
+
+it("offers machine selection before the first message and opens project copy without changing the draft", async () => {
+  state.context = "new-workspace";
+  state.metadata = {};
+  const openCopy = vi.fn();
+  const register = vi.fn();
+  registerMachinePicker({ addComposerItem: register } as never, vi.fn(), openCopy);
+  const { Component } = register.mock.calls[0][0];
+  let view!: ReactTestRenderer;
+  await act(() => { view = create(<Component />); });
+  const machine = view.root.find(n => n.type as unknown === "Picker");
+  const [copy] = await machine.props.search({ query: "Copy a project" });
+  await machine.props.onSelect({ item: copy });
+  expect(openCopy).toHaveBeenCalledOnce();
+  expect(state.metadata).toEqual({});
+  const [modal] = await machine.props.search({ query: "Modal" });
+  await machine.props.onSelect({ item: modal });
+  expect(state.metadata[machineKey]).toMatchObject({ kind: "modal" });
+  state.context = "agent";
   await act(() => view.unmount());
 });
