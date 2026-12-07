@@ -1,3 +1,4 @@
+import { DiskBrowserSection } from "./disk-browser";
 import { redactSecrets } from "../shared/redaction";
 import { errorText } from "./feedback";
 import React from "react";
@@ -168,9 +169,10 @@ function TechnicalDetails({ theme, hostId, verdict, report }: { theme: Theme; ho
 }
 
 /** Live health and recovery actions for the selected host. */
-export function HostTab({ theme, compact, hostId, verdict, report, physicalMemory, devServers, liveLinks, setupDone, go, say }: {
+export function HostTab({ theme, compact, hostId, verdict, report, physicalMemory, devServers, liveLinks, setupDone, go, say, openDiskBrowser }: {
   theme: Theme; compact: boolean; hostId: string;
   verdict: HealthVerdict | undefined; report: ProcessReport | undefined;
+  openDiskBrowser?: boolean;
   physicalMemory?: Snapshot["system"]["memory"];
   devServers: number; liveLinks: number; setupDone: boolean;
   go: Go; say: Say;
@@ -212,6 +214,7 @@ export function HostTab({ theme, compact, hostId, verdict, report, physicalMemor
           <Button theme={theme} label={processIssue ? "Review processes" : "See processes"} icon="Cpu" primary={primary === "processes"} onPress={() => go("processes")} />
         </Row>
       </HeroCard>
+      <DiskBrowserSection hostId={hostId} initiallyOpen={openDiskBrowser} />
       <Accordion theme={theme}>
         {physicalMemory && physicalMemory.totalBytes > 0 && <AccordionItem theme={theme} compact={compact} icon="Activity"
           title="Physical memory" summary={formatBytes(physicalMemory.availableBytes) + " headroom on this computer"}>

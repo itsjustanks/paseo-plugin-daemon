@@ -1,4 +1,6 @@
 import { registerChatPages } from "./server/chat-page";
+import { createDiskBrowser } from "./server/disk-browser";
+import { diskBrowseRoots, diskBrowseList, diskBrowseMeasure, diskBrowseStatus, diskBrowseCancel } from "./shared/disk-browser";
 import { registerGuestViews } from "./server/guest";
 import { registerEnvCatalogue } from "./server/env-catalog";
 import { registerSandboxes } from "./server/sandboxes";
@@ -77,6 +79,12 @@ function housekeepingReader(handle: SettingsHandle): () => Promise<HousekeepingS
 
 export default function contribute(server: PluginServerContext) {
   adoptToolSettings();
+  const diskBrowser = createDiskBrowser();
+  server.handle(diskBrowseRoots, () => diskBrowser.roots());
+  server.handle(diskBrowseList, ({ path, offset }) => diskBrowser.list(path, offset));
+  server.handle(diskBrowseMeasure, ({ path }) => diskBrowser.measure(path));
+  server.handle(diskBrowseStatus, ({ id }) => diskBrowser.status(id));
+  server.handle(diskBrowseCancel, ({ id }) => diskBrowser.cancel(id));
   server.handle(connectorSummary, () => readConnectorSummary());
   const removeResourceGuidance = registerResourceGuidance(server);
   const closeManagedBrowser = contributeManagedBrowser(server);
@@ -174,7 +182,7 @@ export default function contribute(server: PluginServerContext) {
   return () => stopActiveWork({
     cross: stopCrossDaemon, recovery: closeRecovery,
     housekeeping: () => runtime.housekeeper.close(), browsers: () => browsers.close(),
-    cancel: [closeGuests, closeMemories, closeConnectors, removeHooks, removeResourceGuidance, () => { if (typeof offArchived === "function") offArchived(); }, unsubscribe,
+    cancel: [() => diskBrowser.close(), closeGuests, closeMemories, closeConnectors, removeHooks, removeResourceGuidance, () => { if (typeof offArchived === "function") offArchived(); }, unsubscribe,
       () => health.close(), () => runtime.guard?.close(), () => runtime.processes.close()],
     close: [closeManagedBrowser, () => runtime.disk.close(), () => runtime.links.close(), () => runtime.peers.close(), () => runtime.transfers.close()],
   }).then(() => undefined);

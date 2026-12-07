@@ -15,6 +15,7 @@ describe("Hosts tabs (0.11.0)", () => {
     expect(resolveTab(null)).toEqual({ tab: "overview", fold: null });
     expect(resolveTab("")).toEqual({ tab: "overview", fold: null });
     expect(resolveTab("nonsense")).toEqual({ tab: "overview", fold: null });
+    expect(resolveTab("host", "disk-browser")).toEqual({ tab: "host", fold: "disk-browser" });
     expect(resolveTab(" Processes ")).toEqual({ tab: "processes", fold: null });
   });
 

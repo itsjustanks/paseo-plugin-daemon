@@ -117,6 +117,7 @@ export default function contribute(client: PluginClientContext) {
       openMainScreen(command, MAIN_SCREEN, { tab: "host" });
     },
   });
+  client.addCommandCenterItem({ id: "browse-host-disk", title: "Browse host disk", icon: "HardDrive", context: "global", keywords: ["filesystem", "folders", "home", "tmp", "histories", "allocated", "disk"], onSelect(command) { openMainScreen(command, MAIN_SCREEN, { tab: "host", open: "disk-browser" }); } });
   // 0.14.0: disk space in the Command Center. Checking is the one place besides Refresh that starts a scan.
   client.addCommandCenterItem({
     id: "check-disk-space", title: "Check disk space", icon: "HardDrive", context: "global",
