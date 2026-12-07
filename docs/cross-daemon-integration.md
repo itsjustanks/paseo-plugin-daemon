@@ -142,13 +142,14 @@ environment or credentials are copied into MCP configuration or output.
 
 ## Pick a machine in a chat
 
-On clients with native composer items, open **Machine** beside the prompt. The phone composer includes it in its
-overflow sheet. Choose a shared computer and its **Remote workspace**. Tools selects the workspace for you when
-there is only one. Choose **This machine** to return to local work. Paseo saves the choice with the chat, including
-when you start one from a workspace draft.
+Open **Machine** beside the prompt. On a crowded desktop toolbar, use **Open agent features → Machine**.
+On a phone, tap the current model under the prompt to open the sheet containing **Machine**.
+Choose a shared computer and its **Remote workspace**. Tools selects the workspace when there is only one.
+Choose **This machine** to return to local work. Paseo saves the choice with the chat, including workspace drafts.
 
 Ask the chat to run the tests, build the project, or do another task in that checkout. The agent checks the current
 selection and delegates through a dedicated worker in the selected workspace. The worker uses the source provider
 and reported model with the remote host's permissions. Its final response comes back to the originating chat,
-even if you have opened another chat. Changing the picker affects subsequent tasks. Files stay on their machines.
+even if you have opened another chat. Your provider can ask for tool approval. Changing the picker affects subsequent
+tasks. Files stay on their machines.
 Machine routing requires a provider that supports Paseo's session tools and instructions.

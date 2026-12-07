@@ -43,8 +43,9 @@ export function registerThreadMachine(server: Host, dispatch: Dispatch) {
         const turn = snapshot.activeTurn?.turnId;
         if (!turn) throw Error("Cannot identify the requesting chat turn.");
         const id = workerId(request.agentId, turn);
-        const model = snapshot.runtimeInfo?.model;
-        const provider = model ? snapshot.provider + "/" + model : snapshot.provider;
+        const model = snapshot.runtimeInfo?.model ?? ("model" in snapshot ? snapshot.model : null);
+        if (typeof model !== "string" || !model) throw Error("Choose a provider model in this chat before delegating.");
+        const provider = snapshot.provider + "/" + model;
         const recheck = async () => {
           const fresh = await current(ctx);
           if (fresh.target?.serverId !== target.serverId || fresh.target?.workspace?.id !== target.workspace!.id ||

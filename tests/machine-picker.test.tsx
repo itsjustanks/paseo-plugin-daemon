@@ -27,6 +27,7 @@ it("uses native composer pickers, remembers the remote checkout, and keeps the r
   await pickers()[0].props.onSelect({ item: mini }); await show();
   expect(pickers()[1].props.value).toBeNull();
   const [workspace] = await pickers()[1].props.search({ query: "/second" });
+  expect(workspace.description).toBe("/second · two");
   await pickers()[1].props.onSelect({ item: workspace }); await show();
   expect(state.metadata[machineKey]).toMatchObject({ serverId: "mini", workspace: { id: "two" } });
   expect(pickers()[0].props.value.label).toBe("Mac mini");
