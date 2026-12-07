@@ -13,7 +13,7 @@ export function SandboxesSection({ hostId }: { hostId: string }) {
   const list = useRpc(sandboxList), check = useRpc(sandboxAccount), change = useRpc(sandboxChange);
   const getSetup = useRpc(modalSetup);
   const setup = useQuery({ queryKey: ["daemon-link", hostId, "modal-setup"], queryFn: () => getSetup({}) });
-  const machines = useQuery({ queryKey: ["daemon-link", hostId, "modal-machines"], queryFn: () => list({}) });
+  const machines = useQuery({ queryKey: ["daemon-link", hostId, "modal-machines"], queryFn: () => list({}), refetchInterval: query => query.state.data?.some(s => s.spec?.idleMinutes && (s.phase === "running" || s.phase === "saving-exit")) ? 60_000 : false });
   const account = useMutation({ mutationFn: () => check({}) });
   const mutation = useMutation({ mutationFn: change, onSettled: () => machines.refetch() });
   const [name, setName] = useState(""), [size, setSize] = useState(""), [image, setImage] = useState("");
@@ -49,9 +49,14 @@ export function SandboxesSection({ hostId }: { hostId: string }) {
         : <Text style={t.text.caption}>Choose a unique name using lowercase letters, digits or hyphens. Start with a letter.</Text>}
     </Section>
     {mutation.isError && <Text style={t.text.body}>Modal could not finish the operation. Check the connection and retry the same operation.</Text>}
-    {machines.isError && <Button label="Retry sandbox inventory" onPress={() => { void machines.refetch(); }} />}
+    {(machines.isError || !!machines.data?.length) && <Button label="Refresh sandbox inventory" onPress={() => { void machines.refetch(); }} />}
     {machines.data?.map(s => <Card key={s.name}>
-      <Text style={t.text.bodyStrong}>{s.name}</Text><Text style={t.text.caption}>{s.size} · Saved state: {s.phase}</Text>
+      <Text style={t.text.bodyStrong}>{s.name}</Text><Text style={t.text.caption}>{s.size} · Saved state: {s.phase === "saving-exit" ? "Saving filesystem" : s.phase === "snapshot-failed" ? "Recovery unavailable" : s.phase}</Text>
+      {!!s.spec?.idleMinutes && <Text style={t.text.caption}>Idle pause after {s.spec.idleMinutes} min</Text>}
+      {s.syncUnavailable && <Text style={t.text.caption}>Showing saved state. Refresh to check Modal again.</Text>}
+      {s.phase === "saving-exit" && <Text style={t.text.caption}>Compute has stopped. Modal is preparing the filesystem snapshot.</Text>}
+      {s.phase === "snapshot-failed" && <Text style={t.text.caption}>Modal could not recover the latest filesystem. Check the worker in Modal before removing it.</Text>}
+      {s.phase === "paused" && s.exitImage && <Text style={t.text.caption}>Restore within 30 days of shutdown.</Text>}
       {!!s.id && <Text selectable style={t.text.body}>{s.id}</Text>}
       {(s.phase === "running" || s.phase === "pausing") && <ConfirmButton label="Pause…" confirmLabel="Save and pause" title="Pause this worker?" target={s.name} text="Finish active commands first. Tools saves the filesystem to a private Modal image before stopping compute." loading={busy} onConfirm={() => mutation.mutate({ name: s.name, action: "pause" })} />}
       {(s.phase === "paused" || s.phase === "creating") && <ConfirmButton label={s.phase === "paused" ? "Resume…" : "Finish startup…"} confirmLabel="Start billed worker" title="Start this worker?" target={s.name} text="Modal may allocate compute. Tools looks up an existing launch before requesting another." loading={busy} onConfirm={() => mutation.mutate({ name: s.name, action: s.phase === "paused" ? "resume" : "create" })} />}

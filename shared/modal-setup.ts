@@ -15,9 +15,11 @@ export function dockerLayers(source: string) {
 }
 const imageSource = z.string().trim().min(1).max(32768).refine(s => /^im-[a-zA-Z0-9]+$/.test(s) || !!dockerLayers(s),
   "Enter a Modal image ID or a single-stage Dockerfile starting with FROM. Use RUN for remote dependencies.");
-export const launchSpec = resources.extend({ app: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,62}$/), imageName: presetName, source: imageSource });
+export const idleChoices = [0, 15, 30, 60] as const;
+const idleMinutes = z.literal(idleChoices).optional();
+export const launchSpec = resources.extend({ idleMinutes, app: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,62}$/), imageName: presetName, source: imageSource });
 export const modalPreferences = z.object({
-  app: launchSpec.shape.app, defaultSize: presetName, defaultImage: presetName,
+  idleMinutes, app: launchSpec.shape.app, defaultSize: presetName, defaultImage: presetName,
   sizes: z.array(resources.extend({ name: presetName })).min(1).max(32),
   images: z.array(z.object({ name: presetName, source: imageSource })).min(1).max(32),
 }).refine(p => [p.sizes, p.images].every(list => new Set(list.map(x => x.name)).size === list.length)

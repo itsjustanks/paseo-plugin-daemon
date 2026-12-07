@@ -1,7 +1,7 @@
 import { useRpc } from "@getpaseo/plugin/client";
 import React, { useState } from "react";
 import { Text, View } from "react-native";
-import { modalPreferences, saveModalPreferences, setModalAccount, type ModalPreferences } from "../shared/modal-setup";
+import { idleChoices, modalPreferences, saveModalPreferences, setModalAccount, type ModalPreferences } from "../shared/modal-setup";
 import { DetailField } from "./detail-controls";
 import { Button, Card, Section, useTokens } from "./ui";
 
@@ -56,6 +56,11 @@ export function ModalPreferencesForm({ setup, saved }: { setup: Setup; saved(): 
   return <Section title="Worker preferences">
     <Text style={t.text.caption}>New workers use these defaults. Existing workers keep their launch settings.</Text>
     <DetailField color={color} label="Modal app name" value={draft.app} onChangeText={app => update({ app })} />
+    <Card><Text style={t.text.bodyStrong}>Pause when idle</Text>
+      <Text style={t.text.caption}>Modal keeps running commands active. After idle shutdown, a successful exit snapshot can restore files for 30 days.</Text>
+      <View style={row}>{idleChoices.map(minutes => <Button key={minutes} label={minutes ? minutes + " min" : "Off"}
+        variant={(draft.idleMinutes ?? 0) === minutes ? "primary" : "secondary"} onPress={() => update({ idleMinutes: minutes })} />)}</View>
+    </Card>
     <Card><Text style={t.text.bodyStrong}>Sizes</Text>
       <View style={row}>{draft.sizes.map((s,i) => <Button key={i} label={(s.name || "Unnamed") + (s.name === draft.defaultSize ? " · Default" : "")} variant={i === sizeIdx ? "primary" : "secondary"} onPress={() => setSizeIdx(i)} />)}</View>
       <DetailField color={color} label="Size name" value={size.name} onChangeText={name => patchSize({ name })} />

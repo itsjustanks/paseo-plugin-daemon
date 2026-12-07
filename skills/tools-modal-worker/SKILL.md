@@ -8,6 +8,8 @@ description: Use Modal for a build, test, typecheck or heavy Linux job from Pase
    compute, follow the user's cloud-execution policy. Creating or resuming starts billing.
 2. Call `tools_modal_worker_status` for this host’s sizes, images and defaults. Call `tools_modal_start_worker`
    with optional `size` and `image`. Omit both to use the composer choices or host defaults. Reuse the chat worker.
+   If the worker is paused, start it again for the requested job and use the new sandbox ID. A saving-exit worker
+   has stopped compute. Check status again for its snapshot. A snapshot-failed worker needs review in Machines.
    Record its returned name and sandbox ID. If allocation times out, check status before retrying.
    The worker also appears in Tools → Machines → Sandboxes. Use the same host and Modal profile as the chat.
 3. Find the installed Tools checkout on the current daemon with `paseo plugin ls daemon-link --json`.
