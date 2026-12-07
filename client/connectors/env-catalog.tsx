@@ -42,7 +42,7 @@ function Editor({ initial, done }: { initial: Credential; done: () => void }) {
         <TextInput accessibilityLabel={label} value={String(key === "value" ? item.value ?? "" : item.access?.[key] ?? "")}
           autoCorrect={false} autoCapitalize="none" autoComplete="off"
           secureTextEntry={sensitive.has(key) && !show} multiline={show && (key === "privateKey" || key === "value")}
-          style={{ ...t.text.body, borderColor:t.color.border, borderWidth:1, borderRadius:8, padding:8 }}
+          style={{ ...t.text.body, borderColor:t.color.border, borderWidth:1, borderRadius:t.radius.sm, padding:t.space.sm }}
           onChangeText={text => change(key, text)} />
       </View>;
     })}
