@@ -4,6 +4,7 @@ import { z } from "zod";
 export const recommendations = [
   { id: "genui", source: "anh-chu/genui", name: "Generative UI", detail: "Show interactive cards inside chats." },
   { id: "tree-sidebar", source: "nightwatcher314/tree-sidebar", name: "Tree Sidebar", detail: "Follow agents and their children across projects and worktrees." },
+  { id: "paseo-plugin-later", source: "anh-chu/later", name: "Later", detail: "Schedule a message in the current chat with /later." },
   { id: "zerosub", source: "kapybara-org/zerosub", name: "ZeroSub", detail: "Manage multiple provider accounts." },
   { id: "personal-assistants", source: "zwmmm/personal-assistants", name: "Paseo Bots", detail: "Run personal assistants on this host." },
   { id: "beautiful-chat", source: "aborakati/beautiful-chat", name: "Beautiful Chat", detail: "Customize how conversations look." },
@@ -23,7 +24,7 @@ const recommendationId = z.enum(recommendations.map(item => item.id));
 export type RecommendationId = z.infer<typeof recommendationId>;
 const state = z.enum(["available", "running", "disabled", "installed"]);
 export const recommendedPlugins = defineRpc({
-  name: "daemon-link.recommendations.list", input: z.object({}),
+  name: "daemon-link.recommendations.list", input: z.object({ includeLater: z.boolean().optional() }),
   output: z.array(z.object({ id: recommendationId, state, installedId: z.string().optional() })),
 });
 export const installRecommendation = defineRpc({

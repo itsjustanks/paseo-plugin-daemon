@@ -28,6 +28,7 @@ vi.mock("react-native", async () => {
   const make = (name: string) => (props: Record<string, unknown>) => React.createElement(name, props, props.children as React.ReactNode);
   return { Platform: { OS: "web" }, Modal: (props: Record<string, unknown>) => props.visible ? React.createElement("Modal", props, props.children as React.ReactNode) : null, ...Object.fromEntries(["View", "Text", "Pressable", "TextInput", "ScrollView", "ActivityIndicator"].map((name) => [name, make(name)])) };
 });
+const { ProviderFollowUps } = await import("../client/provider-follow-ups");
 const { GuestPanel } = await import("../client/guest");
 const { ChatPage } = await import("../client/chat-page");
 const { ProcessesTab, processesKey, ProcessItem } = await import("../client/processes");
@@ -487,4 +488,18 @@ describe("Paseo 0.20 owner panels", () => {
     expect(frames()).toHaveLength(0);
     expect(text(renderer.toJSON())).toContain("<h1>Decision</h1>");
   });
+});
+
+it("shows the selected host's schedulers on demand and leaves dispatch to their owners", async () => {
+  catalog.list.mockResolvedValueOnce([
+    { id: "paseo-plugin-later", state: "running" },
+    { id: "usage-auto-resume", state: "running", installedId: "resume-alias" },
+  ]);
+  const go = vi.fn();
+  const { renderer } = await mount(<ProviderFollowUps theme={theme} compact hostId="host/one" go={go} />);
+  await press(renderer, "Scheduled follow-ups");
+  await rendered(() => expect(buttons(renderer, "Copy Later command")).toHaveLength(1));
+  expect(buttons(renderer, "Open Auto Resume")[0].props.href).toBe("/h/host%2Fone/plugin/resume-alias/surface/scheduled");
+  await press(renderer, "Manage ZeroSub");
+  expect(go).toHaveBeenCalledWith("zerosub");
 });

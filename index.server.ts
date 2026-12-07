@@ -84,7 +84,7 @@ function housekeepingReader(handle: SettingsHandle): () => Promise<HousekeepingS
 export default function contribute(server: PluginServerContext) {
   adoptToolSettings();
   const catalog = createRecommendations();
-  server.handle(recommendedPlugins, () => catalog.list());
+  server.handle(recommendedPlugins, ({ includeLater }) => catalog.list(includeLater));
   server.handle(installRecommendation, ({ id }) => catalog.install(id));
   const diskBrowser = createDiskBrowser();
   server.handle(diskBrowseRoots, () => diskBrowser.roots());

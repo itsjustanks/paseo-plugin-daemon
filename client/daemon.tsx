@@ -186,7 +186,7 @@ function DaemonBody(props: DaemonProps) {
         checks={checks} go={toHelp} fold={fold} openPairing={() => go("connections", "private", true)} /> : null}
       {tab === "host" ? <HostTab theme={theme} compact={layout.compact} hostId={props.host.id} verdict={verdict} report={summary.data} physicalMemory={local.data?.system.memory}
         openDiskBrowser={fold.id === "disk-browser"} devServers={apps.length} liveLinks={liveLinks} setupDone={ready && !links.isError} go={toHelp} say={setMessage} /> : null}
-      {tab === "usage" ? <HostUsage {...props} /> : null}
+      {tab === "usage" ? <HostUsage {...props} go={go} /> : null}
       {tab === "processes" ? <ProcessesTab theme={theme} compact={layout.compact} hostId={props.host.id} say={setMessage} issues={verdict?.issues ?? []} onChanged={() => void health.refetch()} browserPanel={<BrowserSessions {...props} workspaceId={props.workspaceId} visible={props.visible} />} /> : null}
       {tab === "help" ? <HelpTab theme={theme} compact={layout.compact} go={toHelp} minutes={formatMinutes(minutes)} shortcuts={!!props.shortcuts} /> : null}
       {tab === "connections" ? <View style={{ gap: SPACE.section }}>

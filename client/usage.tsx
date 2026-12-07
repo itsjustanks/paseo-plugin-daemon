@@ -1,3 +1,4 @@
+import { ProviderFollowUps } from "./provider-follow-ups";
 import { useSettings } from "@getpaseo/plugin/client";
 import { budgetNotice, chatBudgets } from "../shared/chat-budget";
 import React, { useState } from "react";
@@ -8,7 +9,7 @@ import { formatUsd, meteredTotal, sessionUsage } from "../shared/chat-burn";
 import { useOptionalPaseo } from "./ask";
 import { Button, Field, ItemTitle, Meta, RADIUS, Row, SPACE, TYPE } from "./kit";
 
-export function HostUsage({ host, theme, layout, navigation }: PluginSurfaceProps) {
+export function HostUsage({ host, theme, layout, navigation, go }: PluginSurfaceProps & { go(tab: "recommended" | "zerosub"): void }) {
   const api = useOptionalPaseo();
   const budgets = useSettings(chatBudgets);
   const [search, setSearch] = useState("");
@@ -34,6 +35,7 @@ export function HostUsage({ host, theme, layout, navigation }: PluginSurfaceProp
     .sort((a, b) => (b.dollars ?? -1) - (a.dollars ?? -1) || a.title.localeCompare(b.title));
   const total = meteredTotal(chats);
   return <View style={{ gap: SPACE.row }}>
+    <ProviderFollowUps hostId={host.id} theme={theme} compact={layout.compact} go={go} />
     {query.data && <View style={{ backgroundColor: theme.colors.surface1, borderColor: theme.colors.border, borderWidth: 1,
       borderRadius: RADIUS.card, padding: SPACE.card, gap: SPACE.xs }}>
       <Text style={{ ...TYPE.secondary, color: theme.colors.foregroundMuted }}>Reported cost</Text>
