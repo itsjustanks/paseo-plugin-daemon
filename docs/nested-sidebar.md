@@ -11,10 +11,10 @@ paths never manufacture lineage. Background helpers stay hidden.
 Right-click or long-press a chat to **Rename chat**, or open the three-dot menu. **Rename workspace** edits
 the workspace title independently. Paseo saves these names on the owning host.
 
-**Bots** stays above the scrolling groups. Tap a portrait to open its native chat or the chevron to fold the row.
+**Paseo bot** opens your existing assistant conversation. The adjacent settings button opens its profile. You can also choose **Open Paseo bot** in Command Center.
 
 Use **All**, **Attention**, **Pinned** or **Unread** to filter the list. Activity headings stick as you scroll.
-The active workspace opens automatically.
+Selecting a workspace opens it and preserves its fold. Use the trailing chevron to show or hide its children.
 Search by workspace, project, branch or chat name to reveal matching chats
 and their parents. Clearing the search restores your folds. Use the folder button
 to open a workspace, then start a chat from its native composer.
@@ -28,7 +28,7 @@ Choosing one applies its palette to the app, including the sidebar.
 
 Open **Group chats → Browse project hierarchy** to explore the whole tree.
 
-Branches start folded to keep large project lists compact. The active workspace
+In the project hierarchy view, branches start folded. The active workspace
 or chat opens its ancestor branch when selection changes. You can fold it again;
 unrelated manual folds remain as you browse or navigate.
 
@@ -84,10 +84,9 @@ branch. Indentation and a guide line show its children.
 Archive workspace asks you to confirm the workspace and host. It archives all
 chats in that workspace and Paseo may remove the associated worktree.
 
-The default Activity view shows Pinned, Needs attention, Working and Idle when
-there are matching workspaces. Each workspace appears once. A root keeps its children together
-and reflects their highest-priority activity for grouping. Pinned takes priority,
-then errors and requests for input, then running work. Unread marks remain in the Unread filter.
+The Activity view groups roots under Pinned, Unread, Attention, Working, Done and Idle, in that order. Each heading collapses. A workspace keeps its children together. The Unread filter also includes manually marked chats inside pinned workspaces.
+
+Working and Done use the most recent activity in the tree. Idle sorts by name, A–Z. Choose **Reorder pinned** on the Pinned heading to drag a workspace or use its move buttons. The host saves your order for the next visit.
 Opening a chat retains previously opened branches. Workspace names and chat creation order keep siblings
 stable. Recent orders workspaces by activity.
 The oldest top-level chat is marked Primary chat. Real child workspaces follow the chat that
