@@ -10,7 +10,7 @@ const fields = [
   ["showWorkspace", "Workspace name on chat rows", "Keep the chat title first; add its workspace name to the details."],
   ["showBranch", "Branch", "Show the branch when the connected host supplies it."],
   ["showProject", "Project", "Show the project name in row details."],
-  ["showHost", "Host", "Show the host identifier in row details."],
+  ["showHost", "Host", "Show the machine name when available."],
   ["showTime", "Last activity", "Show a timestamp when the host supplies activity."],
   ["showAvatar", "Workspace avatars", "Show custom workspace or project avatars beside workspace rows."],
   ["showProvider", "Provider on chat rows", "Show the session provider when available. Workspaces have no single provider."],
@@ -21,7 +21,7 @@ const organization = [
   ["showSectionCounts", "Show section counts", "Display the number of root workspaces in each group."],
   ["stickySections", "Keep section headings visible", "Keep the current group heading visible while scrolling."],
 ] as const;
-const example = { workspaceName: "Payments", branch: "feature/receipts", project: {name: "Acme"}, workspace: {hostId: "dev-host"}, provider: "Codex", model: "Example model" };
+const example = { workspaceName: "Payments", branch: "feature/receipts", project: {name: "Acme"}, workspace: {hostId: "dev-host"}, hostLabel: "Dev server", provider: "Codex", model: "Example model" };
 
 export function ChatDisplaySettings({ theme }: { theme: PluginTheme }) {
   const prefs = useSettings(chatPreferences);

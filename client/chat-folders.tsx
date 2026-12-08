@@ -64,12 +64,12 @@ export function ChatFolderSheet({theme,prefs,directory,activeWorkspace,selected,
       <TextInput accessibilityLabel="Folder name" placeholder="Folder name" placeholderTextColor={c.foregroundMuted} value={name} onChangeText={setName} editable={!saving} maxLength={60} style={input} returnKeyType="done" onSubmitEditing={()=>{void save();}}/>
       <Text style={{color:c.foregroundMuted,fontSize:12}}>Choose workspaces ({members.length} selected)</Text>
       <TextInput accessibilityLabel="Find workspaces for folder" placeholder="Find a workspace" placeholderTextColor={c.foregroundMuted} value={query} onChangeText={search} style={input}/>
-      {[...directory.workspaceItems.values()].filter(item=>`${item.workspaceName} ${item.project.name} ${item.workspace.hostId}`.toLocaleLowerCase().includes(query.toLocaleLowerCase())).map(item=>{
+      {[...directory.workspaceItems.values()].filter(item=>`${item.workspaceName} ${item.project.name} ${item.hostLabel ?? ""} ${item.workspace.hostId}`.toLocaleLowerCase().includes(query.toLocaleLowerCase())).map(item=>{
         const checked=members.includes(item.workspace.key);
-        return <Pressable key={item.key} accessibilityRole="checkbox" accessibilityLabel={`${item.workspaceName}, ${item.project.name}, ${item.workspace.hostId}`} accessibilityState={{checked,disabled:saving}} disabled={saving}
+        return <Pressable key={item.key} accessibilityRole="checkbox" accessibilityLabel={[item.workspaceName, item.project.name, item.hostLabel].filter(Boolean).join(", ")} accessibilityState={{checked,disabled:saving}} disabled={saving}
           onPress={()=>setMembers(previous=>checked?previous.filter(key=>key!==item.workspace.key):[...previous,item.workspace.key])}
           style={{minHeight:44,flexDirection:"row",alignItems:"center",gap:10,paddingVertical:6}}>
-          <Text style={{color:checked?c.accent:c.foregroundMuted,fontSize:18}}>{checked?"☑":"☐"}</Text><Text numberOfLines={1} style={{flex:1,color:c.foreground,fontSize:13}}>{item.workspaceName} · {item.workspace.hostId}</Text>
+          <Text style={{color:checked?c.accent:c.foregroundMuted,fontSize:18}}>{checked?"☑":"☐"}</Text><Text numberOfLines={1} style={{flex:1,color:c.foreground,fontSize:13}}>{[item.workspaceName, item.hostLabel].filter(Boolean).join(" · ")}</Text>
         </Pressable>;
       })}
       {!directory.workspaceItems.size && <Text style={{color:c.foregroundMuted}}>No connected workspaces. You can create an empty folder now.</Text>}

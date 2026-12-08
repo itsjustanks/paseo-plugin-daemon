@@ -77,16 +77,18 @@ it("reports rejected saves and does not replace persisted values", async () => {
   expect(fixture.values.display.showBranch).toBe(false);
 });
 it("only renders truthful optional session fields on chats, with single-line children and accessible tap sizes", async () => {
-  const display = {...defaultSidebarDisplay, showWorkspace: true, showProvider: true, showModel: true, density: "comfortable" as const};
-  const item = {key: "chat", ref: {key: "chat"}, title: "Fix receipts", workspaceName: "Payments", workspace: {hostId: "host"}, project: {id: "p", name: "Acme"}, status: "Idle", unread: false, provider: "Codex", model: "Available model"};
+  const display = {...defaultSidebarDisplay, showWorkspace: true, showHost: true, showProvider: true, showModel: true, density: "comfortable" as const};
+  const item = {key: "chat", ref: {key: "chat"}, title: "Fix receipts", workspaceName: "Payments", workspace: {hostId: "host"}, hostLabel: "Build Mac", project: {id: "p", name: "Acme"}, status: "Idle", unread: false, provider: "Codex", model: "Available model"};
   expect(sidebarRowDetails({...item, provider: undefined, model: undefined}, display, false)).not.toMatch(/Codex|model/);
   expect(sidebarRowDetails(item, display, true)).not.toMatch(/Codex|Available model/);
+  expect(sidebarRowDetails({...item, hostLabel: undefined}, display, true)).toBe("Acme");
+  expect(sidebarRowDetails(item, defaultSidebarDisplay, true)).toBe("Acme");
   const row = {kind: "chat", depth: 1, count: 0, open: false, primary: true, item} as any;
   await act(async () => {ui = create(<ChatRow row={row} view={view} display={display} toggle={() => {}} editing={false} edit={() => {}} avatars={{}} saveAvatar={async () => {}} />);});
   const main = ui.root.findAllByType("Pressable" as never).find(n => n.props.onLongPress)!;
   expect(main.props.style({pressed: false})).toMatchObject({minHeight: 48, flexDirection: "row"});
   expect(main.props.accessibilityLabel).toContain("Codex · Available model");
-  const details = ui.root.findAllByType("Text" as never).find(n => n.children.includes("Payments · Acme · host"))!;
+  const details = ui.root.findAllByType("Text" as never).find(n => n.children.includes("Payments · Acme · Build Mac"))!;
   expect(details.props.numberOfLines).toBe(1); expect(details.props.ellipsizeMode).toBe("tail");
   const actions = ui.root.findByProps({accessibilityLabel: "Actions for Fix receipts"});
   expect(actions.props.style.minHeight).toBeGreaterThanOrEqual(44);

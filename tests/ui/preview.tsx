@@ -32,7 +32,7 @@ if (params.has("providerChildren")) {
     paseo: { hosts: { list: async () => ({ self: { serverId: "Studio" } }) } },
     rpc: async (contract: {name:string}, input: { agentId: string; title:string }) => contract.name === "daemon-link.sidebar.rename-chat" ? renameFixtureChat(input.agentId,input.title) : ({ children: input.agentId === "review"
       ? ["Review links", "Check styles", "Check spacing", "Review labels", "Check contrast", "Check keyboard"].map((title, i) =>
-        ({ id: "fixture-child-" + i, parent: i === 5 ? "fixture-child-3" : null, title, status: "completed" })) : [] }),
+        ({ id: "fixture-child-" + i, parent: i === 5 ? "fixture-child-3" : null, title: "Explore", description: title, status: "completed" })) : [] }),
     workspaceLayout: () => ({ open: (target: { panelId: string; params: Record<string,string> }) => {
       const url = new URL(location.href); url.searchParams.set("panel", target.panelId); url.searchParams.set("child", target.params.subagentId);
       history.pushState(null, "", url);

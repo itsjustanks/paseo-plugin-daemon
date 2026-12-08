@@ -766,5 +766,5 @@ Open **Group chats → Browse project hierarchy** for the full tree.
 Expand a project, workspace or chat to see its children. Selecting a chat or workspace opens it in Paseo.
 A workspace created by a subagent appears under the creating chat when the host supplies that relationship.
 
-**Here’s your bot** opens your assistant above Pinned in Chats. Its portrait, activity and settings share the row.
+Your assistant appears under its saved name above Pinned in Chats. Its portrait, latest chat activity and settings share the row.
 The **Open Paseo bot** Command Center shortcut works from every sidebar view.

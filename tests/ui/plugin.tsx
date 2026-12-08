@@ -126,8 +126,8 @@ const stub = async (name: string, input: any) => {
     return { html, revision: html ? "fixture-saved" : null, path: "/fixture/pages/index.html" };
   }
   if (name === "assistants") {
-    if (input.op === "list") return {bots:[{id:"primary",name:"Assistant",primary:true,role:"Assistant",memoryEnabled:true,portrait:"riverStone",color:"#80B9E8",hostId:"preview",agentId:"review"}],registeredHostIds:["preview"],reachableHostIds:["preview"]};
-    if (input.op === "open") return {agent:{kind:"agent",id:"review",hostId:"preview",key:JSON.stringify(["preview","review"])}};
+    if (input.op === "list") return {bots:[{id:"primary",name:"Assistant",primary:true,role:"Assistant",memoryEnabled:true,portrait:"riverStone",color:"#80B9E8",hostId:"Studio",agentId:"review"}],registeredHostIds:["Studio"],reachableHostIds:["Studio"]};
+    if (input.op === "open") return {agent:{kind:"agent",id:"review",hostId:"Studio",key:JSON.stringify(["Studio","review"])}};
   }
   (window as any).__fixtureCalls.push({ name, input: name === "daemon-link.modal.account" ? "[masked]" : input });
   if (name === "daemon-link.chat-checkout" || name === "daemon-link.peer-checkout") {
@@ -417,10 +417,11 @@ const paseo = params.has("noagents") ? null : {
   terminals: { create: async () => ({ id: "term-1" }) },
 };
 export function useHosts() { return fixtureHosts; }
-export function useAgent<T>(id: string | Ref, selector?: (agent: (typeof fakeAgents)[number]) => T) {
-  if (typeof id !== "string") return sidebarAgent(id);
-  const agent = fakeAgents.find((entry) => entry.id === id);
-  return agent ? selector?.(agent) : undefined;
+type FixtureAgent = (typeof fakeAgents)[number] | NonNullable<ReturnType<typeof sidebarAgent>>;
+export function useAgent<T>(id: string | Ref, selector?: (agent: FixtureAgent) => T) {
+  const agent = typeof id === "string" ? fakeAgents.find(entry => entry.id === id) : sidebarAgent(id);
+  if (!agent) return undefined;
+  return selector ? selector(agent) : agent;
 }
 export function usePaseo() { return paseo; }
 export function useRpc(contract: { name: string }) { return useCallback((input: unknown) => stub(contract.name, input), [contract.name]); }

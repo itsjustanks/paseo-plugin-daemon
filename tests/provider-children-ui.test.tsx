@@ -6,6 +6,7 @@ vi.mock("react-native", () => ({ Platform: {OS: "ios"}, ScrollView: "ScrollView"
 vi.mock("@getpaseo/plugin/client/ui",()=>({Icon:()=>null, ScrollView:"ScrollView",TextInput:"TextInput"}));
 vi.mock("@getpaseo/plugin/client/react-native", () => ({ Icon: "Icon" }));
 vi.mock("../client/feedback", () => ({Sheet:({children}:any)=><>{children}</>,copyToClipboard: vi.fn(async () => true)}));
+import { copyToClipboard } from "../client/feedback";
 import { ProviderChildren, providerRows, registerProviderNavigation } from "../client/provider-subagents";
 
 it("shows every provider child and opens the native panel on the owning host", async () => {
@@ -50,4 +51,37 @@ it("shows every provider child and opens the native panel on the owning host", a
     queryClient.clear();
     close();
   }
+});
+
+it("uses semantic names at every nesting level while keeping transport IDs for copy/open/details",async()=>{
+  const children=[
+    {id:"raw-parent-id",parent:null,title:"raw-parent-id",description:"Plan expenses work",subtitle:null,status:"running",provider:"claude"},
+    {id:"raw-child-id",parent:"raw-parent-id",title:"Explore",description:"Check tax rules",subtitle:"Explore · Opus 5.5",status:"completed",provider:"claude"},
+  ];
+  const open=vi.fn(),workspaceLayout=vi.fn(()=>({open})),rpc=vi.fn(async()=>({children}));
+  const cleanup=registerProviderNavigation({rpc,workspaceLayout,paseo:{hosts:{list:async()=>({self:{serverId:"naming-host"}})}}} as never);
+  const queryClient=new QueryClient();let ui!:ReactTestRenderer;
+  try {
+    await Promise.resolve();
+    await act(async()=>{ui=create(<QueryClientProvider client={queryClient}><ProviderChildren depth={1} item={{ref:{hostId:"naming-host",id:"native-parent"},workspace:{id:"work"}} as never} view={{theme:{colors:{}},navigation:{openWorkspace:vi.fn()}} as never}/></QueryClientProvider>);});
+    await act(async()=>{await new Promise(resolve=>setTimeout(resolve,20));});
+    const find=(prefix:string)=>ui.root.findAll(node=>typeof node.type === "string" && node.props.accessibilityLabel?.startsWith(prefix))[0];
+    expect(find("Plan expenses work, subagent,")).toBeTruthy();expect(find("Check tax rules, subagent,")).toBeTruthy();
+    const texts=()=>ui.root.findAllByType("Text" as never).flatMap(node=>node.children);
+    expect(texts()).not.toContain("raw-parent-id");expect(texts()).not.toContain("raw-child-id");
+    expect(ui.root.findByProps({children:"Check tax rules"}).props.numberOfLines).toBe(1);
+    await act(async()=>find("Collapse Plan expenses work subagents").props.onPress());
+    expect(find("Check tax rules, subagent,")).toBeUndefined();
+    await act(async()=>find("Expand Plan expenses work subagents").props.onPress());
+    await act(async()=>find("Check tax rules, subagent,").props.onPress());
+    expect(open).toHaveBeenCalledWith({panelId:"paseo/subagent",params:{parentAgentId:"native-parent",subagentId:"raw-child-id"}});
+    await act(async()=>find("Actions for subagent Check tax rules").props.onPress());
+    await act(async()=>find("Copy subagent ID").props.onPress());expect(copyToClipboard).toHaveBeenLastCalledWith("raw-child-id");
+    await act(async()=>find("Actions for subagent Check tax rules").props.onPress());
+    await act(async()=>find("Copy subagent details").props.onPress());
+    expect(copyToClipboard).toHaveBeenLastCalledWith(expect.stringContaining("Description: Check tax rules"));
+    await act(async()=>find("Actions for subagent Check tax rules").props.onPress());
+    await act(async()=>find("Subagent details").props.onPress());
+    expect(texts()).toContain("Subagent ID: raw-child-id");expect(texts()).toContain("Provider title: Explore");
+  } finally {await act(async()=>ui?.unmount());queryClient.clear();cleanup();}
 });

@@ -12,6 +12,13 @@ const { QueryClient, QueryClientProvider } = query;
 const require = createRequire(import.meta.url);
 let agentStatus = null;
 let agentAttentionReason = null;
+let agentActivity;
+let agentUpdated;
+const agentRefs = [];
+let nativeRevision=0;
+const nativeListeners=new Set();
+const subscribeNative=listener=>{nativeListeners.add(listener);return()=>nativeListeners.delete(listener);};
+function publishNative(){nativeRevision++;for(const listener of nativeListeners)listener();}
 let focusedComposers = [];
 let onAssistantChange;
 let sidebarSettings;
@@ -38,6 +45,7 @@ const stubs = {
     return state;
   } },
   "@tanstack/react-query": query,
+  "@getpaseo/plugin": {...require("@getpaseo/plugin"),defineSubscription:value=>value},
   "@getpaseo/plugin/client": {
     defineTranslations: () => ({ message: translator }),
     useTranslation: () => ({ t: translator, locale: "en" }),
@@ -46,9 +54,13 @@ const stubs = {
       if (request.op === "update" && updateBot) return updateBot(request);
       return request.op === "open" ? { agent: opened } : { bots: [fixture] };
     },
-    useAgent: (ref, select) => (typeof ref === "string" ? ref : ref.id) === opened.id && agentStatus ? select({
-      status: agentStatus, attentionReason: agentAttentionReason, requiresAttention: agentAttentionReason !== null,
-    }) : null,
+    useAgent: (ref, select) => {
+      require("react").useSyncExternalStore(subscribeNative,()=>nativeRevision,()=>nativeRevision);
+      agentRefs.push(ref);
+      return (typeof ref === "string" ? ref : ref.id) === opened.id && (agentStatus || agentActivity || agentUpdated) ? select({
+        status: agentStatus, attentionReason: agentAttentionReason, requiresAttention: agentAttentionReason !== null, lastActivityAt:agentActivity,updatedAt:agentUpdated,
+      }) : null;
+    },
     useComposers: () => focusedComposers,
     useHosts: () => hostSummaries,
     useSubscription: (_, __, listener) => {
@@ -123,7 +135,7 @@ test("publishes the integrated chat row without a duplicate header", async () =>
   await new Promise(resolve => setTimeout(resolve, 0));
   assert.equal(registered.includes("addSidebarHeaderItem"), false);
   assert.equal(typeof shelf, "function");
-  assert.match(renderSidebar({navigateAgent() {}}), /aria-label="Here(?:&#x27;|')s your bot"/);
+  assert.match(renderSidebar({navigateAgent() {}}), /aria-label="Ally"/);
   close();
 });
 
@@ -156,7 +168,7 @@ test("a background host failure leaves cached assistants visible without a list 
     bots: [{ ...fixture, offline: true }], failedHosts: [{ id: "host", label: "Host" }],
   });
   const markup = renderSidebar({}, client);
-  assert.match(markup, /aria-label="Paseo bot"/);
+  assert.match(markup, /aria-label="Ally"/);
   assert.match(markup, /offline/);
   assert.doesNotMatch(markup, /hostListFailed|retry|aria-label="loading"/);
 });
@@ -257,7 +269,7 @@ test("a Bot row requests native chat navigation by agent reference", async () =>
   const events = [];
   const previousRequests = requests.length;
   renderSidebar({ openScreen: (request) => events.push(request) });
-  pressHandlers.get("Paseo bot")();
+  pressHandlers.get("Ally")();
   await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(requests.slice(previousRequests), [{ op: "open", id: fixture.id, hostId: "host" }, { op: "list", knownHostIds: ["host"] }]);
   assert.deepEqual(events, [{ screenId: "open-chat", params: { agentId: "agent", serverId: "host" } }]);
@@ -268,8 +280,8 @@ test("the permanent Paseo bot row opens the existing native ref directly", async
   const openedRefs = [], screens = [];
   const markup = renderSidebar({navigateAgent: ref => openedRefs.push(ref), openScreen: screen => screens.push(screen)});
   assert.match(markup, /Ally/);
-  assert.ok(pressHandlers.has("Here's your bot") && !pressHandlers.has("Bots") && !pressHandlers.has("add"));
-  pressHandlers.get("Here's your bot")();
+  assert.ok(pressHandlers.has("Ally") && !pressHandlers.has("Bots") && !pressHandlers.has("add"));
+  pressHandlers.get("Ally")();
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(openedRefs,[opened]);
   assert.deepEqual(screens,[]);
@@ -330,7 +342,7 @@ test("a focused remote assistant selects only its own row when host-local IDs ma
       "personal-assistants.bot-id": "primary", "personal-assistants.bot-host-id": "remote",
     } } }];
     const markup = renderSidebar();
-    assert.match(markup, /aria-label="Paseo bot" aria-selected="true"/);
+    assert.match(markup, /aria-label="Remote Ally" aria-selected="true"/);
     assert.doesNotMatch(markup, /aria-label="Ally · settings"/);
   } finally {
     focusedComposers = [];
@@ -434,12 +446,12 @@ test("the sidebar selects the bot whose native chat is focused", () => {
   cache.setQueryData(key, { bots: [{ ...fixture, agentId: "main-agent" }, second] });
   try {
     focusedComposers = [{ agent: { metadata: { "personal-assistants.bot-id": fixture.id } } }];
-    assert.match(renderSidebar(), /aria-label="Paseo bot" aria-selected="true"/);
+    assert.match(renderSidebar(), /aria-label="Ally" aria-selected="true"/);
 
     focusedComposers = [{ agent: { metadata: { "personal-assistants.bot-id": second.id } } }];
     const otherBot = renderSidebar();
     assert.doesNotMatch(otherBot, /aria-label="Launch Desk"/);
-    assert.match(otherBot, /aria-label="Paseo bot" aria-selected="false"/);
+    assert.match(otherBot, /aria-label="Ally" aria-selected="false"/);
 
     focusedComposers = [{ agent: { metadata: {} } }];
     assert.doesNotMatch(renderSidebar(), /aria-selected="true"/);
@@ -493,4 +505,64 @@ test("combines host snapshots consistently when the contribution switches hosts"
   calls.set("host", async () => { throw new Error("connection closed"); });
   const partial = await fetchAssistantList(calls, configuredHosts, officeResult);
   assert.deepEqual(partial.bots.map(({ name, offline }) => [name, offline]), [["Ally", true]]);
+});
+
+
+test("activity comes only from a valid native chat timestamp, with no missing or future substitute",()=>{
+  const {assistantActivity}=loadModule(resolve(import.meta.dirname,"../client/sidebar"));
+  const now=Date.parse("2026-12-08T12:00:00Z");
+  for(const invalid of [undefined,null,"","not-a-date","2026-12-09T12:00:00Z",123,{}]) assert.equal(assistantActivity(invalid,now),null);
+  const valid=assistantActivity("2026-12-08T11:03:00Z",now);
+  assert.equal(valid.label,new Date("2026-12-08T11:03:00Z").toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"}));
+  assert.equal(valid.full,new Date("2026-12-08T11:03:00Z").toLocaleString());
+});
+
+test("cached names survive offline and missing IDs never become labels or native chat lookups",()=>{
+  const key=["assistants","list"];
+  try {
+    for(const agentId of [null,undefined,""]) {
+      cache.setQueryData(key,{bots:[{...fixture,agentId,offline:true}]});agentRefs.length=0;
+      const markup=renderSidebar({navigateAgent(){}});
+      assert.match(markup,/aria-label="Ally"/);assert.doesNotMatch(markup,/Last activity|Last known activity|Here's your bot/);
+      assert.equal(agentRefs.length,0);assert.doesNotMatch(markup,/aria-label="primary"/);
+    }
+    cache.setQueryData(key,{bots:[{...fixture,name:"",agentId:null}]});
+    assert.match(renderSidebar(),/aria-label="Paseo bot"/);
+  } finally {cache.setQueryData(key,{bots:[fixture]});}
+});
+
+test("the mounted shelf follows saved profile and native chat changes without polling or duplicate rows",async()=>{
+  const {act,create}=require("react-test-renderer");
+  const {AssistantSidebar}=loadModule(resolve(import.meta.dirname,"../client/sidebar"));
+  const previousAct=globalThis.IS_REACT_ACT_ENVIRONMENT;globalThis.IS_REACT_ACT_ENVIRONMENT=true;
+  const client=new QueryClient({defaultOptions:{queries:{staleTime:Infinity,refetchOnMount:false,retry:false}}});
+  const key=["assistants","list"],saved={...fixture,agentId:opened.id};
+  client.setQueryData(key,{bots:[saved]});agentStatus="idle";agentActivity="2026-12-01T10:00:00Z";
+  let ui;
+  const shelfLabels=()=>ui.root.findAll(node=>node.type==="button" && node.props["aria-selected"]!==undefined).map(node=>node.props["aria-label"]);
+  const activityLabels=()=>ui.root.findAll(node=>node.type==="span" && /^Last (?:(?:known )?activity|updated):/.test(node.props["aria-label"]??"")).map(node=>node.props["aria-label"]);
+  try {
+    await act(async()=>{ui=create(createElement(QueryClientProvider,{client},createElement(AssistantSidebar,{theme,layout:layouts,host:{id:"host",label:"Host"},openScreen(){},navigateAgent(){}})));});
+    assert.deepEqual(shelfLabels(),["Ally"]);assert.equal(activityLabels().length,1);
+    const first=activityLabels()[0];
+    await act(async()=>{agentUpdated="2026-12-03T11:00:00Z";publishNative();});
+    assert.equal(activityLabels()[0],first); // native activity takes precedence
+    await act(async()=>{agentActivity=undefined;publishNative();});
+    assert.match(activityLabels()[0],/^Last updated:/);
+    await act(async()=>{agentUpdated=new Date(Date.now()+86400000).toISOString();publishNative();});
+    assert.equal(activityLabels().length,0);
+    agentUpdated=undefined;
+    await act(async()=>{client.setQueryData(key,{bots:[{...saved,name:"Launch Desk"}]});await new Promise(resolve=>setTimeout(resolve,10));});
+    assert.deepEqual(shelfLabels(),["Launch Desk"]);
+    await act(async()=>{agentActivity="2026-12-02T11:00:00Z";publishNative();});
+    assert.equal(activityLabels().length,1);assert.notEqual(activityLabels()[0],first);
+    for(const value of [undefined,"invalid",new Date(Date.now()+86400000).toISOString()]) {
+      await act(async()=>{agentActivity=value;publishNative();});assert.equal(activityLabels().length,0);
+    }
+    await act(async()=>{agentActivity="2026-12-02T11:00:00Z";publishNative();client.setQueryData(key,{bots:[{...saved,name:"Launch Desk",offline:true}]});await new Promise(resolve=>setTimeout(resolve,10));});
+    assert.deepEqual(shelfLabels(),["Launch Desk"]);assert.match(activityLabels()[0],/^Last known activity:/);
+  } finally {
+    if(ui)await act(async()=>ui.unmount());client.clear();agentStatus=null;agentActivity=undefined;agentUpdated=undefined;
+    globalThis.IS_REACT_ACT_ENVIRONMENT=previousAct;
+  }
 });

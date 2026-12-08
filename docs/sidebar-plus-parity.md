@@ -36,11 +36,11 @@ defaulted `display` object.
   actual workspace, with independent disclosure.
 - `projectIcons`: sidebarPlus, paseo. Partial: custom workspace/project avatars already supported; new Workspace
   avatars visibility switch. No native project icon import or heading icon-source switch.
-- `showHosts`: boolean. Partial: new Host switch controls row identifier text, not host sections. Multi-host
+- `showHosts`: boolean. Partial: the Host switch shows the configured machine name in each row. Host sections remain separate work. Multi-host
   identity is retained independently of visibility.
 - `hostColors`: server-id→color. Missing host tag colors.
 - `showSearchField`: boolean. Search is always visible; no toggle. Existing search matches chat/workspace title,
-  project, branch, host identifier, not labels or friendly host label.
+  project, branch, host identifier and configured machine name.
 - `showBackground`: boolean. Missing background visibility toggle. Existing queries hide unrelated background work
   while keeping explicit child workspaces/agents.
 - `showLastActivity`: boolean. Implemented Last activity switch (`showTime`), absolute localized time/date, omitted
@@ -90,7 +90,7 @@ defaulted `display` object.
   a real workspace, never pretends to create a chat.
 - Bulk archive quick picks (Done, PR merged, Idle >7d, All/None), exclusions, progress/cancel. Missing.
   Single-workspace archive confirmation is not bulk parity.
-- Multi-host project sections and colored host tags. Partial: host-qualified refs, row host identifier switch and
+- Multi-host project sections and colored host tags. Partial: host-qualified refs, machine name display switch and
   public host-aware navigation; no host sections/colors.
 - Nine locale catalogs; theme colors. Partial: theme colors reused; settings labels are English. No copied
   translations or licensed assets.

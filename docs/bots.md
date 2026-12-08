@@ -1,10 +1,10 @@
 # Bots in Superpowers
 
-**Paseo bot** opens your personal assistant’s native conversation directly from the sidebar header.
+Your assistant’s **saved name** opens its native conversation directly from the sidebar shelf. **Paseo bot** is the fallback label while its profile is unavailable.
 It is available across sidebar views. Choose the settings button beside it for profile, memory, skills and schedules.
 If the item is hidden, search **Open Paseo bot** in Command Center or turn it on in Settings → Sidebar → Header.
 On older installations with multiple profiles the row prefers the primary profile with an existing chat.
-Historical conversations and schedules keep their native identities.
+Historical conversations and schedules keep their native identities. Activity comes from the owning native chat’s `lastActivityAt`, with valid `updatedAt` shown explicitly as **Last updated** when activity is unavailable. Missing, invalid and future timestamps are omitted. Native snapshot updates refresh the time without an additional polling loop.
 
 Each host owns its bots. Recurring tasks use Paseo schedules. Each run uses its saved model and permission mode
 and can post a result back to the bot. Creating a schedule or changing its permissions from chat requires confirmation.

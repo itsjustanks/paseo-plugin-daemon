@@ -2,8 +2,21 @@ import { defineRpc } from "@getpaseo/plugin";
 import { z } from "zod";
 
 // Provider sessions have their own identifiers and are not Paseo agent refs.
-const child = z.object({ id: z.string(), parent: z.string().nullable(), title: z.string(), status: z.string(), provider: z.string().optional(), model: z.string().nullable().optional(), subtitle: z.string().nullable().optional(), cwd: z.string().nullable().optional() });
+const child = z.object({ id: z.string(), parent: z.string().nullable(), title: z.string(), description: z.string().nullable().optional(), status: z.string(), provider: z.string().optional(), model: z.string().nullable().optional(), subtitle: z.string().nullable().optional(), cwd: z.string().nullable().optional() });
 export type ProviderChild = z.infer<typeof child>;
+/** Match stock buildSubagentRowPresentationData: description, then title;
+ * provider subtitle, then title when description supplies the primary label. */
+export function providerChildPresentation(child: Pick<ProviderChild, "id" | "title" | "description" | "subtitle">) {
+  const part = (value?: string | null) => {
+    const text=value?.trim();
+    // Exact transport identity is not a name fallback. Keep authored text intact,
+    // including UUID-shaped names and names that merely contain an ID.
+    return text && text.toLowerCase() !== "new agent" && text !== child.id ? text : null;
+  };
+  const description=part(child.description), title=part(child.title);
+  return {label:description ?? title ?? "Subagent", subtitle:part(child.subtitle) ?? (description ? title : null)};
+}
+
 export const providerChildren = defineRpc({
   name: "daemon-link.sidebar.provider-children",
   input: z.object({ agentId: z.string().min(1), workspaceId: z.string().min(1), hostId: z.string().min(1) }),

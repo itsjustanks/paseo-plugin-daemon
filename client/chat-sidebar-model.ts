@@ -14,9 +14,14 @@ export function chatStatus(agent: { status?: string; requiresAttention?: boolean
   return "Idle";
 }
 type Folder = { id: string; name: string; host: string };
-export type ChatItem = { key: string; parent: string | null; ref: Ref<"agent">; workspace: Ref<"workspace">; title: string; project: Folder; created?: string; unread: boolean; pinned: boolean; workspaceName: string; branch?: string; time?: string; status: ChatStatus };
+export type ChatItem = { key: string; parent: string | null; ref: Ref<"agent">; workspace: Ref<"workspace">; title: string; project: Folder; created?: string; unread: boolean; pinned: boolean; workspaceName: string; hostLabel?: string; branch?: string; time?: string; status: ChatStatus };
 export type WorkspaceItem = Omit<ChatItem, "ref" | "parent"> & { ref?: never; parent: null };
-export function chatDirectory(workspaces: readonly NamedGroup<"workspace">[], groups: readonly NamedGroup<"agent">[]) {
+export function chatDirectory(workspaces: readonly NamedGroup<"workspace">[], groups: readonly NamedGroup<"agent">[], hosts: readonly { serverId: string; label?: string | null }[] = []) {
+  const hostLabels = new Map<string, string>();
+  for (const host of hosts) {
+    const label = host.label?.trim();
+    if (label && label !== host.serverId) hostLabels.set(host.serverId, label);
+  }
   const projects = new Map<string, Folder>();
   const workspaceProjects = new Map<string, { project: Folder; workspace: Ref<"workspace"> }>();
   const branches = new Map<string, string>();
@@ -38,7 +43,7 @@ export function chatDirectory(workspaces: readonly NamedGroup<"workspace">[], gr
       continue;
     }
     if (group.key.startsWith("ws-name:")) {
-      for (const workspace of group.items) workspaceNames.set(workspace.key, group.title || workspace.id);
+      for (const workspace of group.items) workspaceNames.set(workspace.key, group.title?.trim() || "Workspace");
       continue;
     }
     const folder = { id: group.key, name: group.title || "Project", host: group.items[0]?.hostId ?? "" };
@@ -62,8 +67,8 @@ export function chatDirectory(workspaces: readonly NamedGroup<"workspace">[], gr
   const workspaceItems = new Map<string, WorkspaceItem>();
   for (const [key, {project, workspace}] of workspaceProjects) {
     projects.set(project.id, project);
-    workspaceItems.set(key, { key, workspace, project, title: workspaceNames.get(workspace.key) || workspace.id,
-      workspaceName: workspaceNames.get(workspace.key) || workspace.id, branch: branches.get(workspace.key),
+    workspaceItems.set(key, { key, workspace, project, hostLabel: hostLabels.get(workspace.hostId), title: workspaceNames.get(workspace.key) || "Workspace",
+      workspaceName: workspaceNames.get(workspace.key) || "Workspace", branch: branches.get(workspace.key),
       parent: null, pinned: pinned.has(workspace.key), unread: false, status: "Idle" });
   }
   const items = new Map<string, ChatItem>();
@@ -72,7 +77,7 @@ export function chatDirectory(workspaces: readonly NamedGroup<"workspace">[], gr
     if (!location) return;
     const { project, workspace } = location;
     projects.set(project.id, project);
-    items.set(ref.key, { key: ref.key, ref, project, workspace, branch: branches.get(workspace.key), pinned: pinned.has(workspace.key), unread: unread.has(ref.key), workspaceName: workspaceNames.get(workspace.key) || workspace.id, title: titles.get(ref.key) || "Chat", parent: parents.get(ref.key) ?? null, created: creation.get(ref.key), time: times.get(ref.key), status: statuses.get(ref.key) ?? "Idle" });
+    items.set(ref.key, { key: ref.key, ref, project, workspace, hostLabel: hostLabels.get(workspace.hostId), branch: branches.get(workspace.key), pinned: pinned.has(workspace.key), unread: unread.has(ref.key), workspaceName: workspaceNames.get(workspace.key) || "Workspace", title: titles.get(ref.key) || "Chat", parent: parents.get(ref.key) ?? null, created: creation.get(ref.key), time: times.get(ref.key), status: statuses.get(ref.key) ?? "Idle" });
   });
   const links = new Map<string, { key: string; parent: string | null }>();
   const attentionWorkspaces = new Set<string>();
@@ -155,7 +160,7 @@ export function workspaceOutline(directory: ReturnType<typeof chatDirectory>, fo
     summary.set(key, current);
   }
   const matches = (item: ChatItem | WorkspaceItem) => workspaceMatches(item, folder)
-    && terms.every(term => [item.title, item.workspaceName, item.project.name, item.branch, item.workspace.hostId].join(" ").toLocaleLowerCase().includes(term));
+    && terms.every(term => [item.title, item.workspaceName, item.project.name, item.branch, item.hostLabel, item.workspace.hostId].join(" ").toLocaleLowerCase().includes(term));
   let firstMatch: ChatItem | WorkspaceItem | undefined;
   for (const item of items.values()) if (matches(item)) { included.add(item.key); firstMatch ??= item; }
   for (const [key, item] of workspaceItems) if (matches({...item, ...summary.get(key)})) { included.add(key); firstMatch ??= item; }
