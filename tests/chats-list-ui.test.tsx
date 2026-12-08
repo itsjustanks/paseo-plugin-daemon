@@ -3,11 +3,13 @@ import {act,create,type ReactTestRenderer} from "react-test-renderer";
 import {expect,it,vi} from "vitest";
 const f=vi.hoisted(()=>{
   const ref=(kind:string,id:string,hostId="host")=>({kind,id,hostId,key:JSON.stringify([hostId,id])});
-  const project=ref("project","p"),root=ref("workspace","root"),child=ref("workspace","child"),chat=ref("agent","main"),sibling=ref("agent","sibling");
+  const project=ref("project","p"),root=ref("workspace","root"),child=ref("workspace","child"),chat=ref("agent","main"),sibling=ref("agent","sibling"),worker=ref("agent","worker");
   return {project,root,child,chat,sibling,lookup:vi.fn(),
     projects:[{ref:project,displayName:"Project",rootPath:"/project"}],
-    workspaces:[{ref:root,project,name:"Root"},{ref:child,project,name:"Empty child",parentWorkspace:root,parentAgent:chat}],
-    agents:[{ref:chat,hostId:"host",workspace:root,title:"Lead",provider:"codex",createdAt:"2026-01-01"},{ref:sibling,hostId:"host",workspace:root,title:"Sibling",provider:"codex",createdAt:"2026-01-02"}],
+    workspaces:[{ref:root,project,name:"Root"},{ref:child,project,name:"Empty child",background:true,parentWorkspace:root,parentAgent:chat}],
+    agents:[{ref:chat,hostId:"host",workspace:root,title:"Lead",provider:"codex",createdAt:"2026-01-01"},{ref:sibling,hostId:"host",workspace:root,title:"Sibling",provider:"codex",createdAt:"2026-01-02"},
+      {ref:worker,hostId:"host",workspace:root,title:"Linked worker",provider:"codex",background:true,parentAgent:chat},
+      {ref:ref("agent","internal"),hostId:"host",workspace:root,title:"Internal job",provider:"codex",background:true}],
   };
 });
 vi.mock("@getpaseo/plugin/client",()=>{
@@ -42,6 +44,8 @@ it("indexes public parent refs once, preserves sibling navigation, selects empty
     expect(label("workspace Empty child,")).toBeUndefined();
     await act(async()=>press("Expand workspace Root"));
     await act(async()=>press("Expand Lead"));
+    expect(label("Linked worker, Subagent")).toBeTruthy();
+    expect(label("Internal job,")).toBeUndefined();
     expect(label("workspace Empty child,")).toBeTruthy();
     await act(async()=>label("workspace Empty child,").props.onPress());
     expect(navigation.openWorkspace).toHaveBeenLastCalledWith(f.child);

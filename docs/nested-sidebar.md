@@ -40,7 +40,7 @@ ancestor path. Search and folds last while this sidebar is mounted; they are
 not saved to app preferences or synced between clients.
 
 Only currently available public collection data is searched. Background and
-archiving workspaces and background chats retain the normal filtering. During
+archiving workspaces and unlinked background jobs stay hidden. Explicitly linked background children appear under their parent. During
 connection/loading, the view says available data appears as hosts load; the
 public collection hooks expose no separate loading/error status. Search cannot
 find unavailable or not-yet-loaded host data.

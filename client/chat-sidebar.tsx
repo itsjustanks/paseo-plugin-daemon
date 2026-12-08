@@ -21,7 +21,7 @@ export function SidebarAction({ theme, label, icon, onPress, showLabel }: { them
 
 // Public collection queries carry names and relationships for folded/offscreen chats.
 const chatQuery: Parameters<typeof sidebarSdk.useAgents>[0] = {
-  orderBy: ["lastActivityAt", "desc"], where: a => !a.background,
+  orderBy: ["lastActivityAt", "desc"], where: a => !a.background || !!a.parentAgent || !!a.parentAgentId,
   groupBy(a) {
     const parent = a.parentAgent?.key ?? (a.parentAgentId ? JSON.stringify([a.hostId, a.parentAgentId]) : null);
     return ["activity", rowKey(a.workspace), { key: "name:" + a.ref.key, title: a.title || a.provider + " chat" },
@@ -29,7 +29,7 @@ const chatQuery: Parameters<typeof sidebarSdk.useAgents>[0] = {
   },
 };
 const workspaceQuery: Parameters<typeof sidebarSdk.useWorkspaces>[0] = {
-  orderBy: "name", where: w => !w.background && !w.archivingAt,
+  orderBy: "name", where: w => !w.archivingAt && (!w.background || !!w.parentWorkspace || !!w.parentAgent),
   groupBy: w => [{ key: rowKey(w.project), title: w.projectDisplayName || w.project.id },
     { key: "ws-name:" + w.ref.key, title: w.title || w.name }, ...(w.branch ? ["branch:" + w.branch] : []),
     ...(w.pinnedAt ? ["pinned"] : []), ...(w.parentWorkspace ? ["ws-parent:" + w.parentWorkspace.key] : []),
