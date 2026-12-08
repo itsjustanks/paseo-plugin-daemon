@@ -19,6 +19,17 @@ const directory = chatDirectory([
 ]);
 const allOpen = new Map([[rowKey(main),true],[rowKey(peer),true],[parent.key,true]]);
 
+it("uses configured machine names and keeps equal workspace IDs on distinct hosts", () => {
+  const d = chatDirectory(
+    [{key:"project", title:"Library", items:[main, peer]}],
+    [{key:"activity", items:[parent, other]}, {key:rowKey(main), items:[parent]}, {key:rowKey(peer), items:[other]}],
+    [{serverId:"local", label:" Build Mac "}, {serverId:"peer", label:"peer"}],
+  );
+  expect(d.workspaceItems.get(rowKey(main))?.hostLabel).toBe("Build Mac");
+  expect(d.items.get(parent.key)?.hostLabel).toBe("Build Mac");
+  expect(d.items.get(other.key)?.hostLabel).toBeUndefined();
+  expect(d.workspaceItems.get(rowKey(peer))?.workspace.id).toBe(peer.id);
+});
 it("shows each workspace once and nests only same-workspace parent links", () => {
   const {entries,attention} = workspaceOutline(directory,"all","","Activity",allOpen,new Set());
   expect(attention).toBe(1);

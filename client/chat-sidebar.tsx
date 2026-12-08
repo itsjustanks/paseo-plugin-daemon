@@ -33,7 +33,7 @@ const chatQuery: Parameters<typeof sidebarSdk.useAgents>[0] = {
 };
 const workspaceQuery: Parameters<typeof sidebarSdk.useWorkspaces>[0] = {
   orderBy: "name", where: w => !w.archivingAt && (!w.background || !!w.parentWorkspace || !!w.parentAgent),
-  groupBy: w => [{ key: rowKey(w.project), title: w.projectDisplayName || w.project.id },
+  groupBy: w => [{ key: rowKey(w.project), title: w.projectDisplayName && w.projectDisplayName !== w.project.id ? w.projectDisplayName : "Project" },
     { key: "ws-name:" + w.ref.key, title: w.title || w.name }, ...(w.branch ? ["branch:" + w.branch] : []),
     ...(w.pinnedAt ? ["pinned"] : []), ...(w.parentWorkspace ? ["ws-parent:" + w.parentWorkspace.key] : []),
     ...(w.parentAgent ? ["ws-agent:" + w.parentAgent.key] : [])],
@@ -66,7 +66,7 @@ export function ChatList({ view, openTree, bots }: { view: ViewProps; openTree()
   }
   const [actionError, reportError] = useState("");
   const [searchFocused, focusSearch] = useState(false);
-  const directory = useMemo(() => chatDirectory(workspaces, agents), [workspaces, agents]);
+  const directory = useMemo(() => chatDirectory(workspaces, agents, hosts), [workspaces, agents, hosts]);
   const activeAgent = view.active.agent?.key;
   const activeWorkspace = view.active.workspace?.key ?? directory.items.get(activeAgent ?? "")?.workspace.key;
   const folder = display.showFolders ? selected : "all";

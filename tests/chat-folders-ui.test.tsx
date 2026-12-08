@@ -43,7 +43,7 @@ it("edits folder membership without dropping offline references and opens existi
  const save=vi.fn(async(_values:any,_revision:string)=>true),show=vi.fn(),close=vi.fn();let ui:any;
  const prefs:any={status:"ready",values:{folders:[{id:"f",name:"Work",workspaces:["offline",child.key]}]},revision:"r8",saving:false,save};
  await act(async()=>{ui=create(<ChatFolderSheet theme={{colors:{}} as any} prefs={prefs} directory={directory} selected="f" show={show} close={close}/>);});
- await act(async()=>ui.root.findByProps({accessibilityLabel:"Root, Project, a"}).props.onPress());
+ await act(async()=>ui.root.findByProps({accessibilityLabel:"Root, Project"}).props.onPress());
  await act(async()=>ui.root.findByProps({accessibilityLabel:"Folder name"}).props.onSubmitEditing());
  expect(save.mock.calls[0][0].folders[0].workspaces).toEqual(["offline",child.key,root.key]);
  await act(async()=>ui.root.findByProps({"aria-label":"Open folder Work"}).props.onClick());expect(show).toHaveBeenCalledWith("f");

@@ -42,14 +42,39 @@ function RunningRing({ color }: { color: string }) {
   </>;
 }
 
-function BotStatus({ bot, hostId, theme, t, backdrop, pendingReview }: {
-  bot: Bot; hostId: string; theme: Theme; t: AssistantData["t"]; backdrop: string; pendingReview: boolean;
-}) {
-  const agentId = bot.agentId ?? "";
-  const state = useAgent({ kind: "agent", id: agentId, hostId, key: JSON.stringify([hostId, agentId]) }, (agent) => ({
-    status: agent.status, nativeAttention: !agent.background && agent.requiresAttention,
-    attentionReason: agent.attentionReason, backgroundWork: agent.backgroundWork?.count ?? 0,
+type NativeBotState = { status?: string; nativeAttention?: boolean; attentionReason?: string | null; backgroundWork?: number; lastActivityAt?: string | null; updatedAt?: string | null };
+type BotStatusProps = { bot: Bot; theme: Theme; t: AssistantData["t"]; backdrop: string; pendingReview: boolean };
+
+/** Use native chat activity only. Missing, malformed and future dates have no display. */
+export function assistantActivity(value: unknown, now = Date.now()) {
+  if (typeof value !== "string" || !value.trim()) return null;
+  const time = Date.parse(value);
+  if (!Number.isFinite(time) || time <= 0 || time > now) return null;
+  const date = new Date(time), today = new Date(now);
+  const label = date.toDateString() === today.toDateString()
+    ? date.toLocaleTimeString(undefined, {hour:"numeric",minute:"2-digit"})
+    : date.toLocaleDateString(undefined, {month:"short",day:"numeric",...(date.getFullYear() !== today.getFullYear() ? {year:"numeric"} : {})});
+  return {label, full:date.toLocaleString()};
+}
+
+function BotChatActivity({agentId,hostId,...props}: BotStatusProps & {agentId:string;hostId:string}) {
+  const state = useAgent({kind:"agent",id:agentId,hostId,key:JSON.stringify([hostId,agentId])}, agent => ({
+    status:agent.status,nativeAttention:!agent.background && agent.requiresAttention,
+    attentionReason:agent.attentionReason,backgroundWork:agent.backgroundWork?.count ?? 0,
+    lastActivityAt:agent.lastActivityAt,updatedAt:agent.updatedAt,
   }));
+  const lastActivity = assistantActivity(state?.lastActivityAt);
+  const activity = lastActivity ?? assistantActivity(state?.updatedAt);
+  const activityLabel = lastActivity ? (props.bot.offline ? "Last known activity" : "Last activity") : "Last updated";
+
+  return <View style={{...row,gap:6}}>
+    {activity && <Text numberOfLines={1} accessibilityLabel={`${activityLabel}: ${activity.full}`}
+      style={{fontSize:11,color:props.theme.colors.foregroundMuted,flexShrink:0}}>{lastActivity ? activity.label : `Last updated ${activity.label}`}</Text>}
+    <BotStatus {...props} state={state}/>
+  </View>;
+}
+
+function BotStatus({ bot, theme, t, backdrop, pendingReview, state }: BotStatusProps & {state?: NativeBotState | null}) {
   const waiting = !bot.offline && (pendingReview || Boolean(bot.waiting) || state?.attentionReason === "permission");
   const running = !bot.offline && (bot.running || state?.status === "running" || state?.status === "initializing" || Boolean(state?.backgroundWork));
   const failed = bot.unread?.failed || (state?.nativeAttention && state.attentionReason === "error");
@@ -162,11 +187,12 @@ export function AssistantSidebar({ theme, host, layout, openScreen, reviewScopes
     openedAlias.current = true;
     void open();
   }, [openOnMount, bot?.id, ownerId, offline]);
-  const label = navigateAgent ? "Here's your bot" : "Paseo bot";
+  const label = bot?.name?.trim() || "Paseo bot";
   const trailing = <View style={row}>
-    {bot && <BotStatus bot={bot} theme={theme} t={t} hostId={ownerId} backdrop={theme.colors.surface0}
-      pendingReview={ownerId === host.id && pendingReviewBots.has(bot.id)} />}
-    {bot && !offline && <SidebarAction fullTarget theme={theme} label={bot.name + " · " + t("settings")} icon="Settings2"
+    {bot && (bot.agentId?.trim() ? <BotChatActivity bot={{...bot,offline}} agentId={bot.agentId} theme={theme} t={t} hostId={ownerId} backdrop={theme.colors.surface0}
+      pendingReview={ownerId === host.id && pendingReviewBots.has(bot.id)} /> : <BotStatus bot={{...bot,offline}} theme={theme} t={t} backdrop={theme.colors.surface0}
+      pendingReview={ownerId === host.id && pendingReviewBots.has(bot.id)} />)}
+    {bot && !offline && <SidebarAction fullTarget theme={theme} label={label + " · " + t("settings")} icon="Settings2"
       onPress={() => setSettings({ id: bot.id, hostId: ownerId, title: t("settings") })} />}
   </View>;
   return <>
@@ -180,7 +206,7 @@ export function AssistantSidebar({ theme, host, layout, openScreen, reviewScopes
           <Pressable accessibilityRole="button" accessibilityLabel={label} aria-selected={Boolean(activeBot)}
             onPress={() => void open()} style={{ ...row, minHeight: 44, flex: 1, gap: 8, paddingHorizontal: 8 }}>
             {bot ? <Portrait bot={bot} size={32} /> : <Icon name="Bot" color={theme.colors.foregroundMuted} size={28} />}
-            <Text numberOfLines={1} style={{ flex: 1, color: theme.colors.foreground, fontSize: 14, fontWeight: "600", fontFamily }}>{label}</Text>
+            <Text numberOfLines={1} ellipsizeMode="tail" style={{ flex: 1, color: theme.colors.foreground, fontSize: 14, fontWeight: "600", fontFamily }}>{label}</Text>
           </Pressable>
           {trailing}
         </View>}

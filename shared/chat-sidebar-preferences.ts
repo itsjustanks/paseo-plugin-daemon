@@ -8,7 +8,7 @@ export const sidebarDisplaySchema = z.object({
   showWorkspace: z.boolean().default(false),
   showBranch: z.boolean().default(false),
   showProject: z.boolean().default(true),
-  showHost: z.boolean().default(true),
+  showHost: z.boolean().default(false),
   showTime: z.boolean().default(true),
   showAvatar: z.boolean().default(true),
   showProvider: z.boolean().default(true),

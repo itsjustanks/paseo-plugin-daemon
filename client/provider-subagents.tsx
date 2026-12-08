@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { getPaseoClient, usePaseo, type PluginClientContext, type PluginButtonContentProps } from "@getpaseo/plugin/client";
-import { providerChildren, renameChat, type ProviderChild, sessionIdentity, sessionDetails, paseoCommands, type SessionIdentity } from "../shared/provider-subagents";
+import { providerChildren, renameChat, type ProviderChild, providerChildPresentation, sessionIdentity, sessionDetails, paseoCommands, type SessionIdentity } from "../shared/provider-subagents";
 import { recommendedPlugins } from "../shared/recommendations";
 import type { ChatItem } from "./chat-sidebar-model";
 import { indexTree } from "./workspace-tree-model";
@@ -196,6 +196,7 @@ export function ProviderChildren({ item, view, depth, onCount, display }: { disp
   let foldedAt = Infinity;
   return <View>{rows.map(({child, depth: level}) => {
     if (level > foldedAt) return null;
+    const presentation=providerChildPresentation(child);
     const collapsed = folded.has(child.id);
     foldedAt = collapsed ? level : Infinity;
     const count = childCounts.get(child.id) ?? 0;
@@ -203,7 +204,7 @@ export function ProviderChildren({ item, view, depth, onCount, display }: { disp
       e.preventDefault(); showActions(child, {x: e.clientX, y: e.clientY});
     }} : {})} style={{ flexDirection: "row", alignItems: "center", borderLeftWidth: 1,
       borderColor: colors.border, marginLeft: chatIndent(depth + level + 1) - chatIndent(depth) }}>
-      <Pressable ref={node => remember(child.id + ":row", node)} accessibilityRole="button" accessibilityLabel={[child.title, "subagent", child.status, child.provider, child.model, child.subtitle].filter(Boolean).join(", ")}
+      <Pressable ref={node => remember(child.id + ":row", node)} accessibilityRole="button" accessibilityLabel={[presentation.label, "subagent", child.status, child.provider, child.model, presentation.subtitle].filter(Boolean).join(", ")}
         {...(Platform.OS === "web" ? {onKeyDown: (e: {key: string; shiftKey?: boolean; preventDefault(): void}) => {
           if (e.key === "ContextMenu" || e.key === "F10" && e.shiftKey) { e.preventDefault(); showActions(child); }
         }} : {})}
@@ -211,13 +212,13 @@ export function ProviderChildren({ item, view, depth, onCount, display }: { disp
         onLongPress={e => showActions(child, {x: e.nativeEvent.pageX, y: e.nativeEvent.pageY})}
         style={({pressed}) => ({flex: 1, minWidth: 0, minHeight: 44, flexDirection: "row", alignItems: "center",
           paddingHorizontal: 8, paddingVertical: 6, gap: 6, backgroundColor: pressed ? colors.surface2 : "transparent"})}>
-        <Text numberOfLines={1} ellipsizeMode="tail" style={{flex: 1, minWidth: 0, color: colors.foreground, fontSize: 13, lineHeight: 20, fontWeight: "500"}}>{child.title}</Text>
+        <Text numberOfLines={1} ellipsizeMode="tail" style={{flex: 1, minWidth: 0, color: colors.foreground, fontSize: 13, lineHeight: 20, fontWeight: "500"}}>{presentation.label}</Text>
         {(display?.showProvider !== false || display?.showModel !== false) && <Text numberOfLines={1} ellipsizeMode="tail" style={{maxWidth:"25%",fontSize:11,color:colors.foregroundMuted}}>{[display?.showProvider !== false && child.provider,display?.showModel !== false && child.model].filter(Boolean).join(" · ")}</Text>}
-        {!!child.subtitle && <Text accessibilityLabel={"Subtitle: "+child.subtitle} numberOfLines={1} ellipsizeMode="tail" style={{maxWidth:"20%",fontSize:11,color:colors.foregroundMuted}}>{child.subtitle}</Text>}
+        {!!presentation.subtitle && <Text accessibilityLabel={"Subtitle: "+presentation.subtitle} numberOfLines={1} ellipsizeMode="tail" style={{maxWidth:"20%",fontSize:11,color:colors.foregroundMuted}}>{presentation.subtitle}</Text>}
         <Text numberOfLines={1} ellipsizeMode="tail" style={{maxWidth: "25%", color: colors.foregroundMuted, fontSize: 11, lineHeight: 17}}>{child.status === "completed" ? "Done" : child.status}</Text>
       </Pressable>
       {count > 0 ? <Pressable accessibilityRole="button" accessibilityState={{expanded: !collapsed}}
-        accessibilityLabel={(collapsed ? "Expand " : "Collapse ") + child.title + " subagents"}
+        accessibilityLabel={(collapsed ? "Expand " : "Collapse ") + presentation.label + " subagents"}
         onPress={() => setFolded(previous => {
           const next = new Set(previous);
           if (next.has(child.id)) next.delete(child.id); else next.add(child.id);
@@ -228,7 +229,7 @@ export function ProviderChildren({ item, view, depth, onCount, display }: { disp
         <Text style={{fontSize: 10, color: colors.foregroundMuted}}>{count}</Text>
       </Pressable> : null}
       <Pressable ref={node => remember(child.id + ":actions", node)} accessibilityRole="button"
-        accessibilityLabel={"Actions for subagent " + child.title}
+        accessibilityLabel={"Actions for subagent " + presentation.label}
         accessibilityState={{expanded: menu?.child.id === child.id}}
         onPress={() => showActions(child, undefined, "actions")}
         style={{width: 44, minHeight: 44, alignItems: "center", justifyContent: "center"}}>
@@ -236,13 +237,13 @@ export function ProviderChildren({ item, view, depth, onCount, display }: { disp
       </Pressable>
     </View>;
   })}
-    {menu && <ChatContextMenu title={menu.child.title} anchor={menu.point} colors={colors} error={problem} close={closeActions}
+    {menu && <ChatContextMenu title={providerChildPresentation(menu.child).label} anchor={menu.point} colors={colors} error={problem} close={closeActions}
       actions={[
         {label:"Subagent details",icon:"Fingerprint",run:()=>{setDetails(menu.child);setMenu(undefined);}},
         {label: "Open subagent", icon: "MessageSquare", run: () => { setMenu(undefined); openChild(menu.child); }},
         {label: "Copy subagent details", icon: "Copy", run: async () => {
           const child=menu.child;
-          const text=[child.title,`Subagent ID: ${child.id}`,`Parent Paseo ID: ${item.ref.id}`,`Host: ${item.ref.hostId}`,`Workspace ID: ${item.workspace.id}`,
+          const text=[providerChildPresentation(child).label,`Provider title: ${child.title || "Not supplied"}`,`Description: ${child.description ?? "Not supplied"}`,`Subagent ID: ${child.id}`,`Parent Paseo ID: ${item.ref.id}`,`Host: ${item.ref.hostId}`,`Workspace ID: ${item.workspace.id}`,
             `Provider: ${child.provider ?? "Not supplied"}`,`Model: ${child.model ?? "Not supplied"}`,`Subtitle: ${child.subtitle ?? "Not supplied"}`,`Status: ${child.status}`,...(child.cwd ? [`Working directory: ${child.cwd}`] : [])].join("\n");
           if(await copyToClipboard(text))closeActions();else setProblem("Could not copy subagent details.");
         }},
@@ -252,7 +253,7 @@ export function ProviderChildren({ item, view, depth, onCount, display }: { disp
         }},
       ]} />}
     {details && <Sheet open title="Subagent details" onClose={()=>setDetails(undefined)} colors={{surface:colors.surface1,border:colors.border,foreground:colors.foreground}}>
-      {[details.title,`Subagent ID: ${details.id}`,`Provider: ${details.provider ?? "Not supplied"}`,`Model: ${details.model ?? "Not supplied"}`,
+      {[providerChildPresentation(details).label,`Provider title: ${details.title || "Not supplied"}`,`Description: ${details.description ?? "Not supplied"}`,`Subagent ID: ${details.id}`,`Provider: ${details.provider ?? "Not supplied"}`,`Model: ${details.model ?? "Not supplied"}`,
         `Subtitle: ${details.subtitle ?? "Not supplied"}`,`Status: ${details.status}`,`Host: ${item.ref.hostId}`,`Parent Paseo ID: ${item.ref.id}`,`Workspace ID: ${item.workspace.id}`,
         ...(details.cwd ? [`Working directory: ${details.cwd}`] : [])].map((text,index)=><Text key={index} selectable style={{color:colors.foreground}}>{text}</Text>)}
       <Text style={{color:colors.foregroundMuted}}>The provider supplies no separate resumable session ID for this subagent.</Text>
