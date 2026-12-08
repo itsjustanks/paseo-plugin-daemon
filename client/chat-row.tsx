@@ -59,6 +59,7 @@ export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar 
   const [providerCount, setProviderCount] = useState<number>();
   const visibleCount = count + (providerBranch ? providerCount ?? 0 : 0);
   const depth = row.depth;
+  const compact = depth > 0;
   const [hovered, hover] = useState(false);
   const [focused, focus] = useState(false);
   const role = workspace ? "Workspace" : item.parent ? "Subagent" : row.primary ? "Primary chat" : "Chat";
@@ -141,18 +142,23 @@ export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar 
   return <View style={{ minWidth: 0, marginHorizontal: 4, marginTop: workspace && !depth ? 8 : 0, marginLeft: 4 + chatIndent(depth), borderLeftWidth: depth ? 1 : 0, borderLeftColor: colors.border }}>
     <View {...swipe.panHandlers} {...(Platform.OS === "web" ? { onMouseEnter: () => hover(true), onMouseLeave: () => hover(false), onContextMenu: (event: { preventDefault(): void; clientX: number; clientY: number }) => { event.preventDefault(); toggleActions(true,{x:event.clientX,y:event.clientY},main.current); } } : {})} style={{ flexDirection: "row", alignItems: "center", paddingLeft: 8, borderRadius: 9, backgroundColor: active || editing ? colors.surface2 : hovered || focused ? colors.surface1 : "transparent" }}>
       {workspace && <Avatar value={avatars[workspaceKey] || avatars[projectKey]} size={depth ? 28 : 32} initial={Array.from(item.project.name.trim())[0]?.toLocaleUpperCase()} background={avatarColor(projectKey)} />}
-      <Pressable ref={node => {main.current = node;}} {...(Platform.OS === "web" ? {onKeyDown:(e:Parameters<typeof contextKey>[0]) => contextKey(e,main.current)} : {})} accessibilityRole="button" accessibilityState={{ selected: active }} {...(Platform.OS === "web" ? {"aria-current":active ? "page" as const : undefined} : {})} accessibilityLabel={[targetLabel, ...(workspace ? [] : [role]), status, caption].join(", ")}
+      <Pressable ref={node => {main.current = node;}} {...(Platform.OS === "web" ? {onKeyDown:(e:Parameters<typeof contextKey>[0]) => contextKey(e,main.current)} : {})} accessibilityRole="button" accessibilityState={{ selected: active }} {...(Platform.OS === "web" ? {"aria-current":active ? "page" as const : undefined} : {})} accessibilityLabel={[targetLabel, ...(workspace ? [] : [role]), status, caption, ...(unread ? ["Unread"] : [])].join(", ")}
         onFocus={() => focus(true)} onBlur={() => focus(false)} onPress={openChat} onLongPress={event => toggleActions(true,{x:event.nativeEvent.pageX,y:event.nativeEvent.pageY},main.current)} style={({ pressed }) => ({ flex: 1, minWidth: 0, paddingHorizontal: 8, paddingVertical: 6,
-          minHeight: workspace || row.kind === "chat" && row.primary ? 52 : 44, justifyContent: "center", gap: 4, opacity: pressed ? 0.78 : 1 })}>
-        <Text numberOfLines={1} ellipsizeMode="tail" style={{ fontSize: !depth && (workspace || row.kind === "chat" && row.primary) ? 14 : 13, lineHeight: 20, fontWeight: workspace || row.kind === "chat" && row.primary || unread ? "600" : "500", color: colors.foreground }}>{title}</Text>
-        <View style={{flexDirection: "row", alignItems: "center", gap: 4}}>
+          minHeight: compact ? 44 : 52, flexDirection: compact ? "row" : "column",
+          alignItems: compact ? "center" : "stretch", justifyContent: "center", gap: compact ? 6 : 4, opacity: pressed ? 0.78 : 1 })}>
+        <Text numberOfLines={1} ellipsizeMode="tail" style={{ flex: compact ? 1 : undefined, minWidth: 0, fontSize: !depth && (workspace || row.kind === "chat" && row.primary) ? 14 : 13, lineHeight: 20, fontWeight: workspace || row.kind === "chat" && row.primary || unread ? "600" : "500", color: colors.foreground }}>{title}</Text>
+        {compact ? <>
+          {row.kind === "chat" && row.primary && <Text numberOfLines={1} style={{fontSize: 11, color: colors.foregroundMuted}}>Primary</Text>}
+          {unread && <Icon name="Mail" size={12} color={colors.accent} />}
+          {status !== "Idle" && <Text numberOfLines={1} style={{maxWidth: "35%", fontSize: 11, color: statusColor}}>{status}</Text>}
+        </> : <View style={{flexDirection: "row", alignItems: "center", gap: 4}}>
           {item.pinned && workspace && <Icon name="Pin" size={12} color={colors.foregroundMuted} />}
           {unread && <View accessibilityLabel="Unread" style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.accent }} />}
           <Text numberOfLines={1} ellipsizeMode="tail" style={{ flexShrink: 1, fontSize: depth ? 11 : 12, lineHeight: 17, color: colors.foregroundMuted }}>
             {workspaceCaption} · <Text style={{ color: statusColor }}>{status}</Text>
           </Text>
           {!!item.time && <Text numberOfLines={1} style={{ flexShrink: 0, fontSize: 11, color: colors.foregroundMuted }}>{activityTime(item.time)}</Text>}
-        </View>
+        </View>}
       </Pressable>
       {count > 0 || providerBranch ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open}
         accessibilityLabel={(open ? "Collapse " : "Expand ") + targetLabel} onPress={toggle}

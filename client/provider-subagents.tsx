@@ -119,10 +119,10 @@ export function ProviderChildren({ item, view, depth, onCount }: { item: ChatIte
         }} : {})}
         onPress={() => openChild(child)}
         onLongPress={e => showActions(child, {x: e.nativeEvent.pageX, y: e.nativeEvent.pageY})}
-        style={({pressed}) => ({flex: 1, minWidth: 0, minHeight: 44, justifyContent: "center",
-          paddingHorizontal: 8, paddingVertical: 6, gap: 4, backgroundColor: pressed ? colors.surface2 : "transparent"})}>
-        <Text numberOfLines={1} ellipsizeMode="tail" style={{color: colors.foreground, fontSize: 13, lineHeight: 20, fontWeight: "500"}}>{child.title}</Text>
-        <Text numberOfLines={1} ellipsizeMode="tail" style={{color: colors.foregroundMuted, fontSize: 11, lineHeight: 17}}>Subagent · {child.status}</Text>
+        style={({pressed}) => ({flex: 1, minWidth: 0, minHeight: 44, flexDirection: "row", alignItems: "center",
+          paddingHorizontal: 8, paddingVertical: 6, gap: 6, backgroundColor: pressed ? colors.surface2 : "transparent"})}>
+        <Text numberOfLines={1} ellipsizeMode="tail" style={{flex: 1, minWidth: 0, color: colors.foreground, fontSize: 13, lineHeight: 20, fontWeight: "500"}}>{child.title}</Text>
+        <Text numberOfLines={1} ellipsizeMode="tail" style={{maxWidth: "35%", color: colors.foregroundMuted, fontSize: 11, lineHeight: 17}}>{child.status === "completed" ? "Done" : child.status}</Text>
       </Pressable>
       {count > 0 ? <Pressable accessibilityRole="button" accessibilityState={{expanded: !collapsed}}
         accessibilityLabel={(collapsed ? "Expand " : "Collapse ") + child.title + " subagents"}
