@@ -57,7 +57,7 @@ it("indexes public parent refs once, preserves sibling navigation, selects empty
     await act(async()=>ui.root.findByProps({accessibilityLabel:"Search chats"}).props.onSubmitEditing());
     expect(navigation.openWorkspace).toHaveBeenLastCalledWith(f.child);
     await act(async()=>press("Clear search"));expect(label("workspace Empty child,")).toBeUndefined();
-    // A newly selected workspace opens its real path; clicking a chevron still only folds.
+    // Selecting a descendant keeps the existing disclosure choices.
     await act(async()=>ui.update(<ChatList view={{...base,active:{agent:null,workspace:f.child}}} openTree={()=>{}}/>));
     // Existing explicit manual fold stays in force, rather than disappearing on status updates.
     expect(label("Sibling,")).toBeTruthy();
@@ -93,6 +93,8 @@ it("offers only four filters, uses actual sticky indices and opens a real worksp
     await act(async()=>press("Open selected workspace"));
     expect(navigation.openWorkspace).toHaveBeenLastCalledWith(f.root);
     expect(navigation.openProject).not.toHaveBeenCalled();
+    expect(controls().some(n=>n.props.accessibilityLabel?.startsWith("Lead, Primary chat"))).toBe(false);
+    await act(async()=>press("Expand workspace Root"));
     const title=ui.root.findAllByType("Text" as never).find(n=>n.children.includes("Lead"))!;
     expect(title.props.numberOfLines).toBe(1);expect(title.props.ellipsizeMode).toBe("tail");
     expect(controls().some(n=>n.props.accessibilityLabel?.startsWith("Lead, Primary chat"))).toBe(true);
