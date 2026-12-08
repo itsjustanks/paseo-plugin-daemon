@@ -99,6 +99,8 @@ it("activates credential kind filters with Space and leaves the vault unopened",
  const preventDefault=vi.fn();
  await act(async()=>filter.props.onKeyDown({key:" ",preventDefault}));
  expect(preventDefault).toHaveBeenCalledOnce();
+ expect(ui.root.findByProps({accessibilityLabel:"SSH"}).props["aria-selected"]).toBe(true);
+ expect(ui.root.findByProps({accessibilityLabel:"All credentials"}).props["aria-selected"]).toBe(false);
  expect(ui.root.findByProps({accessibilityLabel:"SSH"}).props.accessibilityState.selected).toBe(true);
  expect(calls.issue).not.toHaveBeenCalled();
 });
