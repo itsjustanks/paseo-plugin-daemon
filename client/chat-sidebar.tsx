@@ -41,6 +41,12 @@ const workspaceQuery: Parameters<typeof sidebarSdk.useWorkspaces>[0] = {
 };
 
 
+// Keep web scroll chaining inside the list so the adjacent assistant and host footer stay still.
+export const sidebarListStyle = {
+  flex: 1, minHeight: 0,
+  ...(Platform.OS === "web" ? { overscrollBehaviorY: "contain" as const } : {}),
+};
+
 export function ChatList({ view, openTree }: { view: ViewProps; openTree(): void }) {
   const { theme } = view, { colors } = theme;
   const [query, setQuery] = useState(""), [selected, select] = useState("all");
@@ -134,7 +140,7 @@ export function ChatList({ view, openTree }: { view: ViewProps; openTree(): void
     {folder === "failed-today" && <Text style={{paddingHorizontal:12,paddingVertical:4,fontSize:12,color:colors.foregroundMuted}}>Current error chats active since local midnight. Chats without dated activity are excluded.</Text>}
     {customFolder && <View style={{flexDirection:"row",alignItems:"center",paddingHorizontal:12}}><Text numberOfLines={1} style={{flex:1,color:colors.foregroundMuted,fontSize:12}}>Folder: {customFolder.name}</Text><SidebarAction theme={theme} label="Clear folder filter" icon="X" onPress={()=>selectFolder("")}/></View>}
     {reordering && <Text style={{paddingHorizontal:12,paddingVertical:6,fontSize:12,color:colors.foregroundMuted}}>{customFolder ? "Clear the folder filter to reorder all pinned workspaces." : "Drag the grip to reorder pinned workspaces, or use the up and down buttons."}</Text>}
-    <FlatList style={{ flex: 1, minHeight: 0 }} accessibilityLabel="Chats" keyboardShouldPersistTaps="handled" data={entries} stickyHeaderIndices={display.stickySections ? stickyHeaders : []} removeClippedSubviews={false} keyExtractor={entry => entry.key}
+    <FlatList style={sidebarListStyle} accessibilityLabel="Chats" keyboardShouldPersistTaps="handled" data={entries} stickyHeaderIndices={display.stickySections ? stickyHeaders : []} removeClippedSubviews={false} keyExtractor={entry => entry.key}
       ListEmptyComponent={<Text style={{ padding: 16, color: colors.foregroundMuted }}>{query.trim() ? "No matching chats." : folder === "attention" ? "You’re all caught up." : "No chats in this folder."}</Text>}
       renderItem={({ item: row }) => row.kind === "section" ? <View style={{flexDirection:"row",alignItems:"center",backgroundColor:colors.surface0}}><Pressable accessibilityRole="button" accessibilityLabel={"Group " + row.title}
         aria-expanded={!!query.trim() || !folded.has(row.key)}
