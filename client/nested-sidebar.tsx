@@ -18,12 +18,12 @@ function Row({ label, kind, selected, open, view, depth, expanded, childrenPrese
       accessibilityState={{ expanded }} aria-expanded={expanded} onPress={toggle}
       style={({ pressed }) => ({ minWidth: 44, minHeight: 44, justifyContent: "center", alignItems: "center", backgroundColor: pressed ? colors.surface2 : "transparent" })}>
       <Text style={{ ...TYPE.control, color: colors.foregroundMuted }}>{expanded ? "▾" : "▸"}</Text>
-    </Pressable> : <View style={{width: 44}} />}
+    </Pressable> : <View style={{width: 16}} />}
     <Pressable accessibilityRole="button" accessibilityLabel={label + (context ? ", " + context : "")} accessibilityHint={kind}
       accessibilityState={{ selected, ...(project && childrenPresent ? { expanded } : {}) }} onPress={open}
       style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 44, justifyContent: "center", paddingVertical: SPACE.xs, paddingRight: SPACE.sm,
         paddingLeft: 0, backgroundColor: pressed ? colors.surface2 : "transparent" })}>
-      <Text numberOfLines={2} style={{ ...(project ? TYPE.control : TYPE.secondary), color: selected ? colors.accent : colors.foreground, fontWeight: selected || project ? "600" : "500" }}>{label}</Text>
+      <Text style={{ ...(project ? TYPE.control : TYPE.secondary), color: selected ? colors.accent : colors.foreground, fontWeight: selected || project ? "600" : "500" }}>{label}</Text>
       {info && <Text numberOfLines={2} style={{ ...TYPE.small, color: colors.foregroundMuted }}>{info}</Text>}
     </Pressable>
   </View>;

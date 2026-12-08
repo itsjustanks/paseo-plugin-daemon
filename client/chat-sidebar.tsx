@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { FlatList, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { Icon } from "@getpaseo/plugin/client/react-native";
-import { chatDirectory, chatRows, chatStatus, groupChats } from "./chat-sidebar-model";
+import { chatDirectory, chatStatus, workspaceOutline } from "./chat-sidebar-model";
 import { rowKey } from "./sidebar-hierarchy";
 import { sidebarSdk, type ViewProps } from "./sidebar-sdk";
 import { useSettings } from "@getpaseo/plugin/client";
@@ -31,7 +31,7 @@ const workspaceQuery: Parameters<typeof sidebarSdk.useWorkspaces>[0] = {
   orderBy: "name", where: w => !w.background && !w.archivingAt,
   groupBy: w => [{ key: rowKey(w.project), title: w.projectDisplayName || w.project.id },
     { key: "ws-name:" + w.ref.key, title: w.title || w.name }, ...(w.branch ? ["branch:" + w.branch] : []),
-    ...(w.pinnedAt ? ["pinned"] : []), ...(w.parentAgent ? ["ws-parent:" + w.parentAgent.key] : [])],
+    ...(w.pinnedAt ? ["pinned"] : [])],
 };
 const projectQuery: Parameters<typeof sidebarSdk.useProjects>[0] = {
   orderBy: "displayName", groupBy: p => [{ key: rowKey(p.ref), title: p.displayName }],
@@ -59,9 +59,8 @@ export function ChatList({ view, openTree }: { view: ViewProps; openTree(): void
   const [actionError, reportError] = useState("");
   const directory = useMemo(() => chatDirectory(workspaces, agents), [workspaces, agents]);
   const folder = ["attention", "pinned", "unread"].includes(selected) || directory.projects.some(p => p.id === selected) ? selected : "all";
-  const rows = useMemo(() => chatRows(directory, folder, query, expansions, view.active.agent?.key), [directory, folder, query, expansions, view.active.agent?.key]);
-  const entries = useMemo(() => groupChats(rows, group, query.trim() ? new Set() : folded), [rows, group, folded, query]);
-  const attention = useMemo(() => chatRows(directory, "attention", "", new Map()).length, [directory]);
+  const { entries, firstMatch, attention } = useMemo(() => workspaceOutline(directory, folder, query, group, expansions, folded,
+    { workspace: view.active.workspace?.key, agent: view.active.agent?.key }), [directory, folder, query, group, expansions, folded, view.active.workspace?.key, view.active.agent?.key]);
   const tabs = useMemo(() => {
     const seen = new Set<string>(), duplicates = new Set<string>();
     for (const p of directory.projects) { if (seen.has(p.name)) duplicates.add(p.name); seen.add(p.name); }
@@ -86,7 +85,7 @@ export function ChatList({ view, openTree }: { view: ViewProps; openTree(): void
       <View style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", paddingLeft: 12, borderRadius: 22, backgroundColor: colors.surface1 }}>
         <Icon name="Search" size={15} color={colors.foregroundMuted} />
         <TextInput accessibilityLabel="Search chats" placeholder="Search chats" placeholderTextColor={colors.foregroundMuted} value={query} onChangeText={setQuery}
-          returnKeyType="search" onSubmitEditing={() => { const item = rows[0]?.item;
+          returnKeyType="search" onSubmitEditing={() => { const item = firstMatch;
             if (item) {
               view.navigation.openAgent(item.ref);
               if (item.unread) void applyChatAction(item, "read").catch(e => reportError(String(e)));
@@ -112,16 +111,16 @@ export function ChatList({ view, openTree }: { view: ViewProps; openTree(): void
         <Text style={{ fontSize: 13, fontWeight: "600", color: t.id === folder ? colors.surface0 : colors.foregroundMuted }}>{t.name}{t.id === "attention" && attention ? "  " + attention : ""}</Text>
       </View></Pressable>)}
     </ScrollView></View>
-    <FlatList accessibilityLabel="Chats" keyboardShouldPersistTaps="handled" data={entries} keyExtractor={entry => "item" in entry ? entry.item.key : entry.id}
+    <FlatList accessibilityLabel="Chats" keyboardShouldPersistTaps="handled" data={entries} keyExtractor={entry => entry.key}
       ListEmptyComponent={<Text style={{ padding: 16, color: colors.foregroundMuted }}>{query.trim() ? "No matching chats." : folder === "attention" ? "You’re all caught up." : "No chats in this folder."}</Text>}
-      renderItem={({ item: row }) => !("item" in row) ? <Pressable accessibilityRole="button" accessibilityLabel={"Group " + row.title}
-        accessibilityState={{ expanded: !!query.trim() || !folded.has(row.id) }} disabled={!!query.trim()}
-        onPress={() => fold(previous => { const next = new Set(previous); if (next.has(row.id)) next.delete(row.id); else next.add(row.id); return next; })}
+      renderItem={({ item: row }) => row.kind === "section" ? <Pressable accessibilityRole="button" accessibilityLabel={"Group " + row.title}
+        accessibilityState={{ expanded: !!query.trim() || !folded.has(row.key) }} disabled={!!query.trim()}
+        onPress={() => fold(previous => { const next = new Set(previous); if (next.has(row.key)) next.delete(row.key); else next.add(row.key); return next; })}
         style={{ flexDirection: "row", gap: 8, alignItems: "center", minHeight: 44, paddingHorizontal: 12, borderBottomWidth: 1, borderColor: colors.border }}>
-        <Icon name={!query.trim() && folded.has(row.id) ? "ChevronRight" : "ChevronDown"} size={15} color={colors.foregroundMuted} />
+        <Icon name={!query.trim() && folded.has(row.key) ? "ChevronRight" : "ChevronDown"} size={15} color={colors.foregroundMuted} />
         {group === "Activity" && <Icon name={row.title === "Pinned" ? "Pin" : row.title === "Working" ? "Activity" : row.title === "Needs attention" ? "Bell" : "Circle"} size={14}
           color={row.title === "Needs attention" ? colors.statusWarning : row.title === "Working" ? colors.accent : colors.foregroundMuted} />}
         <Text style={{ color: colors.foreground, fontWeight: "600", flex: 1 }}>{row.title}</Text><Text style={{ color: colors.foregroundMuted }}>{row.count}</Text></Pressable> :
-        <ChatRow row={row} view={view} avatars={avatars} saveAvatar={saveAvatar} editing={editing === row.item.key} edit={open => edit(open ? row.item.key : null)} toggle={() => expand(previous => new Map(previous).set(row.item.key, !row.open))} />} />
+        <ChatRow row={row} view={view} avatars={avatars} saveAvatar={saveAvatar} editing={editing === row.key} edit={open => edit(open ? row.key : null)} toggle={() => expand(previous => new Map(previous).set(row.key, !row.open))} />} />
   </View>;
 }

@@ -14,13 +14,14 @@ const studio = ref("project", "studio"), studioWork = ref("workspace", "studio")
 const projects = [{ ref: project, displayName: "Design library", rootPath: "/projects/library" }, { ref: studio, displayName: "Studio", rootPath: "/projects/studio" }];
 const workspaces = [
   { ref: studioWork, project: studio, projectDisplayName: "Studio", name: "main", title: "Studio", branch: "main", directory: "/projects/studio" },
-  { ref: root, project, projectDisplayName: "Design library", branch: "main", name: "main", title: "Component library", directory: "/projects/library" },
+  { ref: root, project, projectDisplayName: "Design library", branch: "main", name: "main", title: "Component library accessibility and mobile navigation review", directory: "/projects/library" },
   { ref: child, project, projectDisplayName: "Design library", branch: "mobile", parentAgent: review, name: "mobile", title: "Mobile accessibility review", directory: "/projects/library/mobile" },
 ];
 const agents = [
   { ref: review, workspace: root, lastActivityAt: "2026-12-07T17:28:00Z", title: "Review the component inventory", provider: "codex" },
   { ref: ref("agent", "labels"), workspace: child, parentAgent: review, status: "running", lastActivityAt: "2026-12-07T17:32:00Z", title: "Check long labels and keyboard focus on small screens", provider: "claude" },
   { ref: ref("agent","review-links"), workspace: studioWork, title: "Review the project handoff", provider: "claude", requiresAttention: true, attentionReason: "permission", lastActivityAt: "2026-12-07T15:31:00Z" },
+  { ref: ref("agent","contrast"), workspace: root, parentAgent: review, title: "Check contrast and accessible labels in the mobile sidebar", provider: "codex", status: "running" },
   { ref: ref("agent","release"), workspace: root, title: "Prepare release notes", provider: "codex", lastActivityAt: "2026-12-07T13:59:00Z" },
 ];
 type Query<T> = { orderBy?: keyof T | readonly [keyof T, "desc"]; where?(v: T): boolean; groupBy(v: T): (string | { key: string; title: string })[] };

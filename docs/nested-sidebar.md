@@ -1,17 +1,19 @@
 # Chats sidebar
 
-Choose **Chats** in Settings → Sidebar → Sidebar view. Existing Tools selections
-keep their view ID and open the chat list. **All** groups conversations by
-activity, most recent first within a group.
-**Attention** includes chats working, awaiting input,
-reporting errors or flagged as finished by Paseo. Project pills filter by host
-and project. Search includes folded child chats and opens the original chat.
+Choose **Chats** in Settings → Sidebar → Sidebar view. Each workspace with
+visible chats gets one full-width row. Its name wraps. Tap the name to open
+the workspace, or its chevron to show the workspace’s chats. Expand a chat for
+its subagents. An agent dispatched to another workspace appears in the workspace
+where it runs. Background helpers stay hidden. Browse workspace tree also
+includes workspaces without chats.
 
-A project initial and colour identify each row. A child’s activity and status
-carry up to its parent. Use the disclosure beside the title to expand the
-children. The plus button opens Paseo’s native new-workspace composer for
-the chosen project. From All or Attention, choose a project if there are
-several. Paseo asks for the chat details before starting work.
+**All** groups workspaces by activity. The active workspace opens automatically.
+Search by workspace, project, branch or chat name to reveal matching chats
+and their parents. Clearing the search restores your folds. The plus button
+opens Paseo’s new-workspace composer for the chosen project.
+
+On compact screens the sidebar occupies the full window. A wide, docked
+sidebar has a resize grip when Paseo manages its width.
 
 The sidebar follows the selected Paseo appearance. Tools also offers **Chats Dark**
 and **Chats Light** under Settings → Appearance on clients with plugin themes.
@@ -70,11 +72,10 @@ Archive workspace asks you to confirm the workspace and host. It archives all
 chats in that workspace and Paseo may remove the associated worktree.
 
 The default Activity view shows Pinned, Needs attention, Working and Idle when
-there are matching chats. Each branch appears once. Pinned takes priority,
+there are matching chats. Each workspace appears once. Pinned takes priority,
 then unread marks, errors, requests for input and finished work awaiting review.
 Choose Recent, Project, Workspace or Status in Group chats for another view.
-Select a group
-heading to fold it. Each root chat keeps its children together under its group.
+Select a group heading to fold it.
 Set Project avatar in a row's actions for all chats in that project, or set
 Workspace avatar to override it in one workspace. Enter initials, an emoji or
 an HTTPS image URL. Clear the field to restore the inherited avatar. Tools

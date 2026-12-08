@@ -1,56 +1,55 @@
 import { expect, it } from "vitest";
-import { chatDirectory, chatRows, chatStatus } from "../client/chat-sidebar-model";
+import { chatDirectory, workspaceOutline, chatStatus } from "../client/chat-sidebar-model";
 import { rowKey, type Ref } from "../client/sidebar-hierarchy";
+import { treeIndent } from "../client/design";
 
 function ref<K extends Ref["kind"]>(kind: K, id: string, hostId = "local"): Ref<K> {
   return { kind, id, hostId, key: JSON.stringify([hostId, id]) };
 }
+const main = ref("workspace","main"), peer = ref("workspace","main","peer");
+const parent = ref("agent","root"), worker = ref("agent","worker"), other = ref("agent","root","peer");
+const lonely = ref("agent","orphan");
+const directory = chatDirectory([
+  {key:"project:local", title:"Library",items:[main]}, {key:"project:peer", title:"Library",items:[peer]},
+  {key:"ws-name:"+main.key,title:"Design review",items:[main]}, {key:"pinned",items:[peer]},
+], [
+  {key:"activity",items:[worker,other,parent,lonely]}, {key:rowKey(main),items:[worker,parent,lonely]}, {key:rowKey(peer),items:[other]},
+  {key:"name:"+worker.key,title:"Contrast check",items:[worker]}, {key:"parent:"+parent.key,items:[worker,other]},
+  {key:"parent:missing",items:[lonely]}, {key:"status:Working",items:[worker]}, {key:"unread",items:[worker]},
+]);
+const allOpen = new Map([[rowKey(main),true],[rowKey(peer),true],[parent.key,true]]);
 
-it("rolls a child's activity and status into its parent and keeps same-named projects on different hosts separate", () => {
-  const local = ref("workspace", "main"), peer = ref("workspace", "main", "peer");
-  const child = ref("agent", "worker"), parent = ref("agent", "review"), other = ref("agent", "review", "peer");
-  const directory = chatDirectory([
-    { key: "project-local", title: "Library", items: [local] }, { key: "project-peer", title: "Library", items: [peer] },
-  ], [
-    { key: "activity", items: [child, other, parent] }, { key: rowKey(local), items: [parent, child] }, { key: rowKey(peer), items: [other] },
-    { key: "name:" + child.key, title: "Mobile tests", items: [child] }, { key: "parent:" + parent.key, items: [child] },
-    { key: "status:Needs input", items: [child] }, { key: "time:2026-12-07T12:00:00Z", items: [child] },
-  ]);
-  const all = chatRows(directory, "all", "", new Map());
-  expect(all.map(r => r.item.ref)).toEqual([parent, other]);
-  expect(all[0]).toMatchObject({ count: 1, item: { status: "Needs input", time: "2026-12-07T12:00:00Z" } });
-  expect(chatRows(directory, "attention", "", new Map([[parent.key, true]])).map(r => r.item.ref)).toEqual([parent, child]);
-  expect(chatRows(directory, "project-peer", "", new Map()).map(r => r.item.ref)).toEqual([other]);
-  expect(chatRows(directory, "all", "mobile", new Map()).map(r => r.item.ref)).toEqual([child]);
-  expect(chatRows(directory, "all", "", new Map(), child.key)[1]).toMatchObject({ depth: 1, item: {ref: child} });
-  expect(chatStatus({status: "idle", backgroundWork: {count: 1}})).toBe("Working");
+it("shows each workspace once and nests only same-workspace parent links", () => {
+  const {entries,attention} = workspaceOutline(directory,"all","","Activity",allOpen,new Set());
+  expect(attention).toBe(1);
+  expect(entries.map(r=>r.kind==="section" ? r.title : r.key)).toEqual(["Pinned",rowKey(peer),other.key,"Needs attention",rowKey(main),parent.key,worker.key,lonely.key]);
+  expect(entries.filter(r=>r.kind==="chat").map(r=>r.depth)).toEqual([1,1,2,1]);
+  expect(entries.find(r=>r.key===rowKey(main))).toMatchObject({kind:"workspace", count:3, status:"Working", unread:true});
+  expect(chatStatus({backgroundWork:{count:1}})).toBe("Working");
 });
-
-it("inherits the workspace creator, keeps unread descendants reachable and groups intact branches", async () => {
-  const { groupChats } = await import("../client/chat-sidebar-model");
-  const first = ref("workspace", "main"), second = ref("workspace", "review");
-  const parent = ref("agent", "parent"), child = ref("agent","child");
-  const dir = chatDirectory([
-    {key:"project-one", title:"Alpha", items:[first,second]}, {key:"pinned",items:[second]},
-    {key:"ws-parent:" + parent.key,items:[second]}, {key:"ws-name:" + first.key,title:"Main",items:[first]},
-  ], [{key:"activity",items:[child,parent]}, {key:rowKey(first),items:[parent]}, {key:rowKey(second),items:[child]}, {key:"unread",items:[child]}]);
-  for (const filter of ["attention","pinned","unread"]) {
-    const rows = chatRows(dir,filter,"",new Map([[parent.key,true]]));
-    expect(rows.map(row => [row.item.key,row.depth])).toEqual([[parent.key,0],[child.key,1]]);
-    expect(rows[0].item.unread).toBe(false);
-    expect(groupChats(rows,"Workspace",new Set())).toEqual([{id:"Workspace:"+first.key,title:"Alpha · Main",count:1},...rows]);
-    expect(groupChats(rows,"Project",new Set(["Project:project-one"]))).toEqual([{id:"Project:project-one",title:"Alpha",count:1}]);
-  }
+it("reveals a folded search match and its ancestors without changing the saved folds or the keyboard target", () => {
+  const closed = new Map([[rowKey(main),false],[parent.key,false]]);
+  const query = workspaceOutline(directory,"unread","contrast","Project",closed,new Set(["Project:project:local"]));
+  expect(query.entries.map(r=>r.key)).toEqual(["Project:project:local",rowKey(main),parent.key,worker.key]);
+  expect(query.firstMatch?.ref).toEqual(worker);
+  expect(workspaceOutline(directory,"all","design review","Workspace",closed,new Set()).entries[0]).toMatchObject({key:rowKey(main),count:3});
+  expect(workspaceOutline(directory,"all","","Project",closed,new Set(["Project:project:local"])).entries.map(r=>r.key))
+    .toEqual(["Project:project:local","Project:project:peer",rowKey(peer)]);
 });
-
-it("keeps even folded descendants in the correct activity section, in priority order", async () => {
-  const { groupChats } = await import("../client/chat-sidebar-model");
-  const ws = ref("workspace","review"), pinned = ref("workspace","pin");
-  const [idle,work,alert,root,child] = ["idle","work","alert","root","child"].map(id=>ref("agent",id));
-  const dir = chatDirectory([{key:"project-one", items:[ws,pinned]},{key:"pinned",items:[pinned]}],[
-    {key:"activity",items:[idle,work,alert,root,child]},{key:rowKey(ws),items:[idle,work,alert,root]},{key:rowKey(pinned),items:[child]},
-    {key:"unread",items:[alert,child]},{key:"status:Working",items:[work,root]},{key:"parent:"+root.key,items:[child]},
+it("opens the active workspace and chat ancestors while respecting independent manual folds", () => {
+  const active = {workspace:main.key,agent:worker.key};
+  const keys = (expanded:Map<string,boolean>)=>workspaceOutline(directory,"all","","Recent",expanded,new Set(),active).entries.map(r=>r.key);
+  expect(keys(new Map())).toEqual([rowKey(main),parent.key,worker.key,lonely.key,rowKey(peer)]);
+  expect(keys(new Map([[parent.key,false]]))).not.toContain(worker.key);
+  expect(keys(new Map([[rowKey(main),false]]))).toEqual([rowKey(main),rowKey(peer)]);
+  expect(workspaceOutline(directory,"pinned","","Workspace",allOpen,new Set()).entries.map(r=>r.key)).toEqual([rowKey(peer),other.key]);
+  expect(workspaceOutline(directory,"project:local","","Status",allOpen,new Set()).entries.some(r=>r.key===other.key)).toBe(false);
+});
+it("caps deep indentation and keeps every member of a cyclic pair reachable", () => {
+  const cyclic = chatDirectory([{key:"p",items:[main]}], [
+    {key:"activity",items:[worker,parent]},{key:rowKey(main),items:[worker,parent]},
+    {key:"parent:"+worker.key,items:[parent]}, {key:"parent:"+parent.key,items:[worker]},
   ]);
-  const entries = groupChats(chatRows(dir,"all","",new Map()),"Activity",new Set());
-  expect(entries.map(entry=>"item" in entry ? entry.item.ref.id : entry.title)).toEqual(["Pinned","root","Needs attention","alert","Working","work","Idle","idle"]);
+  expect(workspaceOutline(cyclic,"all","","Workspace",new Map([...allOpen,[worker.key,true]]),new Set()).entries).toHaveLength(3);
+  expect([0,1,2,20].map(treeIndent)).toEqual([0,16,32,40]);
 });
