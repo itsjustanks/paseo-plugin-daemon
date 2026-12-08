@@ -1,3 +1,5 @@
+import { TYPE } from "./design";
+import { tabActivation } from "./tab-activation";
 import { useState } from "react";
 import { FlatList, Pressable, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
@@ -153,12 +155,16 @@ export function Projects(props: Props) {
         </Pressable>
         <Text numberOfLines={1} style={{ flex: 1, minWidth: 60, paddingHorizontal: 4, color: c.foreground, fontSize: 13, fontWeight: "600" }}>{project.name}</Text>
         <View accessibilityRole="tablist" accessibilityLabel="Project sections" style={{ flexDirection: "row" }}>
-          {tabs.map(item => <Pressable key={item.id} accessibilityRole="tab" accessibilityLabel={item.label} accessibilityState={{ selected: activeTab === item.id }}
-            onPress={() => props.navigateProject ? props.navigateProject(project.id, item.id) : setTab(item.id)}
-            {...{ onKeyDown: (event: any) => { if (event.key === " ") { event.preventDefault(); if (props.navigateProject) props.navigateProject(project.id, item.id); else setTab(item.id); } } }}
-            style={{ minHeight: layout.compact ? 44 : 36, paddingHorizontal: 8, justifyContent: "center", borderBottomWidth: 2, borderColor: activeTab === item.id ? c.accent : "transparent" }}>
-            <Text style={{ color: activeTab === item.id ? c.foreground : c.foregroundMuted, fontSize: 12 }}>{item.label}</Text>
-          </Pressable>)}
+          {tabs.map(item => {
+            const selected = activeTab === item.id;
+            return <Pressable key={item.id} accessibilityRole="tab" accessibilityLabel={item.label}
+              accessibilityState={{ selected }} aria-selected={selected}
+              {...tabActivation(() => props.navigateProject ? props.navigateProject(project.id, item.id) : setTab(item.id))}
+              style={({ pressed }) => ({ minHeight: layout.compact ? 44 : 36, paddingHorizontal: SPACE.sm, justifyContent: "center",
+                borderBottomWidth: 2, borderBottomColor: selected ? c.accent : "transparent", backgroundColor: pressed ? c.surface2 : "transparent" })}>
+              <Text numberOfLines={1} style={{ ...TYPE.control, color: selected ? c.foreground : c.foregroundMuted }}>{item.label}</Text>
+            </Pressable>;
+          })}
         </View>
       </View> :
 
@@ -185,7 +191,7 @@ export function Projects(props: Props) {
             if (result.isError || !exact) throw Error("Project index has not confirmed the exact directory yet.");
             search(""); chooseProject(exact.id); setCreating(false);
           }} />}
-          <Field theme={theme} label="Search projects" placeholder="Search projects or paths" value={query} onChangeText={search} />
+          <Field theme={theme} fullWidth label="Search projects" placeholder="Search projects or paths" value={query} onChangeText={search} />
           {index.isError && (
             <Retry theme={theme} label="Couldn’t load this host’s projects." retry={() => void index.refetch()} />
           )}

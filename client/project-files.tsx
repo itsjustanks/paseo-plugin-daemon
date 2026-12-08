@@ -1,3 +1,5 @@
+import { TYPE } from "./design";
+import { tabActivation } from "./tab-activation";
 import { useDefaultReadme } from "./explorer/default-readme";
 import {FileActionDialog,useProjectFileActions} from "./explorer/file-actions";
 import {actionBlocked,relocateExplorer,relocatePath} from "./explorer/file-actions-state";
@@ -139,19 +141,22 @@ function ProjectExplorer({ theme, project, hostId, openPanel, navigateWorkspace 
         {!wide && <Button theme={theme} compact label="Back to Explorer" icon="ArrowLeft" onPress={() => setShowEditor(false)} />}
         {state.tabs.length > 0 && <ScrollView horizontal role="tablist" accessibilityLabel="Open files" style={{ flexGrow: 0, borderBottomWidth: 1, borderColor: theme.colors.border }} contentContainerStyle={{ alignItems: "center" }}>
           {state.tabs.map(path => <View key={path} style={{ flexDirection: "row", alignItems: "center", borderBottomWidth: 2, borderColor: state.active === path ? theme.colors.accent : "transparent", backgroundColor: state.active === path ? theme.colors.surface1 : "transparent" }}>
-            <Pressable {...{ onKeyDown: (event: any) => {
-                if (event.key === " " || event.key === "Enter") { event.preventDefault(); open(path); }
-                if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
-                  event.preventDefault();
-                  const index = state.tabs.indexOf(path), last = state.tabs.length - 1;
-                  const next = event.key === "Home" ? 0 : event.key === "End" ? last : (index + (event.key === "ArrowRight" ? 1 : last)) % state.tabs.length;
-                  open(state.tabs[next]);
-                  event.currentTarget?.closest('[role="tablist"]')?.querySelectorAll('[role="tab"]')[next]?.focus();
-                }
-              } }} accessibilityRole="tab" accessibilityLabel={path} accessibilityState={{ selected: state.active === path }} onPress={() => open(path)}
-              style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: wide ? 32 : 44, paddingHorizontal: 8 }}>
+            <Pressable accessibilityRole="tab" accessibilityLabel={path}
+              accessibilityHint={status[path]?.dirty ? "Unsaved changes" : undefined}
+              accessibilityState={{ selected: state.active === path }} aria-selected={state.active === path}
+              {...tabActivation(() => open(path), event => {
+                if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+                event.preventDefault();
+                const index = state.tabs.indexOf(path), last = state.tabs.length - 1;
+                const next = event.key === "Home" ? 0 : event.key === "End" ? last : (index + (event.key === "ArrowRight" ? 1 : last)) % state.tabs.length;
+                open(state.tabs[next]);
+                event.currentTarget?.closest?.('[role="tablist"]')?.querySelectorAll('[role="tab"]')[next]?.focus();
+              })}
+              style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: SPACE.xs, maxWidth: 210, minHeight: wide ? 32 : 44,
+                paddingHorizontal: SPACE.sm, backgroundColor: pressed ? theme.colors.surface2 : "transparent" })}>
               {HostIcon && <HostIcon name={fileIcon(path)} size={14} color={theme.colors.foregroundMuted} />}
-              <Text style={{ color: theme.colors.foreground, fontSize: 13 }}>{fileName(path)}{status[path]?.dirty ? " •" : ""}</Text>
+              <Text numberOfLines={1} ellipsizeMode="middle" style={{ ...TYPE.body, flexShrink: 1, color: theme.colors.foreground }}>{fileName(path)}</Text>
+              {status[path]?.dirty && <Text style={{ ...TYPE.body, color: theme.colors.accent }}>•</Text>}
             </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel={`Close ${path}`} disabled={status[path]?.busy} onPress={() => { if (status[path]?.dirty) setClosing(path); else setState(previous => closeFile(previous, path)); }} style={{ padding: 8, minHeight: wide ? 32 : 44, minWidth: wide ? 28 : 44, justifyContent: "center" }}>
               {HostIcon ? <HostIcon name="X" size={14} color={theme.colors.foregroundMuted} /> : <Text style={{ color: theme.colors.foreground }}>×</Text>}
