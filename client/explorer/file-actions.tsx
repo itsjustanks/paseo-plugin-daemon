@@ -213,6 +213,7 @@ export function FileActionRow({
   folder,
   theme,
   compact = false,
+  properties,
   children,
 }: {
   controls?: FileActionControls;
@@ -221,6 +222,7 @@ export function FileActionRow({
   compact?: boolean;
   theme: PluginTheme;
   children: React.ReactNode;
+  properties?: () => void;
 }) {
   const enabled = !!controls && actionPath(path),
     web =
@@ -255,6 +257,7 @@ export function FileActionRow({
   const content = (
     <>
       <View style={{ flex: 1, minWidth: 0 }}>{children}</View>
+      {properties && <ExplorerAction theme={theme} compact={compact} iconOnly icon="Info" label={`Properties for ${path}`} onPress={properties} />}
       {enabled && (
         <Pressable
           accessibilityRole="button"

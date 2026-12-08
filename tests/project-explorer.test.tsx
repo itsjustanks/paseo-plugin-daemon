@@ -279,3 +279,29 @@ it("copies the displayed project-relative path without reading or changing the f
   expect(rpc.move).not.toHaveBeenCalled();
   expect(JSON.stringify(ui.toJSON())).toContain("Path copied.");
 });
+
+it("navigates folders and reveals files while keeping dirty editor contents",async()=>{
+ const id=await mount();await press("README.md");await press("Edit");await field("Edit README.md","keep my draft");await press("Back to Explorer");
+ rpc.inspect.mockResolvedValueOnce({revision:"checked",kind:"folder"});
+ await press("Edit path");await field("Project-relative path","src");await press("Go to path");
+ expect(rpc.inspect).toHaveBeenCalledWith({projectId:id,root:"/fixture",path:"src"});
+ expect(target("src/a.ts")).toBeDefined();
+ await press("Go to project root");await press("README.md");expect(target("Edit README.md").props.value).toBe("keep my draft");
+ expect(rpc.change).not.toHaveBeenCalled();
+});
+it("rejects outside path drafts without invoking the backend",async()=>{
+ await mount();await press("Edit path");await field("Project-relative path","../outside");await press("Go to path");
+ expect(rpc.inspect).not.toHaveBeenCalled();expect(target("Project-relative path").props.value).toBe("../outside");
+ expect(JSON.stringify(ui.toJSON())).toContain("project-relative path");
+});
+it("toggles hidden rows without dropping loaded pages and reveals a hidden file explicitly",async()=>{
+ rpc.directory.mockResolvedValue({entries:[{name:".env",kind:"file"},{name:"visible",kind:"file",bytes:12}],total:2,next:null});
+ await mount();expect(target(".env")).toBeDefined();await press("Show hidden files");expect(target(".env")).toBeUndefined();
+ const count=rpc.directory.mock.calls.length;await press("Show hidden files");expect(target(".env")).toBeDefined();expect(rpc.directory.mock.calls.length).toBe(count);
+ await press("Properties for visible");expect(JSON.stringify(ui.toJSON())).toContain("Size: 12 bytes");await press("Close properties");
+});
+it("reveals the active file back in the tree without closing its dirty tab",async()=>{
+ await mount();await press("src");await press("src/a.ts");await press("Edit");await field("Edit src/a.ts","preserved");await press("Back to Explorer");
+ await press("Reveal active file");expect(target("src/a.ts")).toBeDefined();expect(target("Back to Explorer")).toBeDefined();
+ await press("src/a.ts");expect(target("Edit src/a.ts").props.value).toBe("preserved");expect(rpc.change).not.toHaveBeenCalled();
+});

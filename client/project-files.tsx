@@ -1,3 +1,5 @@
+import { PathNavigation } from "./explorer/path-navigation";
+import { hiddenPath } from "./explorer/path-navigation-state";
 import { TYPE } from "./design";
 import { tabActivation } from "./tab-activation";
 import { useDefaultReadme } from "./explorer/default-readme";
@@ -17,11 +19,11 @@ import { listConnectorWorkspaces } from "./workspace-tree";
 import { ExplorerAction as Button } from "./explorer/chrome";
 import { Sheet } from "./feedback";
 import { DirectoryTools } from "./explorer/directory-tools";
-import type { DirectorySort } from "../shared/project-directory";
+import type { DirectoryEntry, DirectorySort } from "../shared/project-directory";
 import { ExplorerBranch, moveTreeFocus } from "./explorer/tree";
 import { NativeProjectFiles } from "./explorer/native-files";
 import { ExplorerEditor } from "./explorer/editor";
-import { closeFile, fileIcon, fileName, filesKey, openFile, recall, remember, ancestors } from "./explorer/state";
+import { closeFile, fileIcon, fileName, filesKey, openFile, recall, remember, ancestors, parentPath } from "./explorer/state";
 
 type Props = { theme: PluginTheme; project: BrowserProject; hostId: string; navigateWorkspace?(workspaceId: string): void; openPanel?(workspaceId: string, panelId: string, path?: string): void };
 // Remount on host/project/root changes. No old file, folder or draft crosses project scope.
@@ -45,6 +47,8 @@ function ProjectExplorer({ theme, project, hostId, openPanel, navigateWorkspace 
       if (!state.tabs.includes(path)) editorKeys.current.delete(path);
     }
   }, [state.tabs]);
+  const [properties,setProperties]=useState<{path:string;entry:DirectoryEntry}|null>(null);
+  const [showHidden,setShowHidden]=useState(true);
   const [status, setStatus] = useState<Record<string, { dirty: boolean; busy: boolean }>>({});
   const [closing, setClosing] = useState<string | null>(null);
   const [sort,setSort]=useState<DirectorySort>("name"),[descending,setDescending]=useState(false),[sorting,setSorting]=useState(false);
@@ -94,6 +98,13 @@ function ProjectExplorer({ theme, project, hostId, openPanel, navigateWorkspace 
           {workspace && navigateWorkspace && <NativeProjectFiles theme={theme} workspaceId={workspace.id}
             reveal={state.active ?? state.selected} navigate={() => navigateWorkspace(workspace.id)} report={setNotice} />}
         </View>
+        <PathNavigation theme={theme} projectId={project.id} root={project.root} projectName={project.name} selected={state.selected} active={state.active} compact={!wide}
+          showHidden={showHidden} setShowHidden={setShowHidden} navigate={(path,kind,revealOnly)=>{
+            setInput("");setQuery("");setReveal(path);
+            if(kind==="file"&&!revealOnly)open(path);
+            else if(kind==="file"){setShowEditor(false);setState(previous=>({...previous,selected:parentPath(path),expanded:[...new Set([...previous.expanded,...ancestors(path)])]}));}
+            else {setShowEditor(false);setState(previous=>({...previous,selected:path,expanded:[...new Set([...previous.expanded,...ancestors(path),path])]}));}
+          }} />
         {sorting && <DirectoryTools key={state.selected} theme={theme} compact={!wide} projectId={project.id} path={state.selected} base={base} sort={sort} descending={descending} change={(value,direction)=>{setSort(value);setDescending(direction);}} />}
         <TextInput value={input} onChangeText={setInput} accessibilityLabel="Search project files" placeholder="Search files…"
           autoCapitalize="none" autoCorrect={false} maxLength={256} placeholderTextColor={theme.colors.foregroundMuted}
@@ -111,10 +122,10 @@ function ProjectExplorer({ theme, project, hostId, openPanel, navigateWorkspace 
           {input.trim() ? <View>
             {matches.isError ? <ProjectRetry theme={theme} label="File search failed." retry={() => void matches.refetch()} /> :
               input.trim() !== query || matches.isPending ? <Meta theme={theme}>Searching…</Meta> : <>
-                {matches.data?.paths.map(path => <Pressable key={path} accessibilityRole="button" accessibilityLabel={`Open ${path}`} onPress={() => open(path)} style={{ paddingVertical: 10 }}>
+                {matches.data?.paths.filter(path=>showHidden||!hiddenPath(path)).map(path => <Pressable key={path} accessibilityRole="button" accessibilityLabel={`Open ${path}`} onPress={() => open(path)} style={{ paddingVertical: 10 }}>
                   <Text style={{ color: theme.colors.foreground, fontSize: 13 }}>{path}</Text>
                 </Pressable>)}
-                {!matches.data?.paths.length && <Meta theme={theme}>No matching files</Meta>}
+                {!matches.data?.paths.filter(path=>showHidden||!hiddenPath(path)).length && <Meta theme={theme}>No matching files</Meta>}
                 {matches.data?.partial && <Meta theme={theme}>Partial results. Refine the file name or path.</Meta>}
               </>}
           </View> : <View role="tree" accessibilityLabel={`${project.name} files`}>
@@ -130,7 +141,7 @@ function ProjectExplorer({ theme, project, hostId, openPanel, navigateWorkspace 
               {HostIcon && <HostIcon name={state.expanded.includes("") ? "ChevronDown" : "ChevronRight"} size={14} color={theme.colors.foregroundMuted} />}
               <Text numberOfLines={1} style={{ color: theme.colors.foreground, fontSize: 13, fontWeight: "600" }}>{project.name}</Text>
             </Pressable>
-            {state.expanded.includes("") && <ExplorerBranch actions={actions.controls} theme={theme} projectId={project.id} base={base} sort={sort} descending={descending} path="" depth={0} compact={!wide}
+            {state.expanded.includes("") && <ExplorerBranch properties={(path,entry)=>setProperties({path,entry})} showHidden={showHidden} actions={actions.controls} theme={theme} projectId={project.id} base={base} sort={sort} descending={descending} path="" depth={0} compact={!wide}
               expanded={state.expanded} selected={state.selected} active={state.active} reveal={reveal} open={open}
               select={path => setState(previous => ({ ...previous, selected: path }))}
               toggle={path => { setReveal(null); setState(previous => ({ ...previous, expanded: previous.expanded.includes(path) ? previous.expanded.filter(item => item !== path) : [...previous.expanded, path] })); }} />}
@@ -172,6 +183,13 @@ function ProjectExplorer({ theme, project, hostId, openPanel, navigateWorkspace 
         </View>}
       </View>
     </View>
+    {properties && <Sheet open title="Properties" onClose={()=>setProperties(null)} colors={{surface:theme.colors.surface1,border:theme.colors.border,foreground:theme.colors.foreground}}>
+      <View style={{padding:SPACE.md,gap:SPACE.sm}}>
+        <Text style={{color:theme.colors.foregroundMuted}}>Metadata from the directory listing. Refresh files to update.</Text>
+        {[`Path: ${properties.path}`,`Type: ${properties.entry.kind}`,properties.entry.bytes!==undefined?`Size: ${properties.entry.bytes} bytes`:null,properties.entry.modified!==undefined?`Modified: ${new Date(properties.entry.modified).toLocaleString()}`:null,properties.entry.allocated!==undefined?`Allocated: ${properties.entry.allocated} bytes${properties.entry.sizePartial?" (partial lower bound)":""}`:null,properties.entry.measuredAt?`Measured: ${properties.entry.measuredAt}`:null].filter(Boolean).map(text=><Text key={text} selectable style={{color:theme.colors.foreground}}>{text}</Text>)}
+        <Button theme={theme} label="Close properties" onPress={()=>setProperties(null)}/>
+      </View>
+    </Sheet>}
     <FileActionDialog theme={theme} actions={actions} />
     {closing && <Sheet open title="Discard unsaved changes?" onClose={() => setClosing(null)}
       colors={{ surface: theme.colors.surface0, border: theme.colors.border, foreground: theme.colors.foreground }}>
