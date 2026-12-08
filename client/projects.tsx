@@ -191,7 +191,7 @@ export function Projects(props: Props) {
             if (result.isError || !exact) throw Error("Project index has not confirmed the exact directory yet.");
             search(""); chooseProject(exact.id); setCreating(false);
           }} />}
-          <Field theme={theme} fullWidth label="Search projects" placeholder="Search projects or paths" value={query} onChangeText={search} />
+          <Field theme={theme} fullWidth clearLabel="Clear project search" label="Search projects" placeholder="Search projects or paths" value={query} onChangeText={search} />
           {index.isError && (
             <Retry theme={theme} label="Couldn’t load this host’s projects." retry={() => void index.refetch()} />
           )}
