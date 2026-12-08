@@ -3,6 +3,7 @@ import { act, create } from "react-test-renderer";
 import { expect, it, vi } from "vitest";
 vi.mock("react-native",()=>({View:"View",Text:"Text"}));
 vi.mock("@getpaseo/plugin/client",()=>({useRpc:vi.fn(),openExternalUrl:vi.fn()}));
+import { openExternalUrl } from "@getpaseo/plugin/client";
 import { MarkdownPreview } from "../client/explorer/markdown-preview";
 import { rootReadme, defaultReadmeState } from "../client/explorer/default-readme";
 import { initialState, openFile } from "../client/explorer/state";
@@ -11,6 +12,9 @@ it("renders headings lists links code without HTML or remote images",async()=>{
  expect(ui.root.findAllByProps({accessibilityRole:"header"})).toHaveLength(1);
  expect(ui.root.findAllByType("Image")).toHaveLength(0);
  expect(ui.root.findAllByProps({accessibilityRole:"link"})).toHaveLength(2);
+ expect(openExternalUrl).not.toHaveBeenCalled();
+ await act(async()=>{ui.root.findAllByProps({accessibilityRole:"link"})[0].props.onPress()});
+ expect(openExternalUrl).toHaveBeenCalledWith("https://example.com");
  expect(JSON.stringify(ui.toJSON())).toContain('const x = 1');
  expect(JSON.stringify(ui.toJSON())).toContain('<script>');
  await act(async()=>ui.unmount());
