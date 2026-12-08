@@ -114,7 +114,7 @@ export function ChatList({ view, openTree, bots }: { view: ViewProps; openTree()
       </View></Pressable>)}
     </ScrollView>}
       <SidebarAction theme={theme} label="New folder" icon="Plus" onPress={()=>pickFolder("create")}/>
-      <SidebarAction theme={theme} label="Chat settings" icon="Settings2" onPress={()=>pickGroup(true)}/>
+      <SidebarAction theme={theme} label="Chat settings" icon="Settings" onPress={()=>pickGroup(true)}/>
     </View>
     {folderPicker && <ChatFolderSheet theme={theme} prefs={folders} directory={directory} activeWorkspace={activeWorkspace} selected={folderPicker === "create" ? "" : folderId} show={id=>{selectFolder(id);select("all");setQuery("");}} close={()=>pickFolder(false)}/>}
     {folder === "failed-today" && <Text style={{paddingHorizontal:12,paddingVertical:4,fontSize:12,color:colors.foregroundMuted}}>Current error chats active since local midnight. Chats without dated activity are excluded.</Text>}
