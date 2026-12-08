@@ -495,3 +495,13 @@ it("shows the selected host's schedulers on demand and leaves dispatch to their 
   await press(renderer, "Manage ZeroSub");
   expect(go).toHaveBeenCalledWith("zerosub");
 });
+
+it("shares a labelled compact Plugins picker and selected desktop navigation",async()=>{
+ const {DestinationNavigation}=await import("../client/destination-navigation");
+ const select=vi.fn(),groups=[{title:"Plugins",items:[{id:"Plugin",label:"AI plugins",icon:"Puzzle"},{id:"Skill",label:"Skills",icon:"Sparkles"}]}];
+ const {renderer}=await mount(<DestinationNavigation title="Plugins" theme={theme} rail={false} active="Plugin" groups={groups} onSelect={select}/>);
+ await press(renderer,"Plugins destination: AI plugins");
+ await press(renderer,"Skills");expect(select).toHaveBeenCalledWith("Skill");
+ await act(async()=>renderer.update(<DestinationNavigation title="Plugins" theme={theme} rail active="Skill" groups={groups} onSelect={select}/>));
+ expect(buttons(renderer,"Skills")[0].props.accessibilityState.selected).toBe(true);
+});
