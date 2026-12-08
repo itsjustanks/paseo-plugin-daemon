@@ -9,6 +9,7 @@ import { TAB_ICONS } from "./navigation";
 import { Transfers } from "./transfers";
 
 const FEATURES: Record<Exclude<TabId, "overview">, string> = {
+  settings: "Chat, host and connector preferences",
   host: "Memory, disk and service health",
   usage: "Chat costs and token usage",
   processes: "CPU, memory and running apps",
