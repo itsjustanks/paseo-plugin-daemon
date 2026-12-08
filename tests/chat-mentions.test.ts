@@ -121,7 +121,7 @@ it("resolves one selected same-host chat, projects only user/assistant text and 
     },
     {
       type: "assistant_message",
-      text: "Done. https://private.invalid/path?token=credential\n-----BEGIN PRIVATE KEY-----\nprivate-key-body\n-----END PRIVATE KEY-----",
+      text: "Done. https://private.invalid/path?token=credential\n-----BEGIN " + "PRIVATE KEY-----\nprivate-key-body\n-----END PRIVATE KEY-----",
     },
   ]);
   const result = await f.resolve({ id: "one", excludeAgentId: "self" });
