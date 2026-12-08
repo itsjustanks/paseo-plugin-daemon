@@ -1,3 +1,4 @@
+import { PluginsDirectory } from "./client/plugins-directory";
 import { registerChatThemes } from "./client/chat-themes";
 import { MachineSetup } from "./client/machine-setup";
 import { registerMachinePicker } from "./client/machine-picker";
@@ -79,6 +80,10 @@ export default function contribute(client: PluginClientContext) {
   // A screen and the app's own sidebar row on Paseo 0.11 apps; the surface and sidebar item before.
   // On 0.11 the row also carries a status dot; pressing it opens a quick health check.
   registerMainScreen(client, { id: MAIN_SCREEN, title: "Tools", icon: "Network", Component: Surface, Trailing: makeStatusTrailing(makeQuickHealth(MAIN_SCREEN)) });
+  registerMainScreen(client, { id: "plugins", title: "Plugins", icon: "Puzzle",
+    Component: props => <PluginsDirectory key={props.host.id} {...props} open={(id, params) => openMainScreen(client, id, params)} /> });
+  client.addCommandCenterItem({ id: "open-plugins-directory", title: "Open Plugins", icon: "Puzzle", context: "global",
+    keywords: ["skills", "connectors", "MCP", "catalog", "directory"], onSelect(command) { openMainScreen(command, "plugins"); } });
   client.addWorkspacePanel({
     id: "daemon-link", title: "Tools", icon: "Network", context: "workspace",
     // `locations` defaults to ["workspace"] alone; without "explorer" the tab never shows in Projects.

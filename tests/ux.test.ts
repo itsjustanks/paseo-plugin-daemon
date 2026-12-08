@@ -11,7 +11,7 @@ describe("0.12.1 real-app fixes", () => {
   it("the manifest has a plain description and requires the verified browser SDK floor", () => {
     const manifest = JSON.parse(readFileSync(join(root, "paseo-plugin.json"), "utf8"));
     expect(manifest.id).toBe("daemon-link");
-    expect(manifest.name).toBe("Tools");
+    expect(manifest.name).toBe("Superpowers");
     expect(manifest.description).toMatch(/connectors, skills and memories/i);
     expect(manifest.description.length).toBeLessThan(200);
     expect(manifest.requirements.paseo).toBe(">=0.11.1");

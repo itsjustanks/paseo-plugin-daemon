@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { FlatList, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { Icon } from "@getpaseo/plugin/client/react-native";
@@ -24,7 +24,7 @@ const chatQuery: Parameters<typeof sidebarSdk.useAgents>[0] = {
   groupBy(a) {
     const parent = a.parentAgent?.key ?? (a.parentAgentId ? JSON.stringify([a.hostId, a.parentAgentId]) : null);
     return ["activity", rowKey(a.workspace), { key: "name:" + a.ref.key, title: a.title || a.provider + " chat" },
-      "status:" + chatStatus(a), ...(a.metadata?.[unreadField] === true ? ["unread"] : []), ...(a.lastActivityAt ? ["time:" + a.lastActivityAt] : []), ...(parent ? ["parent:" + parent] : [])];
+      "status:" + chatStatus(a), ...(a.createdAt ? ["created:" + a.createdAt] : []), ...(a.metadata?.[unreadField] === true ? ["unread"] : []), ...(a.lastActivityAt ? ["time:" + a.lastActivityAt] : []), ...(parent ? ["parent:" + parent] : [])];
   },
 };
 const workspaceQuery: Parameters<typeof sidebarSdk.useWorkspaces>[0] = {
@@ -58,6 +58,18 @@ export function ChatList({ view, openTree }: { view: ViewProps; openTree(): void
   }
   const [actionError, reportError] = useState("");
   const directory = useMemo(() => chatDirectory(workspaces, agents), [workspaces, agents]);
+  const activeAgent = view.active.agent?.key;
+  const activeWorkspace = view.active.workspace?.key ?? directory.items.get(activeAgent ?? "")?.workspace.key;
+  useEffect(() => {
+    const path = new Set<string>();
+    if (activeWorkspace) path.add("workspace:" + activeWorkspace);
+    let parent = activeAgent && directory.links.get(activeAgent)?.parent;
+    while (parent && !path.has(parent)) { path.add(parent); parent = directory.links.get(parent)?.parent; }
+    expand(previous => {
+      const missing = [...path].filter(key => !previous.has(key));
+      return missing.length ? new Map([...previous, ...missing.map(key => [key, true] as const)]) : previous;
+    });
+  }, [activeWorkspace, activeAgent, directory.links]);
   const folder = ["attention", "pinned", "unread"].includes(selected) || directory.projects.some(p => p.id === selected) ? selected : "all";
   const { entries, firstMatch, attention } = useMemo(() => workspaceOutline(directory, folder, query, group, expansions, folded,
     { workspace: view.active.workspace?.key, agent: view.active.agent?.key }), [directory, folder, query, group, expansions, folded, view.active.workspace?.key, view.active.agent?.key]);
@@ -116,7 +128,7 @@ export function ChatList({ view, openTree }: { view: ViewProps; openTree(): void
       renderItem={({ item: row }) => row.kind === "section" ? <Pressable accessibilityRole="button" accessibilityLabel={"Group " + row.title}
         accessibilityState={{ expanded: !!query.trim() || !folded.has(row.key) }} disabled={!!query.trim()}
         onPress={() => fold(previous => { const next = new Set(previous); if (next.has(row.key)) next.delete(row.key); else next.add(row.key); return next; })}
-        style={{ flexDirection: "row", gap: 8, alignItems: "center", minHeight: 44, paddingHorizontal: 12, borderBottomWidth: 1, borderColor: colors.border }}>
+        style={{ flexDirection: "row", gap: 8, alignItems: "center", minHeight: 48, marginTop: 10, paddingHorizontal: 12, borderBottomWidth: 1, borderColor: colors.border }}>
         <Icon name={!query.trim() && folded.has(row.key) ? "ChevronRight" : "ChevronDown"} size={15} color={colors.foregroundMuted} />
         {group === "Activity" && <Icon name={row.title === "Pinned" ? "Pin" : row.title === "Working" ? "Activity" : row.title === "Needs attention" ? "Bell" : "Circle"} size={14}
           color={row.title === "Needs attention" ? colors.statusWarning : row.title === "Working" ? colors.accent : colors.foregroundMuted} />}

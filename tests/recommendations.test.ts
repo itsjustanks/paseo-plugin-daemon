@@ -52,3 +52,14 @@ it("offers Later only to clients that understand its inventory ID", async () => 
   expect((await catalog.list(true)).find(row => row.id === "paseo-plugin-later")?.state).toBe("running");
   expect((await catalog.install("paseo-plugin-later")).state).toBe("running");
 });
+
+it("includes unlisted and disabled installs in the directory and returns only public display metadata", async () => {
+  const { catalog } = fixture(async () => ok(JSON.stringify([
+    { ...present("custom", true), name: "Tools", description: "Host library", installation: { path: "/private" } },
+    present("old", false),
+  ])));
+  expect(await catalog.installed()).toEqual([
+    { id: "custom", name: "Tools", description: "Host library", status: "running" },
+    { id: "old", name: "old", description: "", status: "disabled" },
+  ]);
+});

@@ -1,11 +1,12 @@
 import { useMemo, useRef, useState } from "react";
-import { Image, PanResponder, Pressable, Text, TextInput, View } from "react-native";
+import { Image, PanResponder, Platform, Pressable, Text, TextInput, View } from "react-native";
 import { Icon } from "@getpaseo/plugin/client/react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { applyChatAction, horizontalSwipe, type ChatAction } from "./chat-sidebar-actions";
 import type { ChatRowData, WorkspaceRowData } from "./chat-sidebar-model";
 import { validAvatar } from "../shared/chat-sidebar-preferences";
 import type { ViewProps } from "./sidebar-sdk";
+import { Sheet } from "./feedback";
 import { treeIndent } from "./design";
 
 type Colors = PluginTheme["colors"];
@@ -46,6 +47,7 @@ export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar 
   const { item, open, count } = row, { colors } = view.theme;
   const workspace = row.kind === "workspace";
   const depth = workspace ? 0 : row.depth;
+  const role = workspace ? "Workspace" : item.parent ? "Subagent" : row.primary ? "Primary chat" : "Chat";
   const title = workspace ? item.workspaceName : item.title;
   const status = workspace ? row.status : item.status;
   const unread = workspace ? row.unread : item.unread;
@@ -69,7 +71,7 @@ export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar 
     onPanResponderRelease: () => reveal.current(direction.current),
   }), []);
   const statusColor = status === "Error" ? colors.statusDanger : status === "Needs input" ? colors.statusWarning :
-    item.status === "Finished" ? colors.statusSuccess : status === "Idle" ? colors.foregroundMuted : colors.accent;
+    status === "Finished" ? colors.statusSuccess : status === "Idle" ? colors.foregroundMuted : colors.accent;
   async function run(work: () => Promise<void>, after: () => void) {
     if (busy.current) return;
     busy.current = true; setPending(true); setError("");
@@ -87,8 +89,8 @@ export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar 
   function avatarEditor(which: "project" | "workspace") {
     setDraft(avatars[which === "project" ? projectKey : workspaceKey] || ""); setPanel(which); setError("");
   }
-  return <View style={{ marginHorizontal: 4, marginLeft: 4 + treeIndent(depth), borderLeftWidth: depth ? 2 : 0, borderLeftColor: colors.border }}>
-    <View {...swipe.panHandlers} style={{ flexDirection: "row", alignItems: "center", borderRadius: 9, backgroundColor: active || editing ? colors.surface2 : "transparent" }}>
+  return <View style={{ marginHorizontal: 4, marginTop: workspace ? 8 : 2, marginLeft: 4 + treeIndent(depth), borderLeftWidth: depth ? 2 : 0, borderLeftColor: colors.border }}>
+    <View {...swipe.panHandlers} {...(Platform.OS === "web" ? { onContextMenu: (event: { preventDefault(): void }) => { event.preventDefault(); toggleActions(true); } } : {})} style={{ flexDirection: "row", alignItems: "center", borderRadius: 9, backgroundColor: active || editing ? colors.surface2 : "transparent" }}>
       {count > 0 ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }}
         accessibilityLabel={(open ? "Collapse " : "Expand ") + targetLabel} onPress={toggle}
         style={{ width: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}>
@@ -97,15 +99,15 @@ export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar 
           <Icon name={open ? "ChevronDown" : "ChevronRight"} size={workspace ? 15 : 18} color={colors.foreground} />
         </View>
       </Pressable> : <View style={{width: 44, alignItems: "center"}}><Icon name={item.parent ? "GitBranch" : "MessageSquare"} size={15} color={colors.foregroundMuted} /></View>}
-      <Pressable accessibilityRole="button" accessibilityState={{ selected: active }} accessibilityLabel={[targetLabel, status, caption].join(", ")}
-        onPress={openChat} onLongPress={() => toggleActions(true)} style={({ pressed }) => ({ flex: 1, minWidth: 0, paddingHorizontal: 4, paddingVertical: 7,
-          minHeight: 48, justifyContent: "center", gap: 2, opacity: pressed ? 0.78 : 1 })}>
-        <Text style={{ fontSize: workspace ? 15 : 14, lineHeight: 20, fontWeight: workspace || unread ? "600" : "500", color: colors.foreground }}>{title}</Text>
+      <Pressable accessibilityRole="button" accessibilityState={{ selected: active }} accessibilityLabel={[targetLabel, ...(workspace ? [] : [role]), status, caption].join(", ")}
+        onPress={openChat} onLongPress={() => toggleActions(true)} style={({ pressed }) => ({ flex: 1, minWidth: 0, paddingHorizontal: 4, paddingVertical: workspace ? 12 : 9,
+          minHeight: workspace ? 60 : 54, justifyContent: "center", gap: 4, opacity: pressed ? 0.78 : 1 })}>
+        <Text style={{ fontSize: workspace ? 15 : 14, lineHeight: 20, fontWeight: workspace || row.primary || unread ? "600" : "500", color: colors.foreground }}>{title}</Text>
         <View style={{flexDirection: "row", alignItems: "center", gap: 4}}>
           {item.pinned && workspace && <Icon name="Pin" size={12} color={colors.foregroundMuted} />}
           {unread && <View accessibilityLabel="Unread" style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.accent }} />}
           <Text numberOfLines={1} style={{ flexShrink: 1, fontSize: 12, lineHeight: 17, color: colors.foregroundMuted }}>
-            <Text style={{ color: statusColor }}>{status}</Text> · {workspace ? item.project.name : item.parent ? "Subagent" : "Chat"}{workspace ? " · " + count + (count === 1 ? " chat" : " chats") : ""}
+            {workspace ? item.project.name : role} · <Text style={{ color: statusColor }}>{status}</Text>{workspace ? " · " + count + (count === 1 ? " chat" : " chats") : ""}
           </Text>
           {!!item.time && <Text numberOfLines={1} style={{ fontSize: 11, color: colors.foregroundMuted }}>{activityTime(item.time)}</Text>}
         </View>
@@ -113,7 +115,9 @@ export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar 
       <Pressable accessibilityLabel={"Actions for " + targetLabel} accessibilityRole="button" accessibilityState={{ expanded: editing }} onPress={() => toggleActions(!editing)}
         style={{ width: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}><Icon name="Ellipsis" size={17} color={colors.foregroundMuted} /></Pressable>
     </View>
-    {editing && <View style={{ paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, backgroundColor: colors.surface1 }}>
+    {editing && <Sheet open title={title} busy={pending} onClose={() => toggleActions(false)}
+      colors={{ surface: colors.surface1, border: colors.border, foreground: colors.foreground }}>
+      <View style={{ gap: 6, paddingVertical: 8 }}>
       {panel === "archive" ? <>
         <Text style={{ fontSize: 14, color: colors.foreground }}>Archive {item.workspaceName} on {item.workspace.hostId}? This archives every chat in the workspace. Paseo may remove its worktree.</Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap" }}><RowButton label="Cancel" colors={colors} disabled={pending} press={() => setPanel("actions")} />
@@ -124,14 +128,18 @@ export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar 
         <View style={{ flexDirection: "row" }}><RowButton label="Cancel" colors={colors} disabled={pending} press={() => setPanel("actions")} />
           <RowButton label={draft.trim() ? "Save avatar" : "Use default"} colors={colors} disabled={pending || !validAvatar(draft.trim())}
             press={() => void run(() => saveAvatar(avatarKey, draft.trim()), () => edit(false))} /></View>
-      </> : <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
+      </> : <View style={{ gap: 2 }}>
         <RowButton colors={colors} disabled={pending} label={item.pinned ? "Unpin workspace" : "Pin workspace"} press={() => void act(item.pinned ? "unpin" : "pin")} />
         {!workspace && <RowButton colors={colors} disabled={pending} label={item.unread ? "Mark read" : "Mark unread"} press={() => void act(item.unread ? "read" : "unread")} />}
         <RowButton colors={colors} disabled={pending} label="Project avatar" press={() => avatarEditor("project")} />
         <RowButton colors={colors} disabled={pending} label="Workspace avatar" press={() => avatarEditor("workspace")} />
+        <View style={{ borderTopWidth: 1, borderColor: colors.border, marginVertical: 4 }} />
         <RowButton colors={colors} disabled={pending} label="Archive workspace" danger press={() => setPanel("archive")} />
       </View>}
-    </View>}
-    {!!error && <Text accessibilityRole="alert" style={{ color: colors.statusDanger }}>{error}</Text>}
+      {!!error && <Text accessibilityRole="alert" style={{ color: colors.statusDanger }}>{error}</Text>}
+      <RowButton label="Close menu" colors={colors} disabled={pending} press={() => toggleActions(false)} />
+      </View>
+    </Sheet>}
+    {!editing && !!error && <Text accessibilityRole="alert" style={{ color: colors.statusDanger }}>{error}</Text>}
   </View>;
 }

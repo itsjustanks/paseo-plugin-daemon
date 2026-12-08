@@ -23,6 +23,10 @@ export const recommendations = [
 const recommendationId = z.enum(recommendations.map(item => item.id));
 export type RecommendationId = z.infer<typeof recommendationId>;
 const state = z.enum(["available", "running", "disabled", "installed"]);
+export const installedPlugins = defineRpc({
+  name: "daemon-link.plugins.installed", input: z.object({}),
+  output: z.array(z.object({ id: z.string(), name: z.string(), description: z.string(), status: z.string() })),
+});
 export const recommendedPlugins = defineRpc({
   name: "daemon-link.recommendations.list", input: z.object({ includeLater: z.boolean().optional() }),
   output: z.array(z.object({ id: recommendationId, state, installedId: z.string().optional() })),

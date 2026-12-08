@@ -1272,7 +1272,9 @@ export function McpSurface({ theme, layout, host, params, embedded = false, work
   return (
     <TokensProvider value={t}>
       <McpBody
-        key={host.id}
+        key={JSON.stringify([host.id, params?.connector, params?.projectConnector])}
+        projectConnector={params?.projectConnector}
+        initialConnector={params?.connector}
         theme={theme}
         layout={layout}
         host={host}
@@ -1288,7 +1290,7 @@ export function McpSurface({ theme, layout, host, params, embedded = false, work
 }
 
 function McpBody({
-  layout,
+  initialConnector, projectConnector, layout,
   host,
   addRequest,
   checkRequest,
@@ -1296,7 +1298,7 @@ function McpBody({
   embedded,
   workspaceLinks,
   filterRequest: filterAsked,
-}: PluginSurfaceProps & { embedded: boolean; workspaceLinks?: React.ReactNode; addRequest: string | null; checkRequest: string | null; tabParam: ScreenTab | null; filterRequest: { filter: ScreenFilter; at: string } | null }) {
+}: PluginSurfaceProps & { initialConnector?: string; projectConnector?: string; embedded: boolean; workspaceLinks?: React.ReactNode; addRequest: string | null; checkRequest: string | null; tabParam: ScreenTab | null; filterRequest: { filter: ScreenFilter; at: string } | null }) {
   const t = useTokens();
   const toast = useToast();
   const queryClient = useQueryClient();
@@ -1325,7 +1327,7 @@ function McpBody({
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>(filterAsked?.filter ?? "all");
   const [mode, setMode] = useState<Mode>("add");
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(initialConnector ?? null);
   const [editing, setEditing] = useState<string | null>(null);
   const [editTab, setEditTab] = useState<"fields" | "json">("fields");
   const [revealed, setRevealed] = useState(false);
@@ -1718,7 +1720,8 @@ function McpBody({
     return status === "down" || status === "binary-missing";
   });
   const projectServers = authQuery.data?.projectServers ?? [];
-  const projectGroups = [...projectServers.reduce((groups, entry) => {
+  const [projectFilter, setProjectFilter] = useState(projectConnector ?? "");
+  const projectGroups = [...projectServers.filter(entry => !projectFilter || entry.name === projectFilter).reduce((groups, entry) => {
     const names = groups.get(entry.project) ?? [];
     names.push(entry.name);
     groups.set(entry.project, names);
@@ -2373,14 +2376,15 @@ function McpBody({
   const projectsSection = (
     <View style={{ gap: t.space.section }}>
       <Toolbar actions={<Button label="Add to a project" icon="Plus" variant="primary" onPress={() => { setSection("servers"); openAdd({ scope: "project" }); }} />} />
-      <Text style={t.text.body}>{PROJECTS_LINE}</Text>
+      {projectFilter ? <Button label="Show all project connectors" onPress={() => setProjectFilter("")} /> : null}
+      <Text style={t.text.body}>{projectFilter || PROJECTS_LINE}</Text>
       {authQuery.isLoading ? <Loading label="Reading projects…" /> : null}
       {authQuery.error ? <ErrorText>{authQuery.data ? `Could not refresh projects (${errorText(authQuery.error)}). Showing the earlier read.` : `Could not read projects: ${errorText(authQuery.error)}`}</ErrorText> : null}
       {authQuery.data && projectGroups.length === 0 ? (
         <Card>
           <EmptyState
-            title="No project has its own connectors"
-            body={`No project on ${host.label} comes with its own connectors yet. A project lists them in a file called .mcp.json in its top folder; they show here after the next refresh.`}
+            title={projectFilter ? "This connector is no longer in any project" : "No project has its own connectors"}
+            body={projectFilter ? "Show all project connectors to see the current list." : `No project on ${host.label} comes with its own connectors yet. A project lists them in a file called .mcp.json in its top folder; they show here after the next refresh.`}
           />
         </Card>
       ) : null}

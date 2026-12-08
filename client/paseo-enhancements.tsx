@@ -11,7 +11,7 @@ import { recommendations, recommendedPlugins, installRecommendation, type Recomm
 
 type Props = { theme: PluginTheme; compact: boolean; hostId: string; hostLabel?: string };
 
-export function PaseoEnhancements({ theme, compact, hostLabel }: Props) {
+export function PaseoEnhancements({ theme, compact, hostLabel, browse }: Props & { browse(): void }) {
   const colors = theme.colors;
   const body = { ...TYPE.body, color: colors.foregroundMuted, lineHeight: 22 };
   return <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: compact ? SPACE.md : SPACE.section, gap: SPACE.md, width: "100%" }}>
@@ -21,6 +21,7 @@ export function PaseoEnhancements({ theme, compact, hostLabel }: Props) {
       <Text style={body}>Choose a view in Settings → Sidebar → Sidebar view. Your installed views appear there, including Tools’ “Chats” view with project filters and a workspace tree.</Text>
       <Text style={body}>Select Search to open the Command Center. In Settings → Sidebar, keep Search and Tools visible and hide the header actions you use less often.</Text>
     </Card>
+    <Button theme={theme} label="Browse enhancement plugins" icon="Puzzle" onPress={browse} />
   </ScrollView>;
 }
 

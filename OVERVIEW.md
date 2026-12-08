@@ -1,4 +1,4 @@
-# Tools
+# Superpowers
 
 See CPU, memory, disk use and dev servers on the selected Paseo host. Processes offers All processes,
 Heavy jobs, Browsers and Housekeeping views. Review a process tree before stopping it; protected agents

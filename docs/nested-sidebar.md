@@ -73,7 +73,11 @@ chats in that workspace and Paseo may remove the associated worktree.
 
 The default Activity view shows Pinned, Needs attention, Working and Idle when
 there are matching chats. Each workspace appears once. Pinned takes priority,
-then unread marks, errors, requests for input and finished work awaiting review.
+then errors and requests for input, then running work. Unread marks remain in the Unread filter.
+Opening a chat retains previously opened branches. Workspace names and chat creation order keep siblings
+stable. Recent orders workspaces by activity.
+The oldest top-level chat is marked Primary chat. Delegated conversations retain the Subagent label in their
+own workspace.
 Choose Recent, Project, Workspace or Status in Group chats for another view.
 Select a group heading to fold it.
 Set Project avatar in a row's actions for all chats in that project, or set

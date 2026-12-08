@@ -2,7 +2,7 @@ import { chatPreferences } from "./shared/chat-sidebar-preferences";
 import { registerWorkspaceCheckout } from "./server/machine-checkout";
 import { registerDefaultInstructions } from "./server/agent-instructions";
 import { registerChatOperations } from "./server/chat-operations";
-import { recommendedPlugins, installRecommendation } from "./shared/recommendations";
+import { installedPlugins, recommendedPlugins, installRecommendation } from "./shared/recommendations";
 import { createRecommendations } from "./server/recommendations";
 import { registerChatPages } from "./server/chat-page";
 import { createDiskBrowser } from "./server/disk-browser";
@@ -87,6 +87,7 @@ export default function contribute(server: PluginServerContext) {
   registerWorkspaceCheckout(server);
   adoptToolSettings();
   const catalog = createRecommendations();
+  server.handle(installedPlugins, () => catalog.installed());
   server.handle(recommendedPlugins, ({ includeLater }) => catalog.list(includeLater));
   server.handle(installRecommendation, ({ id }) => catalog.install(id));
   const diskBrowser = createDiskBrowser();
