@@ -224,3 +224,30 @@ it.each(["workspace", "agent"])("bridges a brief gap with a selected %s and clea
     vi.useRealTimers();
   }
 });
+
+it("only offers the compact reorder action for a complete list with multiple pins", async () => {
+  const original = state.workspaces;
+  const previous = state.values;
+  state.values = {...previous, group:"Activity"};
+  state.status = "ready";
+  let ui!: ReactTestRenderer;
+  const render = () => <ChatList view={view} openTree={()=>{}} />;
+  const button = () => ui.root.findAll(node =>
+    typeof node.type === "string" && node.props.accessibilityLabel === "Reorder pinned");
+  try {
+    state.workspaces = original.slice(0,1);
+    await act(async()=>{ui=create(render());});
+    expect(button()).toHaveLength(0);
+    state.workspaces = original;
+    await act(async()=>ui.update(render()));
+    expect(button()).toHaveLength(1);
+    expect(button()[0].props.style({pressed:false})).toMatchObject({width:44,minHeight:44});
+    expect(button()[0].findAllByType("Text" as never)).toHaveLength(0);
+    const search=ui.root.findByType("TextInput" as never);
+    await act(async()=>search.props.onChangeText("Alpha"));
+    expect(button()).toHaveLength(0);
+  } finally {
+    state.workspaces=original;state.values=previous;
+    if(ui) await act(async()=>ui.unmount());
+  }
+});
