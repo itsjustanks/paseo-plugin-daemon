@@ -60,12 +60,13 @@ type Directory = ReturnType<typeof chatDirectory>;
 
 // The SDK publishes collections separately and has no loading flag. Bridge only
 // a completely empty snapshot for a still-connected, previously visible selection.
-function useNavigationDirectory(current: Directory, activeWorkspace: string | undefined, hosts: ReturnType<typeof useHosts>) {
+function useNavigationDirectory(current: Directory, selection: ViewProps["active"], hosts: ReturnType<typeof useHosts>) {
   const scope = JSON.stringify(hosts.map(host => [host.serverId, host.status]).sort(([a], [b]) => a.localeCompare(b)));
   const previous = useRef<{ scope: string; directory: Directory } | null>(null);
   const [, redraw] = useState(0);
   const cached = previous.current;
-  const active = activeWorkspace && cached?.directory.workspaceItems.get("workspace:" + activeWorkspace);
+  const active = selection.workspace ? cached?.directory.workspaceItems.get(rowKey(selection.workspace))
+    : selection.agent ? cached?.directory.items.get(selection.agent.key) : undefined;
   const bridge = !!active && !current.workspaceItems.size && !current.items.size && cached?.scope === scope
     && hosts.some(host => host.serverId === active.workspace.hostId && host.status === "online");
   useLayoutEffect(() => {
@@ -108,7 +109,7 @@ export function ChatList({ view, openTree }: { view: ViewProps; openTree(): void
   const [actionError, reportError] = useState("");
   const [searchFocused, focusSearch] = useState(false);
   const snapshot = useMemo(() => chatDirectory(workspaces, agents, hosts), [workspaces, agents, hosts]);
-  const directory = useNavigationDirectory(snapshot, view.active.workspace?.key, hosts);
+  const directory = useNavigationDirectory(snapshot, view.active, hosts);
   const committedPlacements = useRef<ReturnType<typeof chatPlacements>>(new Map());
   const placements = useMemo(() => chatPlacements(directory.items, committedPlacements.current), [directory]);
   useLayoutEffect(() => { committedPlacements.current = placements; }, [placements]);

@@ -190,10 +190,13 @@ it("keeps read-time initialization and acknowledgment from moving workspace grou
   }
 });
 
-it("bridges a brief whole-list gap on navigation and clears a genuinely empty list", async () => {
+it.each(["workspace", "agent"])("bridges a brief gap with a selected %s and clears a genuinely empty list", async selection => {
   const original = state.workspaces;
   state.status = "ready";
-  const selectedView = {...view, active:{workspace:original[0].ref,agent:null}};
+  const workspace = original[0].ref;
+  const agent = {kind:"agent",id:"chat",hostId:workspace.hostId,key:JSON.stringify([workspace.hostId,"chat"])};
+  state.agents = [{ref:agent,workspace,hostId:workspace.hostId,title:"Alpha chat",status:"idle"}];
+  const selectedView = {...view, active:selection === "workspace" ? {workspace,agent:null} : {workspace:null,agent}};
   let ui!:ReactTestRenderer;
   const render = () => <ChatList view={selectedView} openTree={()=>{}}/>;
   const titles = () => ui.root.findAllByType("span").map(node=>node.children[0]);
@@ -205,18 +208,18 @@ it("bridges a brief whole-list gap on navigation and clears a genuinely empty li
     state.workspaces=[];
     await act(async()=>ui.update(render()));
     expect(titles()).toEqual(before);
-    await act(async()=>vi.advanceTimersByTime(150));
+    await act(async()=>{vi.advanceTimersByTime(150);});
     state.workspaces=original;
     await act(async()=>ui.update(render()));
-    await act(async()=>vi.advanceTimersByTime(350));
+    await act(async()=>{vi.advanceTimersByTime(350);});
     expect(titles()).toEqual(before);
     state.workspaces=[];
     await act(async()=>ui.update(render()));
-    await act(async()=>vi.advanceTimersByTime(350));
+    await act(async()=>{vi.advanceTimersByTime(350);});
     expect(titles()).toEqual([]);
   } finally {
     if(ui) await act(async()=>ui.unmount());
-    state.workspaces=original;
+    state.workspaces=original; state.agents=[];
     vi.useRealTimers();
   }
 });

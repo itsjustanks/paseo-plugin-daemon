@@ -150,8 +150,6 @@ function workspaceMatches(item: ChatItem | WorkspaceItem, folder: string, now: n
   return item.project.id === folder;
 }
 
-/** A single tree of real workspaces and chats. Ancestors provide search/filter context;
- * independent roots remain independent, and empty workspaces have no invented agent ref. */
 type ActivityPlacement = { status: ChatStatus; reported: ChatStatus; time?: string };
 
 /** Acknowledging finished attention can change lastActivityAt without a new turn.
@@ -169,6 +167,8 @@ export function chatPlacements(items: ReadonlyMap<string, ChatItem>, previous: R
   return next;
 }
 
+/** A single tree of real workspaces and chats. Ancestors provide search/filter context;
+ * independent roots remain independent, and empty workspaces have no invented agent ref. */
 export function workspaceOutline(directory: ReturnType<typeof chatDirectory>, folder: string, query: string,
   mode: GroupMode, expanded: ReadonlyMap<string, boolean>, folded: ReadonlySet<string>, pinnedOrder: readonly string[] = [], now = Date.now(), placements?: ReadonlyMap<string, ActivityPlacement>) {
   const terms = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean), searching = terms.length > 0;
