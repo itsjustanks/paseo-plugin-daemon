@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 import { useAgent, useComposers, useHosts, type AgentRef, type PluginComposer, type PluginSidebarItemProps } from "@getpaseo/plugin/client";
 import { Icon, Modal, SidebarRow } from "@getpaseo/plugin/client/ui";
 import { ActivityIndicator, Animated, Easing, Platform, Pressable, Text, View } from "react-native";
@@ -19,7 +19,8 @@ function SidebarAction({ theme, label, icon, onPress, visible = true, fullTarget
       pointerEvents={shown ? "auto" : "none"} hitSlop={fullTarget ? 0 : 8} style={({ pressed }) => ({
         width: fullTarget ? 44 : 28, height: fullTarget ? 44 : 28, alignItems: "center", justifyContent: "center", borderRadius: 8,
         opacity: shown ? 1 : 0,
-        backgroundColor: pressed ? theme.colors.surface2 : "transparent",
+        backgroundColor: pressed || focused ? theme.colors.surface2 : "transparent",
+        borderWidth: 1, borderColor: focused ? theme.colors.accent : "transparent",
       })}>
       <Icon name={icon} size={14} color={theme.colors.foregroundMuted} />
     </Pressable>
@@ -58,21 +59,15 @@ export function assistantActivity(value: unknown, now = Date.now()) {
   return {label, full:date.toLocaleString()};
 }
 
-function BotChatActivity({agentId,hostId,...props}: BotStatusProps & {agentId:string;hostId:string}) {
+function BotChatActivity({ agentId, hostId, children }: {
+  agentId: string; hostId: string; children(state: NativeBotState | null): ReactElement;
+}) {
   const state = useAgent({kind:"agent",id:agentId,hostId,key:JSON.stringify([hostId,agentId])}, agent => ({
     status:agent.status,nativeAttention:!agent.background && agent.requiresAttention,
     attentionReason:agent.attentionReason,backgroundWork:agent.backgroundWork?.count ?? 0,
     lastActivityAt:agent.lastActivityAt,updatedAt:agent.updatedAt,
   }));
-  const lastActivity = assistantActivity(state?.lastActivityAt);
-  const activity = lastActivity ?? assistantActivity(state?.updatedAt);
-  const activityLabel = lastActivity ? (props.bot.offline ? "Last known activity" : "Last activity") : "Last updated";
-
-  return <View style={{...row,gap:6}}>
-    {activity && <Text numberOfLines={1} accessibilityLabel={`${activityLabel}: ${activity.full}`}
-      style={{fontSize:11,color:props.theme.colors.foregroundMuted,flexShrink:0}}>{lastActivity ? activity.label : `Last updated ${activity.label}`}</Text>}
-    <BotStatus {...props} state={state}/>
-  </View>;
+  return children(state ?? null);
 }
 
 function BotStatus({ bot, theme, t, backdrop, pendingReview, state }: BotStatusProps & {state?: NativeBotState | null}) {
@@ -189,28 +184,44 @@ export function AssistantSidebar({ theme, host, layout, openScreen, reviewScopes
     void open();
   }, [openOnMount, bot?.id, ownerId, offline]);
   const label = bot?.name?.trim() || "Paseo bot";
-  const trailing = <View style={row}>
-    {bot && (bot.agentId?.trim() ? <BotChatActivity bot={{...bot,offline}} agentId={bot.agentId} theme={theme} t={t} hostId={ownerId} backdrop={theme.colors.surface0}
-      pendingReview={ownerId === host.id && pendingReviewBots.has(bot.id)} /> : <BotStatus bot={{...bot,offline}} theme={theme} t={t} backdrop={theme.colors.surface0}
-      pendingReview={ownerId === host.id && pendingReviewBots.has(bot.id)} />)}
-    {bot && !offline && <SidebarAction fullTarget theme={theme} label={label + " · " + t("settings")} icon="Settings2"
-      onPress={() => setSettings({ id: bot.id, hostId: ownerId, title: t("settings") })} />}
-  </View>;
+  const nativeRow = nativeHeader && SidebarRow;
+  const shelfColor = activeBot ? theme.colors.surface2 : theme.colors.surface1;
+  function renderRow(state: NativeBotState | null) {
+    const lastActivity = assistantActivity(state?.lastActivityAt);
+    const activity = lastActivity ?? assistantActivity(state?.updatedAt);
+    const activityLabel = lastActivity ? (offline ? "Last known activity" : "Last activity") : "Last updated";
+    const timestamp = activity && <Text numberOfLines={1} ellipsizeMode="tail" accessibilityLabel={`${activityLabel}: ${activity.full}`}
+      style={{fontFamily,fontSize:11,lineHeight:16,color:theme.colors.foregroundMuted}}>
+      {nativeRow && lastActivity ? activity.label : `${activityLabel} ${activity.label}`}
+    </Text>;
+    const status = bot && <BotStatus bot={{...bot,offline}} state={state} t={t} theme={theme}
+      backdrop={nativeRow ? theme.colors.surface0 : shelfColor} pendingReview={ownerId === host.id && pendingReviewBots.has(bot.id)} />;
+    const settingsAction = bot && !offline && <SidebarAction fullTarget theme={theme} label={label + " · " + t("settings")} icon="Settings2"
+      onPress={() => setSettings({ id: bot.id, hostId: ownerId, title: t("settings") })} />;
+    if (nativeRow) return <SidebarRow label={label} icon="Bot" active={Boolean(activeBot)} onPress={() => void open()}
+      trailing={<View style={row}>{timestamp}{status}{settingsAction}</View>} />;
+    return <View style={{ ...row, gap: 0, marginHorizontal: 4, marginTop: 8, marginBottom: 6,
+      paddingRight: SIDEBAR_AVATAR.inset, borderRadius: 9, backgroundColor: shelfColor }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={label} aria-selected={Boolean(activeBot)}
+        onPress={() => void open()} style={{ ...row, flex: 1, minWidth: 0, minHeight: Math.max(56, target),
+          paddingVertical: 8, paddingHorizontal: SIDEBAR_AVATAR.inset, gap: SIDEBAR_AVATAR.gap }}>
+        {bot ? <Portrait bot={bot} size={SIDEBAR_AVATAR.size} avatar={{ surface: shelfColor, foreground: theme.colors.foreground }} testID="assistant-avatar" />
+          : <Icon name="Bot" color={theme.colors.foregroundMuted} size={SIDEBAR_AVATAR.size} />}
+        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+          <Text numberOfLines={1} ellipsizeMode="tail" style={{color:theme.colors.foreground,fontSize:14,lineHeight:20,fontWeight:"600",fontFamily}}>{label}</Text>
+          {timestamp}
+        </View>
+      </Pressable>
+      {status}
+      {settingsAction}
+    </View>;
+  }
   return <>
     {!settings && focusedComposer && activeBot && unreadAgentId && activeBot.unread &&
       <AcknowledgeBotResult botId={activeBot.id} agentId={unreadAgentId} resultId={activeBot.unread.id}
         hostId={activeBot.hostId} focused={focusedComposer} call={data.call} />}
     <View testID="bots-before-chat-groups">
-      {nativeHeader && SidebarRow ? <SidebarRow label={label} icon="Bot" active={Boolean(activeBot)}
-        onPress={() => void open()} trailing={trailing} /> :
-        <View style={{ ...row, minHeight: Math.max(44, target), marginHorizontal: 4, paddingRight: 8, borderRadius: 9, backgroundColor: activeBot ? theme.colors.surface2 : theme.colors.surface1 }}>
-          <Pressable accessibilityRole="button" accessibilityLabel={label} aria-selected={Boolean(activeBot)}
-            onPress={() => void open()} style={{ ...row, minHeight: 44, flex: 1, gap: SIDEBAR_AVATAR.gap, paddingHorizontal: SIDEBAR_AVATAR.inset }}>
-            {bot ? <Portrait bot={bot} size={SIDEBAR_AVATAR.size} avatar={{ surface: activeBot ? theme.colors.surface2 : theme.colors.surface1, foreground: theme.colors.foreground }} testID="assistant-avatar" /> : <Icon name="Bot" color={theme.colors.foregroundMuted} size={SIDEBAR_AVATAR.size} />}
-            <Text numberOfLines={1} ellipsizeMode="tail" style={{ flex: 1, color: theme.colors.foreground, fontSize: 14, fontWeight: "600", fontFamily }}>{label}</Text>
-          </Pressable>
-          {trailing}
-        </View>}
+      {bot?.agentId?.trim() ? <BotChatActivity agentId={bot.agentId} hostId={ownerId}>{renderRow}</BotChatActivity> : renderRow(null)}
       {botList.isPending && !botList.data && <ActivityIndicator accessibilityRole="progressbar" accessibilityLabel={t("loading")} size={14} />}
       {(data.error || offline || (!bot && !botList.isPending)) && <Muted theme={theme}>{data.error ||
         (offline ? t("offline") : botList.isError ? "Assistant unavailable. Tap Paseo bot to retry." : "Connect the host that owns your assistant.")}</Muted>}
