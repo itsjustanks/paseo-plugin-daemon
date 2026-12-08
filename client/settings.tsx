@@ -7,7 +7,7 @@ import { SNAPSHOT_INTERVAL_MAX, SNAPSHOT_INTERVAL_MIN, WATCHED_SERVICES_MAX, hos
 import { watchId, watchSuggestions, watchTarget, watchUrlProblem } from "../shared/watch";
 import { TUNNEL_MINUTES, TUNNEL_MINUTES_DEFAULT, formatMinutes, isTunnelMinutes } from "../shared/tunnel-lease";
 
-import { SectionTabs } from "./section-tabs";
+import { ChatsSettings } from "./chat-grouping";
 import { HousekeepingSettingsSection } from "./housekeeping";
 import { HeavyJobThresholdSelect } from "./heavy-job-settings";
 
@@ -85,13 +85,14 @@ function intervalError(text: string): string | null {
   return null;
 }
 
-const categories = [
+export const settingsCategories = [
   { id: "workspace", label: "Workspace", icon: "PanelsTopLeft" },
+  { id: "sidebar", label: "Sidebar", icon: "PanelLeft" },
   { id: "monitor", label: "Monitoring", icon: "Activity" },
   { id: "storage", label: "Storage", icon: "HardDrive" },
   { id: "machines", label: "Machines", icon: "Server" },
 ] as const;
-type Category = (typeof categories)[number]["id"];
+type Category = (typeof settingsCategories)[number]["id"];
 
 function HostsControls({ settings, category }: { settings: Ready; category: Category }) {
   // The interval is a typed draft: it only persists once it is a valid number in range.
@@ -190,12 +191,31 @@ function HostsControls({ settings, category }: { settings: Ready; category: Cate
   );
 }
 
-export function HostsSettings({ theme, host, layout, openModal }: PluginSurfaceProps & { openModal?(): void }) {
+type HostsSettingsProps = PluginSurfaceProps & { openModal?(): void; category?: Category };
+
+export function HostsSettings({ category: fixed, ...props }: HostsSettingsProps) {
+  const [selected, select] = useState<Category>("workspace");
+  const category = fixed ?? selected;
+  return <>
+    {!fixed && <SettingsSection title="Superpowers"><SettingsCard>
+      <SettingsSelect<Category> label="Settings category" value={category} onValueChange={select}
+        options={settingsCategories.filter(item => props.openModal || item.id !== "machines").map(item => ({ label: item.label, value: item.id }))} />
+    </SettingsCard></SettingsSection>}
+    {category === "sidebar" ? <ChatsSettings theme={props.theme} /> :
+      category === "machines" ? <SettingsSection title="Machines"><SettingsCard>
+        <SettingsAction label="Modal account and worker preferences" hint="Set the token, app, sizes and images on this host."
+          actionLabel="Configure" onPress={() => props.openModal?.()} />
+      </SettingsCard></SettingsSection> :
+      category === "storage" ? <HousekeepingSettingsSection theme={props.theme} hostId={props.host.id} /> :
+      <HostPreferenceSections theme={props.theme} category={category} />}
+  </>;
+}
+
+function HostPreferenceSections({ theme, category }: Pick<PluginSurfaceProps, "theme"> & { category: Category }) {
   const settings = useSettings(hostsSettings);
-  const [category, setCategory] = useState<Category>("workspace");
   const style = useMemo(() => ({ color: theme.colors.foreground }), [theme]);
   const muted = useMemo(() => ({ color: theme.colors.foregroundMuted }), [theme]);
-  if (settings.status === "loading") return <Text style={muted}>Loading Hosts settings…</Text>;
+  if (settings.status === "loading") return <Text style={muted}>Loading settings…</Text>;
   if (settings.status !== "ready") {
     return (
       <SettingsSection title="Tools">
@@ -209,14 +229,7 @@ export function HostsSettings({ theme, host, layout, openModal }: PluginSurfaceP
   }
   return (
     <>
-      <SectionTabs<Category> tabs={openModal ? categories : categories.filter(item => item.id !== "machines")} active={category}
-        onSelect={setCategory} name="Settings categories" compact={layout.compact}
-        colors={{ fg: theme.colors.foreground, muted: theme.colors.foregroundMuted, accent: theme.colors.foreground, surface2: theme.colors.surface2 }} />
-      {category === "machines" && openModal && <SettingsSection title="Machines">
-        <SettingsCard><SettingsAction label="Modal account and worker preferences" hint="Set the token, app, sizes and images on this host." actionLabel="Configure" onPress={openModal} /></SettingsCard>
-      </SettingsSection>}
       <HostsControls key={settings.revision} settings={settings} category={category} />
-      {category === "storage" && <HousekeepingSettingsSection theme={theme} hostId={host.id} />}
       {settings.saveError ? <Text accessibilityRole="alert" style={style}>{settings.saveError}</Text> : null}
     </>
   );

@@ -17,7 +17,7 @@
     "node": ">=20.19.4"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.browser.json",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.browser.json && tsc --noEmit -p tsconfig.bots.json",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
@@ -27,7 +27,8 @@
     "test:browser-build": "node --test scripts/browser/bootstrap.test.mjs",
     "test:browser-smoke": "vitest run --config vitest.browser-smoke.config.ts",
     "test:connectors": "vitest run connectors/tests",
-    "test:memory-native": "node --import tsx --test --test-concurrency=1 memories/tests/confirm-*.test.ts memories/tests/perf/*.test.ts"
+    "test:memory-native": "node --import tsx --test --test-concurrency=1 memories/tests/confirm-*.test.ts memories/tests/perf/*.test.ts",
+    "test:bots": "node --experimental-strip-types --test --test-concurrency=2 bots/tests/*.test.mjs"
   },
   "devDependencies": {
     "@babel/parser": "7.29.8",
@@ -47,7 +48,8 @@
     "tsx": "^4.23.13",
     "typescript": "^5.9.3",
     "vite": "8.2.2",
-    "vitest": "4.1.11"
+    "vitest": "4.1.11",
+    "@types/yauzl": "3.4.0"
   },
   "dependencies": {
     "@bufbuild/protobuf": "2.17.0",
@@ -58,6 +60,7 @@
     "esbuild": "0.28.2",
     "modal": "0.12.0",
     "ws": "8.21.3",
-    "zod": "4.4.3"
+    "zod": "4.4.3",
+    "@superpowers/bots": "file:bots"
   }
 }

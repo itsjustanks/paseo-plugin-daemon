@@ -1,6 +1,6 @@
 import React from "react";
 import { Pressable, Text, View } from "react-native";
-import { RADIUS, SPACE, TYPE } from "./design";
+import { SPACE, TYPE } from "./design";
 import { HostIcon } from "./kit";
 
 export type SectionTab<Id extends string> = { id: Id; label: string; icon: string };
@@ -17,8 +17,8 @@ export function SectionTabs<Id extends string>({ tabs, active, onSelect, name, c
       const color = selected ? colors.fg : colors.muted;
       return <Pressable key={id} accessibilityRole="tab" accessibilityLabel={label}
         accessibilityState={{ selected }} aria-selected={selected} onPress={() => onSelect(id)}
-        style={({ pressed }) => ({ minHeight: 44, maxWidth: "100%", justifyContent: "center", borderBottomWidth: 2, borderBottomColor: selected ? colors.accent : "transparent", borderRadius: RADIUS.control, backgroundColor: selected || pressed ? colors.surface2 : "transparent" })}>
-        <View style={{ borderRadius: RADIUS.control, flexDirection: "row", alignItems: "center", gap: SPACE.sm,
+        style={({ pressed }) => ({ minHeight: 44, maxWidth: "100%", justifyContent: "center", borderBottomWidth: 2, borderBottomColor: selected ? colors.accent : "transparent", backgroundColor: pressed ? colors.surface2 : "transparent" })}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.sm,
           paddingVertical: SPACE.sm, paddingHorizontal: compact ? SPACE.sm : SPACE.row }}>
           {!compact && HostIcon ? <HostIcon name={icon} size={16} color={selected ? colors.accent : color} /> : null}
           <Text style={{ ...TYPE.secondary, color, flexShrink: 1, fontWeight: selected ? "600" : "400" }}>{label}</Text>

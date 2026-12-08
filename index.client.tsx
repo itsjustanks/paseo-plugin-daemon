@@ -1,3 +1,4 @@
+import { registerBots } from "./client/bot-ownership";
 import { PluginsDirectory } from "./client/plugins-directory";
 import { registerChatThemes } from "./client/chat-themes";
 import { MachineSetup } from "./client/machine-setup";
@@ -23,7 +24,7 @@ import { DaemonSurface } from "./client/daemon";
 import { openMainScreen, registerMainScreen } from "./client/native";
 import { registerHealthPills } from "./client/pill";
 import { makeQuickHealth, makeStatusTrailing } from "./client/quick";
-import { HostsSettings } from "./client/settings";
+import { HostsSettings, settingsCategories } from "./client/settings";
 import { WorkspacePanel } from "./client/workspace-panel";
 
 import { ChatBurn } from "./client/chat-burn";
@@ -90,7 +91,14 @@ export default function contribute(client: PluginClientContext) {
     locations: ["workspace", "explorer"],
     Component: (props) => <WorkspacePanel {...props} onWatchBrowser={onWatchBrowser} />,
   });
-  client.addSettingsScreen({ id: "hosts", title: "Tools", icon: "Network", Component: props => <HostsSettings {...props} openModal={() => openMainScreen(client, MAIN_SCREEN, { tab: "connections", open: "sandboxes" })} /> });
+  if ("addSidebarView" in client && typeof client.addSidebarView === "function" && "subscribe" in client && typeof client.subscribe === "function") {
+    for (const category of settingsCategories) client.addSettingsScreen({
+      id: category.id === "workspace" ? "hosts" : "tools-" + category.id, title: category.label, icon: category.icon,
+      Component: props => <HostsSettings {...props} category={category.id} openModal={openModal} />,
+    });
+  } else {
+    client.addSettingsScreen({ id: "hosts", title: "Tools", icon: "Network", Component: props => <HostsSettings {...props} openModal={openModal} /> });
+  }
   client.addCommandCenterItem({
     id: "configure-hosts", title: "Configure Tools", icon: "Settings", context: "global",
     keywords: ["hosts", "settings", "daemon link", "panel", "tunnel", "archive", "interval", "watch", "health url", "heavy jobs"],
@@ -210,10 +218,11 @@ export default function contribute(client: PluginClientContext) {
   // A chip only when a chat needs attention (0.11.0). Host health at a glance is the sidebar row's dot and
   // popover; no sidebar footer item, since on every app that has one the row already shows the same thing.
   const removePills = registerHealthPills(client);
+  const closeBots = registerBots(client);
   const frame = frameScreens(tab => openMainScreen(client, MAIN_SCREEN, tab === "overview" ? {} : { tab }));
   const closeMemories = contributeMemories(client, frame);
   const closeConnectors = contributeConnectors(client, frame);
-  return () => { removeMachinePicker?.(); void removeNestedSidebar?.(); closeMemories(); closeConnectors(); stopCrossDaemonSync(); removeBrowserChat(); removeBrowserPresence(); browserNavigation.stop(); removePills(); void removeAttachments(); };
+  return () => { closeBots(); removeMachinePicker?.(); void removeNestedSidebar?.(); closeMemories(); closeConnectors(); stopCrossDaemonSync(); removeBrowserChat(); removeBrowserPresence(); browserNavigation.stop(); removePills(); void removeAttachments(); };
 }
 
 /** Asks the daemon for a fresh health check; the screen, panel and sidebar dot then read it. A failure just opens the page as it is. */

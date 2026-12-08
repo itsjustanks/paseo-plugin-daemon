@@ -49,6 +49,11 @@ jobs:
       - name: Hygiene
         run: npm run check:hygiene
 
+      - name: Verify integrated Bots
+        run: |
+          npm ci --prefix bots --ignore-scripts
+          npm run test:bots
+
       - name: Typecheck
         run: npm run typecheck
 

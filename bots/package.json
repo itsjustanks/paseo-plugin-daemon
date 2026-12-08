@@ -1,0 +1,43 @@
+{
+  "name": "@superpowers/bots",
+  "private": true,
+  "version": "1.0.0",
+  "license": "MIT",
+  "files": [
+    "index.client.tsx",
+    "index.server.ts",
+    "client/",
+    "server/",
+    "shared/",
+    "LICENSE"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --disable-warning=ExperimentalWarning --experimental-strip-types --test tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "@tanstack/react-query": "^5.90.11",
+    "@types/node": "22.20.2",
+    "@types/react": "~19.2.0",
+    "@types/yauzl": "3.4.0",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "react-native": "0.81.5",
+    "typescript": "^5.9.3",
+    "zod": "^4.4.3"
+  },
+  "type": "module",
+  "dependencies": {
+    "@getpaseo/client": "0.19.1",
+    "@getpaseo/protocol": "0.19.1",
+    "diff": "^9.0.0",
+    "yaml": "^2.9.1",
+    "yauzl": "3.4.0",
+    "@getpaseo/plugin": "0.19.1"
+  },
+  "exports": {
+    "./client": "./index.client.tsx",
+    "./server": "./index.server.ts",
+    "./approvals": "./shared/approval-settings.ts"
+  }
+}

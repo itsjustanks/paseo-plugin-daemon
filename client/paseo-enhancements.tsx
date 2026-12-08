@@ -18,8 +18,8 @@ export function PaseoEnhancements({ theme, compact, hostLabel, browse }: Props &
     <PageHeading title="Enhancements" compact={compact} caption={hostLabel}
       colors={{ fg: colors.foreground, muted: colors.foregroundMuted, border: colors.border }} />
     <Card theme={theme} title="Sidebar" icon="PanelLeft" flush>
-      <Text style={body}>Choose a view in Settings → Sidebar → Sidebar view. Your installed views appear there, including Tools’ “Chats” view with project filters and a workspace tree.</Text>
-      <Text style={body}>Select Search to open the Command Center. In Settings → Sidebar, keep Search and Tools visible and hide the header actions you use less often.</Text>
+      <Text style={body}>Choose Chats in Settings → Sidebar → Sidebar view. Use Group chats in the Chats header to organise workspaces by activity, project or status.</Text>
+      <Text style={body}>Change visible shortcuts in Settings → Sidebar → Header. Select Search to open the Command Center.</Text>
     </Card>
     <Button theme={theme} label="Browse enhancement plugins" icon="Puzzle" onPress={browse} />
   </ScrollView>;
@@ -33,7 +33,7 @@ export function RecommendedPlugins({ theme, compact, hostId, hostLabel }: Props)
   const inventory = useQuery({
     queryKey: ["daemon-link", hostId, "recommended-plugins-with-later"], queryFn: async () => recommendedPlugins.output.parse(await list({ includeLater: true })), retry: false, staleTime: 15000,
   });
-  const matches = recommendations.filter(item => item.id !== "beautiful-chat" && (item.name + " " + item.detail).toLowerCase().includes(search.trim().toLowerCase()));
+  const matches = recommendations.filter(item => item.id !== "beautiful-chat" && item.id !== "personal-assistants" && (item.name + " " + item.detail).toLowerCase().includes(search.trim().toLowerCase()));
   const action = useMutation({
     mutationFn: (id: RecommendationId) => install({ id }),
     onSuccess: async result => {
