@@ -75,7 +75,7 @@ const portraitGeometry: Record<Bot["portrait"], PortraitGeometry> = {
     eyes: { x: .47, top: .46, width: .19, rightWidth: .23, height: .12 } },
 };
 
-export function Portrait({ bot, size = 36 }: { bot: Pick<Bot, "portrait" | "color">; size?: number }) {
+export function Portrait({ bot, size = 36, avatar = false, testID }: { bot: Pick<Bot, "portrait" | "color">; size?: number; avatar?: boolean; testID?: string }) {
   const { color, portrait } = bot;
   const rgb = [1, 3, 5].map((part) => parseInt(color.slice(part, part + 2), 16) / 255);
   const light = rgb.map((value) => value < 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
@@ -86,7 +86,10 @@ export function Portrait({ bot, size = 36 }: { bot: Pick<Bot, "portrait" | "colo
   const eyeGap = size * .09;
   const eyeStyle = { height: Math.max(2, size * eyes.height), borderRadius: 999, backgroundColor: eyeColor };
   return (
-    <View accessible={false} style={{ width: size, height: size }}>
+    // A chat avatar paints the full slot. Keep the saved face and its proportions
+    // over a solid backing; the decorative insets remain on other surfaces.
+    <View accessible={false} testID={testID} style={{ width: size, height: size, flexShrink: 0,
+      ...(avatar ? { backgroundColor: color, borderRadius: size / 2 } : {}) }}>
       <View style={{ position: "absolute", top: size * body.top, left: size * (1 - body.width) / 2,
         width: size * body.width, height: size * body.height, borderRadius: size * body.radius,
         borderBottomLeftRadius: size * (body.bottomRadius ?? body.radius),

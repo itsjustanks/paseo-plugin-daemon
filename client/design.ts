@@ -1,3 +1,5 @@
+export { SIDEBAR_AVATAR } from "@superpowers/bots/sidebar-avatar";
+
 // Visual roles shared by the host pages, Connectors, Skills and Memories.
 export const TYPE = {
   page: { fontSize: 20, lineHeight: 26, fontWeight: "600", letterSpacing: -0.35 },

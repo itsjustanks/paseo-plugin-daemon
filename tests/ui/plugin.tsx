@@ -7,6 +7,9 @@ import { headlessFixture, fixtureHosts } from "./headless-fixtures";
 import React, { useCallback, useEffect, useState } from "react";
 import { Pressable, Switch, Text, TextInput, View } from "react-native";
 export { TextInput, ScrollView } from "react-native";
+export function ExternalLink({ href, children, accessibilityLabel }: { href: string; children: React.ReactNode; accessibilityLabel?: string }) {
+  return <a href={href} aria-label={accessibilityLabel}>{children}</a>;
+}
 const createdFolders = new Map<string, Set<string>>(), createdProjectFiles = new Map<string, Set<string>>();
 function projectPaths(store: Map<string, Set<string>>, projectId: string) {
   const paths = store.get(projectId) ?? new Set<string>(); store.set(projectId, paths); return paths;
