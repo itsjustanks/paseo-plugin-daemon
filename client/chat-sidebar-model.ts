@@ -139,8 +139,7 @@ function workspaceMatches(item: ChatItem | WorkspaceItem, folder: string) {
 /** A single tree of real workspaces and chats. Ancestors provide search/filter context;
  * independent roots remain independent, and empty workspaces have no invented agent ref. */
 export function workspaceOutline(directory: ReturnType<typeof chatDirectory>, folder: string, query: string,
-  mode: GroupMode, expanded: ReadonlyMap<string, boolean>, folded: ReadonlySet<string>,
-  active: { workspace?: string; agent?: string } = {}) {
+  mode: GroupMode, expanded: ReadonlyMap<string, boolean>, folded: ReadonlySet<string>) {
   const terms = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean), searching = terms.length > 0;
   const {outlineLinks: links, outlineTree: tree, items, workspaceItems, attention} = directory;
   const included = new Set<string>(), ancestors = new Set<string>();
@@ -167,8 +166,7 @@ export function workspaceOutline(directory: ReturnType<typeof chatDirectory>, fo
   };
   const visited = new Set<string>();
   for (const key of [...included]) revealParents(key, searching, visited);
-  const activeKey = active.agent ?? (active.workspace ? "workspace:" + active.workspace : undefined);
-  if (activeKey && included.has(activeKey)) revealParents(activeKey, true, new Set());
+
 
   // Aggregate section state in one postorder pass. Grouping a root never tears its
   // child workspaces away from their parent chat, even if their activity differs.
@@ -214,7 +212,7 @@ export function workspaceOutline(directory: ReturnType<typeof chatDirectory>, fo
       const {key,depth} = pending.pop()!;
       const children = (tree.get(key) ?? []).filter(child => included.has(child.key));
       const workspace = workspaceItems.get(key), chat = items.get(key);
-      const open = (searching && ancestors.has(key)) || searching && !!workspace || (expanded.get(key) ?? (ancestors.has(key) || !!workspace && workspace.workspace.key === active.workspace));
+      const open = (searching && ancestors.has(key)) || searching && !!workspace || expanded.get(key) === true;
       if (workspace) {
         const state = summary.get(key);
         entries.push({kind: "workspace", key, item: {...workspace, time: state?.time}, depth, open, count: children.length,

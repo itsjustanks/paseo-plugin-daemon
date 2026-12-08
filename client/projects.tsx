@@ -13,6 +13,7 @@ import { useSkillsInventory } from "./memories/skills-data";
 import { projectConnectors, projectSkills } from "./project-resources";
 
 type Props = PluginSurfaceProps & {
+  openPanel?(workspaceId:string,panelId:string,path?:string):void;
   params?: Record<string, string>;
   navigateProject?(id?: string, section?: string): void;
   open(id: string, params?: Record<string, string>): void;
@@ -179,7 +180,7 @@ export function Projects(props: Props) {
             colors={{ fg: c.foreground, muted: c.foregroundMuted, accent: c.accent, surface2: c.surface2 }}
           />
           {activeTab === "Files" ? (
-            <ProjectFiles key={project.id} project={project} theme={theme} hostId={host.id} />
+            <ProjectFiles key={project.id} project={project} theme={theme} hostId={host.id} openPanel={props.openPanel && props.navigation?.openWorkspace ? (workspaceId,panelId,path)=>{ props.openPanel!(workspaceId,panelId,path); props.navigation!.openWorkspace({workspaceId,serverId:host.id}); } : undefined} />
           ) : activeTab === "Skills" ? (
             <ProjectSkills {...props} project={project} />
           ) : (

@@ -31,7 +31,7 @@ async function pages<T>(read: (cursor?: string) => Promise<Page<T>>) {
 export async function listConnectorWorkspaces(api: PaseoApi) {
   const rows = await pages(cursor => api.workspaces.list({ page: { cursor, limit: 200 } }));
   return rows.filter(row => !("background" in row && row.background) && !row.archivingAt)
-    .map(row => ({ id: row.id, name: row.title || row.name, directory: row.workspaceDirectory }))
+    .map(row => ({ id: row.id, name: row.title || row.name, projectId: row.projectId, directory: row.workspaceDirectory || row.projectRootPath }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 

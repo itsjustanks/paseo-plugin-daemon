@@ -1,9 +1,9 @@
-import { mkdtemp, mkdir, symlink, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, it } from "vitest";
 import { rm } from "node:fs/promises";
-import { listDirectory, previewFile, projectServers } from "../server/project-browser";
+import { changeFile, listDirectory, previewFile, projectServers, searchFiles } from "../server/project-browser";
 import { paseoProjects } from "../server/memories/daemon";
 import { accountPlugins } from "../server/ai-plugins";
 import { projectSkills, projectConnectors } from "../client/project-resources";
@@ -119,4 +119,30 @@ it("displays the extension name for authenticated package sources", async () => 
   const records = await accountPlugins({ id: "sample", label: "Sample", dir, agent: "opencode" });
   expect(records[0].name).toBe("extension.git");
   expect(JSON.stringify(records)).not.toMatch(/private-value|hidden/);
+});
+
+it("searches nested paths without traversing links, dependencies or Git metadata", async () => {
+  const root = await temporary(), outside = await temporary();
+  for(const folder of ["src","node_modules",".git"]) {
+    await mkdir(join(root,folder)); await writeFile(join(root,folder,"match.md"),"result");
+  }
+  await writeFile(join(outside,"match.md"),"external");
+  await symlink(outside,join(root,"link"));
+  expect(await searchFiles(root,"MATCH")).toEqual({paths:["src/match.md"],partial:false});
+});
+it("preserves conflicting edits and makes a recoverable copy only after exact file confirmation", async () => {
+  const root=await temporary(), path="notes.md", filename=join(root,path);
+  await writeFile(filename,"first");
+  const {revision}=await previewFile(root,path);
+  expect(revision).toBeTruthy();
+  await changeFile(root,path,revision!,{kind:"save",text:"second"});
+  expect(await readFile(filename,"utf8")).toBe("second");
+  await expect(changeFile(root,path,revision!,{kind:"remove",confirmedPath:path})).rejects.toThrow("changed");
+  const second=(await previewFile(root,path)).revision!;
+  await expect(changeFile(root,path,second,{kind:"remove",confirmedPath:"other.md"})).rejects.toThrow("Confirm");
+  await symlink(filename,join(root,"alias"));
+  await expect(changeFile(root,"alias",second,{kind:"save",text:"outside"})).rejects.toThrow();
+  const removed=await changeFile(root,path,second,{kind:"remove",confirmedPath:path});
+  await expect(stat(filename)).rejects.toThrow();
+  expect(await readFile(join(root,removed.backup!),"utf8")).toBe("second");
 });

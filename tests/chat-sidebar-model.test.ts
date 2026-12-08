@@ -36,10 +36,10 @@ it("reveals a folded search match and its ancestors without changing the saved f
   expect(workspaceOutline(directory,"all","","Project",closed,new Set(["Project:project:local"])).entries.map(r=>r.key))
     .toEqual(["Project:project:local","Project:project:peer",rowKey(peer)]);
 });
-it("opens the active workspace and chat ancestors while respecting independent manual folds", () => {
-  const active = {workspace:main.key,agent:worker.key};
-  const keys = (expanded:Map<string,boolean>)=>workspaceOutline(directory,"all","","Recent",expanded,new Set(),active).entries.map(r=>r.key);
-  expect(keys(new Map())).toEqual([rowKey(main),parent.key,worker.key,lonely.key,rowKey(peer)]);
+it("opens children only for explicit disclosure or search", () => {
+  const keys = (expanded:Map<string,boolean>)=>workspaceOutline(directory,"all","","Recent",expanded,new Set()).entries.map(r=>r.key);
+  expect(keys(new Map())).toEqual([rowKey(main),rowKey(peer)]);
+  expect(keys(new Map([[rowKey(main), true], [parent.key, true]]))).toContain(worker.key);
   expect(keys(new Map([[parent.key,false]]))).not.toContain(worker.key);
   expect(keys(new Map([[rowKey(main),false]]))).toEqual([rowKey(main),rowKey(peer)]);
   expect(workspaceOutline(directory,"pinned","","Workspace",allOpen,new Set()).entries.map(r=>r.key)).toEqual([rowKey(peer),other.key]);
@@ -101,8 +101,8 @@ it("shows five real child workspaces including empty ones under the dispatching 
   // Search traverses closed ancestors; clearing it restores the saved folds.
   expect(workspaceOutline(d,"all","child 4","Workspace",new Map(),new Set()).entries.map(r=>r.key))
     .toEqual([rowKey(main),parent.key,rowKey(children[4])]);
-  const active = workspaceOutline(d,"all","","Workspace",new Map(),new Set(),{agent:native.key}).entries;
-  expect(active.some(r=>r.key===native.key)).toBe(true);
+  const active = workspaceOutline(d,"all","","Workspace",new Map(),new Set()).entries;
+  expect(active.some(r=>r.key===native.key)).toBe(false);
 });
 it("uses workspace-only lineage, rejects cross-host/conflicting agent edges, and repairs cycles", () => {
   const a=ref("workspace","a"), b=ref("workspace","b"), c=ref("workspace","c"), foreign=ref("workspace","a","peer");

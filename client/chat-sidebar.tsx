@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { FlatList, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { Icon } from "@getpaseo/plugin/client/react-native";
@@ -58,19 +58,9 @@ export function ChatList({ view, openTree, bots }: { view: ViewProps; openTree()
   const directory = useMemo(() => chatDirectory(workspaces, agents), [workspaces, agents]);
   const activeAgent = view.active.agent?.key;
   const activeWorkspace = view.active.workspace?.key ?? directory.items.get(activeAgent ?? "")?.workspace.key;
-  useEffect(() => {
-    const path = new Set<string>();
-    if (activeWorkspace) path.add("workspace:" + activeWorkspace);
-    let parent = directory.outlineLinks.get(activeAgent ?? (activeWorkspace ? "workspace:" + activeWorkspace : ""))?.parent;
-    while (parent && !path.has(parent)) { path.add(parent); parent = directory.outlineLinks.get(parent)?.parent; }
-    expand(previous => {
-      const missing = [...path].filter(key => !previous.has(key));
-      return missing.length ? new Map([...previous, ...missing.map(key => [key, true] as const)]) : previous;
-    });
-  }, [activeWorkspace, activeAgent, directory.outlineLinks]);
   const folder = selected;
-  const { entries, firstMatch, attention } = useMemo(() => workspaceOutline(directory, folder, query, group, expansions, folded,
-    { workspace: view.active.workspace?.key, agent: view.active.agent?.key }), [directory, folder, query, group, expansions, folded, view.active.workspace?.key, view.active.agent?.key]);
+  const { entries, firstMatch, attention } = useMemo(() => workspaceOutline(directory, folder, query, group, expansions, folded),
+    [directory, folder, query, group, expansions, folded]);
   const tabs = [{ id: "all", name: "All" }, { id: "attention", name: "Attention" }, { id: "pinned", name: "Pinned" }, { id: "unread", name: "Unread" }];
   const stickyHeaders = useMemo(() => entries.flatMap((entry, index) => entry.kind === "section" ? [index] : []), [entries]);
   // Public navigation cannot open the native composer. Open a real workspace

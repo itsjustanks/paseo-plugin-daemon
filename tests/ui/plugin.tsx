@@ -7,6 +7,7 @@ import { headlessFixture, fixtureHosts } from "./headless-fixtures";
 import React, { useCallback, useEffect, useState } from "react";
 import { Pressable, Switch, Text, TextInput, View } from "react-native";
 export { TextInput, ScrollView } from "react-native";
+const editedFiles = new Map<string,string>(), removedFiles = new Set<string>();
 export const copyText = (text:string) => navigator.clipboard.writeText(text);
 export const Markdown = ({children}: any) => <Text>{children}</Text>;
 export const defineSubscription = <T,>(value:T) => value;
@@ -166,8 +167,19 @@ const stub = async (name: string, input: any) => {
     totals: { uses: 0, claude: 0, codex: 0, typed: 0 }, state: { state: "off" },
   });
   if (name === "daemon-link.projects.index") return {projects:[{id:"design",name:"Design library",root:"/projects/library"},{id:"studio",name:"Studio",root:"/projects/studio"}]};
-  if (name === "daemon-link.projects.directory") return {entries:input.path?[{name:"tokens.ts",kind:"file"}]:[{name:"src",kind:"folder"},{name:"README.md",kind:"file"}],total:input.path?1:2,next:null};
-  if (name === "daemon-link.projects.file") return {text:"export const spacing = 12;",truncated:false,bytes:26};
+  if (name === "daemon-link.projects.directory") {
+    const entries=(input.path?[{name:"tokens.ts",kind:"file"}]:[{name:"src",kind:"folder"},{name:"README.md",kind:"file"}])
+      .filter(item=>!removedFiles.has([input.path,item.name].filter(Boolean).join("/")));
+    return {entries,total:entries.length,next:null};
+  }
+  if (name === "daemon-link.projects.search") return {paths: ["src/tokens.ts","README.md"].filter(path=>path.toLowerCase().includes(String(input.query).toLowerCase()) && !removedFiles.has(path)),partial:false};
+  if (name === "daemon-link.projects.change") {
+    const path=String(input.path), change=input.change as {kind:string;text?:string;confirmedPath?:string};
+    if(change.kind==="remove" && change.confirmedPath===path) removedFiles.add(path);
+    else if(change.kind==="save") editedFiles.set(path,change.text??"");
+    return {backup:".memories-backup/fixture/copy.bak"};
+  }
+  if (name === "daemon-link.projects.file") return {text:editedFiles.get(String(input.path))??"export const spacing = 12;",truncated:false,bytes:26,revision:"a".repeat(64)};
   if (name === "daemon-link.projects.mcp") return {servers:[{name:"Design database",source:".mcp.json"}],unavailable:[]};
   if (name === "daemon-link.ai-plugins.list") return {plugins:[{id:"claude-layout",name:"Layout review",description:"layout-review@studio",status:"Claude Code · Installed"}],unavailable:[]};
   if (name === "daemon-link.plugins.installed") return [{ id: "daemon-link", name: "Superpowers", description: "Host tools", status: "running" }];

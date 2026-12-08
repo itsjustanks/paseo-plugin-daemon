@@ -1,3 +1,4 @@
+import { registerReplyDraft } from "./client/reply-draft";
 import { registerProviderNavigation } from "./client/provider-subagents";
 import { registerBots } from "./client/bot-ownership";
 import { Projects } from "./client/projects";
@@ -42,6 +43,7 @@ export default function contribute(client: PluginClientContext) {
     locations: ["workspace", "explorer"], Component: props => <MachineSetup {...props} openCopy={openCopy} openModal={openModal} /> });
   client.addCommandCenterItem({ id: "machine-setup", title: "Review machine setup", icon: "Monitor", context: "agent",
     keywords: ["checkout", "repository", "branch", "files", "machine", "worker"], onSelect({ openPanel }) { openPanel("machine-setup"); } });
+  const removeReplyDraft = registerReplyDraft(client);
   const removeMachinePicker = registerMachinePicker(client, () => openMainScreen(client, MAIN_SCREEN, { tab: "connections", open: "add-machine" }), openCopy);
   const closeBots = registerBots(client);
   const removeNestedSidebar = registerNestedSidebar(client, closeBots.shelf);
@@ -84,8 +86,9 @@ export default function contribute(client: PluginClientContext) {
   // A screen and the app's own sidebar row on Paseo 0.11 apps; the surface and sidebar item before.
   // On 0.11 the row also carries a status dot; pressing it opens a quick health check.
   registerMainScreen(client, { id: MAIN_SCREEN, title: "Tools", icon: "Network", Component: Surface, Trailing: makeStatusTrailing(makeQuickHealth(MAIN_SCREEN)) });
+  const layouts = client as unknown as {workspaceLayout?(id:string):{open(target:{panelId:string;params?:{path:string}}):unknown}};
   registerMainScreen(client, { id: "projects", title: "Projects", icon: "Folders",
-    Component: props => <Projects key={props.host.id} {...props}
+    Component: props => <Projects key={props.host.id} {...props} openPanel={layouts.workspaceLayout ? (id,panelId,path)=>layouts.workspaceLayout!(id).open({panelId,...(path?{params:{path}}:{})}) : undefined}
       navigateProject={typeof client.openScreen === "function" ? (project, section) => openMainScreen(client, "projects", project ? {project, ...(section ? {section} : {})} : {}) : undefined}
       open={(id, params) => openMainScreen(client, id, params)} /> });
   client.addCommandCenterItem({ id: "browse-projects", title: "Browse projects", icon: "Folders", context: "global",
@@ -231,7 +234,7 @@ export default function contribute(client: PluginClientContext) {
   const frame = frameScreens(tab => openMainScreen(client, MAIN_SCREEN, tab === "overview" ? {} : { tab }));
   const closeMemories = contributeMemories(client, frame);
   const closeConnectors = contributeConnectors(client, frame);
-  return () => { closeProviderNavigation(); closeBots(); removeMachinePicker?.(); void removeNestedSidebar?.(); closeMemories(); closeConnectors(); stopCrossDaemonSync(); removeBrowserChat(); removeBrowserPresence(); browserNavigation.stop(); removePills(); void removeAttachments(); };
+  return () => { closeProviderNavigation(); closeBots(); removeMachinePicker?.(); removeReplyDraft?.(); void removeNestedSidebar?.(); closeMemories(); closeConnectors(); stopCrossDaemonSync(); removeBrowserChat(); removeBrowserPresence(); browserNavigation.stop(); removePills(); void removeAttachments(); };
 }
 
 /** Asks the daemon for a fresh health check; the screen, panel and sidebar dot then read it. A failure just opens the page as it is. */
