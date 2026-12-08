@@ -4,11 +4,12 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRpc } from "@getpaseo/plugin/client";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { projectSearch, type BrowserProject } from "../shared/project-browser";
-import { Button, HostIcon, Meta, SPACE } from "./kit";
+import { HostIcon, Meta, SPACE } from "./kit";
 import { ProjectRetry } from "./project-row";
 import { ProjectFolderForm } from "./project-folder-form";
 import { useOptionalPaseo } from "./ask";
 import { listConnectorWorkspaces } from "./workspace-tree";
+import { ExplorerAction as Button } from "./explorer/chrome";
 import { Sheet } from "./feedback";
 import { ExplorerBranch, moveTreeFocus } from "./explorer/tree";
 import { NativeProjectFiles } from "./explorer/native-files";
@@ -47,23 +48,23 @@ function ProjectExplorer({ theme, project, hostId, openPanel, navigateWorkspace 
     catch (e) { setNotice(e instanceof Error ? e.message : "This panel is unavailable on the current host."); }
   }
   const editorVisible = wide || (showEditor && !!state.active);
-  return <View onLayout={event => setWide(event.nativeEvent.layout.width >= 760)} style={{ flex: 1, minHeight: 0, gap: SPACE.sm }}>
+  return <View onLayout={event => setWide(event.nativeEvent.layout.width >= 760)} testID="project-files" style={{ flex: 1, minHeight: 0, gap: 0 }}>
     {!!notice && <Text selectable accessibilityLiveRegion="polite" style={{ fontSize: 12, color: theme.colors.foreground }}>{notice}</Text>}
     <View style={{ flex: 1, minHeight: 0, flexDirection: wide ? "row" : "column" }}>
       <View style={{ display: !wide && editorVisible ? "none" : "flex", width: wide ? 280 : "100%", flex: wide ? undefined : 1, minHeight: 0,
-        borderRightWidth: wide ? 1 : 0, borderColor: theme.colors.border, paddingRight: wide ? SPACE.sm : 0, gap: SPACE.sm }}>
-        <View style={{ gap: 4 }}>
-          <Text style={{ fontSize: 11, fontWeight: "600", letterSpacing: 1, color: theme.colors.foregroundMuted }}>EXPLORER</Text>
+        borderRightWidth: wide ? 1 : 0, borderColor: theme.colors.border, backgroundColor: theme.colors.surface1, paddingRight: 0, gap: 0 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 8 }}>
+          <Text style={{ flex: 1, fontSize: 11, fontWeight: "600", letterSpacing: 1, color: theme.colors.foregroundMuted }}>EXPLORER</Text>
           <View style={{ flexDirection: "row", gap: 4 }}>
-          <Button theme={theme} label="New file" icon="FilePlus" onPress={() => setCreating({ path: state.selected, kind: "file" })} />
-          <Button theme={theme} label="New folder" icon="FolderPlus" onPress={() => setCreating({ path: state.selected, kind: "folder" })} />
+          <Button theme={theme} compact={!wide} iconOnly label="New file" icon="FilePlus" onPress={() => setCreating({ path: state.selected, kind: "file" })} />
+          <Button theme={theme} compact={!wide} iconOnly label="New folder" icon="FolderPlus" onPress={() => setCreating({ path: state.selected, kind: "folder" })} />
           </View>
           {workspace && navigateWorkspace && <NativeProjectFiles theme={theme} workspaceId={workspace.id}
             reveal={state.active ?? state.selected} navigate={() => navigateWorkspace(workspace.id)} report={setNotice} />}
         </View>
         <TextInput value={input} onChangeText={setInput} accessibilityLabel="Search project files" placeholder="Search files…"
           autoCapitalize="none" autoCorrect={false} maxLength={256} placeholderTextColor={theme.colors.foregroundMuted}
-          style={{ minHeight: 36, color: theme.colors.foreground, borderWidth: 1, borderRadius: 6, borderColor: theme.colors.border, paddingHorizontal: 8 }} />
+          style={{ minHeight: wide ? 28 : 36, color: theme.colors.foreground, borderBottomWidth: 1, borderColor: theme.colors.border, paddingHorizontal: 8, fontSize: 12 }} />
         {creating !== null && <View style={{ gap: SPACE.sm }}>
           <Meta theme={theme}>New {creating.kind} in {creating.path || project.name}</Meta>
           <ProjectFolderForm key={`${creating.kind}:${creating.path}`} kind={creating.kind} theme={theme} projectId={project.id} parent={creating.path} close={() => setCreating(null)} created={path => {
@@ -92,20 +93,20 @@ function ProjectExplorer({ theme, project, hostId, openPanel, navigateWorkspace 
               }
             } }} role="treeitem" accessibilityLabel={`Project root ${project.name}`} accessibilityState={{ selected: state.selected === "", expanded: state.expanded.includes("") }}
               onPress={() => { setReveal(null); setState(previous => ({ ...previous, selected: "", expanded: previous.expanded.includes("") ? previous.expanded.filter(path => path !== "") : ["", ...previous.expanded] })); }}
-              style={{ minHeight: 36, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: state.selected === "" ? theme.colors.surface2 : "transparent" }}>
+              style={{ minHeight: wide ? 26 : 36, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: state.selected === "" ? theme.colors.surface2 : "transparent" }}>
               {HostIcon && <HostIcon name={state.expanded.includes("") ? "ChevronDown" : "ChevronRight"} size={14} color={theme.colors.foregroundMuted} />}
               <Text numberOfLines={1} style={{ color: theme.colors.foreground, fontSize: 13, fontWeight: "600" }}>{project.name}</Text>
             </Pressable>
-            {state.expanded.includes("") && <ExplorerBranch theme={theme} projectId={project.id} base={base} path="" depth={1}
+            {state.expanded.includes("") && <ExplorerBranch theme={theme} projectId={project.id} base={base} path="" depth={0} compact={!wide}
               expanded={state.expanded} selected={state.selected} active={state.active} reveal={reveal} open={open}
               select={path => setState(previous => ({ ...previous, selected: path }))}
               toggle={path => { setReveal(null); setState(previous => ({ ...previous, expanded: previous.expanded.includes(path) ? previous.expanded.filter(item => item !== path) : [...previous.expanded, path] })); }} />}
           </View>}
         </ScrollView>
       </View>
-      <View style={{ display: editorVisible ? "flex" : "none", flex: 1, minWidth: 0, minHeight: 0, paddingLeft: wide ? SPACE.md : 0, gap: SPACE.sm }}>
-        {!wide && <Button theme={theme} label="Back to Explorer" icon="ArrowLeft" onPress={() => setShowEditor(false)} />}
-        {state.tabs.length > 0 && <ScrollView horizontal role="tablist" accessibilityLabel="Open files" style={{ flexGrow: 0 }} contentContainerStyle={{ alignItems: "center" }}>
+      <View style={{ display: editorVisible ? "flex" : "none", flex: 1, minWidth: 0, minHeight: 0, paddingLeft: 0, gap: 0 }}>
+        {!wide && <Button theme={theme} compact label="Back to Explorer" icon="ArrowLeft" onPress={() => setShowEditor(false)} />}
+        {state.tabs.length > 0 && <ScrollView horizontal role="tablist" accessibilityLabel="Open files" style={{ flexGrow: 0, borderBottomWidth: 1, borderColor: theme.colors.border }} contentContainerStyle={{ alignItems: "center" }}>
           {state.tabs.map(path => <View key={path} style={{ flexDirection: "row", alignItems: "center", borderBottomWidth: 2, borderColor: state.active === path ? theme.colors.accent : "transparent", backgroundColor: state.active === path ? theme.colors.surface1 : "transparent" }}>
             <Pressable {...{ onKeyDown: (event: any) => {
                 if (event.key === " " || event.key === "Enter") { event.preventDefault(); open(path); }
@@ -117,17 +118,17 @@ function ProjectExplorer({ theme, project, hostId, openPanel, navigateWorkspace 
                   event.currentTarget?.closest('[role="tablist"]')?.querySelectorAll('[role="tab"]')[next]?.focus();
                 }
               } }} accessibilityRole="tab" accessibilityLabel={path} accessibilityState={{ selected: state.active === path }} onPress={() => open(path)}
-              style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: 40, paddingHorizontal: 10 }}>
+              style={{ flexDirection: "row", alignItems: "center", gap: 6, minHeight: wide ? 32 : 44, paddingHorizontal: 8 }}>
               {HostIcon && <HostIcon name={fileIcon(path)} size={14} color={theme.colors.foregroundMuted} />}
               <Text style={{ color: theme.colors.foreground, fontSize: 13 }}>{fileName(path)}{status[path]?.dirty ? " •" : ""}</Text>
             </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Close ${path}`} disabled={status[path]?.busy} onPress={() => { if (status[path]?.dirty) setClosing(path); else setState(previous => closeFile(previous, path)); }} style={{ padding: 10 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={`Close ${path}`} disabled={status[path]?.busy} onPress={() => { if (status[path]?.dirty) setClosing(path); else setState(previous => closeFile(previous, path)); }} style={{ padding: 8, minHeight: wide ? 32 : 44, minWidth: wide ? 28 : 44, justifyContent: "center" }}>
               {HostIcon ? <HostIcon name="X" size={14} color={theme.colors.foregroundMuted} /> : <Text style={{ color: theme.colors.foreground }}>×</Text>}
             </Pressable>
           </View>)}
         </ScrollView>}
         {state.tabs.map(path => <ExplorerEditor key={path} theme={theme} projectId={project.id} path={path} base={base}
-          active={state.active === path} autoEdit={newFile === path} onStatus={onStatus} openNative={workspace && openPanel ? () => launch(path) : undefined}
+          compact={!wide} active={state.active === path} autoEdit={newFile === path} onStatus={onStatus} openNative={workspace && openPanel ? () => launch(path) : undefined}
           changed={(removed, backup) => { setNotice(removed ? `Removed ${path}${backup ? `. Recoverable copy: ${backup}` : ""}` : `Saved ${path}`); if (removed) setState(previous => closeFile(previous, path)); }} />)}
         {!state.active && <View style={{ flex: 1, justifyContent: "center", alignItems: "center", gap: SPACE.sm }}>
           {HostIcon && <HostIcon name="Files" size={32} color={theme.colors.foregroundMuted} />}
