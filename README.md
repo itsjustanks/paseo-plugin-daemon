@@ -4,6 +4,7 @@ Open **Projects** in the sidebar or **Browse projects** in Command Center. Searc
 projects by name or folder. Open a project to browse files, preview text and images, inspect its skills,
 or see its MCPs and inherited user connectors. **Tools → Storage** shows disk use and running apps.
 **Plugins** brings together AI provider plugins, skills and connectors.
+Open the Skills or Connectors tab for its full management page and subpages.
 Manage Paseo extensions in **Settings → Plugins**.
 
 Use **Plugins** in the Paseo sidebar to search installed plugins, connectors and skills on the selected host.

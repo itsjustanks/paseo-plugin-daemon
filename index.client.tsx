@@ -91,7 +91,7 @@ export default function contribute(client: PluginClientContext) {
   client.addCommandCenterItem({ id: "browse-projects", title: "Browse projects", icon: "Folders", context: "global",
     keywords: ["files", "folders", "projects", "skills", "connectors"], onSelect(command) { openMainScreen(command, "projects"); } });
   registerMainScreen(client, { id: "plugins", title: "Plugins", icon: "Puzzle",
-    Component: props => <PluginsDirectory key={props.host.id} {...props} open={(id, params) => openMainScreen(client, id, params)} /> });
+    Component: props => <PluginsDirectory key={props.host.id} {...props} navigate={typeof client.openScreen === "function" ? params => openMainScreen(client, "plugins", params) : undefined} open={(id, params) => openMainScreen(client, id, params)} /> });
   client.addCommandCenterItem({ id: "open-plugins-directory", title: "Open Plugins", icon: "Puzzle", context: "global",
     keywords: ["skills", "connectors", "MCP", "catalog", "directory"], onSelect(command) { openMainScreen(command, "plugins"); } });
   client.addWorkspacePanel({

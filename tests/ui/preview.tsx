@@ -4,6 +4,7 @@ import { SkillsSurface } from "../../client/memories/skills-surface";
 import { McpSurface } from "../../client/connectors/mcp";
 import { MachineSetup } from "../../client/machine-setup";
 import { registerProviderNavigation } from "../../client/provider-subagents";
+import { renameFixtureChat } from "./sidebar-fixture";
 import { registerNestedSidebar } from "../../client/nested-sidebar";
 import type { Ref } from "../../client/sidebar-hierarchy";
 import { DiskBrowserSection } from "../../client/disk-browser";
@@ -28,7 +29,7 @@ const params = new URLSearchParams(location.search);
 if (params.has("providerChildren")) {
   const stop = registerProviderNavigation({
     paseo: { hosts: { list: async () => ({ self: { serverId: "Studio" } }) } },
-    rpc: async (_contract: unknown, input: { agentId: string }) => ({ children: input.agentId === "review"
+    rpc: async (contract: {name:string}, input: { agentId: string; title:string }) => contract.name === "daemon-link.sidebar.rename-chat" ? renameFixtureChat(input.agentId,input.title) : ({ children: input.agentId === "review"
       ? ["Review links", "Check styles", "Check spacing", "Review labels", "Check contrast", "Check keyboard"].map((title, i) =>
         ({ id: "fixture-child-" + i, parent: i === 5 ? "fixture-child-3" : null, title, status: "completed" })) : [] }),
     workspaceLayout: () => ({ open: (target: { panelId: string; params: Record<string,string> }) => {
@@ -71,7 +72,7 @@ function Preview() {
       route.get("screen") === "mcp" ? <McpSurface {...host} params={Object.fromEntries(route)} /> :
       view === "projects" ? <Projects {...host} params={Object.fromEntries(route)} open={routeTo}
         navigateProject={(project,section)=>routeTo("projects",project?{project,...(section?{section}:{})}:{})}/> :
-      <PluginsDirectory {...host} open={routeTo} /> :
+      <PluginsDirectory {...host} params={Object.fromEntries(route)} navigate={params=>routeTo("plugins",params)} open={routeTo} /> :
       view === "machine-setup" ? <MachineSetup {...host} context="agent" agentId="a1" workspaceId="ws-fixture"
       openCopy={() => location.assign("/?tab=overview&open=sync")} openModal={() => location.assign("/?tab=connections&open=sandboxes")} /> : view === "tree" ? <Sidebar theme={host.theme} layout={host.layout} active={{ agent: selection?.kind === "agent" ? selection : null, workspace: selection?.kind === "workspace" ? selection : null }} navigation={{ openAgent: setSelection, openWorkspace: setSelection, openProject: setSelection }} /> : view === "disk-browser" ? <TokensProvider value={tokens(host.theme as never, compact)}><DiskBrowserSection hostId="preview" initiallyOpen /></TokensProvider> : view === "burn" ? <ChatBurn {...host} context="agent" workspaceId="ws-fixture" agentId="a1" /> : view === "guest" ? <GuestPanel {...host} context="agent" workspaceId="fixture" agentId="fixture" /> : view === "chat" ? <BrowserChatPreview {...host} theme={host.theme as never} /> : params.has("managed") ? <WorkspaceBrowserPanel {...host} context="workspace" workspaceId="ws-fixture" /> : view === "browser" ? <BrowserWorkspacePanel {...host} context="workspace" workspaceId={params.get("workspace") ?? "ws-fixture"} /> : view === "panel" ? <WorkspacePanel {...host} context="workspace" workspaceId="ws-fixture" onWatchBrowser={onWatchBrowser} /> : view === "settings" ? <HostsSettings {...host} category={params.get("category") === "sidebar" ? "sidebar" : undefined} /> : view === "popover" ? <div style={{ maxWidth: 380, margin: 24, background: colors.surface1, border: `1px solid ${colors.border}`, borderRadius: 12 }}><QuickHealth theme={host.theme as never} close={() => {}} openScreen={() => {}} /></div> : <DaemonSurface {...host} shortcuts onWatchBrowser={onWatchBrowser} params={{ tab: route.get("tab") ?? "overview", open: route.get("open") ?? "" }} onNavigate={(tab, fold) => { const url = new URL(location.href); url.searchParams.set("tab", tab); if (fold) url.searchParams.set("open", fold); else url.searchParams.delete("open"); history.pushState(null, "", url); setRoute(new URLSearchParams(url.search)); }} />}
     </div>

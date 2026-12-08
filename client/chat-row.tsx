@@ -1,10 +1,10 @@
 import { chatIndent } from "./design";
-import { ProviderChildren, useProviderNavigation } from "./provider-subagents";
+import { ProviderChildren, renameNativeChat, useProviderNavigation } from "./provider-subagents";
 import { useMemo, useRef, useState } from "react";
 import { Image, PanResponder, Platform, Pressable, Text, TextInput, View } from "react-native";
 import { Icon } from "@getpaseo/plugin/client/react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
-import { applyChatAction, horizontalSwipe, type ChatAction } from "./chat-sidebar-actions";
+import { applyChatAction, renameWorkspace, horizontalSwipe, type ChatAction } from "./chat-sidebar-actions";
 import type { ChatRowData, WorkspaceRowData } from "./chat-sidebar-model";
 import { validAvatar } from "../shared/chat-sidebar-preferences";
 import type { ViewProps } from "./sidebar-sdk";
@@ -58,7 +58,7 @@ export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar 
   const status = workspace ? row.status : item.status;
   const unread = workspace ? row.unread : item.unread;
   const targetLabel = workspace ? "workspace " + title : title;
-  const [panel, setPanel] = useState<"actions" | "archive" | "project" | "workspace">("actions");
+  const [panel, setPanel] = useState<"actions" | "archive" | "project" | "workspace" | "rename">("actions");
   const [draft, setDraft] = useState(""), [error, setError] = useState(""), [pending, setPending] = useState(false);
   const busy = useRef(false);
   const active = workspace ? view.active.workspace?.key === item.workspace.key : view.active.agent?.key === item.key;
@@ -114,9 +114,16 @@ export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar 
   function avatarEditor(which: "project" | "workspace") {
     setDraft(avatars[which === "project" ? projectKey : workspaceKey] || ""); setPanel(which); setError("");
   }
+  const renameLabel = workspace ? "Rename workspace" : "Rename chat";
+  async function saveTitle() {
+    const name = draft.trim();
+    if (!name || name === title || busy.current) return;
+    await run(() => row.kind === "workspace" ? renameWorkspace(row.item, name) : renameNativeChat(row.item, name), close);
+  }
   const actions: MenuAction[] = [
     {label:item.pinned ? "Unpin workspace" : "Pin workspace",icon:item.pinned ? "PinOff" : "Pin",run:() => void act(item.pinned ? "unpin" : "pin")},
     ...(!workspace ? [{label:item.unread ? "Mark read" : "Mark unread",icon:item.unread ? "MailOpen" : "Mail",run:() => void act(item.unread ? "read" : "unread")}] : []),
+    {label:renameLabel,icon:"Pencil",run:() => { setDraft(title); setError(""); setPanel("rename"); }},
     {label:"Project avatar",icon:"Image",run:() => avatarEditor("project")},
     {label:"Workspace avatar",icon:"Image",run:() => avatarEditor("workspace")},
     {label:"Archive workspace",icon:"Archive",danger:true,divider:true,run:() => setPanel("archive")},
@@ -151,10 +158,18 @@ export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar 
     {row.kind === "chat" && providerBranch && open &&
       <ProviderChildren item={row.item} view={view} depth={depth} onCount={setProviderCount} />}
     {editing && panel === "actions" && <ChatContextMenu title={title} colors={colors} anchor={anchor} actions={actions} error={error} close={close} />}
-    {editing && panel !== "actions" && <Sheet open title={title} busy={pending} onClose={close}
+    {editing && panel !== "actions" && <Sheet open title={panel === "rename" ? renameLabel : title} busy={pending} onClose={close}
       colors={{ surface: colors.surface1, border: colors.border, foreground: colors.foreground }}>
       <View style={{ gap: 6, paddingVertical: 8 }}>
-      {panel === "archive" ? <>
+      {panel === "rename" ? <>
+        <TextInput accessibilityLabel={workspace ? "Workspace name" : "Chat name"} autoFocus selectTextOnFocus
+          value={draft} onChangeText={setDraft} editable={!pending} returnKeyType="done" onSubmitEditing={() => void saveTitle()}
+          style={{ minHeight: 44, fontSize: 14, paddingHorizontal: 10, color: colors.foreground, borderWidth: 1, borderColor: colors.border, borderRadius: 8 }} />
+        <View style={{ flexDirection: "row" }}>
+          <RowButton label="Cancel" colors={colors} disabled={pending} press={close} />
+          <RowButton label="Save name" colors={colors} disabled={pending || !draft.trim() || draft.trim() === title} press={() => void saveTitle()} />
+        </View>
+      </> : panel === "archive" ? <>
         <Text style={{ fontSize: 14, color: colors.foreground }}>Archive {item.workspaceName} on {item.workspace.hostId}? This archives every chat in the workspace. Paseo may remove its worktree.</Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap" }}><RowButton label="Cancel" colors={colors} disabled={pending} press={() => setPanel("actions")} />
           <RowButton label="Confirm archive" colors={colors} danger disabled={pending} press={() => void act("archive")} /></View>

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { Platform, Pressable, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import type { PluginClientContext } from "@getpaseo/plugin/client";
-import { providerChildren, type ProviderChild } from "../shared/provider-subagents";
+import { providerChildren, renameChat, type ProviderChild } from "../shared/provider-subagents";
 import type { ChatItem } from "./chat-sidebar-model";
 import { indexTree } from "./workspace-tree-model";
 import { Icon } from "@getpaseo/plugin/client/react-native";
@@ -29,6 +29,12 @@ export function registerProviderNavigation(client: PluginClientContext) {
     }).catch(() => {});
   }
   return () => { disposed = true; if (id && clients.get(id) === api) { clients.delete(id); announce(); } };
+}
+
+export async function renameNativeChat(item: ChatItem, title: string) {
+  const client = clients.get(item.ref.hostId);
+  if (!client || item.workspace.hostId !== item.ref.hostId) throw Error("This chat’s host is unavailable.");
+  await client.rpc(renameChat, {hostId:item.ref.hostId, workspaceId:item.workspace.id, agentId:item.ref.id, title});
 }
 
 export function useProviderNavigation(host: string) {

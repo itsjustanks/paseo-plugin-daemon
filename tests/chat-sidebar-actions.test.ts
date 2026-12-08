@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
 const host = vi.hoisted(() => ({ api: vi.fn(), agent: vi.fn(), workspace: vi.fn(), setMetadata: vi.fn(), setPinned: vi.fn(), archive: vi.fn() }));
 vi.mock("@getpaseo/plugin/client", () => ({ getPaseoClient: host.api }));
-import { applyChatAction, horizontalSwipe, unreadField } from "../client/chat-sidebar-actions";
+import { applyChatAction, renameWorkspace, horizontalSwipe, unreadField } from "../client/chat-sidebar-actions";
 import type { ChatItem } from "../client/chat-sidebar-model";
 
 it("writes the selected host and entity only, and surfaces rejected archive results", async () => {
@@ -27,4 +27,14 @@ it("pins and archives an empty genuine workspace using its own host without fabr
   await applyChatAction(item,"pin"); await applyChatAction(item,"archive");
   expect(host.workspace).toHaveBeenLastCalledWith("empty");
   await expect(applyChatAction(item,"unread")).rejects.toThrow("no selected chat");
+});
+
+it("persists the selected workspace name using its own host", async () => {
+  const setTitle = vi.fn().mockResolvedValue({title:"New name"});
+  host.api.mockReturnValue({workspaces:{ref:host.workspace}});
+  host.workspace.mockReturnValue({setTitle});
+  await renameWorkspace({workspace:{id:"checkout",hostId:"peer"}} as never,"New name");
+  expect(host.api).toHaveBeenLastCalledWith("peer");
+  expect(host.workspace).toHaveBeenLastCalledWith("checkout");
+  expect(setTitle).toHaveBeenCalledWith("New name");
 });

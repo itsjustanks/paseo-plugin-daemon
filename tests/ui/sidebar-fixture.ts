@@ -76,6 +76,11 @@ function subscribe(listener: () => void) {
   return () => { listeners.delete(listener); };
 }
 function update() { version++; for (const listener of listeners) listener(); }
+export function renameFixtureChat(id:string,title:string) {
+  const chat=agents.find(a=>a.ref.id===id);
+  if(!chat) throw Error("Unknown chat");
+  chat.title=title; update(); return {title};
+}
 export function getPaseoClient(host: string) {
   if (host !== "Studio") throw Error("Unknown fixture host");
   return {
@@ -84,7 +89,7 @@ export function getPaseoClient(host: string) {
     } }) },
     workspaces: { ref: (id: string) => {
       const workspace = workspaces.find(w => w.ref.id === id)!;
-      return { async setPinned(pinned: boolean) { Object.assign(workspace, { pinnedAt: pinned ? "now" : null }); update(); },
+      return { async setTitle(title:string) { Object.assign(workspace,{title}); update(); return {title}; }, async setPinned(pinned: boolean) { Object.assign(workspace, { pinnedAt: pinned ? "now" : null }); update(); },
         async archive() { Object.assign(workspace, { archivingAt: "now" }); update(); return {error:null}; } };
     } },
   };
