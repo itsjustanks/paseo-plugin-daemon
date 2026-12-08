@@ -1,11 +1,13 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { Pressable, Text, View } from "react-native";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Platform, Pressable, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import type { PluginClientContext } from "@getpaseo/plugin/client";
 import { providerChildren, type ProviderChild } from "../shared/provider-subagents";
 import type { ChatItem } from "./chat-sidebar-model";
 import { indexTree } from "./workspace-tree-model";
 import { Icon } from "@getpaseo/plugin/client/react-native";
+import { ChatContextMenu, type FocusTarget, type MenuAnchor } from "./chat-context-menu";
+import { copyToClipboard } from "./feedback";
 import { chatIndent } from "./design";
 import type { ViewProps } from "./sidebar-sdk";
 
@@ -49,6 +51,8 @@ export function providerRows(children: readonly ProviderChild[]) {
 
 export function ProviderChildren({ item, view, depth, onCount }: { item: ChatItem; view: ViewProps; depth: number; onCount?(direct: number): void }) {
   const api = clients.get(item.ref.hostId);
+  const [menu, setMenu] = useState<{child: ProviderChild; point: MenuAnchor; source?: FocusTarget}>();
+  const triggers = useRef(new Map<string, FocusTarget>());
   const [folded, setFolded] = useState<ReadonlySet<string>>(() => new Set());
   const [problem, setProblem] = useState("");
   const result = useQuery({ queryKey: ["superpowers-provider-subagents", item.ref.hostId, item.workspace.id, item.ref.id],
@@ -69,13 +73,39 @@ export function ProviderChildren({ item, view, depth, onCount }: { item: ChatIte
   for (const {child, depth: level} of rows) {
     if (level && child.parent) childCounts.set(child.parent, (childCounts.get(child.parent) ?? 0) + 1);
   }
+  function showActions(child: ProviderChild, point?: MenuAnchor, suffix = "row") {
+    const source = triggers.current.get(child.id + ":" + suffix);
+    const show = (anchor: MenuAnchor) => { setProblem(""); setMenu({child, point: anchor, source}); };
+    if (point) show(point);
+    else if (source?.measureInWindow) source.measureInWindow((x, y, width, height) => show({x, y, width, height}));
+    else show({x: 12, y: 12});
+  }
+  function closeActions() {
+    const source = menu?.source;
+    setMenu(undefined);
+    setTimeout(() => source?.focus?.(), 0);
+  }
+  function openChild(child: ProviderChild) {
+    try {
+      if (!api) throw new Error();
+      view.navigation.openWorkspace(item.workspace);
+      api.workspaceLayout(item.workspace.id).open({panelId: "paseo/subagent", params: {parentAgentId: item.ref.id, subagentId: child.id}});
+      setProblem("");
+    } catch { setProblem("Could not open the subagent on this host."); }
+  }
+  function remember(key: string, target: FocusTarget | null) {
+    if (target) triggers.current.set(key, target);
+    else triggers.current.delete(key);
+  }
   let foldedAt = Infinity;
   return <View>{rows.map(({child, depth: level}) => {
     if (level > foldedAt) return null;
     const collapsed = folded.has(child.id);
     foldedAt = collapsed ? level : Infinity;
     const count = childCounts.get(child.id) ?? 0;
-    return <View key={child.id} style={{ flexDirection: "row", alignItems: "center", borderLeftWidth: 1,
+    return <View key={child.id} {...(Platform.OS === "web" ? {onContextMenu: (e: {clientX: number; clientY: number; preventDefault(): void}) => {
+      e.preventDefault(); showActions(child, {x: e.clientX, y: e.clientY});
+    }} : {})} style={{ flexDirection: "row", alignItems: "center", borderLeftWidth: 1,
       borderColor: colors.border, marginLeft: chatIndent(depth + level + 1) - chatIndent(depth) }}>
       {count > 0 ? <Pressable accessibilityRole="button" accessibilityState={{expanded: !collapsed}}
         accessibilityLabel={(collapsed ? "Expand " : "Collapse ") + child.title + " subagents"}
@@ -88,22 +118,34 @@ export function ProviderChildren({ item, view, depth, onCount }: { item: ChatIte
         <Icon name={collapsed ? "ChevronRight" : "ChevronDown"} size={12} color={colors.foregroundMuted} />
         <Text style={{fontSize: 10, color: colors.foregroundMuted}}>{count}</Text>
       </Pressable> : <View style={{width: 44}} />}
-      <Pressable accessibilityRole="button" accessibilityLabel={child.title + ", subagent, " + child.status}
-        onPress={() => {
-          try {
-            if (!api) throw new Error();
-            view.navigation.openWorkspace(item.workspace);
-            api.workspaceLayout(item.workspace.id).open({ panelId: "paseo/subagent", params: { parentAgentId: item.ref.id, subagentId: child.id } });
-            setProblem("");
-          } catch { setProblem("Could not open the subagent on this host."); }
-        }}
+      <Pressable ref={node => remember(child.id + ":row", node)} accessibilityRole="button" accessibilityLabel={child.title + ", subagent, " + child.status}
+        {...(Platform.OS === "web" ? {onKeyDown: (e: {key: string; shiftKey?: boolean; preventDefault(): void}) => {
+          if (e.key === "ContextMenu" || e.key === "F10" && e.shiftKey) { e.preventDefault(); showActions(child); }
+        }} : {})}
+        onPress={() => openChild(child)}
+        onLongPress={e => showActions(child, {x: e.nativeEvent.pageX, y: e.nativeEvent.pageY})}
         style={({pressed}) => ({flex: 1, minWidth: 0, minHeight: 44, justifyContent: "center",
           paddingHorizontal: 4, paddingVertical: 6, gap: 4, backgroundColor: pressed ? colors.surface2 : "transparent"})}>
         <Text numberOfLines={2} style={{color: colors.foreground, fontSize: 13, lineHeight: 20, fontWeight: "500"}}>{child.title}</Text>
         <Text style={{color: colors.foregroundMuted, fontSize: 12, lineHeight: 17}}>Subagent · {child.status}</Text>
       </Pressable>
+      <Pressable ref={node => remember(child.id + ":actions", node)} accessibilityRole="button"
+        accessibilityLabel={"Actions for subagent " + child.title}
+        accessibilityState={{expanded: menu?.child.id === child.id}}
+        onPress={() => showActions(child, undefined, "actions")}
+        style={{width: 44, minHeight: 44, alignItems: "center", justifyContent: "center"}}>
+        <Icon name="Ellipsis" size={17} color={colors.foregroundMuted} />
+      </Pressable>
     </View>;
   })}
-    {!!problem && <Text accessibilityRole="alert" style={{ color: colors.statusDanger }}>{problem}</Text>}
+    {menu && <ChatContextMenu title={menu.child.title} anchor={menu.point} colors={colors} error={problem} close={closeActions}
+      actions={[
+        {label: "Open subagent", icon: "MessageSquare", run: () => { setMenu(undefined); openChild(menu.child); }},
+        {label: "Copy subagent ID", icon: "Copy", run: async () => {
+          if (await copyToClipboard(menu.child.id)) closeActions();
+          else setProblem("Could not copy the subagent ID.");
+        }},
+      ]} />}
+    {!!problem && !menu && <Text accessibilityRole="alert" style={{ color: colors.statusDanger }}>{problem}</Text>}
   </View>;
 }

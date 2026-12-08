@@ -108,3 +108,5 @@ Paseo subagent tab. The disclosure includes direct provider children once loaded
 and child workspaces keep their own identities, even when they have the same title. Native touch/screen-
 reader behavior requires device
 validation; the web fixture covers desktop and phone widths with synthetic data.
+
+Right-click or long-press a provider subagent to open its tab or copy its session ID.
