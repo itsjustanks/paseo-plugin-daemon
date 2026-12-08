@@ -9,7 +9,29 @@ connection; it does not create a second vault or move encryption keys.
 Open **Secrets**, or select **Open Secrets** in Command Center.
 On a paired client, use the native host picker to select the machine that owns the records.
 
-## Agent workflow
+## One-time access from a chat
+
+In **Secrets → Manage access**, turn on **Secrets MCP** for the owning host.
+New eligible chats receive the local `superpowers-secrets` MCP. Each installed
+host has its own setting, vault and request queue.
+
+1. The agent calls `secrets_search` to find names and credential types.
+2. The agent calls `secrets_request` with one exact name, one field and its purpose.
+3. Open **Secrets → Review requests** on that host. Check the name, field,
+   origin, purpose and expiry, then choose **Approve once** or **Deny request**.
+4. The originating MCP process calls `secrets_collect`. An approved value can
+   appear in the agent transcript. The claim expires after two minutes and
+   is consumed on delivery. Credential rotation, a host access-setting change
+   or a plugin restart invalidates the claim.
+
+MCP discovery exposes names and kinds. Approval covers only the selected
+field, such as a login password or an SSH username. Dismissing the review
+leaves the request pending until expiry. The origin identifies the local
+MCP process by its private capability. It does not authenticate a model
+or a chat title. Full-access local shells and trusted daemon administrators
+retain their existing OS and vault privileges.
+
+## Owner workflow
 
 1. Identify the owning daemon from the task. Open `/vault` in that owner's
    context, then filter the catalogue by name/type. Discovery returns only
@@ -51,5 +73,4 @@ History accepts older rows without purpose. Internal existing consumers such as
 Modal continue to work, with null purpose for their pre-existing call path.
 New issuance clients must supply purpose. Deploy the matching client and server together.
 
-Paseo supports masked requests in the UI and named issuance through the plugin RPC.
-Agent-side credential tools and interactive secure input are available in BB.
+Paseo supports masked entry in the owner UI and one-time named field retrieval through its local Secrets MCP.

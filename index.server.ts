@@ -24,6 +24,7 @@ import { registerChatPages } from "./server/chat-page";
 import { createDiskBrowser } from "./server/disk-browser";
 import { diskBrowseRoots, diskBrowseList, diskBrowseMeasure, diskBrowseStatus, diskBrowseCancel } from "./shared/disk-browser";
 import { registerGuestViews } from "./server/guest";
+import { registerSecrets } from "./server/secrets-integration";
 import { registerEnvCatalogue } from "./server/env-catalog";
 import { registerSandboxes } from "./server/sandboxes";
 import { registerZeroSubUsage } from "./server/zerosub-usage";
@@ -206,6 +207,7 @@ export default function contribute(server: PluginServerContext) {
   registerProviderChildren(server);
   const closeBots = registerBots(server);
   registerEnvCatalogue(server);
+  const closeSecrets = registerSecrets(server);
   registerChatPages(server);
   const closeGuests = registerGuestViews(server);
   const boxes = registerSandboxes(server);
@@ -216,7 +218,7 @@ export default function contribute(server: PluginServerContext) {
   return () => stopActiveWork({
     cross: stopCrossDaemon, recovery: closeRecovery,
     housekeeping: () => runtime.housekeeper.close(),
-    cancel: [closeAgentControls, closeBots, () => closeOperations?.(), () => diskBrowser.close(), closeGuests, closeMemories, closeConnectors, removeHooks, removeDefaultInstructions, removeResourceGuidance, () => { if (typeof offArchived === "function") offArchived(); }, unsubscribe,
+    cancel: [closeSecrets, closeAgentControls, closeBots, () => closeOperations?.(), () => diskBrowser.close(), closeGuests, closeMemories, closeConnectors, removeHooks, removeDefaultInstructions, removeResourceGuidance, () => { if (typeof offArchived === "function") offArchived(); }, unsubscribe,
       () => health.close(), () => runtime.guard?.close(), () => runtime.processes.close()],
     close: [ () => runtime.disk.close(), () => runtime.links.close(), () => runtime.peers.close(), () => runtime.transfers.close()],
   }).then(() => undefined);
