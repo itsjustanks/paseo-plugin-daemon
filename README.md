@@ -775,7 +775,7 @@ The transfer implementation here uses the plugin’s relay and separate per-proj
 
 [MIT](LICENSE)
 
-In **Settings → Sidebar**, choose **Chats** for project filters, Attention and expandable chat rows.
-Use **Browse workspace tree** for the full hierarchy.
+In **Settings → Sidebar**, choose **Chats** for activity filters and expandable chat rows.
+Open **Group chats → Browse project hierarchy** for the full tree.
 Expand a project, workspace or chat to see its children. Selecting a chat or workspace opens it in Paseo.
 A workspace created by a subagent appears under the creating chat when the host supplies that relationship.

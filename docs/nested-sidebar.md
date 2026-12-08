@@ -8,10 +8,11 @@ chats remain inside the owning workspace; sibling chats and independent roots st
 Missing, archived or cross-host parent refs leave a workspace at the root. Names and directory
 paths never manufacture lineage. Background helpers stay hidden.
 
-**All** groups workspaces by activity. The active workspace opens automatically.
+Use **All**, **Attention**, **Pinned** or **Unread** to filter the list. Activity headings stick as you scroll.
+The active workspace opens automatically.
 Search by workspace, project, branch or chat name to reveal matching chats
-and their parents. Clearing the search restores your folds. The plus button
-opens Paseo’s new-workspace composer for the chosen project.
+and their parents. Clearing the search restores your folds. Use the folder button
+to open a workspace, then start a chat from its native composer.
 
 On compact screens the sidebar occupies the full window. A wide, docked
 sidebar has a resize grip when Paseo manages its width.
@@ -20,7 +21,7 @@ The sidebar follows the selected Paseo appearance. Tools also offers **Chats Dar
 and **Chats Light** under Settings → Appearance on clients with plugin themes.
 Choosing one applies its palette to the app, including the sidebar.
 
-**Browse workspace tree** opens the previous hierarchical view.
+Open **Group chats → Browse project hierarchy** to explore the whole tree.
 
 Branches start folded to keep large project lists compact. The active workspace
 or chat opens its ancestor branch when selection changes. You can fold it again;

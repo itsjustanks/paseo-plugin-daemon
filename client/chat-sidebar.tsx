@@ -37,7 +37,7 @@ const workspaceQuery: Parameters<typeof sidebarSdk.useWorkspaces>[0] = {
 };
 
 
-export function ChatList({ view }: { view: ViewProps; openTree(): void }) {
+export function ChatList({ view, openTree }: { view: ViewProps; openTree(): void }) {
   const { theme } = view, { colors } = theme;
   const [query, setQuery] = useState(""), [selected, select] = useState("all"), [choosing, choose] = useState(false);
   const [expansions, expand] = useState<ReadonlyMap<string, boolean>>(() => new Map());
@@ -109,7 +109,7 @@ export function ChatList({ view }: { view: ViewProps; openTree(): void }) {
       <SidebarAction theme={theme} label={activeWorkspace ? "Open selected workspace" : "Choose workspace"} icon="FolderOpen" onPress={openWorkspace} />
     </View>
     {!!actionError && <Text accessibilityRole="alert" style={{color:colors.statusDanger}}>{actionError}</Text>}
-    {groupPicker && <ChatGroupingSheet theme={theme} prefs={prefs} close={() => pickGroup(false)} />}
+    {groupPicker && <ChatGroupingSheet theme={theme} prefs={prefs} openTree={() => { pickGroup(false); openTree(); }} close={() => pickGroup(false)} />}
     <View><ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: "center", gap: 5, paddingHorizontal: 8 }}>
       {tabs.map(t => <Pressable key={t.id} accessibilityRole="tab" accessibilityState={{ selected: t.id === folder }} accessibilityLabel={t.name} onPress={() => select(t.id)}
         style={{ minHeight: 44, justifyContent: "center" }}><View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 11, paddingVertical: 4, borderRadius: 20, backgroundColor: t.id === folder ? colors.foreground : colors.surface1 }}>
