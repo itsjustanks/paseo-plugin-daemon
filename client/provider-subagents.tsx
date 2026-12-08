@@ -5,7 +5,8 @@ import type { PluginClientContext } from "@getpaseo/plugin/client";
 import { providerChildren, type ProviderChild } from "../shared/provider-subagents";
 import type { ChatItem } from "./chat-sidebar-model";
 import { indexTree } from "./workspace-tree-model";
-import { treeIndent } from "./design";
+import { Icon } from "@getpaseo/plugin/client/react-native";
+import { chatIndent } from "./design";
 import type { ViewProps } from "./sidebar-sdk";
 
 type HostClient = Pick<PluginClientContext, "rpc"> & {
@@ -48,6 +49,7 @@ export function providerRows(children: readonly ProviderChild[]) {
 
 export function ProviderChildren({ item, view, depth, onCount }: { item: ChatItem; view: ViewProps; depth: number; onCount?(direct: number): void }) {
   const api = clients.get(item.ref.hostId);
+  const [folded, setFolded] = useState<ReadonlySet<string>>(() => new Set());
   const [problem, setProblem] = useState("");
   const result = useQuery({ queryKey: ["superpowers-provider-subagents", item.ref.hostId, item.workspace.id, item.ref.id],
     queryFn: async () => {
@@ -63,22 +65,45 @@ export function ProviderChildren({ item, view, depth, onCount }: { item: ChatIte
     <Text style={{ color: colors.foregroundMuted }}>Retry loading subagents</Text></Pressable>;
   if (!rows?.length) return <Text style={{ fontSize: 12, color: colors.foregroundMuted, padding: 8 }}>
     {result.isPending ? "Loading subagents…" : "No provider subagents"}</Text>;
-  return <View>{rows.map(({ child, depth: level }) =>
-    <Pressable key={child.id} accessibilityRole="button" accessibilityLabel={child.title + ", subagent, " + child.status}
-      onPress={() => {
-        try {
-          if (!api) throw new Error();
-          view.navigation.openWorkspace(item.workspace);
-          api.workspaceLayout(item.workspace.id).open({ panelId: "paseo/subagent", params: { parentAgentId: item.ref.id, subagentId: child.id } });
-          setProblem("");
-        } catch { setProblem("Could not open the subagent on this host."); }
-      }}
-      style={({ pressed }) => ({ minHeight: 44, justifyContent: "center", paddingHorizontal: 8, paddingVertical: 6,
-        marginLeft: treeIndent(depth + level + 1) - treeIndent(depth), borderLeftWidth: 1, borderColor: colors.border,
-        backgroundColor: pressed ? colors.surface2 : "transparent" })}>
-      <Text style={{ color: colors.foreground, fontSize: 14 }}>{child.title}</Text>
-      <Text style={{ color: colors.foregroundMuted, fontSize: 12 }}>Subagent · {child.status}</Text>
-    </Pressable>)}
+  const childCounts = new Map<string, number>();
+  for (const {child, depth: level} of rows) {
+    if (level && child.parent) childCounts.set(child.parent, (childCounts.get(child.parent) ?? 0) + 1);
+  }
+  let foldedAt = Infinity;
+  return <View>{rows.map(({child, depth: level}) => {
+    if (level > foldedAt) return null;
+    const collapsed = folded.has(child.id);
+    foldedAt = collapsed ? level : Infinity;
+    const count = childCounts.get(child.id) ?? 0;
+    return <View key={child.id} style={{ flexDirection: "row", alignItems: "center", borderLeftWidth: 1,
+      borderColor: colors.border, marginLeft: chatIndent(depth + level + 1) - chatIndent(depth) }}>
+      {count > 0 ? <Pressable accessibilityRole="button" accessibilityState={{expanded: !collapsed}}
+        accessibilityLabel={(collapsed ? "Expand " : "Collapse ") + child.title + " subagents"}
+        onPress={() => setFolded(previous => {
+          const next = new Set(previous);
+          if (next.has(child.id)) next.delete(child.id); else next.add(child.id);
+          return next;
+        })}
+        style={{width: 44, minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 2}}>
+        <Icon name={collapsed ? "ChevronRight" : "ChevronDown"} size={12} color={colors.foregroundMuted} />
+        <Text style={{fontSize: 10, color: colors.foregroundMuted}}>{count}</Text>
+      </Pressable> : <View style={{width: 44}} />}
+      <Pressable accessibilityRole="button" accessibilityLabel={child.title + ", subagent, " + child.status}
+        onPress={() => {
+          try {
+            if (!api) throw new Error();
+            view.navigation.openWorkspace(item.workspace);
+            api.workspaceLayout(item.workspace.id).open({ panelId: "paseo/subagent", params: { parentAgentId: item.ref.id, subagentId: child.id } });
+            setProblem("");
+          } catch { setProblem("Could not open the subagent on this host."); }
+        }}
+        style={({pressed}) => ({flex: 1, minWidth: 0, minHeight: 44, justifyContent: "center",
+          paddingHorizontal: 4, paddingVertical: 6, gap: 4, backgroundColor: pressed ? colors.surface2 : "transparent"})}>
+        <Text numberOfLines={2} style={{color: colors.foreground, fontSize: 13, lineHeight: 20, fontWeight: "500"}}>{child.title}</Text>
+        <Text style={{color: colors.foregroundMuted, fontSize: 12, lineHeight: 17}}>Subagent · {child.status}</Text>
+      </Pressable>
+    </View>;
+  })}
     {!!problem && <Text accessibilityRole="alert" style={{ color: colors.statusDanger }}>{problem}</Text>}
   </View>;
 }

@@ -39,3 +39,6 @@ export const actionLayout = {
 export function treeIndent(depth: number) {
   return Math.min(depth, 2) * 16 + Math.min(Math.max(depth - 2, 0), 2) * 4;
 }
+
+// The chat list uses a shared guide and disclosure column for every kind of child.
+export const chatIndent = (depth: number) => Math.min(depth, 4) * 12;

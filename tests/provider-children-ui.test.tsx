@@ -3,6 +3,7 @@ import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { expect, it, vi } from "vitest";
 vi.mock("react-native", () => ({ Pressable: "Pressable", View: "View", Text: "Text" }));
+vi.mock("@getpaseo/plugin/client/react-native", () => ({ Icon: "Icon" }));
 import { ProviderChildren, providerRows, registerProviderNavigation } from "../client/provider-subagents";
 
 it("shows every provider child and opens the native panel on the owning host", async () => {
@@ -22,8 +23,12 @@ it("shows every provider child and opens the native panel on the owning host", a
     });
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
     const buttons = root!.root.findAll(node => typeof node.type === "string" && node.props.accessibilityRole === "button");
-    expect(buttons).toHaveLength(6);
-    const nested = buttons.find(node => node.props.accessibilityLabel.startsWith("Worker 5,"));
+    expect(buttons.filter(node => node.props.accessibilityLabel.includes(", subagent,"))).toHaveLength(6);
+    const toggle = (prefix: string) => root!.root.findAll(node => typeof node.type === "string" && node.props.accessibilityLabel?.startsWith(prefix))[0];
+    await act(async () => toggle("Collapse Worker 2").props.onPress());
+    expect(toggle("Worker 5,")).toBeUndefined();
+    await act(async () => toggle("Expand Worker 2").props.onPress());
+    const nested = toggle("Worker 5,");
     await act(async () => nested!.props.onPress());
     expect(rpc.mock.calls[0]).toEqual([expect.anything(), { workspaceId: "w1", agentId: "parent", hostId: "source" }]);
     expect(openWorkspace).toHaveBeenCalledWith(workspace);

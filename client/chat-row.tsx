@@ -1,3 +1,4 @@
+import { chatIndent } from "./design";
 import { ProviderChildren, useProviderNavigation } from "./provider-subagents";
 import { useMemo, useRef, useState } from "react";
 import { Image, PanResponder, Platform, Pressable, Text, TextInput, View } from "react-native";
@@ -122,7 +123,7 @@ export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar 
   ].map(action => ({...action,disabled:pending}));
   const workspaceCaption = workspace ? [row.chatCount + (row.chatCount === 1 ? " chat" : " chats"),
     ...(row.workspaceCount ? [row.workspaceCount + " workspaces"] : []), depth ? "Child workspace" : item.project.name, item.workspace.hostId].join(" · ") : role;
-  return <View style={{ marginHorizontal: 4, marginTop: workspace && !depth ? 8 : 0, marginLeft: 4 + Math.min(depth,4) * 12, borderLeftWidth: depth ? 1 : 0, borderLeftColor: colors.border }}>
+  return <View style={{ marginHorizontal: 4, marginTop: workspace && !depth ? 8 : 0, marginLeft: 4 + chatIndent(depth), borderLeftWidth: depth ? 1 : 0, borderLeftColor: colors.border }}>
     <View {...swipe.panHandlers} {...(Platform.OS === "web" ? { onContextMenu: (event: { preventDefault(): void; clientX: number; clientY: number }) => { event.preventDefault(); toggleActions(true,{x:event.clientX,y:event.clientY},main.current); } } : {})} style={{ flexDirection: "row", alignItems: "center", borderRadius: 9, backgroundColor: active || editing ? colors.surface2 : "transparent" }}>
       {count > 0 || providerBranch ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open}
         accessibilityLabel={(open ? "Collapse " : "Expand ") + targetLabel} onPress={toggle}
