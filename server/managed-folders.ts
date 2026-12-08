@@ -1,7 +1,7 @@
 import { mkdir, realpath, stat } from "node:fs/promises";
-import { isAbsolute, join, resolve } from "node:path";
+import { isAbsolute, join, resolve, relative, sep } from "node:path";
 import type { PluginServerContext } from "@getpaseo/plugin/server";
-import { createManagedFolder, folderName, managedFolderSettings, managedFolderStatus } from "../shared/managed-folders";
+import { attachManagedFolder, createManagedFolder, folderName, managedFolderSettings, managedFolderStatus } from "../shared/managed-folders";
 
 /** Only this explicit new-content flow is governed here; native attachment is unaffected. */
 export function managedRoot(defaultRoot: string, configuredRoot: string) {
@@ -33,6 +33,17 @@ export function registerManagedFolders(server: PluginServerContext, defaultRoot:
     return { root: managedRoot(defaultRoot, state.values.projectsRoot), configured: !!state.values.projectsRoot };
   };
   server.handle(managedFolderStatus, read);
+  server.handle(attachManagedFolder, async ({ name, expectedRoot }, { paseo }) => {
+    const current = await read();
+    if (current.root !== expectedRoot) throw Error("Projects root changed. Review the destination and retry.");
+    const root = await realpath(current.root);
+    const directory = await realpath(join(root, folderName.parse(name)));
+    const child = relative(root, directory);
+    if (!child || child === ".." || child.startsWith(".." + sep) || isAbsolute(child) || !(await stat(directory)).isDirectory())
+      throw Error("Choose an existing folder inside the configured projects root.");
+    const workspace = await paseo.workspaces.open({ cwd: directory });
+    return { directory, workspaceId: workspace.id };
+  });
   server.handle(createManagedFolder, async ({ name, expectedRoot }, { paseo }) => {
     const current = await read();
     if (current.root !== expectedRoot) throw Error("Projects root changed. Review the destination and retry.");
