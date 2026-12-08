@@ -11,6 +11,7 @@ import { ChatRow } from "./chat-row";
 import { applyChatAction, unreadField } from "./chat-sidebar-actions";
 import { ChatGroupingSheet } from "./chat-grouping";
 import { ChatFolderSheet, folderDirectory } from "./chat-folders";
+import { smartFolderGroups, useFolderClock } from "./chat-smart-folders";
 import { chatFolders } from "../shared/chat-folders";
 import { chatPreferences, defaultSidebarDisplay } from "../shared/chat-sidebar-preferences";
 
@@ -28,7 +29,7 @@ const chatQuery: Parameters<typeof sidebarSdk.useAgents>[0] = {
   groupBy(a) {
     const parent = a.parentAgent?.key ?? (a.parentAgentId ? JSON.stringify([a.hostId, a.parentAgentId]) : null);
     return ["activity", rowKey(a.workspace), { key: "name:" + a.ref.key, title: a.title || a.provider + " chat" },
-      "status:" + chatStatus(a), ...(a.createdAt ? ["created:" + a.createdAt] : []), ...(a.metadata?.[unreadField] === true ? ["unread"] : []), ...(a.lastActivityAt ? ["time:" + a.lastActivityAt] : []), ...(parent ? ["parent:" + parent] : [])];
+      "status:" + chatStatus(a), ...smartFolderGroups(a), ...(a.createdAt ? ["created:" + a.createdAt] : []), ...(a.metadata?.[unreadField] === true ? ["unread"] : []), ...(a.lastActivityAt ? ["time:" + a.lastActivityAt] : []), ...(parent ? ["parent:" + parent] : [])];
   },
 };
 const workspaceQuery: Parameters<typeof sidebarSdk.useWorkspaces>[0] = {
@@ -47,7 +48,7 @@ export function ChatList({ view, openTree, bots }: { view: ViewProps; openTree()
   const workspaces = sidebarSdk.useWorkspaces(workspaceQuery), agents = sidebarSdk.useAgents(chatQuery);
   const prefs = useSettings(chatPreferences);
   const folders = useSettings(chatFolders);
-  const [folderPicker, pickFolder] = useState(false), [folderId, selectFolder] = useState("");
+  const [folderPicker, pickFolder] = useState<false | "create" | "manage">(false), [folderId, selectFolder] = useState("");
   const hosts = useHosts();
   const [groupPicker, pickGroup] = useState(false), [editing, edit] = useState<string | null>(null);
   const [reordering, setReordering] = useState(false);
@@ -72,8 +73,9 @@ export function ChatList({ view, openTree, bots }: { view: ViewProps; openTree()
   const folder = display.showFolders ? selected : "all";
   const customFolder = folders.status === "ready" ? folders.values.folders?.find(f => f.id === folderId) : undefined;
   const visibleDirectory = useMemo(() => folderDirectory(directory, customFolder), [directory, customFolder]);
-  const { entries, firstMatch, attention, pinnedRoots } = useMemo(() => workspaceOutline(visibleDirectory, folder, query, group, expansions, folded, pinnedOrder),
-    [visibleDirectory, folder, query, group, expansions, folded, pinnedOrder]);
+  const now = useFolderClock();
+  const { entries, firstMatch, attention, pinnedRoots } = useMemo(() => workspaceOutline(visibleDirectory, folder, query, group, expansions, folded, pinnedOrder, now),
+    [visibleDirectory, folder, query, group, expansions, folded, pinnedOrder, now]);
   async function reorder(source: string, target: string) {
     if (prefs.status !== "ready" || prefs.saving || reorderInFlight.current || customFolder) return;
     const next = movePinned(pinnedRoots, source, target);
@@ -85,7 +87,7 @@ export function ChatList({ view, openTree, bots }: { view: ViewProps; openTree()
     } catch { reportError("Couldn’t save pinned order. Reload preferences and try again."); }
     finally { reorderInFlight.current = false; }
   }
-  const tabs = [{ id: "all", name: "All" }, { id: "attention", name: "Attention" }, { id: "pinned", name: "Pinned" }, { id: "unread", name: "Unread" }];
+  const tabs = [{ id: "all", name: "All" }, { id: "pinned", name: "Pinned" }, { id: "attention", name: "Attention" }, { id: "unread", name: "Unread" }, {id:"working-now",name:"Working now"}, {id:"failed-today",name:"Failed today"}, ...(folders.status === "ready" ? (folders.values.folders ?? []).map(f=>({id:"folder:"+f.id,name:f.name})) : [])];
   const stickyHeaders = useMemo(() => entries.flatMap((entry, index) => entry.kind === "section" ? [index] : []), [entries]);
   return <View style={{ flex: 1, minHeight: 0 }}>
     {bots}
@@ -102,18 +104,20 @@ export function ChatList({ view, openTree, bots }: { view: ViewProps; openTree()
           autoCapitalize="none" autoCorrect={false} style={{ ...(Platform.OS === "web" ? { outlineStyle: "none" as never } : {}), flex: 1, minWidth: 0, minHeight: 44, paddingHorizontal: 8, fontSize: 13, color: colors.foreground }} />
         {!!query && <SidebarAction theme={theme} label="Clear search" icon="X" onPress={() => setQuery("")} />}
       </View>
-      <SidebarAction theme={theme} label="Group chats" icon="ListFilter" onPress={() => pickGroup(true)} />
-      <SidebarAction theme={theme} label="Manage chat folders" icon="FolderPlus" onPress={() => pickFolder(true)} />
     </View>
     {!!actionError && <Text accessibilityRole="alert" style={{color:colors.statusDanger}}>{actionError}</Text>}
-    {groupPicker && <ChatGroupingSheet theme={theme} prefs={prefs} openTree={() => { pickGroup(false); openTree(); }} close={() => pickGroup(false)} />}
-    {display.showFolders && <View><ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: "center", gap: 5, paddingHorizontal: 8 }}>
-      {tabs.map(t => <Pressable key={t.id} accessibilityRole="tab" accessibilityState={{ selected: t.id === folder }} accessibilityLabel={t.name} onPress={() => select(t.id)}
-        style={{ minHeight: 44, justifyContent: "center" }}><View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 11, paddingVertical: 4, borderRadius: 20, backgroundColor: t.id === folder ? colors.foreground : colors.surface1 }}>
-        <Text style={{ fontSize: 13, fontWeight: "600", color: t.id === folder ? colors.surface0 : colors.foregroundMuted }}>{t.name}{t.id === "attention" && attention ? "  " + attention : ""}</Text>
+    {groupPicker && <ChatGroupingSheet theme={theme} prefs={prefs} openTree={() => { pickGroup(false); openTree(); }} close={() => pickGroup(false)} manageFolders={()=>{pickGroup(false);pickFolder("manage");}} />}
+    <View style={{flexDirection:"row",alignItems:"center",justifyContent:"flex-end",minWidth:0}}>{display.showFolders && <ScrollView testID="chat-folder-strip" style={{flex:1,minWidth:0}} horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: "center", gap: 5, paddingHorizontal: 8 }}>
+      {tabs.map(t => <Pressable key={t.id} accessibilityRole="tab" accessibilityState={{ selected: t.id === (customFolder ? "folder:"+folderId : folder) }} accessibilityLabel={t.name} onPress={() => {if(t.id.startsWith("folder:")){selectFolder(t.id.slice(7));select("all");}else{selectFolder("");select(t.id);}}}
+        style={{ minHeight: 44, minWidth:44, flexShrink:0, justifyContent: "center" }}><View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 11, paddingVertical: 4, borderRadius: 20, backgroundColor: t.id === (customFolder ? "folder:"+folderId : folder) ? colors.foreground : colors.surface1 }}>
+        <Text numberOfLines={1} ellipsizeMode="tail" style={{ maxWidth:160, fontSize: 13, fontWeight: "600", color: t.id === (customFolder ? "folder:"+folderId : folder) ? colors.surface0 : colors.foregroundMuted }}>{t.name}{t.id === "attention" && attention ? "  " + attention : ""}</Text>
       </View></Pressable>)}
-    </ScrollView></View>}
-    {folderPicker && <ChatFolderSheet theme={theme} prefs={folders} directory={directory} activeWorkspace={activeWorkspace} selected={folderId} show={id=>{selectFolder(id);select("all");setQuery("");}} close={()=>pickFolder(false)}/>}
+    </ScrollView>}
+      <SidebarAction theme={theme} label="New folder" icon="Plus" onPress={()=>pickFolder("create")}/>
+      <SidebarAction theme={theme} label="Chat settings" icon="Settings2" onPress={()=>pickGroup(true)}/>
+    </View>
+    {folderPicker && <ChatFolderSheet theme={theme} prefs={folders} directory={directory} activeWorkspace={activeWorkspace} selected={folderPicker === "create" ? "" : folderId} show={id=>{selectFolder(id);select("all");setQuery("");}} close={()=>pickFolder(false)}/>}
+    {folder === "failed-today" && <Text style={{paddingHorizontal:12,paddingVertical:4,fontSize:12,color:colors.foregroundMuted}}>Current error chats active since local midnight. Chats without dated activity are excluded.</Text>}
     {customFolder && <View style={{flexDirection:"row",alignItems:"center",paddingHorizontal:12}}><Text numberOfLines={1} style={{flex:1,color:colors.foregroundMuted,fontSize:12}}>Folder: {customFolder.name}</Text><SidebarAction theme={theme} label="Clear folder filter" icon="X" onPress={()=>selectFolder("")}/></View>}
     {reordering && <Text style={{paddingHorizontal:12,paddingVertical:6,fontSize:12,color:colors.foregroundMuted}}>{customFolder ? "Clear the folder filter to reorder all pinned workspaces." : "Drag the grip to reorder pinned workspaces, or use the up and down buttons."}</Text>}
     <FlatList accessibilityLabel="Chats" keyboardShouldPersistTaps="handled" data={entries} stickyHeaderIndices={display.stickySections ? stickyHeaders : []} removeClippedSubviews={false} keyExtractor={entry => entry.key}

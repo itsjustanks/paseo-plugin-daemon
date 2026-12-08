@@ -370,7 +370,7 @@ const stub = async (name: string, input: any) => {
     predictionMode = input.values.mode;
     return { status: "saved", revision: String(++predictionsRevision), values: { mode: predictionMode } };
   }
-  if (name === "settings.chats-sidebar-folders.read") return {status:"ready",revision:"1",values:JSON.parse(localStorage.getItem("fixture.chat-folders") || '{"folders":[]}')};
+  if (name === "settings.chats-sidebar-folders.read") return {status:"ready",revision:"1",values:JSON.parse(localStorage.getItem("fixture.chat-folders") || (params.has("folderDemo") ? JSON.stringify({folders:[{id:"demo",name:"Design review",workspaces:[JSON.stringify(["Studio","main"])]}]}) : '{"folders":[]}'))};
   if (name === "settings.chats-sidebar-folders.write") {localStorage.setItem("fixture.chat-folders",JSON.stringify(input.values));return {status:"saved"};}
   if (name === "settings.chats-sidebar-display.read") return {status:"ready", revision:"1", values: JSON.parse(localStorage.getItem("fixture.chat-display") || '{"group":"Activity","avatars":{}}')};
   if (name === "settings.chats-sidebar-display.write") { localStorage.setItem("fixture.chat-display", JSON.stringify(input.values)); return {status:"saved"}; }

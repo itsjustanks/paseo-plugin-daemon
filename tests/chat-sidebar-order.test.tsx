@@ -81,7 +81,16 @@ it("keeps one assistant before search and filters through loading, searches, pil
   const press=async(label:string)=>act(async()=>ui.root.findByProps({accessibilityLabel:label}).props.onPress());
   try {
     await act(async()=>{ui=create(render());});check();
+    expect(ui.root.findAll(node=>node.props.accessibilityRole === "tab").map(node=>node.props.accessibilityLabel)).toEqual(["All","Pinned","Attention","Unread","Working now","Failed today"]);
+    const strip=ui.root.findByProps({testID:"chat-folder-strip"});
+    expect(strip.props.horizontal).toBe(true);
+    expect(strip.findAllByProps({accessibilityLabel:"New folder"})).toHaveLength(0);
+    expect(strip.findAllByProps({accessibilityLabel:"Chat settings"})).toHaveLength(0);
     state.status="ready";await act(async()=>ui.update(render()));check();
+    expect(ui.root.findAllByProps({accessibilityLabel:"Alpha only"})).toHaveLength(1);
+    await press("Working now");check();expect(rows()).toEqual([]);
+    await press("Failed today");check();expect(rows()).toEqual([]);
+    await press("All");
     expect(rows()).toEqual(["Alpha","Beta"]);
     await act(async()=>ui.root.findByType("TextInput" as never).props.onChangeText("Beta"));
     check();expect(rows()).toEqual(["Beta"]);
@@ -90,7 +99,7 @@ it("keeps one assistant before search and filters through loading, searches, pil
     await press("Clear search");await press("Attention");check();expect(rows()).toEqual([]);
     await press("Unread");check();expect(rows()).toEqual([]);
     await press("Pinned");check();expect(rows()).toEqual(["Alpha","Beta"]);
-    await press("All");await press("Manage chat folders");
+    await press("All");await press("New folder");
     await act(async()=>ui.root.findByProps({"aria-label":"Choose Alpha folder"}).props.onClick());
     check();expect(rows()).toEqual(["Alpha"]);
     await press("Clear folder filter");expect(rows()).toEqual(["Alpha","Beta"]);

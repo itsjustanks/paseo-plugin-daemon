@@ -58,10 +58,12 @@ function Choices({ theme, prefs, done }: { theme: PluginTheme; prefs: Preference
   </View>;
 }
 
-export function ChatGroupingSheet({ theme, prefs, close, openTree }: { theme: PluginTheme; prefs: Preferences; close(): void; openTree(): void }) {
-  return <Sheet open title="Group chats by" onClose={close} busy={prefs.saving} contentContainerStyle={{padding:0,gap:0}}
+export function ChatGroupingSheet({ theme, prefs, close, openTree, manageFolders }: { theme: PluginTheme; prefs: Preferences; close(): void; openTree(): void; manageFolders?(): void }) {
+  return <Sheet open title="Chat settings" onClose={close} busy={prefs.saving} contentContainerStyle={{padding:0,gap:0}}
     colors={{ surface: theme.colors.surface1, border: theme.colors.border, foreground: theme.colors.foreground }}>
     <Choices theme={theme} prefs={prefs} done={close} />
+    {manageFolders && <Button theme={theme} label="Manage chat folders" icon="Folders" onPress={manageFolders}/>}
+    <Text style={{paddingHorizontal:16,color:theme.colors.foregroundMuted,fontSize:12}}>Working now includes running chats and active background work. Failed today requires a current error and that chat’s activity since local midnight; missing dates are excluded.</Text>
     <View style={{padding:16,gap:8}}><Button theme={theme} label="Browse project hierarchy" icon="FolderTree" onPress={openTree} disabled={prefs.saving} />
     <Button theme={theme} label="Close" onPress={close} disabled={prefs.saving} /></View>
   </Sheet>;

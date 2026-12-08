@@ -1,3 +1,4 @@
+import { failedToday } from "./chat-smart-folders";
 import { rowKey, type Ref, type Group } from "./sidebar-hierarchy";
 import type { GroupMode } from "../shared/chat-sidebar-preferences";
 import { indexTree } from "./workspace-tree-model";
@@ -14,7 +15,7 @@ export function chatStatus(agent: { status?: string; requiresAttention?: boolean
   return "Idle";
 }
 type Folder = { id: string; name: string; host: string };
-export type ChatItem = { key: string; parent: string | null; ref: Ref<"agent">; workspace: Ref<"workspace">; title: string; project: Folder; created?: string; unread: boolean; pinned: boolean; workspaceName: string; hostLabel?: string; branch?: string; time?: string; status: ChatStatus };
+export type ChatItem = { key: string; parent: string | null; ref: Ref<"agent">; workspace: Ref<"workspace">; title: string; project: Folder; created?: string; unread: boolean; pinned: boolean; workspaceName: string; hostLabel?: string; branch?: string; time?: string; status: ChatStatus; workingNow?: boolean; failedActivity?: string };
 export type WorkspaceItem = Omit<ChatItem, "ref" | "parent"> & { ref?: never; parent: null };
 export function chatDirectory(workspaces: readonly NamedGroup<"workspace">[], groups: readonly NamedGroup<"agent">[], hosts: readonly { serverId: string; label?: string | null }[] = []) {
   const hostLabels = new Map<string, string>();
@@ -25,7 +26,8 @@ export function chatDirectory(workspaces: readonly NamedGroup<"workspace">[], gr
   const projects = new Map<string, Folder>();
   const workspaceProjects = new Map<string, { project: Folder; workspace: Ref<"workspace"> }>();
   const branches = new Map<string, string>();
-  const pinned = new Set<string>(), unread = new Set<string>();
+  const pinned = new Set<string>(), unread = new Set<string>(), working = new Set<string>();
+  const failures = new Map<string,string>();
   const workspaceNames = new Map<string, string>();
   const workspaceParents = new Map<string, string>(), workspaceAgents = new Map<string, string>();
   for (const group of workspaces) {
@@ -55,6 +57,8 @@ export function chatDirectory(workspaces: readonly NamedGroup<"workspace">[], gr
   const times = new Map<string, string>();
   const parents = new Map<string, string>(), titles = new Map<string, string>(), statuses = new Map<string, ChatStatus>();
   for (const group of groups) {
+    if(group.key === "working-now") for(const ref of group.items) working.add(ref.key);
+    if(group.key.startsWith("failed-activity:")) for(const ref of group.items) failures.set(ref.key,group.key.slice(16));
     const project = workspaceProjects.get(group.key);
     if (group.key === "unread") for (const ref of group.items) unread.add(ref.key);
     else if (project) for (const ref of group.items) byChat.set(ref.key, project);
@@ -77,7 +81,7 @@ export function chatDirectory(workspaces: readonly NamedGroup<"workspace">[], gr
     if (!location) return;
     const { project, workspace } = location;
     projects.set(project.id, project);
-    items.set(ref.key, { key: ref.key, ref, project, workspace, hostLabel: hostLabels.get(workspace.hostId), branch: branches.get(workspace.key), pinned: pinned.has(workspace.key), unread: unread.has(ref.key), workspaceName: workspaceNames.get(workspace.key) || "Workspace", title: titles.get(ref.key) || "Chat", parent: parents.get(ref.key) ?? null, created: creation.get(ref.key), time: times.get(ref.key), status: statuses.get(ref.key) ?? "Idle" });
+    items.set(ref.key, { key: ref.key, ref, project, workspace, hostLabel: hostLabels.get(workspace.hostId), branch: branches.get(workspace.key), pinned: pinned.has(workspace.key), unread: unread.has(ref.key), workspaceName: workspaceNames.get(workspace.key) || "Workspace", title: titles.get(ref.key) || "Chat", parent: parents.get(ref.key) ?? null, created: creation.get(ref.key), time: times.get(ref.key), workingNow: working.has(ref.key), failedActivity: failures.get(ref.key), status: statuses.get(ref.key) ?? "Idle" });
   });
   const links = new Map<string, { key: string; parent: string | null }>();
   const attentionWorkspaces = new Set<string>();
@@ -136,8 +140,10 @@ export type WorkspaceRowData = { kind: "workspace"; key: string; item: Workspace
 export type Section = { kind: "section"; key: string; title: string; count: number };
 type Entry = Section | WorkspaceRowData | ChatRowData;
 
-function workspaceMatches(item: ChatItem | WorkspaceItem, folder: string) {
+function workspaceMatches(item: ChatItem | WorkspaceItem, folder: string, now: number) {
   if (folder === "all") return true;
+  if (folder === "working-now") return item.workingNow === true;
+  if (folder === "failed-today") return failedToday(item.failedActivity,now);
   if (folder === "pinned") return item.pinned;
   if (folder === "unread") return item.unread;
   if (folder === "attention") return item.unread || item.status !== "Idle";
@@ -147,7 +153,7 @@ function workspaceMatches(item: ChatItem | WorkspaceItem, folder: string) {
 /** A single tree of real workspaces and chats. Ancestors provide search/filter context;
  * independent roots remain independent, and empty workspaces have no invented agent ref. */
 export function workspaceOutline(directory: ReturnType<typeof chatDirectory>, folder: string, query: string,
-  mode: GroupMode, expanded: ReadonlyMap<string, boolean>, folded: ReadonlySet<string>, pinnedOrder: readonly string[] = []) {
+  mode: GroupMode, expanded: ReadonlyMap<string, boolean>, folded: ReadonlySet<string>, pinnedOrder: readonly string[] = [], now = Date.now()) {
   const terms = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean), searching = terms.length > 0;
   const {outlineLinks: links, outlineTree: tree, items, workspaceItems, attention} = directory;
   const included = new Set<string>(), ancestors = new Set<string>();
@@ -159,7 +165,7 @@ export function workspaceOutline(directory: ReturnType<typeof chatDirectory>, fo
     if (item.time && (!current.time || item.time > current.time)) current.time = item.time;
     summary.set(key, current);
   }
-  const matches = (item: ChatItem | WorkspaceItem) => workspaceMatches(item, folder)
+  const matches = (item: ChatItem | WorkspaceItem) => workspaceMatches(item, folder, now)
     && terms.every(term => [item.title, item.workspaceName, item.project.name, item.branch, item.hostLabel, item.workspace.hostId].join(" ").toLocaleLowerCase().includes(term));
   let firstMatch: ChatItem | WorkspaceItem | undefined;
   for (const item of items.values()) if (matches(item)) { included.add(item.key); firstMatch ??= item; }
