@@ -45,3 +45,10 @@ it("leaves internal helpers and cancelled creation untouched", () => {
 it("keeps browser selection with Paseo and the user", () => {
   expect(RESOURCE_GUIDANCE).not.toMatch(/Tools Browser|hosts-browser|hosts_browser/iu);
 });
+
+it("removes the obsolete instruction from an inherited Superpowers guidance block", () => {
+  const {apply}=fixture();
+  const legacy=RESOURCE_GUIDANCE.replace("- List repository", "- When Hosts browser tools are available, prefer the workspace's Tools Browser and respect human control.\n- List repository");
+  const request={config:{cwd:"/workspace",provider:"codex",systemPrompt:"Project rules\n"+legacy}};
+  expect(apply(request).config.systemPrompt).toBe("Project rules\n"+RESOURCE_GUIDANCE);
+});

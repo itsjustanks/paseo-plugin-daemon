@@ -15,8 +15,11 @@ These are operating instructions, not an enforced resource cap or permission to 
 export function registerResourceGuidance(server: PluginLifecycleRegistration): () => void {
   return server.before("agent.create", ({ request }, context) => {
     if (request.config.internal || context.signal.aborted) return request;
-    const original = request.config.systemPrompt ?? "";
-    if (original.includes(RESOURCE_GUIDANCE)) return request;
+    const supplied = request.config.systemPrompt ?? "";
+    // Upgraded/forked profiles may include the exact guidance this plugin previously appended.
+    const original = supplied.replace(/(<hosts-resource-guidance>[^]*?)(?:^)- When Hosts browser tools are available, prefer the workspace's Tools Browser[^\n]*\n(?=[^]*?<\/hosts-resource-guidance>)/m, "$1");
+    if (original.includes(RESOURCE_GUIDANCE)) return original === supplied ? request :
+      { ...request, config: { ...request.config, systemPrompt: original } };
     return { ...request, config: { ...request.config,
       systemPrompt: original ? `${original}\n\n${RESOURCE_GUIDANCE}` : RESOURCE_GUIDANCE,
     } };
