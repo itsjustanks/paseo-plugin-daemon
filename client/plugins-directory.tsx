@@ -26,7 +26,11 @@ type DirectoryProps = PluginSurfaceProps & { open(id: string, params?: Routes): 
 
 export function PluginsDirectory(props: DirectoryProps) {
   const { theme, layout } = props;
-  const [local, setLocal] = useState<Routes>({});
+  const [local, setLocal] = useState<Routes>(props.params ?? {});
+  const paramsKey = JSON.stringify(props.params ?? {});
+  useEffect(() => {
+    if (!props.navigate) setLocal(props.params ?? {});
+  }, [paramsKey, Boolean(props.navigate)]);
   const [search, setSearch] = useState(props.params?.search ?? "");
   useEffect(()=>{if(props.params?.search !== undefined)setSearch(props.params.search);},[props.params?.search]);
   const route = props.navigate ? props.params ?? {} : local;

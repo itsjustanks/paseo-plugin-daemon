@@ -37,3 +37,18 @@ it("overview opens inventory, then navigable detail/back retains search and sour
  await press("Back to AI plugins");expect(ui.root.findByType("input").props.value).toBe("Review");
  await act(async()=>ui.unmount());client.clear();
 });
+
+it("honours deep links and local detail/back navigation on older clients without navigate",async()=>{
+ const client=new QueryClient({defaultOptions:{queries:{retry:false}}});
+ const props={host:{id:"legacy-host",label:"Legacy"},theme:{colors:{}},layout:{compact:true},open:()=>{}} as any;
+ const render=(params:Record<string,string>)=><QueryClientProvider client={client}><PluginsDirectory {...props} params={params}/></QueryClientProvider>;
+ let ui:any;await act(async()=>{ui=create(render({area:"skills",skill:"skill-id"}));});
+ expect(JSON.stringify(ui.toJSON())).toContain("skill-id");
+ await act(async()=>ui.update(render({area:"connectors",connector:"db"})));
+ expect(JSON.stringify(ui.toJSON())).toContain("db");
+ await act(async()=>ui.update(render({area:"Plugin",plugin:'["account","review"]',search:"Review"})));
+ await act(async()=>{await new Promise(r=>setTimeout(r,10));});
+ const back=ui.root.findAll((n:any)=>n.type==="button"&&n.props.accessibilityLabel==="Back to AI plugins")[0];
+ await act(async()=>back.props.onPress());expect(ui.root.findByType("input").props.value).toBe("Review");
+ await act(async()=>ui.unmount());client.clear();
+});

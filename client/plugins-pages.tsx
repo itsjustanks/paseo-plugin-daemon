@@ -21,7 +21,7 @@ export function PluginsOverview({host,theme,layout,select}:PluginSurfaceProps & 
   const warnings=skills.data?.findings?.filter(item=>item.severity==="warn").length ?? 0;
   const rows=[
     {id:"Plugin",title:"AI plugins",icon:"Puzzle",summary:inventorySummary(plugins.isPending,plugins.isError,plugins.data?.plugins.length,"plugin",Boolean(plugins.data?.unavailable.length)),detail:"Extensions in your AI provider accounts.",attention:plugins.isError?"": [failed?`${failed} ${failed===1?"needs":"need"} attention`:"",disabled?`${disabled} disabled`:""].filter(Boolean).join(" · "),query:plugins},
-    {id:"Connector",title:"Connectors",icon:"Plug",summary:inventorySummary(connectors.isPending,connectors.isError,connectors.data?.servers.length,"AI-app connector"),detail:"User-level AI app inventory. Open for project connections and health checks.",attention:"",query:connectors},
+    {id:"Connector",title:"Connectors",icon:"Plug",summary:inventorySummary(connectors.isPending,connectors.isError,connectors.data?.servers.length,"detected connector"),detail:"Detected in AI app settings, including project-local entries. Open to review configuration and health.",attention:"",query:connectors},
     {id:"Skill",title:"Skills",icon:"Sparkles",summary:inventorySummary(skills.isPending,skills.isError,skills.data?.skills.length,"skill"),detail:"Instructions available to your agents, with usage and review tools.",attention:!skills.isError&&warnings?`${warnings} review ${warnings===1?"finding":"findings"}`:"",query:skills},
   ] as const;
   const c=theme.colors;
@@ -52,9 +52,10 @@ export function AiPluginDetail({host,theme,layout,id,back}:PluginSurfaceProps & 
       action={<Button theme={theme} label="AI plugins" accessibilityLabel="Back to AI plugins" icon="ArrowLeft" onPress={back} />} />
     <ScrollView contentContainerStyle={{gap:SPACE.md,paddingBottom:SPACE.section}}>
       {plugin ? <>
-        {[['Provider',status.length>1?status[0]:"Not reported"],['Reported state',plugin.status],['Account and source',plugin.description||"Not reported"],['Inventory ID',plugin.id]].map(([label,value])=><View key={label} style={{gap:SPACE.xs}}><Text style={{...TYPE.item,color:c.foreground}}>{label}</Text><Text selectable style={{...TYPE.body,color:c.foregroundMuted}}>{value}</Text></View>)}
-        <Text style={{...TYPE.body,color:c.foregroundMuted}}>This provider inventory is read only. Installed and configured states do not establish runtime health. Manage this extension in its AI provider; no management action is exposed here.</Text>
+        {[['Provider',status.length>1?status[0]:"Not reported"],['Reported state',plugin.status],['Account / source',plugin.description||"Not reported"],['Inventory ID',plugin.id]].map(([label,value])=><View key={label} style={{gap:SPACE.xs}}><Text style={{...TYPE.item,color:c.foreground}}>{label}</Text><Text selectable style={{...TYPE.body,color:c.foregroundMuted}}>{value}</Text></View>)}
+        <Text style={{...TYPE.body,color:c.foregroundMuted}}>Reported configuration only. Manage this extension in its AI provider; runtime health is not reported.</Text>
       </> : <Text accessibilityRole={query.isError?"alert":undefined} style={{...TYPE.body,color:c.foregroundMuted}}>{query.isPending?"Loading plugin…":query.isError?"Couldn’t load this host’s plugin inventory.":"This plugin is not in this host’s current inventory."}</Text>}
+      {query.isError && plugin && <Text accessibilityRole="alert" style={{...TYPE.secondary,color:c.statusWarning}}>Couldn’t refresh inventory; showing last reported metadata.</Text>}
       {!!query.data?.unavailable.length && <Text accessibilityRole="alert" style={{...TYPE.secondary,color:c.statusWarning}}>Inventory incomplete: {query.data.unavailable.join(", ")}.</Text>}
       <Button theme={theme} label="Refresh inventory" busy={query.isFetching} onPress={()=>{void query.refetch();}} />
     </ScrollView>
