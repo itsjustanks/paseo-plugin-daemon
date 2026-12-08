@@ -2,8 +2,9 @@ import React from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-const rpc = vi.hoisted(() => ({ directory: vi.fn(), file: vi.fn(), search: vi.fn(), change: vi.fn(), create: vi.fn() }));
+const rpc = vi.hoisted(() => ({ directory: vi.fn(), file: vi.fn(), search: vi.fn(), change: vi.fn(), create: vi.fn(), readme: vi.fn() }));
 vi.mock("@getpaseo/plugin/client", () => ({ useWorkspaceLayout: undefined, useRpc: (contract: { name: string }) => ({
+  "daemon-link.projects.readme": rpc.readme,
   "daemon-link.projects.directory": rpc.directory, "daemon-link.projects.file": rpc.file,
   "daemon-link.projects.search": rpc.search, "daemon-link.projects.change": rpc.change,
   "daemon-link.projects.create-folder": rpc.create, "daemon-link.projects.create-file": rpc.create,
@@ -32,6 +33,7 @@ async function mount(id = `fixture-${++sequence}`) {
 }
 beforeEach(() => {
   vi.clearAllMocks();
+  rpc.readme.mockResolvedValue({path:"README.md"});
   rpc.directory.mockImplementation(async ({ path, offset }) => ({ entries: path === "" ? offset ? [{ name: "late", kind: "folder" }] : [{ name: "src", kind: "folder" }, { name: "README.md", kind: "file" }, { name: "link", kind: "link" }] : path === "src" ? [{ name: "a.ts", kind: "file" }, { name: "b.ts", kind: "file" }] : [{ name: "deep.ts", kind: "file" }], total: 4, next: path === "" && !offset ? 100 : null }));
   rpc.file.mockImplementation(async ({ path }) => ({ text: `contents of ${path}`, bytes: 30, truncated: false, revision }));
   rpc.search.mockResolvedValue({ paths: ["late/deep.ts"], partial: false });
@@ -177,6 +179,7 @@ it("defaults desktop to README but leaves narrow tree first and preserves a manu
   expect(ui.root.findAll(n=>n.props.accessibilityRole==="tab")).toHaveLength(0);
 });
 it("does not default when README is missing",async()=>{
+ rpc.readme.mockResolvedValue({path:null});
  rpc.directory.mockResolvedValue({entries:[{name:"src",kind:"folder"}],total:1,next:null});
  await mount(); const root=ui.root.findAll(n=>typeof n.type==="string"&&n.props.testID==="project-files")[0];
  await act(async()=>root.props.onLayout({nativeEvent:{layout:{width:1100}}})); await tick();
@@ -185,4 +188,13 @@ it("does not default when README is missing",async()=>{
 it("a large README remains read only and source mode is available",async()=>{
  rpc.file.mockResolvedValue({text:"# Large file",bytes:100000,truncated:true,revision});
  await mount(); await press("README.md"); expect(target("Source")).toBeDefined(); expect(target("Edit")).toBeUndefined();
+});
+
+it("ignores a late README lookup after manual selection",async()=>{
+ let finish!:(v:unknown)=>void;rpc.readme.mockImplementation(()=>new Promise(r=>{finish=r;}));
+ await mount();const root=ui.root.findAll(n=>typeof n.type==="string"&&n.props.testID==="project-files")[0];
+ await act(async()=>root.props.onLayout({nativeEvent:{layout:{width:1100}}}));
+ await press("src");await press("src/a.ts");
+ await act(async()=>finish({path:"README.md"}));await tick();
+ expect(rpc.file).not.toHaveBeenCalledWith(expect.objectContaining({path:"README.md"}));
 });
