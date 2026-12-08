@@ -5,6 +5,7 @@ import { useRpc, useSettings } from "@getpaseo/plugin/client";
 import { secretsSettings } from "../shared/secrets-settings";
 import { decideSecretRequest, secretRequests } from "../shared/secret-requests";
 import { Button, useTokens } from "./connectors/ui";
+import { credentialFieldLabel } from "./connectors/credential-editor";
 import { Sheet } from "./feedback";
 import { SPACE, TYPE, RADIUS } from "./design";
 
@@ -44,9 +45,9 @@ export function SecretAccess({ hostId, hostLabel }: {hostId: string; hostLabel?:
       <Button label={rows.length ? "Review requests" : "Manage access"} variant="ghost" onPress={() => {setError("");setManage(true);}} />
     </View>
     <Sheet open={manage} title={reviewId ? "Release one credential field?" : "Agent access"} colors={colors}
-      onClose={close} busy={busy} fallbackCloseLabel="Close agent access">
+      contentContainerStyle={{padding: SPACE.card, gap: SPACE.row}} onClose={close} busy={busy} fallbackCloseLabel="Close agent access">
       {reviewId ? review ? <>
-        <Text selectable style={t.text.mono}>{review.name} · {review.field}</Text>
+        <Text selectable style={t.text.mono}>{review.name} · {credentialFieldLabel(review.field)}</Text>
         <Text selectable style={t.text.body}>{review.purpose}</Text>
         <Text style={t.text.caption}>{review.origin} · {hostLabel ?? hostId} · Expires {new Date(review.expiresAt).toLocaleTimeString()}</Text>
         <Text style={t.text.body}>Approving once lets the requesting agent retrieve this field. The value can appear in its transcript.</Text>
@@ -68,7 +69,7 @@ export function SecretAccess({ hostId, hostLabel }: {hostId: string; hostLabel?:
         {enabled && <Text accessibilityRole="header" style={{...TYPE.section,color:t.color.fg}}>Pending requests</Text>}
         {enabled && !rows.length && <Text style={t.text.caption}>{requests.isError ? "Couldn’t load requests. Reopen this screen to retry." : requests.isPending ? "Loading requests…" : "No requests pending."}</Text>}
         {rows.map(row => <View key={row.id} style={{flexDirection:"row",alignItems:"center",gap:SPACE.row,borderTopWidth:1,borderColor:t.color.border,paddingVertical:SPACE.sm}}>
-          <View style={{flex:1,minWidth:0}}><Text selectable style={t.text.mono}>{row.name} · {row.field}</Text><Text numberOfLines={2} style={t.text.caption}>{row.purpose}</Text></View>
+          <View style={{flex:1,minWidth:0}}><Text selectable style={t.text.mono}>{row.name} · {credentialFieldLabel(row.field)}</Text><Text numberOfLines={2} style={t.text.caption}>{row.purpose}</Text></View>
           <Button label="Review" onPress={() => {setError("");setReviewId(row.id);}} />
         </View>)}
       </>}
