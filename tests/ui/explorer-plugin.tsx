@@ -15,6 +15,7 @@ export function useRpc(contract: { name: string }) {
     if (contract.name.startsWith("daemon-link.projects.") && contract.name !== "daemon-link.projects.index" && projectId !== "explorer-fixture") throw new Error("Fixture scope mismatch");
     switch (contract.name) {
       case "daemon-link.projects.index": return { projects: [{ id: "explorer-fixture", name: "Superpowers", root: "/fictional/superpowers" }] };
+      case "daemon-link.projects.readme": return { path: removed.has("README.md") ? null : "README.md" };
       case "daemon-link.projects.directory": {
         if(new URLSearchParams(location.search).has("slow")) await new Promise(resolve=>setTimeout(resolve,1200));
         const rows=[...(entries[path]??[]),...(created.get(path)??[]).map(name=>({name,kind:"folder"}))]
