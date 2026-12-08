@@ -6,6 +6,7 @@ import { envCatalogue, issueCredential } from "../../shared/env-catalog";
 import { kinds, type Credential, type Kind } from "../../shared/vault-record";
 import type { VaultRequest } from "../../shared/vault-access";
 import { Button, Field, useTokens } from "./ui";
+import { SPACE, TYPE } from "../design";
 import { Sheet } from "../feedback";
 import { tabActivation } from "../tab-activation";
 import * as HostRN from "@getpaseo/plugin/client/react-native";
@@ -39,52 +40,52 @@ function HostCatalogue({ hostId, hostLabel, showHeading = false, request }: Prop
     catch { setError("Could not open this credential. Try again."); } finally { openingRef.current = false; setOpening(false); }
   }
   const available = list.data?.available === true;
-  return <View onLayout={event => setWidth(event.nativeEvent.layout.width)} style={{ gap: 20 }}>
-    <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
-      <View style={{ flex: 1, minWidth: 180, gap: 6 }}>
-        {showHeading && <View style={{ flexDirection: "row", gap: 10, alignItems: "center" }}>
-          <Text accessibilityRole="header" style={{ ...t.text.heading, fontSize: 22 }}>Env Catalog</Text>
-          {available && <Text style={{ ...t.text.caption, backgroundColor: t.color.surface2, paddingHorizontal: 9, paddingVertical: 3, borderRadius: 20 }}>{list.data?.entries.length}</Text>}
+  return <View onLayout={event => setWidth(event.nativeEvent.layout.width)} style={{ gap: SPACE.card }}>
+    <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: SPACE.md, flexWrap: "wrap" }}>
+      <View style={{ flex: 1, minWidth: 180, gap: SPACE.sm }}>
+        {showHeading && <View style={{ flexDirection: "row", gap: SPACE.sm, alignItems: "center" }}>
+          <Text accessibilityRole="header" style={{ ...t.text.heading, fontSize: TYPE.figure.fontSize }}>Env Catalog</Text>
+          {available && <Text style={{ ...t.text.caption, backgroundColor: t.color.surface2, paddingHorizontal: SPACE.sm, paddingVertical: SPACE.xs, borderRadius: 20 }}>{list.data?.entries.length}</Text>}
         </View>}
         <Text style={t.text.caption}>{hostLabel ? `Owner: ${hostLabel} · ` : ""}Encrypted credentials on this host.</Text>
       </View>
       <Button label="Add credential" variant="primary" disabled={!available} onPress={() => setEntry(blank("secret"))} />
     </View>
-    <View style={{ gap: 10 }}>
+    <View style={{ gap: SPACE.sm }}>
       <Field fullWidth label="Search credentials" value={query} onChangeText={value => { setQuery(value); setLimit(20); }} placeholder="Search by name or type…" />
-      <View accessibilityRole="tablist" style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+      <View accessibilityRole="tablist" style={{ flexDirection: "row", flexWrap: "wrap", gap: SPACE.sm }}>
         {(["all", ...kinds] as const).map(value => <Pressable key={value} accessibilityRole="tab" accessibilityLabel={value === "all" ? "All credentials" : kindLabel[value]} accessibilityState={{ selected: kind === value }} aria-selected={kind === value} {...tabActivation(() => { setKind(value); setLimit(20); })}
           style={{minHeight:44,justifyContent:"center"}}>
-          <View style={{ minHeight: 36, paddingHorizontal: 12, justifyContent: "center", borderRadius: 6, backgroundColor: kind === value ? t.color.fg : t.color.surface1, borderWidth: 1, borderColor: kind === value ? t.color.fg : t.color.border }}>
+          <View style={{ minHeight: 36, paddingHorizontal: SPACE.row, justifyContent: "center", borderRadius: 6, backgroundColor: kind === value ? t.color.fg : t.color.surface1, borderWidth: 1, borderColor: kind === value ? t.color.fg : t.color.border }}>
           <Text style={{ ...t.text.caption, color: kind === value ? t.color.surface0 : t.color.fg }}>{value === "all" ? "All" : kindLabel[value]}</Text></View>
         </Pressable>)}
       </View>
     </View>
     {list.isPending ? <CatalogueState text="Loading this host’s credentials…" /> : list.isError || !available ? <CatalogueState error text="This host’s encrypted vault is unavailable." /> : !rows.length ? <CatalogueState text={list.data.entries.length ? "No credentials match your search." : "No credentials yet. Add your first API key or account."} /> :
       <View style={{ borderWidth: 1, borderColor: t.color.border, borderRadius: 8, overflow: "hidden", backgroundColor: t.color.surface1 }}>
-        {!compactRows && <View style={{ flexDirection: "row", paddingHorizontal: 16, paddingVertical: 11, backgroundColor: t.color.surface2, gap: 24 }}>
+        {!compactRows && <View style={{ flexDirection: "row", paddingHorizontal: SPACE.md, paddingVertical: SPACE.row, backgroundColor: t.color.surface2, gap: SPACE.section }}>
           <Text style={{ ...t.text.caption, flex: 1 }}>NAME</Text><Text style={{ ...t.text.caption, width: 120 }}>TYPE</Text><Text style={{ ...t.text.caption, width: 140 }}>VALUE</Text><Text style={{ ...t.text.caption, width: 64, textAlign: "right" }}>ACTIONS</Text>
         </View>}
         {rows.slice(0,limit).map((row,index) => <Pressable key={row.name} accessibilityRole="button" accessibilityLabel={row.name + " · " + row.kind} onPress={() => { setPurpose(""); setError(""); setPendingName(row.name); }}
-          style={({pressed}) => ({ paddingHorizontal: 16, paddingVertical: compactRows ? 16 : 14, borderTopWidth: index > 0 || !compactRows ? 1 : 0, borderColor: t.color.border, gap: compactRows ? 10 : 24, flexDirection: compactRows ? "column" : "row", alignItems: compactRows ? "stretch" : "center", backgroundColor: pressed ? t.color.surface2 : t.color.surface1 })}>
-          <Text numberOfLines={2} style={{ ...t.text.mono, fontSize: 13, fontWeight: "600", flex: compactRows ? undefined : 1 }}>{row.name}</Text>
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 24 }}>
+          style={({pressed}) => ({ paddingHorizontal: SPACE.md, paddingVertical: compactRows ? SPACE.md : SPACE.row, borderTopWidth: index > 0 || !compactRows ? 1 : 0, borderColor: t.color.border, gap: compactRows ? SPACE.sm : SPACE.section, flexDirection: compactRows ? "column" : "row", alignItems: compactRows ? "stretch" : "center", backgroundColor: pressed ? t.color.surface2 : t.color.surface1 })}>
+          <Text numberOfLines={2} style={{ ...t.text.mono, fontSize: TYPE.body.fontSize, fontWeight: "600", flex: compactRows ? undefined : 1 }}>{row.name}</Text>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: SPACE.section }}>
             <Text style={{ ...t.text.caption, width: compactRows ? undefined : 120 }}>{kindLabel[row.kind]}</Text>
             <Text accessibilityLabel="Credential hidden" style={{ ...t.text.mono, color: t.color.muted, width: compactRows ? undefined : 140 }}>••••••••</Text>
             <Text style={{ ...t.text.caption, width: 64, textAlign: "right" }}>Open</Text>
           </View>
         </Pressable>)}
       </View>}
-    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-      <Text style={t.text.caption}>{available ? `${Math.min(rows.length,limit)} of ${rows.length} credentials` : ""}</Text>
-      <View style={{ flexDirection: "row", gap: 8 }}>
+    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: SPACE.row }}>
+      <Text style={t.text.caption}>{available ? `${Math.min(rows.length,limit)} of ${rows.length} ${rows.length === 1 ? "credential" : "credentials"}` : ""}</Text>
+      <View style={{ flexDirection: "row", gap: SPACE.sm }}>
         {rows.length > limit && <Button label="Show more" variant="ghost" onPress={() => setLimit(limit + 20)} />}
         <Button label="Refresh catalogue" variant="ghost" loading={list.isFetching} onPress={() => { void list.refetch(); }} />
       </View>
     </View>
     <Sheet title={pendingName ? "Open credential" : entry?.name ? "Edit credential" : "Add credential"}
       open={Boolean(pendingName || entry)} busy={opening || editingBusy} onClose={close}
-      colors={{ surface: t.color.surface1, border: t.color.border, foreground: t.color.fg }} contentContainerStyle={{ padding: compactRows ? 20 : 28, gap: 20 }}>
+      colors={{ surface: t.color.surface1, border: t.color.border, foreground: t.color.fg }} contentContainerStyle={{ padding: compactRows ? SPACE.card : SPACE.section, gap: SPACE.card }}>
             {pendingName ? <>
               <Text style={t.text.mono}>{pendingName}</Text>
               <Field label="Purpose" autoFocus maxLength={240} value={purpose} onChangeText={setPurpose} placeholder="What will you use this credential for?" />
@@ -98,5 +99,5 @@ function HostCatalogue({ hostId, hostLabel, showHeading = false, request }: Prop
 }
 function CatalogueState({ text, error = false }: { text: string; error?: boolean }) {
   const t = useTokens();
-  return <View style={{ padding: 36, borderWidth: 1, borderStyle: "dashed", borderColor: t.color.border, borderRadius: 8 }}><Text accessibilityRole={error ? "alert" : "text"} style={{ ...t.text.body, textAlign: "center", color: error ? t.color.danger : t.color.muted }}>{text}</Text></View>;
+  return <View style={{ padding: SPACE.section, borderWidth: 1, borderStyle: "dashed", borderColor: t.color.border, borderRadius: 8 }}><Text accessibilityRole={error ? "alert" : "text"} style={{ ...t.text.body, textAlign: "center", color: error ? t.color.danger : t.color.muted }}>{text}</Text></View>;
 }

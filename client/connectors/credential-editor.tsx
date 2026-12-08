@@ -42,7 +42,7 @@ export function CredentialEditor({ initial, done, hostId, requestedName, onBusyC
     else access[key] = key === "port" ? Number(text) : text;
     setItem({ ...item, access });
   }
-  return <View style={{ gap: 16 }}>
+  return <View style={{ gap: t.space.md }}>
     {existing ? <Text style={t.text.mono}>{item.name}</Text> : <>
       <Field label="Credential name" autoFocus value={item.name} onChangeText={name => setItem({...item, name})} />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: t.space.xs }}>{kinds.map(kind => <Button key={kind} label={kind} variant={item.kind === kind ? "primary" : "secondary"} onPress={() => { setShow(false); setItem({...blank(kind), name:item.name}); }} />)}</View>
@@ -54,7 +54,7 @@ export function CredentialEditor({ initial, done, hostId, requestedName, onBusyC
         <TextInput accessibilityLabel={label} value={String(key === "value" ? item.value ?? "" : item.access?.[key] ?? "")}
           autoCorrect={false} autoCapitalize="none" autoComplete="off"
           editable={!busy} autoFocus={existing && key === accessFields[item.kind][0]} secureTextEntry={sensitive.has(key) && !show} multiline={show && (key === "privateKey" || key === "value")}
-          style={{ ...t.text.body, borderColor:t.color.border, borderWidth:1, borderRadius:t.radius.sm, padding:12, minHeight:44 }}
+          style={{ ...t.text.body, borderColor:t.color.border, borderWidth:1, borderRadius:t.radius.sm, padding:t.space.row, minHeight:44 }}
           onChangeText={text => change(key, text)} />
       </View>;
     })}

@@ -38,6 +38,7 @@ vi.mock("@getpaseo/plugin/client", () => {
   };
 });
 vi.mock("react-native", () => ({
+  useWindowDimensions: () => ({ width: 390, height: 844, scale: 1, fontScale: 1 }),
   Platform: { OS: "ios" },
   PanResponder: {create: () => ({panHandlers:{}})}, Image: "Image", ScrollView: "ScrollView", Text: "Text", View: "View", Pressable: "Pressable", TextInput: "TextInput",
   FlatList: ({ data, renderItem, keyExtractor, ListEmptyComponent }: any) => data.length ? data.map((item: any) => <React.Fragment key={keyExtractor(item)}>{renderItem({item})}</React.Fragment>) : ListEmptyComponent,
@@ -163,8 +164,9 @@ it("opens a chat or its native workspace from the chat list and filters Attentio
     await act(async () => ui.update(<Component theme={{colors:{}}} active={{}} navigation={navigation}/>));
     navigation.openWorkspace.mockClear();
     await act(async () => press("New folder"));
-    expect(ui.root.findByProps({ accessibilityLabel: "Start new folder" })).toBeDefined();
-    await act(async () => press("Show all chats"));
+    expect(ui.root.findByProps({ accessibilityLabel: "Folder name" })).toBeDefined();
+    await act(async () => press("Close chat folders"));
+    expect(ui.root.findAllByProps({ accessibilityLabel: "Folder name" })).toHaveLength(0);
     expect(navigation.openWorkspace).not.toHaveBeenCalled();
     expect(navigation.openProject).not.toHaveBeenCalled();
   } finally { await act(async () => ui.unmount()); }

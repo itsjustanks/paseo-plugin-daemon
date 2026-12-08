@@ -27,6 +27,7 @@ vi.mock("@getpaseo/plugin/client",()=>{
   };
 });
 vi.mock("react-native",()=>({
+  useWindowDimensions: () => ({ width: 390, height: 844, scale: 1, fontScale: 1 }),
   Platform:{OS:"ios"},PanResponder:{create:()=>({panHandlers:{}})},Image:"Image",ScrollView:"ScrollView",Text:"Text",View:"View",Pressable:"Pressable",TextInput:"TextInput",
   FlatList:(props:any)=>{f.list(props); const {data,renderItem,keyExtractor,ListEmptyComponent}=props;return data.length?data.map((item:any)=><React.Fragment key={keyExtractor(item)}>{renderItem({item})}</React.Fragment>):ListEmptyComponent;},
 }));
