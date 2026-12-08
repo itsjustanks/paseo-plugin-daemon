@@ -11,7 +11,8 @@ paths never manufacture lineage. Background helpers stay hidden.
 Right-click or long-press a chat to **Rename chat**, or open the three-dot menu. **Rename workspace** edits
 the workspace title independently. Paseo saves these names on the owning host.
 
-**Paseo bot** opens your existing assistant conversation. The adjacent settings button opens its profile. You can also choose **Open Paseo bot** in Command Center.
+**Paseo bot** opens your existing assistant conversation. The adjacent settings button opens its profile.
+You can also choose **Open Paseo bot** in Command Center.
 
 Use **All**, **Attention**, **Pinned** or **Unread** to filter the list. Activity headings stick as you scroll.
 Selecting a workspace opens it and preserves its fold. Use the trailing chevron to show or hide its children.
@@ -84,9 +85,13 @@ branch. Indentation and a guide line show its children.
 Archive workspace asks you to confirm the workspace and host. It archives all
 chats in that workspace and Paseo may remove the associated worktree.
 
-The Activity view groups roots under Pinned, Unread, Attention, Working, Done and Idle, in that order. Each heading collapses. A workspace keeps its children together. The Unread filter also includes manually marked chats inside pinned workspaces.
+The Activity view groups roots under Pinned, Unread, Attention, Working, Done and Idle, in that order. Each
+heading collapses. A workspace keeps its children together. The Unread filter also includes manually marked
+chats inside pinned workspaces.
 
-Working and Done use the most recent activity in the tree. Idle sorts by name, A–Z. Choose **Reorder pinned** on the Pinned heading to drag a workspace or use its move buttons. The host saves your order for the next visit.
+Working and Done use the most recent activity in the tree. Idle sorts by name, A–Z. Choose **Reorder
+pinned** on the Pinned heading to drag a workspace or use its move buttons. The host saves your order for
+the next visit.
 Opening a chat retains previously opened branches. Workspace names and chat creation order keep siblings
 stable. Recent orders workspaces by activity.
 The oldest top-level chat is marked Primary chat. Real child workspaces follow the chat that

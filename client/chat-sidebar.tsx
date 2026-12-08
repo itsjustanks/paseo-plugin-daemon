@@ -127,6 +127,7 @@ export function ChatList({ view, openTree, bots }: { view: ViewProps; openTree()
     <FlatList accessibilityLabel="Chats" keyboardShouldPersistTaps="handled" data={entries} stickyHeaderIndices={stickyHeaders} removeClippedSubviews={false} keyExtractor={entry => entry.key}
       ListEmptyComponent={<Text style={{ padding: 16, color: colors.foregroundMuted }}>{query.trim() ? "No matching chats." : folder === "attention" ? "You’re all caught up." : "No chats in this folder."}</Text>}
       renderItem={({ item: row }) => row.kind === "section" ? <View style={{flexDirection:"row",alignItems:"center",backgroundColor:colors.surface0}}><Pressable accessibilityRole="button" accessibilityLabel={"Group " + row.title}
+        aria-expanded={!!query.trim() || !folded.has(row.key)}
         accessibilityState={{ expanded: !!query.trim() || !folded.has(row.key) }} disabled={!!query.trim()}
         onPress={() => fold(previous => { const next = new Set(previous); if (next.has(row.key)) next.delete(row.key); else next.add(row.key); return next; })}
         style={{ flex: 1, flexDirection: "row", gap: 8, alignItems: "center", minHeight: 48, paddingHorizontal: 12, backgroundColor: colors.surface0, borderBottomWidth: 1, borderColor: colors.border }}>
