@@ -137,7 +137,7 @@ export function WorkspaceTree({ theme, host, navigation }: Props) {
     {tree.isError && <Meta theme={theme}>Could not load this host’s workspace tree.</Meta>}
     {notice ? <Meta theme={theme}>{notice}</Meta> : null}
     {tree.isSuccess && !roots.length && <Meta theme={theme}>No projects, workspaces or chats on this host.</Meta>}
-    {tree.isSuccess && searching && <Meta theme={theme}>{results.length ? `${results.length} matches` : "No matches on this host."}</Meta>}
+    {tree.isSuccess && searching && <Meta theme={theme}>{results.length ? `${results.length} ${results.length === 1 ? "match" : "matches"}` : "No matches on this host."}</Meta>}
     {page(results, searching ? "matches" : "roots", 0)}
   </View>;
 }

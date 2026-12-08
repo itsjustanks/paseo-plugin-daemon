@@ -111,11 +111,11 @@ function HostCatalogue({ hostId, request }: { hostId: string; request?: VaultReq
       <Text style={t.text.body}>Encrypted on this Paseo host · {list.data.entries.length} {list.data.entries.length === 1 ? "credential" : "credentials"}</Text>
       <Field value={query} onChangeText={v => { setQuery(v); setLimit(10); }} placeholder="Find a credential by name or type" />
       {rows.slice(0, limit).map(row => <Button key={row.name} label={row.name + " · " + row.kind} disabled={opening} onPress={() => { setPurpose(""); setPendingName(row.name); }} />)}
-      {!rows.length && <Text style={t.text.body}>No matching credentials.</Text>}
+      {!rows.length && <Text style={t.text.body}>{list.data.entries.length ? "No matching credentials." : "No credentials saved on this host."}</Text>}
       {rows.length > limit && <Button label="Show more" onPress={() => setLimit(limit + 10)} />}
       <Button label="Add credential" disabled={opening} onPress={() => setEntry(blank("secret"))} />
     </> : <Text style={t.text.body}>This host could not open its encrypted vault.</Text>}
     {!!error && <Text style={t.text.body}>{error}</Text>}
-    <Button label="Refresh catalogue" onPress={() => { void list.refetch(); }} />
+    <Button label="Refresh catalogue" loading={list.isFetching} onPress={() => { void list.refetch(); }} />
   </View>;
 }

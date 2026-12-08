@@ -76,7 +76,7 @@ function ProjectConnectors({ theme, host, open, project }: Props & { project: Br
       <FlatList
         data={rows}
         keyExtractor={(item) => item.name}
-        ListEmptyComponent={
+        ListEmptyComponent={auth.isError || matrix.isError || auth.data?.unavailable.length ? null :
           <Meta theme={theme}>
             {auth.isPending || matrix.isPending ? "Loading connectors…" : "No connectors found."}
           </Meta>
@@ -193,7 +193,7 @@ export function Projects(props: Props) {
             data={visible}
             keyExtractor={(p) => p.id}
             keyboardShouldPersistTaps="handled"
-            ListEmptyComponent={
+            ListEmptyComponent={index.isError ? null :
               <Meta theme={theme}>
                 {index.isPending ? "Loading projects…" : query ? "No matching projects." : "No registered projects."}
               </Meta>
