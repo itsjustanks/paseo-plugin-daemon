@@ -1,4 +1,4 @@
-import { ChatList, SidebarAction } from "./chat-sidebar";
+import { ChatList, SidebarAction, sidebarListStyle } from "./chat-sidebar";
 import React, { useEffect, useMemo, useState, type ComponentType } from "react";
 import { FlatList, Pressable, Text, TextInput, View } from "react-native";
 import { sidebarSdk, type Agent, type Project, type Workspace, type ViewProps } from "./sidebar-sdk";
@@ -94,7 +94,7 @@ function NestedSidebar(view: ViewProps) {
       </View>
       {searching && <Text accessibilityLiveRegion="polite" style={{ ...TYPE.small, color: view.theme.colors.foregroundMuted }}>{rows.length} {rows.length === 1 ? "result" : "results"}</Text>}
     </View>
-    <FlatList accessibilityLabel="Nested chats and workspaces" keyboardShouldPersistTaps="handled" style={{ flex: 1 }} data={rows} keyExtractor={({ item }) => item.key}
+    <FlatList accessibilityLabel="Nested chats and workspaces" keyboardShouldPersistTaps="handled" style={sidebarListStyle} data={rows} keyExtractor={({ item }) => item.key}
     ListEmptyComponent={<Text style={{ padding: 16, color: view.theme.colors.foregroundMuted }}>{searching ? "No matching projects, workspaces or chats. Try another name or clear search." : "No projects or chats available yet. Connected hosts appear as they load."}</Text>}
     renderItem={({ item: result }) => {
       const { item: { key, ref }, depth } = result;
@@ -114,10 +114,12 @@ function ChatsSidebar({ view, shelf }: { view: ViewProps; shelf?: Promise<import
     return () => { mounted = false; };
   }, [shelf]);
   const [tree, setTree] = useState(false);
-  if (!tree) return <ChatList view={view} bots={Bots && view.layout ? <Bots theme={view.theme} layout={view.layout} openAgent={ref => view.navigation.openAgent(ref)} /> : null} openTree={() => setTree(true)} />;
   return <View style={{ flex: 1, minHeight: 0 }}>
-    <SidebarAction theme={view.theme} label="Back to chats" icon="ArrowLeft" onPress={() => setTree(false)} showLabel />
-    <NestedSidebar {...view} />
+    {tree ? <View style={{ flex: 1, minHeight: 0 }}>
+      <SidebarAction theme={view.theme} label="Back to chats" icon="ArrowLeft" onPress={() => setTree(false)} showLabel />
+      <NestedSidebar {...view} />
+    </View> : <ChatList view={view} openTree={() => setTree(true)} />}
+    {Bots && view.layout && <Bots theme={view.theme} layout={view.layout} openAgent={ref => view.navigation.openAgent(ref)} />}
   </View>;
 }
 

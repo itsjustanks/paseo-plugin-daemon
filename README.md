@@ -688,7 +688,7 @@ framework handling, pressure thresholds, and known limitations.
 
 ## Paseo compatibility
 
-Superpowers 0.24.5 requires Paseo **0.11.1 or newer**. Both entries compile and register with the real
+Superpowers 0.24.6 requires Paseo **0.11.1 or newer**. Both entries compile and register with the real
 0.11.1 and 0.11.2 SDK/compiler under Node 22.23.2. There is no upper version bound. This release does
 not claim Paseo 0.9 compatibility. Existing core Node engine metadata remains `>=20.19.4`; the new
 browser bridge/bootstrap was exercised on Node 22.23.2. Its supervisor, MCP server and CLI wrapper
@@ -766,6 +766,7 @@ Open **Group chats → Browse project hierarchy** for the full tree.
 Expand a project, workspace or chat to see its children. Selecting a chat or workspace opens it in Paseo.
 A workspace created by a subagent appears under the creating chat when the host supplies that relationship.
 
-Your assistant appears under its saved name above Pinned in Chats. Its portrait, latest chat activity and
+Your assistant appears under its saved name at the foot of the Chats sidebar, above Paseo’s footer.
+Its portrait, latest chat activity and
 settings share the row.
 The **Open Paseo bot** Command Center shortcut works from every sidebar view.

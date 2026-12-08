@@ -7,6 +7,7 @@ const state=vi.hoisted(()=>{
   return {workspaces,values:{group:"Activity",avatars:{preserve:"🙂"},pinnedOrder:["workspace:missing"]} as any,save:vi.fn(),reject:false,status:"ready",agents:[] as any[]};
 });
 vi.mock("@getpaseo/plugin/client",()=>({
+  useProjects:()=>[],
   useHosts:()=>[{serverId:"a",status:"online"},{serverId:"b",status:"online"}],
   useSettings:(definition:any)=>({status:state.status,values:definition.id === "chats-sidebar-folders" ? {folders:[{id:"alpha",name:"Alpha only",workspaces:[state.workspaces[0]?.ref.key]}]} : state.values,revision:"r1",saving:false,save:state.save}),
   useAgents:(query:any)=>{
@@ -35,6 +36,7 @@ vi.mock("../client/chat-folders",async importOriginal=>({
   ...await importOriginal<typeof import("../client/chat-folders")>(),
   ChatFolderSheet:({show,close}:any)=><button aria-label="Choose Alpha folder" onClick={()=>{show("alpha");close();}} />,
 }));
+import { registerNestedSidebar } from "../client/nested-sidebar";
 import { ChatList } from "../client/chat-sidebar";
 const view={theme:{colors:{}},active:{agent:null,workspace:null},navigation:{openAgent:vi.fn(),openWorkspace:vi.fn()}} as any;
 it("keeps normal rows compact, separates fold/edit actions, saves order by revision and restores it on reload",async()=>{
@@ -70,19 +72,23 @@ it("keeps normal rows compact, separates fold/edit actions, saves order by revis
 });
 
 
-it("keeps one assistant before search and filters through loading, searches, pills and folder filtering",async()=>{
+it("keeps one assistant docked after the chat list through loading, searches, pills and folder filtering",async()=>{
   const original=state.workspaces;
   state.status="loading";state.reject=false;
   state.values={group:"Activity",avatars:{},pinnedOrder:[]};
   const activate=vi.fn(),settings=vi.fn();
   const bots=<aside data-assistant><button onClick={activate}>Assistant</button><button onClick={settings}>Settings</button></aside>;
   let ui!:ReactTestRenderer;
-  const render=()=> <ChatList view={view} openTree={()=>{}} bots={bots}/>;
+  const register = vi.fn();
+  registerNestedSidebar({addSidebarView:register}, Promise.resolve(() => bots));
+  const Sidebar = register.mock.calls[0][0].Component;
+  const render=()=> <Sidebar {...view} layout={{compact:true}}/>;
   const check=()=>{
     const markup=JSON.stringify(ui.toJSON());
     expect(ui.root.findAllByType("aside")).toHaveLength(1);
-    expect(markup.indexOf('data-assistant')).toBeLessThan(markup.indexOf('Search chats'));
-    expect(markup.indexOf('data-assistant')).toBeLessThan(markup.indexOf('"accessibilityLabel":"All"'));
+    expect(ui.root.findByType(ChatList).findAllByType("aside")).toHaveLength(0);
+    expect(markup.indexOf('data-assistant')).toBeGreaterThan(markup.indexOf('Search chats'));
+    expect(markup.indexOf('data-assistant')).toBeGreaterThan(markup.indexOf('"accessibilityLabel":"All"'));
   };
   const rows=()=>ui.root.findAllByType("span").map(node=>node.children[0]);
   const press=async(label:string)=>act(async()=>ui.root.findByProps({accessibilityLabel:label}).props.onPress());
