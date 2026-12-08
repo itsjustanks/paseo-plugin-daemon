@@ -766,5 +766,6 @@ Open **Group chats → Browse project hierarchy** for the full tree.
 Expand a project, workspace or chat to see its children. Selecting a chat or workspace opens it in Paseo.
 A workspace created by a subagent appears under the creating chat when the host supplies that relationship.
 
-Your Assistant appears above pinned workspaces in Chats. Open its portrait to resume its native conversation,
-or choose **Manage bots** to edit its profile, skills and schedules. **Open Bots** is also available in Command Center.
+**Paseo bot** is a native sidebar header item. Tap the row to resume your assistant’s conversation, or use
+its settings button to manage the profile, skills and schedules. It works with the stock workspace list,
+Chats and third-party sidebar views. Search **Open Paseo bot** in Command Center if the header is hidden.

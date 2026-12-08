@@ -23,40 +23,50 @@ function OpenChat({ navigation, params }: PluginScreenProps) {
 }
 
 type ShelfProps = Pick<PluginSidebarItemProps, "theme" | "layout"> & { openAgent(ref: AgentRef): void };
-export default function contribute(client: PluginClientContext, publishShelf?: (shelf: ComponentType<ShelfProps>) => void) {
+export default function contribute(client: PluginClientContext, publishShelf?: (shelf: ComponentType<ShelfProps> | null) => void) {
   const { cache, ready, disconnect } = connectAssistantHost(client);
   let disposed = false;
   const reviews = installReviews(client, cache);
-  if (publishShelf) {
+  const header = typeof client.addSidebarHeaderItem === "function" && client.addSidebarHeaderItem({
+    id: "paseo-bot", title: "Paseo bot", Component: function BotHeader(props) {
+      const reviewScopes = reviews.useScopes() ?? undefined;
+      return <QueryClientProvider client={cache}><UiMetrics compact={props.layout.compact}>
+        {(props.layout.compact || props.layout.platform !== "web") && <CompactDelegationComposer />}
+        <AssistantSidebar nativeHeader {...props} reviewScopes={reviewScopes} />
+      </UiMetrics></QueryClientProvider>;
+    },
+  });
+  if (header) publishShelf?.(null);
+  if (publishShelf && !header) {
     void ready?.then(host => {
       if (!host || disposed) return;
       publishShelf(function BotsInChats({ theme, layout, openAgent }) {
         const reviewScopes = reviews.useScopes() ?? undefined;
         return <QueryClientProvider client={cache}><UiMetrics compact={layout.compact}>
           {(layout.compact || layout.platform !== "web") && <CompactDelegationComposer />}
-          <AssistantSidebar shelf navigateAgent={openAgent} theme={theme} layout={layout} host={host}
+          <AssistantSidebar navigateAgent={openAgent} theme={theme} layout={layout} host={host}
             openScreen={input => client.openScreen(input)} reviewScopes={reviewScopes} />
         </UiMetrics></QueryClientProvider>;
       });
     });
   }
   const removePage = client.addScreen({
-    id: "bots", title: messages.message("assistants"),
+    id: "bots", title: "Paseo bot",
     Component: function BotsPage(props) {
       const reviewScopes = reviews.useScopes() ?? undefined;
       return <QueryClientProvider client={cache}><UiMetrics compact={props.layout.compact}>
-        <AssistantSidebar key={props.host.id} {...props} openScreen={input => client.openScreen(input)} reviewScopes={reviewScopes} />
+        <AssistantSidebar key={props.host.id} openOnMount {...props} openScreen={input => client.openScreen(input)} reviewScopes={reviewScopes} />
       </UiMetrics></QueryClientProvider>;
     },
   });
   const removeShortcut = client.addCommandCenterItem({
-    id: "open-bots", title: "Open Bots", icon: "Bot", context: "global", keywords: ["assistant", "schedules"],
+    id: "open-bots", title: "Open Paseo bot", icon: "Bot", context: "global", keywords: ["assistant", "schedules"],
     onSelect() { client.openScreen({ screenId: "bots" }); },
   });
   const removeSettings = client.addSettingsScreen({
     id: "approvals", title: messages.message("approvals"), icon: "ClipboardCheck", Component: ApprovalSettings,
   });
-  const removeNavigation = client.addScreen({ id: "open-chat", title: messages.message("assistants"), Component: OpenChat });
+  const removeNavigation = client.addScreen({ id: "open-chat", title: "Paseo bot", Component: OpenChat });
   const removeResult = client.addTimelineRenderer({
     kind: SCHEDULE_RESULT_KIND, version: 1, schema: scheduledResult,
     Component: (props) => <QueryClientProvider client={cache}><ScheduledResult {...props} openScreen={client.openScreen} /></QueryClientProvider>,
@@ -77,5 +87,5 @@ export default function contribute(client: PluginClientContext, publishShelf?: (
     }} />,
   });
   const removeDelegationTimeline = client.addTimelineTransformer?.(delegationTimeline);
-  return () => { disposed = true; removeShortcut(); removePage(); removeDelegationTimeline?.(); removeDelegationStarted(); removeDelegation?.(); removeDelegationSource?.(); reviews.dispose(); removeReview(); removeSettings(); removeNavigation(); removeResult(); disconnect(); };
+  return () => { disposed = true; if (header) header(); removeShortcut(); removePage(); removeDelegationTimeline?.(); removeDelegationStarted(); removeDelegation?.(); removeDelegationSource?.(); reviews.dispose(); removeReview(); removeSettings(); removeNavigation(); removeResult(); disconnect(); };
 }
