@@ -9,7 +9,7 @@ vi.mock("../../client/cross-daemon/sync-scheduler.client", () => ({ listRegister
 vi.mock("react-native", async () => {
   const React = await import("react");
   const make = (name: string) => (props: any) => React.createElement(name, props, props.children);
-  return { Text: make("Text"), View: make("View"), ScrollView: make("ScrollView"), Pressable: make("Pressable"), ActivityIndicator: make("ActivityIndicator"), TextInput: make("TextInput"), Clipboard: {} };
+  return { Platform: { OS: "web" }, Text: make("Text"), View: make("View"), ScrollView: make("ScrollView"), Pressable: make("Pressable"), ActivityIndicator: make("ActivityIndicator"), TextInput: make("TextInput"), Clipboard: {} };
 });
 vi.mock("@getpaseo/plugin/client/react-native", () => ({ Icon: () => null, Modal: undefined }));
 const { Confirm } = await import("../../client/feedback");
