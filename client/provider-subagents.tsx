@@ -54,7 +54,7 @@ export function ProviderChildren({ item, view, depth, onCount }: { item: ChatIte
       if (!api) throw new Error("Host unavailable.");
       return (await api.rpc(providerChildren, { hostId: item.ref.hostId, agentId: item.ref.id, workspaceId: item.workspace.id })).children;
     }, staleTime: 30_000, retry: false });
-  const rows = useMemo(() => result.data && providerRows(result.data), [result.data]);
+  const rows = useMemo(() => result.data ? providerRows(result.data) : undefined, [result.data]);
   useEffect(() => {
     if (rows) onCount?.(rows.filter(row => row.depth === 0).length);
   }, [rows, onCount]);
