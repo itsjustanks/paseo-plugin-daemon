@@ -28,6 +28,7 @@
     "client/managed-browser/**/*.test.ts",
     "client/managed-browser/**/*.test.tsx",
     "shared/managed-browser/**/*.test.ts",
-    "tests/managed-browser"
+    "tests/managed-browser",
+    "bots"
   ]
 }

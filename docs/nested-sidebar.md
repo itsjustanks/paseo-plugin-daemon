@@ -85,3 +85,7 @@ Workspace avatar to override it in one workspace. Enter initials, an emoji or
 an HTTPS image URL. Clear the field to restore the inherited avatar. Tools
 saves avatars and grouping with the sidebar installation. The public project
 snapshot supplies an icon revision but no native icon image.
+
+**Group chats** opens the same five choices as **Settings → Plugins → Superpowers → Sidebar**.
+Changing grouping saves this host’s preference and keeps workspace avatars. On compact clients the chooser
+opens as a sheet. Paseo controls the sidebar width. Its folded overlay and hinge-aligned layouts use a fixed width.

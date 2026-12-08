@@ -6,9 +6,10 @@ import { chatDirectory, chatStatus, workspaceOutline } from "./chat-sidebar-mode
 import { rowKey } from "./sidebar-hierarchy";
 import { sidebarSdk, type ViewProps } from "./sidebar-sdk";
 import { useSettings } from "@getpaseo/plugin/client";
-import { ChatRow, RowButton, avatarColor } from "./chat-row";
+import { ChatRow, avatarColor } from "./chat-row";
 import { applyChatAction, unreadField } from "./chat-sidebar-actions";
-import { chatPreferences, groupModes, type GroupMode } from "../shared/chat-sidebar-preferences";
+import { ChatGroupingSheet } from "./chat-grouping";
+import { chatPreferences } from "../shared/chat-sidebar-preferences";
 
 
 export function SidebarAction({ theme, label, icon, onPress, showLabel }: { theme: PluginTheme; label: string; icon: string; onPress(): void; showLabel?: boolean }) {
@@ -52,9 +53,6 @@ export function ChatList({ view, openTree }: { view: ViewProps; openTree(): void
     const next = { ...avatars };
     if (value) next[id] = value; else delete next[id];
     if (!await prefs.save({ ...prefs.values, avatars: next }, prefs.revision)) throw Error("Avatar could not be saved. Refresh settings and try again.");
-  }
-  async function regroup(mode: GroupMode) {
-    if (prefs.status === "ready" && await prefs.save({ ...prefs.values, group: mode }, prefs.revision)) pickGroup(false);
   }
   const [actionError, reportError] = useState("");
   const directory = useMemo(() => chatDirectory(workspaces, agents), [workspaces, agents]);
@@ -105,17 +103,12 @@ export function ChatList({ view, openTree }: { view: ViewProps; openTree(): void
           autoCapitalize="none" autoCorrect={false} style={{ flex: 1, minWidth: 0, minHeight: 44, paddingHorizontal: 8, fontSize: 14, color: colors.foreground }} />
         {!!query && <SidebarAction theme={theme} label="Clear search" icon="X" onPress={() => setQuery("")} />}
       </View>
-      <SidebarAction theme={theme} label="Group chats" icon="Group" onPress={() => pickGroup(!groupPicker)} />
+      <SidebarAction theme={theme} label="Group chats" icon="ListFilter" onPress={() => pickGroup(true)} />
       {view.navigation.openProject && <SidebarAction theme={theme} label="New chat" icon="Plus" onPress={newChat} />}
       <SidebarAction theme={theme} label="Browse workspace tree" icon="ListTree" onPress={openTree} />
     </View>
     {!!actionError && <Text accessibilityRole="alert" style={{color:colors.statusDanger}}>{actionError}</Text>}
-    {groupPicker && <View style={{ paddingHorizontal: 8, backgroundColor: colors.surface1 }}>
-      <Text style={{ color: colors.foregroundMuted, paddingTop: 6 }}>Group chats by</Text>
-      <View style={{ flexDirection: "row", flexWrap: "wrap" }}>{groupModes.map(mode =>
-        <RowButton key={mode} colors={colors} disabled={prefs.status !== "ready" || prefs.saving} label={(mode === group ? "✓ " : "") + mode} press={() => void regroup(mode)} />)}</View>
-      {prefs.saveError && <Text accessibilityRole="alert" style={{ color: colors.statusDanger }}>{prefs.saveError}</Text>}
-    </View>}
+    {groupPicker && <ChatGroupingSheet theme={theme} prefs={prefs} close={() => pickGroup(false)} />}
     <View><ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: "center", gap: 5, paddingHorizontal: 8 }}>
       {tabs.map(t => <Pressable key={t.id} accessibilityRole="tab" accessibilityState={{ selected: t.id === folder }} accessibilityLabel={t.name} onPress={() => select(t.id)}
         style={{ minHeight: 44, justifyContent: "center" }}><View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 11, paddingVertical: 4, borderRadius: 20, backgroundColor: t.id === folder ? colors.foreground : colors.surface1 }}>
