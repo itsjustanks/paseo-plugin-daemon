@@ -40,7 +40,8 @@ ancestor path. Search and folds last while this sidebar is mounted; they are
 not saved to app preferences or synced between clients.
 
 Only currently available public collection data is searched. Background and
-archiving workspaces and unlinked background jobs stay hidden. Explicitly linked background children appear under their parent. During
+archiving workspaces and unlinked background jobs stay hidden. Explicitly linked background children appear
+under their parent. During
 connection/loading, the view says available data appears as hosts load; the
 public collection hooks expose no separate loading/error status. Search cannot
 find unavailable or not-yet-loaded host data.
@@ -101,7 +102,9 @@ Changing grouping saves this host’s preference and keeps workspace avatars. On
 opens as a sheet. Paseo controls the sidebar width. Its folded overlay and hinge-aligned layouts use a fixed width.
 
 The Chats list indexes public collection snapshots once; empty and folded rows add no per-row
-remote lookup. It can only show lineage and chats supplied by connected hosts. Expanding a chat queries its own host for provider subagents. Selecting one opens its native
+remote lookup. It can only show lineage and chats supplied by connected hosts. Expanding a chat queries its
+own host for provider subagents. Selecting one opens its native
 Paseo subagent tab. The disclosure includes direct provider children once loaded. Provider sessions
-and child workspaces keep their own identities, even when they have the same title. Native touch/screen-reader behavior requires device
+and child workspaces keep their own identities, even when they have the same title. Native touch/screen-
+reader behavior requires device
 validation; the web fixture covers desktop and phone widths with synthetic data.
