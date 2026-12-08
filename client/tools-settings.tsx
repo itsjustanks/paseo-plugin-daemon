@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRpc, type PluginSurfaceProps } from "@getpaseo/plugin/client";
-import { SettingsAction, SettingsCard, SettingsSection } from "@getpaseo/plugin/client/ui";
+import { SettingsCard, SettingsSection } from "@getpaseo/plugin/client/ui";
 import { ScrollView, Text } from "react-native";
 import { botOwnership } from "../shared/bot-ownership";
 import { SETTINGS_ROUTES, isSettingsRoute, type SettingsRoute } from "../shared/settings-routes";
@@ -10,6 +10,7 @@ import { HealthSettingsScreen, InjectionSettingsScreen } from "./connectors/sett
 import { Button, SPACE } from "./kit";
 import { MemoriesSettingsScreen } from "./memories/settings";
 import { PageHeading } from "./page-heading";
+import { ProjectRow } from "./project-row";
 import { PageLayout } from "./page-layout";
 import { HostsSettings } from "./settings";
 
@@ -18,6 +19,13 @@ const sections: ReadonlyArray<{ label: string; routes: readonly SettingsRoute[] 
   { label: "Host", routes: ["host-workspace", "host-processes", "disk-preferences", "worker-preferences"] },
   { label: "Knowledge and connections", routes: ["skills-preferences", "connector-injection", "connector-health"] },
 ];
+
+const settingIcons: Record<SettingsRoute, string> = {
+  "composer-predictions": "Sparkles", "chat-sidebar": "PanelLeft", "host-workspace": "Server",
+  "host-processes": "Activity", "disk-preferences": "HardDrive", "worker-preferences": "Network",
+  "skills-preferences": "Brain", "connector-injection": "Plug", "connector-health": "HeartPulse",
+  "bot-approvals": "ClipboardCheck",
+};
 
 function BotApprovals(props: PluginSurfaceProps) {
   const rpc = useRpc(botOwnership);
@@ -45,10 +53,10 @@ export function ToolsSettings({ selected, go, ...props }: Props) {
       caption={props.host.label} action={route && <Button theme={theme} label="All settings" icon="ArrowLeft" onPress={() => go("settings")} />} />
     <ScrollView key={route ?? "index"} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: SPACE.md, paddingBottom: SPACE.section }}>
       {!route && sections.map(section => <SettingsSection key={section.label} title={section.label}><SettingsCard>
-        {section.routes.map(id => <SettingsAction key={id} label={SETTINGS_ROUTES[id]} actionLabel="Open" onPress={() => go("settings", id)} />)}
+        {section.routes.map(id => <ProjectRow key={id} title={SETTINGS_ROUTES[id]} icon={settingIcons[id]} theme={theme} press={() => go("settings", id)} />)}
         {section.label === "Knowledge and connections" && <>
-          <SettingsAction label="Agent instructions" actionLabel="Open" onPress={() => go("instructions")} />
-          <SettingsAction label="ZeroSub provider accounts" actionLabel="Open" onPress={() => go("zerosub")} />
+          <ProjectRow title="Agent instructions" icon="NotebookPen" theme={theme} press={() => go("instructions")} />
+          <ProjectRow title="ZeroSub provider accounts" icon="Users" theme={theme} press={() => go("zerosub")} />
         </>}
       </SettingsCard></SettingsSection>)}
       {hostEditor && <HostsSettings {...props} category={hostEditor} openModal={() => go("connections", "sandboxes")} />}
