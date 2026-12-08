@@ -268,8 +268,8 @@ test("the permanent Paseo bot row opens the existing native ref directly", async
   const openedRefs = [], screens = [];
   const markup = renderSidebar({navigateAgent: ref => openedRefs.push(ref), openScreen: screen => screens.push(screen)});
   assert.match(markup, /Ally/);
-  assert.ok(pressHandlers.has("Paseo bot") && !pressHandlers.has("Bots") && !pressHandlers.has("add"));
-  pressHandlers.get("Paseo bot")();
+  assert.ok(pressHandlers.has("Here's your bot") && !pressHandlers.has("Bots") && !pressHandlers.has("add"));
+  pressHandlers.get("Here's your bot")();
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(openedRefs,[opened]);
   assert.deepEqual(screens,[]);
