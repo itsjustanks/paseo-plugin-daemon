@@ -21,3 +21,10 @@ it("writes the selected host and entity only, and surfaces rejected archive resu
 it("only captures deliberate horizontal swipes", () => {
   expect([[-60,4],[60,4],[8,1],[35,50]].map(([x,y])=>horizontalSwipe(x,y))).toEqual([true,true,false,false]);
 });
+it("pins and archives an empty genuine workspace using its own host without fabricating a chat", async () => {
+  const item = {workspace:{id:"empty",hostId:"peer"}} as import("../client/chat-sidebar-model").WorkspaceItem;
+  host.archive.mockResolvedValue({error:null});
+  await applyChatAction(item,"pin"); await applyChatAction(item,"archive");
+  expect(host.workspace).toHaveBeenLastCalledWith("empty");
+  await expect(applyChatAction(item,"unread")).rejects.toThrow("no selected chat");
+});

@@ -1,3 +1,5 @@
+import { chatIndent } from "./design";
+import { ProviderChildren, useProviderNavigation } from "./provider-subagents";
 import { useMemo, useRef, useState } from "react";
 import { Image, PanResponder, Platform, Pressable, Text, TextInput, View } from "react-native";
 import { Icon } from "@getpaseo/plugin/client/react-native";
@@ -7,7 +9,7 @@ import type { ChatRowData, WorkspaceRowData } from "./chat-sidebar-model";
 import { validAvatar } from "../shared/chat-sidebar-preferences";
 import type { ViewProps } from "./sidebar-sdk";
 import { Sheet } from "./feedback";
-import { treeIndent } from "./design";
+import { ChatContextMenu, type FocusTarget, type MenuAnchor, type MenuAction } from "./chat-context-menu";
 
 type Colors = PluginTheme["colors"];
 export function avatarColor(id: string) {
@@ -46,7 +48,11 @@ type Props = { row: ChatRowData | WorkspaceRowData; view: ViewProps; toggle(): v
 export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar }: Props) {
   const { item, open, count } = row, { colors } = view.theme;
   const workspace = row.kind === "workspace";
-  const depth = workspace ? 0 : row.depth;
+  const hostSupportsProvider = useProviderNavigation(item.workspace.hostId);
+  const providerBranch = row.kind === "chat" && hostSupportsProvider;
+  const [providerCount, setProviderCount] = useState<number>();
+  const visibleCount = count + (providerBranch ? providerCount ?? 0 : 0);
+  const depth = row.depth;
   const role = workspace ? "Workspace" : item.parent ? "Subagent" : row.primary ? "Primary chat" : "Chat";
   const title = workspace ? item.workspaceName : item.title;
   const status = workspace ? row.status : item.status;
@@ -58,7 +64,24 @@ export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar 
   const active = workspace ? view.active.workspace?.key === item.workspace.key : view.active.agent?.key === item.key;
   const workspaceKey = "workspace:" + item.workspace.key, projectKey = item.project.id;
   const avatarKey = panel === "workspace" ? workspaceKey : projectKey;
-  const toggleActions = (next: boolean) => { if (busy.current) return; setPanel("actions"); setError(""); edit(next); };
+  const trigger = useRef<FocusTarget | null>(null), main = useRef<FocusTarget | null>(null);
+  const returnFocus = useRef<FocusTarget | null>(null);
+  const [anchor, setAnchor] = useState<MenuAnchor>({x:12,y:12});
+  const close = () => { if (busy.current) return; edit(false); const target = returnFocus.current; setTimeout(() => target?.focus?.(), 0); };
+  const toggleActions = (next: boolean, point?: MenuAnchor, source = trigger.current) => {
+    if (busy.current) return;
+    if (!next) { close(); return; }
+    returnFocus.current = source;
+    const show = (position: MenuAnchor) => { setAnchor(position); setPanel("actions"); setError(""); edit(true); };
+    if (point) show(point);
+    else if (source?.measureInWindow) source.measureInWindow((x,y,width,height) => show({x,y,width,height}));
+    else show({x:12,y:12});
+  };
+  const contextKey = (event: {key:string;shiftKey?:boolean;preventDefault():void;stopPropagation():void}, source: FocusTarget | null) => {
+    if (event.key === "ContextMenu" || event.key === "F10" && event.shiftKey) {
+      event.preventDefault(); event.stopPropagation(); toggleActions(true,undefined,source);
+    }
+  };
   const reveal = useRef(toggleActions);
   reveal.current = toggleActions;
   const direction = useRef(false);
@@ -75,47 +98,60 @@ export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar 
   async function run(work: () => Promise<void>, after: () => void) {
     if (busy.current) return;
     busy.current = true; setPending(true); setError("");
-    try { await work(); after(); }
-    catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+    try { await work(); }
+    catch (e) { setError(e instanceof Error ? e.message : String(e)); return; }
     finally { busy.current = false; setPending(false); }
+    after();
   }
-  const act = (action: ChatAction) => run(() => applyChatAction(item, action), () => edit(false));
+  const act = (action: ChatAction) => run(() => applyChatAction(item, action), () => close());
   const openChat = () => {
     if (workspace) { view.navigation.openWorkspace(item.workspace); return; }
+    if (!item.ref) return;
     view.navigation.openAgent(item.ref);
     if (item.unread) void run(() => applyChatAction(item, "read"), () => {});
   };
-  const caption = [item.project.name, item.branch].filter(Boolean).join(" · ");
+  const caption = [item.project.name, item.branch, item.workspace.hostId].filter(Boolean).join(" · ");
   function avatarEditor(which: "project" | "workspace") {
     setDraft(avatars[which === "project" ? projectKey : workspaceKey] || ""); setPanel(which); setError("");
   }
-  return <View style={{ marginHorizontal: 4, marginTop: workspace ? 8 : 2, marginLeft: 4 + treeIndent(depth), borderLeftWidth: depth ? 2 : 0, borderLeftColor: colors.border }}>
-    <View {...swipe.panHandlers} {...(Platform.OS === "web" ? { onContextMenu: (event: { preventDefault(): void }) => { event.preventDefault(); toggleActions(true); } } : {})} style={{ flexDirection: "row", alignItems: "center", borderRadius: 9, backgroundColor: active || editing ? colors.surface2 : "transparent" }}>
-      {count > 0 ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }}
+  const actions: MenuAction[] = [
+    {label:item.pinned ? "Unpin workspace" : "Pin workspace",icon:item.pinned ? "PinOff" : "Pin",run:() => void act(item.pinned ? "unpin" : "pin")},
+    ...(!workspace ? [{label:item.unread ? "Mark read" : "Mark unread",icon:item.unread ? "MailOpen" : "Mail",run:() => void act(item.unread ? "read" : "unread")}] : []),
+    {label:"Project avatar",icon:"Image",run:() => avatarEditor("project")},
+    {label:"Workspace avatar",icon:"Image",run:() => avatarEditor("workspace")},
+    {label:"Archive workspace",icon:"Archive",danger:true,divider:true,run:() => setPanel("archive")},
+  ].map(action => ({...action,disabled:pending}));
+  const workspaceCaption = workspace ? [row.chatCount + (row.chatCount === 1 ? " chat" : " chats"),
+    ...(row.workspaceCount ? [row.workspaceCount + " workspaces"] : []), depth ? "Child workspace" : item.project.name, item.workspace.hostId].join(" · ") : role;
+  return <View style={{ marginHorizontal: 4, marginTop: workspace && !depth ? 8 : 0, marginLeft: 4 + chatIndent(depth), borderLeftWidth: depth ? 1 : 0, borderLeftColor: colors.border }}>
+    <View {...swipe.panHandlers} {...(Platform.OS === "web" ? { onContextMenu: (event: { preventDefault(): void; clientX: number; clientY: number }) => { event.preventDefault(); toggleActions(true,{x:event.clientX,y:event.clientY},main.current); } } : {})} style={{ flexDirection: "row", alignItems: "center", borderRadius: 9, backgroundColor: active || editing ? colors.surface2 : "transparent" }}>
+      {count > 0 || providerBranch ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open}
         accessibilityLabel={(open ? "Collapse " : "Expand ") + targetLabel} onPress={toggle}
-        style={{ width: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}>
-        {workspace && <Avatar value={avatars[workspaceKey] || avatars[projectKey]} size={30} initial={Array.from(item.project.name.trim())[0]?.toLocaleUpperCase()} background={avatarColor(projectKey)} />}
-        <View style={workspace ? {position: "absolute", right: 0, bottom: 2, borderRadius: 9, backgroundColor: colors.surface1} : undefined}>
-          <Icon name={open ? "ChevronDown" : "ChevronRight"} size={workspace ? 15 : 18} color={colors.foreground} />
-        </View>
-      </Pressable> : <View style={{width: 44, alignItems: "center"}}><Icon name={item.parent ? "GitBranch" : "MessageSquare"} size={15} color={colors.foregroundMuted} /></View>}
-      <Pressable accessibilityRole="button" accessibilityState={{ selected: active }} accessibilityLabel={[targetLabel, ...(workspace ? [] : [role]), status, caption].join(", ")}
-        onPress={openChat} onLongPress={() => toggleActions(true)} style={({ pressed }) => ({ flex: 1, minWidth: 0, paddingHorizontal: 4, paddingVertical: workspace ? 12 : 9,
-          minHeight: workspace ? 60 : 54, justifyContent: "center", gap: 4, opacity: pressed ? 0.78 : 1 })}>
-        <Text style={{ fontSize: workspace ? 15 : 14, lineHeight: 20, fontWeight: workspace || row.primary || unread ? "600" : "500", color: colors.foreground }}>{title}</Text>
+        style={{ width: 44, minHeight: 44, flexDirection:"row", gap:2, alignItems: "center", justifyContent: "center" }}>
+        <Icon name={open ? "ChevronDown" : "ChevronRight"} size={12} color={colors.foregroundMuted} />
+        {(visibleCount > 0 || providerBranch && providerCount === 0) && <Text style={{fontSize:10,color:colors.foregroundMuted}}>{visibleCount}</Text>}
+      </Pressable> : <View style={{width:44}} />}
+      {workspace && <Avatar value={avatars[workspaceKey] || avatars[projectKey]} size={24} initial={Array.from(item.project.name.trim())[0]?.toLocaleUpperCase()} background={avatarColor(projectKey)} />}
+      <Pressable ref={node => {main.current = node;}} {...(Platform.OS === "web" ? {onKeyDown:(e:Parameters<typeof contextKey>[0]) => contextKey(e,main.current)} : {})} accessibilityRole="button" accessibilityState={{ selected: active }} {...(Platform.OS === "web" ? {"aria-current":active ? "page" as const : undefined} : {})} accessibilityLabel={[targetLabel, ...(workspace ? [] : [role]), status, caption].join(", ")}
+        onPress={openChat} onLongPress={event => toggleActions(true,{x:event.nativeEvent.pageX,y:event.nativeEvent.pageY},main.current)} style={({ pressed }) => ({ flex: 1, minWidth: 0, paddingHorizontal: 4, paddingVertical: 6,
+          minHeight: workspace || row.kind === "chat" && row.primary ? 52 : 44, justifyContent: "center", gap: 4, opacity: pressed ? 0.78 : 1 })}>
+        <Text numberOfLines={2} style={{ fontSize: workspace || row.kind === "chat" && row.primary ? 14 : 13, lineHeight: 20, fontWeight: workspace || row.kind === "chat" && row.primary || unread ? "600" : "500", color: colors.foreground }}>{title}</Text>
         <View style={{flexDirection: "row", alignItems: "center", gap: 4}}>
           {item.pinned && workspace && <Icon name="Pin" size={12} color={colors.foregroundMuted} />}
           {unread && <View accessibilityLabel="Unread" style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.accent }} />}
-          <Text numberOfLines={1} style={{ flexShrink: 1, fontSize: 12, lineHeight: 17, color: colors.foregroundMuted }}>
-            {workspace ? item.project.name : role} · <Text style={{ color: statusColor }}>{status}</Text>{workspace ? " · " + count + (count === 1 ? " chat" : " chats") : ""}
+          <Text numberOfLines={2} style={{ flexShrink: 1, fontSize: 12, lineHeight: 17, color: colors.foregroundMuted }}>
+            {workspaceCaption} · <Text style={{ color: statusColor }}>{status}</Text>
           </Text>
           {!!item.time && <Text numberOfLines={1} style={{ fontSize: 11, color: colors.foregroundMuted }}>{activityTime(item.time)}</Text>}
         </View>
       </Pressable>
-      <Pressable accessibilityLabel={"Actions for " + targetLabel} accessibilityRole="button" accessibilityState={{ expanded: editing }} onPress={() => toggleActions(!editing)}
+      <Pressable ref={node => {trigger.current = node;}} {...(Platform.OS === "web" ? {onKeyDown:(e:Parameters<typeof contextKey>[0]) => { contextKey(e,trigger.current); if (e.key === "ArrowDown") { e.preventDefault(); toggleActions(true); } }, "aria-haspopup":"menu" as const} : {})} accessibilityLabel={"Actions for " + targetLabel} accessibilityRole="button" accessibilityState={{ expanded: editing }} aria-expanded={editing} onPress={() => toggleActions(!editing)}
         style={{ width: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}><Icon name="Ellipsis" size={17} color={colors.foregroundMuted} /></Pressable>
     </View>
-    {editing && <Sheet open title={title} busy={pending} onClose={() => toggleActions(false)}
+    {row.kind === "chat" && providerBranch && open &&
+      <ProviderChildren item={row.item} view={view} depth={depth} onCount={setProviderCount} />}
+    {editing && panel === "actions" && <ChatContextMenu title={title} colors={colors} anchor={anchor} actions={actions} error={error} close={close} />}
+    {editing && panel !== "actions" && <Sheet open title={title} busy={pending} onClose={close}
       colors={{ surface: colors.surface1, border: colors.border, foreground: colors.foreground }}>
       <View style={{ gap: 6, paddingVertical: 8 }}>
       {panel === "archive" ? <>
@@ -127,15 +163,8 @@ export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar 
         <TextInput accessibilityLabel="Custom avatar" placeholder="Emoji, initials or HTTPS image URL" placeholderTextColor={colors.foregroundMuted} value={draft} onChangeText={setDraft} autoCapitalize="none" maxLength={2048} style={{ minHeight: 44, color: colors.foreground }} />
         <View style={{ flexDirection: "row" }}><RowButton label="Cancel" colors={colors} disabled={pending} press={() => setPanel("actions")} />
           <RowButton label={draft.trim() ? "Save avatar" : "Use default"} colors={colors} disabled={pending || !validAvatar(draft.trim())}
-            press={() => void run(() => saveAvatar(avatarKey, draft.trim()), () => edit(false))} /></View>
-      </> : <View style={{ gap: 2 }}>
-        <RowButton colors={colors} disabled={pending} label={item.pinned ? "Unpin workspace" : "Pin workspace"} press={() => void act(item.pinned ? "unpin" : "pin")} />
-        {!workspace && <RowButton colors={colors} disabled={pending} label={item.unread ? "Mark read" : "Mark unread"} press={() => void act(item.unread ? "read" : "unread")} />}
-        <RowButton colors={colors} disabled={pending} label="Project avatar" press={() => avatarEditor("project")} />
-        <RowButton colors={colors} disabled={pending} label="Workspace avatar" press={() => avatarEditor("workspace")} />
-        <View style={{ borderTopWidth: 1, borderColor: colors.border, marginVertical: 4 }} />
-        <RowButton colors={colors} disabled={pending} label="Archive workspace" danger press={() => setPanel("archive")} />
-      </View>}
+            press={() => void run(() => saveAvatar(avatarKey, draft.trim()), () => close())} /></View>
+      </> : null}
       {!!error && <Text accessibilityRole="alert" style={{ color: colors.statusDanger }}>{error}</Text>}
       <RowButton label="Close menu" colors={colors} disabled={pending} press={() => toggleActions(false)} />
       </View>

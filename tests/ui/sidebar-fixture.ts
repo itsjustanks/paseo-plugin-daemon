@@ -15,14 +15,19 @@ const projects = [{ ref: project, displayName: "Design library", rootPath: "/pro
 const workspaces = [
   { ref: studioWork, project: studio, projectDisplayName: "Studio", name: "main", title: "Studio", branch: "main", directory: "/projects/studio" },
   { ref: root, project, projectDisplayName: "Design library", branch: "main", name: "main", title: "Component library accessibility and mobile navigation review", directory: "/projects/library" },
-  { ref: child, project, projectDisplayName: "Design library", branch: "mobile", parentAgent: review, name: "mobile", title: "Mobile accessibility review", directory: "/projects/library/mobile" },
+  { ref: child, project, projectDisplayName: "Design library", branch: "mobile", parentAgent: review, parentWorkspace: root, name: "mobile", title: "Mobile accessibility review", directory: "/projects/library/mobile" },
 ];
+// Five genuine child workspaces, only one currently containing a native chat.
+for (const [id,title] of [["keyboard","Keyboard navigation"],["empty","Empty child workspace"],["labels","Secondary labels"],["regressions","Regression checks"]]) {
+  workspaces.push({ref:ref("workspace",id),project,projectDisplayName:"Design library",branch:id,parentAgent:review,parentWorkspace:root,
+    name:id,title,directory:"/projects/library/"+id});
+}
 const agents = [
-  { ref: review, workspace: root, lastActivityAt: "2026-12-07T17:28:00Z", title: "Review the component inventory", provider: "codex" },
+  { ref: review, workspace: root, createdAt:"2026-12-01T09:00:00Z", lastActivityAt: "2026-12-07T17:28:00Z", title: "Review the component inventory", provider: "codex" },
   { ref: ref("agent", "labels"), workspace: child, parentAgent: review, status: "running", lastActivityAt: "2026-12-07T17:32:00Z", title: "Check long labels and keyboard focus on small screens", provider: "claude" },
   { ref: ref("agent","review-links"), workspace: studioWork, title: "Review the project handoff", provider: "claude", requiresAttention: true, attentionReason: "permission", lastActivityAt: "2026-12-07T15:31:00Z" },
   { ref: ref("agent","contrast"), workspace: root, parentAgent: review, title: "Check contrast and accessible labels in the mobile sidebar", provider: "codex", status: "running" },
-  { ref: ref("agent","release"), workspace: root, title: "Prepare release notes", provider: "codex", lastActivityAt: "2026-12-07T13:59:00Z" },
+  { ref: ref("agent","release"), workspace: root, createdAt:"2026-12-02T09:00:00Z", title: "Prepare release notes", provider: "codex", lastActivityAt: "2026-12-07T13:59:00Z" },
 ];
 type Query<T> = { orderBy?: keyof T | readonly [keyof T, "desc"]; where?(v: T): boolean; groupBy(v: T): (string | { key: string; title: string })[] };
 function useGroups<T extends { ref: Ref }>(items: T[], query: Query<T>) {

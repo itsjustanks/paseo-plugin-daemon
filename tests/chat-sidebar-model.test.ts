@@ -24,7 +24,7 @@ it("shows each workspace once and nests only same-workspace parent links", () =>
   expect(attention).toBe(1);
   expect(entries.map(r=>r.kind==="section" ? r.title : r.key)).toEqual(["Pinned",rowKey(peer),other.key,"Working",rowKey(main),parent.key,worker.key,lonely.key]);
   expect(entries.filter(r=>r.kind==="chat").map(r=>r.depth)).toEqual([1,1,2,1]);
-  expect(entries.find(r=>r.key===rowKey(main))).toMatchObject({kind:"workspace", count:3, status:"Working", unread:true});
+  expect(entries.find(r=>r.key===rowKey(main))).toMatchObject({kind:"workspace", count:2, chatCount:3, status:"Working", unread:true});
   expect(chatStatus({backgroundWork:{count:1}})).toBe("Working");
 });
 it("reveals a folded search match and its ancestors without changing the saved folds or the keyboard target", () => {
@@ -32,7 +32,7 @@ it("reveals a folded search match and its ancestors without changing the saved f
   const query = workspaceOutline(directory,"unread","contrast","Project",closed,new Set(["Project:project:local"]));
   expect(query.entries.map(r=>r.key)).toEqual(["Project:project:local",rowKey(main),parent.key,worker.key]);
   expect(query.firstMatch?.ref).toEqual(worker);
-  expect(workspaceOutline(directory,"all","design review","Workspace",closed,new Set()).entries[0]).toMatchObject({key:rowKey(main),count:3});
+  expect(workspaceOutline(directory,"all","design review","Workspace",closed,new Set()).entries[0]).toMatchObject({key:rowKey(main),count:2,chatCount:3});
   expect(workspaceOutline(directory,"all","","Project",closed,new Set(["Project:project:local"])).entries.map(r=>r.key))
     .toEqual(["Project:project:local","Project:project:peer",rowKey(peer)]);
 });
@@ -71,4 +71,50 @@ it("keeps parent and workspace order stable when reading changes the activity fe
   expect(outline(false).map(r => r.key)).toEqual(outline(true).map(r => r.key));
   expect(outline(true).filter(r => r.kind === "chat" && r.primary).map(r => r.key)).toEqual([parent.key,other.key]);
   expect(outline(true).find(r => r.key === worker.key)).toMatchObject({primary:false,depth:2});
+});
+
+it("shows five real child workspaces including empty ones under the dispatching chat without hiding its siblings", () => {
+  const children = Array.from({length:5},(_,i)=>ref("workspace","child-"+i));
+  const native = ref("agent","native"), sibling = ref("agent","sibling"), independent = ref("workspace","independent");
+  const d = chatDirectory([
+    {key:"project:local",title:"App SDK",items:[main,...children,independent]},
+    {key:"ws-parent:"+main.key,items:children},{key:"ws-agent:"+parent.key,items:children},
+    ...children.map((w,i)=>({key:"ws-name:"+w.key,title:"Child "+i,items:[w]})),
+  ],[
+    {key:"activity",items:[parent,sibling,native]},{key:rowKey(main),items:[parent,sibling]},
+    {key:rowKey(children[0]),items:[native]},{key:"parent:"+parent.key,items:[native]},
+  ]);
+  const open = new Map([[rowKey(main),true],[parent.key,true],...children.map(w=>[rowKey(w),true] as const)]);
+  const rows = workspaceOutline(d,"all","","Workspace",open,new Set()).entries;
+  expect(workspaceOutline(d,"all","child 4","Workspace",new Map(),new Set()).firstMatch?.workspace).toEqual(children[4]);
+  const childRows = rows.filter(r=>r.kind==="workspace" && children.some(w=>rowKey(w)===r.key));
+  expect(childRows).toHaveLength(5);
+  expect(childRows.every(r=>r.kind==="workspace" && r.depth===2 && r.item.ref===undefined)).toBe(true);
+  expect(childRows.map(r=>r.kind==="workspace" ? r.chatCount : -1)).toEqual([1,0,0,0,0]);
+  expect(rows.find(r=>r.key===native.key)).toMatchObject({kind:"chat",depth:3,item:{ref:native}});
+  expect(rows.find(r=>r.key===sibling.key)).toMatchObject({kind:"chat",depth:1,item:{ref:sibling}});
+  expect(rows.find(r=>r.key===rowKey(independent))).toMatchObject({depth:0});
+  expect(rows.filter(r=>r.kind==="workspace").map(r=>r.key)).toHaveLength(new Set(rows.filter(r=>r.kind==="workspace").map(r=>r.key)).size);
+  const collapsed = workspaceOutline(d,"all","","Workspace",new Map([...open,[parent.key,false]]),new Set()).entries;
+  expect(collapsed.some(r=>r.key===rowKey(children[4]))).toBe(false);
+  expect(collapsed.some(r=>r.key===sibling.key)).toBe(true);
+  // Search traverses closed ancestors; clearing it restores the saved folds.
+  expect(workspaceOutline(d,"all","child 4","Workspace",new Map(),new Set()).entries.map(r=>r.key))
+    .toEqual([rowKey(main),parent.key,rowKey(children[4])]);
+  const active = workspaceOutline(d,"all","","Workspace",new Map(),new Set(),{agent:native.key}).entries;
+  expect(active.some(r=>r.key===native.key)).toBe(true);
+});
+it("uses workspace-only lineage, rejects cross-host/conflicting agent edges, and repairs cycles", () => {
+  const a=ref("workspace","a"), b=ref("workspace","b"), c=ref("workspace","c"), foreign=ref("workspace","a","peer");
+  const d=chatDirectory([
+    {key:"p",title:"One",items:[main,a,b,c]}, {key:"p:peer",title:"Two",items:[foreign]},
+    {key:"ws-parent:"+main.key,items:[a,b]}, {key:"ws-agent:"+other.key,items:[a]},
+    {key:"ws-parent:"+b.key,items:[c]}, {key:"ws-parent:"+c.key,items:[b]},
+    {key:"ws-parent:"+main.key,items:[foreign]},
+  ],[{key:"activity",items:[parent,other]},{key:rowKey(main),items:[parent]},{key:rowKey(foreign),items:[other]}]);
+  expect(d.outlineLinks.get(rowKey(a))?.parent).toBe(rowKey(main));
+  expect(d.outlineLinks.get(rowKey(foreign))?.parent).toBeNull();
+  const rows=workspaceOutline(d,"all","","Workspace",new Map([...d.outlineLinks.keys()].map(k=>[k,true])),new Set()).entries;
+  expect(rows.filter(r=>r.kind==="workspace")).toHaveLength(5);
+  expect(new Set(rows.map(r=>r.key)).size).toBe(rows.length);
 });

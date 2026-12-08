@@ -1,11 +1,12 @@
 # Chats sidebar
 
-Choose **Chats** in Settings → Sidebar → Sidebar view. Each workspace with
-visible chats gets one full-width row. Its name wraps. Tap the name to open
-the workspace, or its chevron to show the workspace’s chats. Expand a chat for
-its subagents. An agent dispatched to another workspace appears in the workspace
-where it runs. Background helpers stay hidden. Browse workspace tree also
-includes workspaces without chats.
+Choose **Chats** in Settings → Sidebar → Sidebar view. Each available workspace gets one row,
+including workspaces with no visible chats. Tap its name to open the workspace, or its chevron
+to show its chats. Expand a chat to reveal its children. Real child workspaces nest under their
+creating chat, otherwise under their recorded parent workspace, using public parent refs. Their
+chats remain inside the owning workspace; sibling chats and independent roots stay reachable.
+Missing, archived or cross-host parent refs leave a workspace at the root. Names and directory
+paths never manufacture lineage. Background helpers stay hidden.
 
 **All** groups workspaces by activity. The active workspace opens automatically.
 Search by workspace, project, branch or chat name to reveal matching chats
@@ -39,7 +40,8 @@ ancestor path. Search and folds last while this sidebar is mounted; they are
 not saved to app preferences or synced between clients.
 
 Only currently available public collection data is searched. Background and
-archiving workspaces and background chats retain the normal filtering. During
+archiving workspaces and unlinked background jobs stay hidden. Explicitly linked background children appear
+under their parent. During
 connection/loading, the view says available data appears as hosts load; the
 public collection hooks expose no separate loading/error status. Search cannot
 find unavailable or not-yet-loaded host data.
@@ -61,8 +63,13 @@ confirmation. Existing and disabled installations keep their settings.
 
 ### Chat actions and grouping
 
-Swipe a chat left, long-press it, or select its three dots. Swiping reveals
-the actions. Pin applies to the whole workspace. Mark unread applies to the
+Right-click for a menu anchored at the pointer. Tap the three dots, use Shift+F10 / the Context
+Menu key on a row, or long-press on touch. Arrow keys, Home and End move through actions; Enter
+or Space selects. Escape, Tab, outside tap or native back dismisses and returns focus. The menu
+clamps to the window and scrolls on short screens. Swipe left also opens it. Avatar forms and
+archive confirmation remain separate dialogs.
+
+Pin applies to the whole workspace. Mark unread applies to the
 individual conversation and is shared through its Tools metadata. Opening the
 chat from this list clears its manual unread mark. The Pinned and Unread pills
 include matching descendants under their parents. The left chevron expands a
@@ -72,12 +79,16 @@ Archive workspace asks you to confirm the workspace and host. It archives all
 chats in that workspace and Paseo may remove the associated worktree.
 
 The default Activity view shows Pinned, Needs attention, Working and Idle when
-there are matching chats. Each workspace appears once. Pinned takes priority,
+there are matching workspaces. Each workspace appears once. A root keeps its children together
+and reflects their highest-priority activity for grouping. Pinned takes priority,
 then errors and requests for input, then running work. Unread marks remain in the Unread filter.
 Opening a chat retains previously opened branches. Workspace names and chat creation order keep siblings
 stable. Recent orders workspaces by activity.
-The oldest top-level chat is marked Primary chat. Delegated conversations retain the Subagent label in their
-own workspace.
+The oldest top-level chat is marked Primary chat. Real child workspaces follow the chat that
+created them, with a disclosure count, a guide line and capped indentation. Their secondary
+label identifies them as Child workspace, shows the available chat count including zero, and
+names the host. Delegated chats retain the Subagent label in their own workspace. Every
+accessible row label and archive confirmation retains the host.
 Choose Recent, Project, Workspace or Status in Group chats for another view.
 Select a group heading to fold it.
 Set Project avatar in a row's actions for all chats in that project, or set
@@ -89,3 +100,13 @@ snapshot supplies an icon revision but no native icon image.
 **Group chats** opens the same five choices as **Settings → Plugins → Superpowers → Sidebar**.
 Changing grouping saves this host’s preference and keeps workspace avatars. On compact clients the chooser
 opens as a sheet. Paseo controls the sidebar width. Its folded overlay and hinge-aligned layouts use a fixed width.
+
+The Chats list indexes public collection snapshots once; empty and folded rows add no per-row
+remote lookup. It can only show lineage and chats supplied by connected hosts. Expanding a chat queries its
+own host for provider subagents. Selecting one opens its native
+Paseo subagent tab. The disclosure includes direct provider children once loaded. Provider sessions
+and child workspaces keep their own identities, even when they have the same title. Native touch/screen-
+reader behavior requires device
+validation; the web fixture covers desktop and phone widths with synthetic data.
+
+Right-click or long-press a provider subagent to open its tab or copy its session ID.

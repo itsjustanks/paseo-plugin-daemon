@@ -1,13 +1,14 @@
 import { getPaseoClient } from "@getpaseo/plugin/client";
-import type { ChatItem } from "./chat-sidebar-model";
+import type { ChatItem, WorkspaceItem } from "./chat-sidebar-model";
 
 export const unreadField = "daemon-link.chats.unread";
 export type ChatAction = "pin" | "unpin" | "read" | "unread" | "archive";
 
 // These handle methods are public in 0.20. Older hosts can still supply the view.
-export async function applyChatAction(item: ChatItem, action: ChatAction) {
-  const api = getPaseoClient(item.ref.hostId);
+export async function applyChatAction(item: ChatItem | WorkspaceItem, action: ChatAction) {
+  const api = getPaseoClient(item.workspace.hostId);
   if (action === "read" || action === "unread") {
+    if (!item.ref) throw Error("This workspace has no selected chat.");
     const agent = api.agents.ref(item.ref.id) as { setMetadata?(patch: Record<string, boolean | null>): Promise<void> };
     if (!agent.setMetadata) throw Error("This host needs a newer Paseo version to save unread marks.");
     await agent.setMetadata({ [unreadField]: action === "unread" || null });

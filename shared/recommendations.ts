@@ -6,7 +6,6 @@ export const recommendations = [
   { id: "tree-sidebar", source: "nightwatcher314/tree-sidebar", name: "Tree Sidebar", detail: "Follow agents and their children across projects and worktrees." },
   { id: "paseo-plugin-later", source: "anh-chu/later", name: "Later", detail: "Schedule a message in the current chat with /later." },
   { id: "zerosub", source: "kapybara-org/zerosub", name: "ZeroSub", detail: "Manage multiple provider accounts." },
-  { id: "personal-assistants", source: "zwmmm/personal-assistants", name: "Paseo Bots", detail: "Run personal assistants on this host." },
   { id: "beautiful-chat", source: "aborakati/beautiful-chat", name: "Beautiful Chat", detail: "Customize how conversations look." },
   { id: "remote-browser", source: "sbhas2k/remote-browser", name: "Remote Browser", detail: "Use a browser on a connected machine." },
   { id: "computer-use", source: "kevinle128/computer-use", name: "Computer Use", detail: "Interact with the host desktop." },
