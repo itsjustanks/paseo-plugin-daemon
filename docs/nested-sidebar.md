@@ -11,7 +11,8 @@ paths never manufacture lineage. Background helpers stay hidden.
 Right-click or long-press a chat to **Rename chat**, or open the three-dot menu. **Rename workspace** edits
 the workspace title independently. Paseo saves these names on the owning host.
 
-Select your assistant’s name at the foot of the Chats sidebar to open its conversation. The adjacent settings button opens its
+Select your assistant’s name at the foot of the Chats sidebar to open its conversation.
+The adjacent settings button opens its
 profile. The row follows updates to the chat. When Paseo supplies only an update timestamp, the row labels
 it **Last updated**.
 You can also choose **Open Paseo bot** in Command Center.
