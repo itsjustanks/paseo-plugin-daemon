@@ -74,7 +74,7 @@ export function ChatList({ view, openTree, bots }: { view: ViewProps; openTree()
   const customFolder = folders.status === "ready" ? folders.values.folders?.find(f => f.id === folderId) : undefined;
   const visibleDirectory = useMemo(() => folderDirectory(directory, customFolder), [directory, customFolder]);
   const now = useFolderClock();
-  const { entries, firstMatch, attention, pinnedRoots } = useMemo(() => workspaceOutline(visibleDirectory, folder, query, group, expansions, folded, pinnedOrder, now),
+  const { entries, firstMatch, attention, pinnedRoots } = useMemo(() => workspaceOutline(visibleDirectory, folder, query, group, expansions, folded, pinnedOrder, Date.now()),
     [visibleDirectory, folder, query, group, expansions, folded, pinnedOrder, now]);
   async function reorder(source: string, target: string) {
     if (prefs.status !== "ready" || prefs.saving || reorderInFlight.current || customFolder) return;

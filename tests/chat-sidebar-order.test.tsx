@@ -4,12 +4,19 @@ import { expect, it, vi } from "vitest";
 const state=vi.hoisted(()=>{
   const ref=(kind:string,id:string,hostId="a")=>({kind,id,hostId,key:JSON.stringify([hostId,id])});
   const workspaces=["Alpha","Beta"].map((name,i)=>({ref:ref("workspace","same",i?"b":"a"),project:ref("project","p",i?"b":"a"),name,title:name,pinnedAt:"2026-12-01",background:false,archivingAt:null}));
-  return {workspaces,values:{group:"Activity",avatars:{preserve:"🙂"},pinnedOrder:["workspace:missing"]} as any,save:vi.fn(),reject:false,status:"ready"};
+  return {workspaces,values:{group:"Activity",avatars:{preserve:"🙂"},pinnedOrder:["workspace:missing"]} as any,save:vi.fn(),reject:false,status:"ready",agents:[] as any[]};
 });
 vi.mock("@getpaseo/plugin/client",()=>({
   useHosts:()=>[{serverId:"a",status:"online"},{serverId:"b",status:"online"}],
   useSettings:(definition:any)=>({status:state.status,values:definition.id === "chats-sidebar-folders" ? {folders:[{id:"alpha",name:"Alpha only",workspaces:[state.workspaces[0]?.ref.key]}]} : state.values,revision:"r1",saving:false,save:state.save}),
-  useAgents:()=>[],useWorkspaces:(query:any)=>{
+  useAgents:(query:any)=>{
+    const groups=new Map<string,any>();
+    for(const agent of state.agents)for(const value of query.groupBy(agent)){
+      const desc=typeof value === "string" ? {key:value} : value;
+      const group=groups.get(desc.key)??{...desc,items:[]};group.items.push(agent.ref);groups.set(desc.key,group);
+    }
+    return [...groups.values()];
+  },useWorkspaces:(query:any)=>{
     const result=new Map<string,any>();
     for(const w of state.workspaces) for(const value of query.groupBy(w)) {
       const desc=typeof value === "string" ? {key:value} : value;
@@ -108,4 +115,18 @@ it("keeps one assistant before search and filters through loading, searches, pil
     expect(activate).toHaveBeenCalledOnce();expect(settings).toHaveBeenCalledOnce();
     state.workspaces=[];await act(async()=>ui.update(render()));check();expect(rows()).toEqual([]);
   } finally {state.workspaces=original;state.status="ready";await act(async()=>ui.unmount());}
+});
+
+it("includes a genuine failure received after the sidebar mounted without waiting for midnight",async()=>{
+  vi.useFakeTimers();vi.setSystemTime(new Date(2026,11,8,12));state.status="ready";state.agents=[];
+  let ui!:ReactTestRenderer;const render=()=> <ChatList view={view} openTree={()=>{}}/>;
+  try{
+    await act(async()=>{ui=create(render());});
+    await act(async()=>ui.root.findByProps({accessibilityLabel:"Failed today"}).props.onPress());
+    expect(ui.root.findAllByType("span")).toHaveLength(0);
+    vi.setSystemTime(new Date(2026,11,8,12,1));
+    state.agents=[{ref:{kind:"agent",id:"failure",hostId:"a",key:'["a","failure"]'},workspace:state.workspaces[0].ref,status:"error",title:"Failed build",lastActivityAt:new Date().toISOString()}];
+    await act(async()=>ui.update(render()));
+    expect(ui.root.findAllByType("span").map(node=>node.children[0])).toEqual(["Alpha"]);
+  }finally{state.agents=[];await act(async()=>ui.unmount());vi.useRealTimers();}
 });
