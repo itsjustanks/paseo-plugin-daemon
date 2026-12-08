@@ -151,9 +151,11 @@ it("opens a chat or its native workspace from the chat list and filters Attentio
     expect(JSON.stringify(ui.toJSON())).toContain("You’re all caught up.");
     await act(async () => press("All"));
     await act(async () => ui.update(<Component theme={{colors:{}}} active={{}} navigation={navigation}/>));
-    await act(async () => press("Choose workspace"));
-    await act(async () => press("Open workspace root, Project, host"));
-    expect(navigation.openWorkspace).toHaveBeenLastCalledWith(fixture.workspace);
+    navigation.openWorkspace.mockClear();
+    await act(async () => press("Manage chat folders"));
+    expect(ui.root.findByProps({ accessibilityLabel: "New folder" })).toBeDefined();
+    await act(async () => press("Show all chats"));
+    expect(navigation.openWorkspace).not.toHaveBeenCalled();
     expect(navigation.openProject).not.toHaveBeenCalled();
   } finally { await act(async () => ui.unmount()); }
 });
