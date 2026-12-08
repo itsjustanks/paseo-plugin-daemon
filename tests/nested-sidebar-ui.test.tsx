@@ -50,7 +50,7 @@ it("starts compact, searches folded names without hidden row lookups, and preser
   expect(registerNestedSidebar({ addSidebarView }, Promise.resolve(() => <aside>Assistant</aside>))).toBe(cleanup);
   const [view] = addSidebarView.mock.calls[0] as unknown as [{ Component: React.ComponentType<any> }];
   const navigation = { openWorkspace: vi.fn(), openAgent: vi.fn() };
-  const props = { layout: {}, theme: { colors: {} }, active: { workspace: null, agent: null }, navigation };
+  const props = { layout: {}, theme: { colors: {border:"#394352",surface0:"#11151b"} }, active: { workspace: null, agent: null }, navigation };
   let ui!: ReactTestRenderer;
   const texts = () => ui.root.findAllByType("Text" as never).flatMap(node => node.children).join(" ");
   const press = (label: string) => ui.root.findByProps({ accessibilityLabel: label }).props.onPress();
@@ -60,8 +60,16 @@ it("starts compact, searches folded names without hidden row lookups, and preser
     await act(async () => { ui = create(<view.Component {...props} />); });
     fixture.readWorkspace.mockClear(); fixture.readAgent.mockClear();
     const assistant = ui.root.findByType("aside");
+    const dock = ui.root.findByProps({testID:"assistant-dock"});
+    expect(dock.props.style).toMatchObject({flexShrink:0,alignSelf:"stretch",borderTopWidth:1,borderColor:"#394352",backgroundColor:"#11151b"});
+    expect(dock.props.style.borderBottomWidth).toBeUndefined();
+    expect(dock.props.style.borderRadius).toBeUndefined();
     await act(async () => press("Chat settings"));
     await act(async () => press("Browse project hierarchy"));
+    expect(ui.root.findByType("aside")).toBe(assistant);
+    expect(ui.root.findAllByProps({testID:"assistant-dock"})).toHaveLength(1);
+    await act(async()=>ui.update(<view.Component {...props} theme={{colors:{border:"#d7dbe1",surface0:"#f5f6f8"}}} />));
+    expect(ui.root.findByProps({testID:"assistant-dock"}).props.style.borderColor).toBe("#d7dbe1");
     expect(ui.root.findByType("aside")).toBe(assistant);
     expect(fixture.legacyGrouping).toHaveBeenCalledWith(expect.arrayContaining(['agent:["host","older"]']));
     expect(fixture.readWorkspace).not.toHaveBeenCalled();

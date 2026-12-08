@@ -119,7 +119,9 @@ function ChatsSidebar({ view, shelf }: { view: ViewProps; shelf?: Promise<import
       <SidebarAction theme={view.theme} label="Back to chats" icon="ArrowLeft" onPress={() => setTree(false)} showLabel />
       <NestedSidebar {...view} />
     </View> : <ChatList view={view} openTree={() => setTree(true)} />}
-    {Bots && view.layout && <Bots theme={view.theme} layout={view.layout} openAgent={ref => view.navigation.openAgent(ref)} />}
+    {Bots && view.layout && <View testID="assistant-dock" style={{flexShrink:0,alignSelf:"stretch",borderTopWidth:1,borderColor:view.theme.colors.border,backgroundColor:view.theme.colors.surface0}}>
+      <Bots theme={view.theme} layout={view.layout} openAgent={ref => view.navigation.openAgent(ref)} />
+    </View>}
   </View>;
 }
 
