@@ -1,8 +1,11 @@
 # Bots in Superpowers
 
-Enable Bots to keep your Assistant above the pinned group across workspace changes. Choose its portrait to resume its native chat.
-Open its settings to edit its profile, private skills, memory, permissions and tasks. The shelf shows one Assistant across known hosts.
-On older installations with several profiles it prefers the primary profile with an existing chat. Their saved conversations and schedules remain accessible in Paseo.
+Enable Bots to keep your Assistant above the pinned group across workspace changes. Choose its portrait to
+resume its native chat.
+Open its settings to edit its profile, private skills, memory, permissions and tasks. The shelf shows one
+Assistant across known hosts.
+On older installations with several profiles it prefers the primary profile with an existing chat. Their
+saved conversations and schedules remain accessible in Paseo.
 Search **Open Bots** in the Command Center to use the full page, including when the header is hidden.
 
 Each host owns its bots. Recurring tasks use Paseo schedules. Each run uses its saved model and permission mode
