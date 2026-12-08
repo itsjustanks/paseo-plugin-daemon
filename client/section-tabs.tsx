@@ -1,3 +1,4 @@
+import { tabActivation } from "./tab-activation";
 import React from "react";
 import { Pressable, Text, View } from "react-native";
 import { SPACE, TYPE } from "./design";
@@ -16,7 +17,7 @@ export function SectionTabs<Id extends string>({ tabs, active, onSelect, name, c
       const selected = id === active;
       const color = selected ? colors.fg : colors.muted;
       return <Pressable key={id} accessibilityRole="tab" accessibilityLabel={label}
-        accessibilityState={{ selected }} aria-selected={selected} onPress={() => onSelect(id)}
+        accessibilityState={{ selected }} aria-selected={selected} {...tabActivation(() => onSelect(id))}
         style={({ pressed }) => ({ minHeight: 44, maxWidth: "100%", justifyContent: "center", borderBottomWidth: 2, borderBottomColor: selected ? colors.accent : "transparent", backgroundColor: pressed ? colors.surface2 : "transparent" })}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.sm,
           paddingVertical: SPACE.sm, paddingHorizontal: compact ? SPACE.sm : SPACE.row }}>
