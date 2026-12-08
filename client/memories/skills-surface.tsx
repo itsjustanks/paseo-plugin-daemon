@@ -33,7 +33,8 @@ import { Button, Card, Disclosure, Divider, ErrorText, HeroCard, Header, Link, M
  * content: one plain sentence at most.
  */
 
-export function SkillsSurface(props: MemoriesScreenProps) {
+type SkillsProps = MemoriesScreenProps & { onRoute?(params: Record<string,string>): void };
+export function SkillsSurface(props: SkillsProps) {
   const t = useUi(props.theme, props.layout.compact);
   return (
     <TokensProvider value={t}>
@@ -46,15 +47,15 @@ export function SkillsSurface(props: MemoriesScreenProps) {
 
 type Inventory = NonNullable<ReturnType<typeof useSkillsInventory>["data"]>;
 
-function SkillsBody({ host, params }: MemoriesScreenProps) {
+function SkillsBody({ host, params, onRoute }: SkillsProps) {
   const t = useTokens();
   const plain = usePlain();
   const hostId = host.id;
-  const first = useMemo(() => takeSkillsPlace() ?? skillsLanding(params), []);
+  const first = useMemo(() => (onRoute ? undefined : takeSkillsPlace()) ?? skillsLanding(params), []);
   const [place, setPlace] = useState<SkillsPlace>(first);
   const inventory = useSkillsInventory(hostId);
   const refresh = useSkillsRefresh(hostId);
-  useEffect(() => onSkillsPlace((next) => (takeSkillsPlace(), setPlace(next))), []);
+  useEffect(() => onRoute ? undefined : onSkillsPlace((next) => (takeSkillsPlace(), setPlace(next))), []);
   // Paseo 0.11+: new params (back/forward) move the page; a move inside it records new params.
   const paramsKey = JSON.stringify(params ?? null);
   const seen = useRef(paramsKey);
@@ -64,9 +65,9 @@ function SkillsBody({ host, params }: MemoriesScreenProps) {
     setPlace(skillsLanding(params));
   }, [paramsKey]);
   const here = skillsParams(place);
-  useEffect(() => { if (params) syncSkillsParams(here, params); }, [JSON.stringify(here)]);
+  useEffect(() => { if (params && !onRoute) syncSkillsParams(here, params); }, [JSON.stringify(here)]);
 
-  const go = (next: SkillsPlace) => setPlace(next);
+  const go = (next: SkillsPlace) => { setPlace(next); onRoute?.(skillsParams(next)); };
   const tabs = SKILL_TABS.map((tab) => ({ id: tab.id, icon: tab.icon, label: plain ? tab.label : tab.technical }));
   const inv = inventory.data;
   const status: Status = inventory.error && !inv ? "error" : !inv ? "busy" : inv.findings.some((finding) => finding.severity === "warn") ? "attention" : "ok";

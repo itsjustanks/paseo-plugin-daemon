@@ -13,7 +13,7 @@ type HeadingProps = {
 };
 
 export function PageHeading({ title, colors, compact, panel, caption, statusColor, action }: HeadingProps) {
-  const heading = panel ? TYPE.tabTitle : TYPE.page;
+  const heading = panel || compact ? TYPE.tabTitle : TYPE.page;
   return <View testID="tools-page-heading" style={{
     gap: SPACE.xs, borderBottomWidth: 1, borderColor: colors.border, paddingBottom: compact || panel ? SPACE.row : SPACE.md,
   }}>

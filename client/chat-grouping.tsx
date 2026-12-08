@@ -57,10 +57,11 @@ function Choices({ theme, prefs, done }: { theme: PluginTheme; prefs: Preference
   </View>;
 }
 
-export function ChatGroupingSheet({ theme, prefs, close }: { theme: PluginTheme; prefs: Preferences; close(): void }) {
+export function ChatGroupingSheet({ theme, prefs, close, openTree }: { theme: PluginTheme; prefs: Preferences; close(): void; openTree(): void }) {
   return <Sheet open title="Group chats by" onClose={close} busy={prefs.saving}
     colors={{ surface: theme.colors.surface1, border: theme.colors.border, foreground: theme.colors.foreground }}>
     <Choices theme={theme} prefs={prefs} done={close} />
+    <Button theme={theme} label="Browse project hierarchy" icon="FolderTree" onPress={openTree} disabled={prefs.saving} />
     <Button theme={theme} label="Close" onPress={close} disabled={prefs.saving} />
   </Sheet>;
 }

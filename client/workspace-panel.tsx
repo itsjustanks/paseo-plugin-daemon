@@ -143,7 +143,7 @@ function DiskSection({ theme, view }: { theme: PluginTheme; view: WorkspaceDiskV
           <View style={{ flexDirection: "row" }}><AskAgentButton theme={theme} subject={{ kind: "cleanup", id: view.askId }} label="Ask an agent to clean this up" primary={critical} /></View>
           <Meta theme={theme}>{AGENT_PROMISE}</Meta>
         </View>
-      ) : view.usage?.busy ? null : <Text style={t.text.caption}>{view.usage ? "Nothing here looks safe to clear right now. Hosts → Workspaces shows every workspace and the shared caches." : "Hosts → Workspaces shows what each workspace uses; press Refresh there to check."}</Text>}
+      ) : view.usage?.busy ? null : <Text style={t.text.caption}>{view.usage ? "Nothing here looks safe to clear right now. Tools → Storage shows every workspace and the shared caches." : "Tools → Storage shows what each workspace uses; press Refresh there to check."}</Text>}
     </View>
   );
 }

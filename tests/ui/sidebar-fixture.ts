@@ -29,6 +29,18 @@ const agents = [
   { ref: ref("agent","contrast"), workspace: root, parentAgent: review, title: "Check contrast and accessible labels in the mobile sidebar", provider: "codex", status: "running" },
   { ref: ref("agent","release"), workspace: root, createdAt:"2026-12-02T09:00:00Z", title: "Prepare release notes", provider: "codex", lastActivityAt: "2026-12-07T13:59:00Z" },
 ];
+// Independent roots provide real scroll distance across all activity sections.
+for (const activity of ["pinned", "working", "idle"]) {
+  for (let index = 0; index < 14; index++) {
+    const id = `${activity}-${index}`, workspace = ref("workspace", id);
+    workspaces.push({ ref: workspace, project, projectDisplayName: "Design library", name: id,
+      title: `${activity === "pinned" ? "Pinned" : activity === "working" ? "Working" : "Idle"} workspace ${index + 1} with a deliberately long name for tail ellipsis`,
+      branch: "main", directory: `/projects/library/${id}`,
+      ...(activity === "pinned" ? { pinnedAt: "2026-12-01T09:00:00Z" } : {}) });
+    agents.push({ ref: ref("agent", id), workspace, title: `Review ${id} with a long accessible chat title`, provider: "codex",
+      ...(activity === "working" ? { status: "running" } : {}) });
+  }
+}
 type Query<T> = { orderBy?: keyof T | readonly [keyof T, "desc"]; where?(v: T): boolean; groupBy(v: T): (string | { key: string; title: string })[] };
 function useGroups<T extends { ref: Ref }>(items: T[], query: Query<T>) {
   const revision = useSyncExternalStore(subscribe, () => version);
@@ -64,6 +76,11 @@ function subscribe(listener: () => void) {
   return () => { listeners.delete(listener); };
 }
 function update() { version++; for (const listener of listeners) listener(); }
+export function renameFixtureChat(id:string,title:string) {
+  const chat=agents.find(a=>a.ref.id===id);
+  if(!chat) throw Error("Unknown chat");
+  chat.title=title; update(); return {title};
+}
 export function getPaseoClient(host: string) {
   if (host !== "Studio") throw Error("Unknown fixture host");
   return {
@@ -72,7 +89,7 @@ export function getPaseoClient(host: string) {
     } }) },
     workspaces: { ref: (id: string) => {
       const workspace = workspaces.find(w => w.ref.id === id)!;
-      return { async setPinned(pinned: boolean) { Object.assign(workspace, { pinnedAt: pinned ? "now" : null }); update(); },
+      return { async setTitle(title:string) { Object.assign(workspace,{title}); update(); return {title}; }, async setPinned(pinned: boolean) { Object.assign(workspace, { pinnedAt: pinned ? "now" : null }); update(); },
         async archive() { Object.assign(workspace, { archivingAt: "now" }); update(); return {error:null}; } };
     } },
   };

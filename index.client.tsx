@@ -1,5 +1,6 @@
 import { registerProviderNavigation } from "./client/provider-subagents";
 import { registerBots } from "./client/bot-ownership";
+import { Projects } from "./client/projects";
 import { PluginsDirectory } from "./client/plugins-directory";
 import { registerChatThemes } from "./client/chat-themes";
 import { MachineSetup } from "./client/machine-setup";
@@ -42,7 +43,8 @@ export default function contribute(client: PluginClientContext) {
   client.addCommandCenterItem({ id: "machine-setup", title: "Review machine setup", icon: "Monitor", context: "agent",
     keywords: ["checkout", "repository", "branch", "files", "machine", "worker"], onSelect({ openPanel }) { openPanel("machine-setup"); } });
   const removeMachinePicker = registerMachinePicker(client, () => openMainScreen(client, MAIN_SCREEN, { tab: "connections", open: "add-machine" }), openCopy);
-  const removeNestedSidebar = registerNestedSidebar(client);
+  const closeBots = registerBots(client);
+  const removeNestedSidebar = registerNestedSidebar(client, closeBots.shelf);
   registerChatThemes(client);
   const stopCrossDaemonSync = contributeCrossDaemonClient(client);
   const browserNavigation = createBrowserChatNavigation(client);
@@ -82,8 +84,14 @@ export default function contribute(client: PluginClientContext) {
   // A screen and the app's own sidebar row on Paseo 0.11 apps; the surface and sidebar item before.
   // On 0.11 the row also carries a status dot; pressing it opens a quick health check.
   registerMainScreen(client, { id: MAIN_SCREEN, title: "Tools", icon: "Network", Component: Surface, Trailing: makeStatusTrailing(makeQuickHealth(MAIN_SCREEN)) });
+  registerMainScreen(client, { id: "projects", title: "Projects", icon: "Folders",
+    Component: props => <Projects key={props.host.id} {...props}
+      navigateProject={typeof client.openScreen === "function" ? (project, section) => openMainScreen(client, "projects", project ? {project, ...(section ? {section} : {})} : {}) : undefined}
+      open={(id, params) => openMainScreen(client, id, params)} /> });
+  client.addCommandCenterItem({ id: "browse-projects", title: "Browse projects", icon: "Folders", context: "global",
+    keywords: ["files", "folders", "projects", "skills", "connectors"], onSelect(command) { openMainScreen(command, "projects"); } });
   registerMainScreen(client, { id: "plugins", title: "Plugins", icon: "Puzzle",
-    Component: props => <PluginsDirectory key={props.host.id} {...props} open={(id, params) => openMainScreen(client, id, params)} /> });
+    Component: props => <PluginsDirectory key={props.host.id} {...props} navigate={typeof client.openScreen === "function" ? params => openMainScreen(client, "plugins", params) : undefined} open={(id, params) => openMainScreen(client, id, params)} /> });
   client.addCommandCenterItem({ id: "open-plugins-directory", title: "Open Plugins", icon: "Puzzle", context: "global",
     keywords: ["skills", "connectors", "MCP", "catalog", "directory"], onSelect(command) { openMainScreen(command, "plugins"); } });
   client.addWorkspacePanel({
@@ -219,7 +227,6 @@ export default function contribute(client: PluginClientContext) {
   // A chip only when a chat needs attention (0.11.0). Host health at a glance is the sidebar row's dot and
   // popover; no sidebar footer item, since on every app that has one the row already shows the same thing.
   const removePills = registerHealthPills(client);
-  const closeBots = registerBots(client);
   const closeProviderNavigation = registerProviderNavigation(client);
   const frame = frameScreens(tab => openMainScreen(client, MAIN_SCREEN, tab === "overview" ? {} : { tab }));
   const closeMemories = contributeMemories(client, frame);

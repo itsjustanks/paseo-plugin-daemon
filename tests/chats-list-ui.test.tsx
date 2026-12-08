@@ -4,7 +4,7 @@ import {expect,it,vi} from "vitest";
 const f=vi.hoisted(()=>{
   const ref=(kind:string,id:string,hostId="host")=>({kind,id,hostId,key:JSON.stringify([hostId,id])});
   const project=ref("project","p"),root=ref("workspace","root"),child=ref("workspace","child"),chat=ref("agent","main"),sibling=ref("agent","sibling"),worker=ref("agent","worker");
-  return {project,root,child,chat,sibling,lookup:vi.fn(),
+  return {project,root,child,chat,sibling,lookup:vi.fn(),group:"Workspace",list:vi.fn(),
     projects:[{ref:project,displayName:"Project",rootPath:"/project"}],
     workspaces:[{ref:root,project,name:"Root"},{ref:child,project,name:"Empty child",background:true,parentWorkspace:root,parentAgent:chat}],
     agents:[{ref:chat,hostId:"host",workspace:root,title:"Lead",provider:"codex",createdAt:"2026-01-01"},{ref:sibling,hostId:"host",workspace:root,title:"Sibling",provider:"codex",createdAt:"2026-01-02"},
@@ -23,12 +23,12 @@ vi.mock("@getpaseo/plugin/client",()=>{
   };
   return {useProjects:(q:any)=>group(f.projects,q),useWorkspaces:(q:any)=>group(f.workspaces,q),useAgents:(q:any)=>group(f.agents,q),
     useProject:f.lookup,useWorkspace:f.lookup,useAgent:f.lookup,
-    useSettings:()=>({status:"ready",values:{group:"Workspace",avatars:{}},revision:"1",saving:false}),
+    useSettings:()=>({status:"ready",values:{group:f.group,avatars:{}},revision:"1",saving:false}),
   };
 });
 vi.mock("react-native",()=>({
   Platform:{OS:"ios"},PanResponder:{create:()=>({panHandlers:{}})},Image:"Image",ScrollView:"ScrollView",Text:"Text",View:"View",Pressable:"Pressable",TextInput:"TextInput",
-  FlatList:({data,renderItem,keyExtractor,ListEmptyComponent}:any)=>data.length?data.map((item:any)=><React.Fragment key={keyExtractor(item)}>{renderItem({item})}</React.Fragment>):ListEmptyComponent,
+  FlatList:(props:any)=>{f.list(props); const {data,renderItem,keyExtractor,ListEmptyComponent}=props;return data.length?data.map((item:any)=><React.Fragment key={keyExtractor(item)}>{renderItem({item})}</React.Fragment>):ListEmptyComponent;},
 }));
 vi.mock("@getpaseo/plugin/client/react-native",()=>({Icon:()=>null}));
 vi.mock("../client/chat-sidebar-actions",()=>({applyChatAction:vi.fn(),unreadField:"test.unread"}));
@@ -65,4 +65,40 @@ it("indexes public parent refs once, preserves sibling navigation, selects empty
     expect(label("workspace Empty child,").props.accessibilityState.selected).toBe(true);
     expect(f.lookup).not.toHaveBeenCalled();
   }finally{await act(async()=>ui.unmount());}
+});
+
+it("offers only four filters, uses actual sticky indices and opens a real workspace without creating parentage",async()=>{
+  const navigation={openAgent:vi.fn(),openWorkspace:vi.fn(),openProject:vi.fn()};
+  const base={theme:{colors:{}},active:{agent:null,workspace:null},navigation} as any;
+  let ui!:ReactTestRenderer;
+  f.group="Activity";
+  try {
+    await act(async()=>{ui=create(<ChatList view={base} openTree={()=>{}}/>);});
+    const controls=()=>ui.root.findAllByType("Pressable" as never);
+    expect(controls().filter(n=>n.props.accessibilityRole==="tab").map(n=>n.props.accessibilityLabel)).toEqual(["All","Attention","Pinned","Unread"]);
+    expect(controls().some(n=>["New chat","Browse workspace tree"].includes(n.props.accessibilityLabel))).toBe(false);
+    const labels=controls().map(n=>n.props.accessibilityLabel);
+    const titleIndex=labels.findIndex(label=>label?.startsWith("workspace Root,"));
+    expect(titleIndex).toBeGreaterThanOrEqual(0);
+    expect(labels.slice(titleIndex+1,titleIndex+3)).toEqual(["Expand workspace Root","Actions for workspace Root"]);
+    const list=f.list.mock.lastCall![0];
+    expect(list.stickyHeaderIndices).toEqual(list.data.flatMap((row:any,i:number)=>row.kind==="section"?[i]:[]));
+    expect(list.stickyHeaderIndices).toEqual([0]);
+    const press=(label:string)=>ui.root.findByProps({accessibilityLabel:label}).props.onPress();
+    await act(async()=>press("Choose workspace"));
+    expect(navigation.openProject).not.toHaveBeenCalled();
+    await act(async()=>press("Open workspace Empty child, p, host"));
+    expect(navigation.openWorkspace).toHaveBeenLastCalledWith(f.child);
+    await act(async()=>ui.update(<ChatList view={{...base,active:{agent:f.chat,workspace:null}}} openTree={()=>{}}/>));
+    await act(async()=>press("Open selected workspace"));
+    expect(navigation.openWorkspace).toHaveBeenLastCalledWith(f.root);
+    expect(navigation.openProject).not.toHaveBeenCalled();
+    const title=ui.root.findAllByType("Text" as never).find(n=>n.children.includes("Lead"))!;
+    expect(title.props.numberOfLines).toBe(1);expect(title.props.ellipsizeMode).toBe("tail");
+    expect(controls().some(n=>n.props.accessibilityLabel?.startsWith("Lead, Primary chat"))).toBe(true);
+    await act(async()=>press("Group Idle"));
+    expect(controls().some(n=>n.props.accessibilityLabel?.startsWith("workspace Root,"))).toBe(false);
+    await act(async()=>press("Group Idle"));
+    expect(controls().some(n=>n.props.accessibilityLabel?.startsWith("workspace Root,"))).toBe(true);
+  } finally {f.group="Workspace";await act(async()=>ui.unmount());}
 });

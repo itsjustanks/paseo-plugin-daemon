@@ -63,7 +63,7 @@ export function diskSpace(label: string, stats: { bsize: number; blocks: number;
 
 export function diskSentence(percent: number, freeBytes: number, level: DiskLevel = diskLevel(percent)): string | null {
   if (level === "critical") return `The disk is ${Math.round(percent)}% full (${formatSize(freeBytes)} left). Agents will start failing to write files soon.`;
-  if (level === "warning") return `The disk is ${Math.round(percent)}% full (${formatSize(freeBytes)} left). Clearing build files and caches under Workspaces can help.`;
+  if (level === "warning") return `The disk is ${Math.round(percent)}% full (${formatSize(freeBytes)} left). Clearing build files and caches under Storage can help.`;
   return null;
 }
 

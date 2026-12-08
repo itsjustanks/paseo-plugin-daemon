@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useAgent, useComposers, useHosts, type AgentRef, type PluginComposer, type PluginSidebarItemProps } from "@getpaseo/plugin/client";
 import { Icon, Modal } from "@getpaseo/plugin/client/ui";
-import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Platform, Pressable, Text, View, useWindowDimensions } from "react-native";
+import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { BOT_HOST_METADATA_KEY, BOT_METADATA_KEY, type Bot, type ReviewScope } from "../shared/bots";
 import { useAssistantChanges, useAssistantData, useAssistantList, type AssistantData } from "./data";
 import { AssistantSettings } from "./settings";
@@ -59,16 +59,16 @@ function AnimatedBotTile({ tile, width, reduceMotion, onExited, children }: {
   </Animated.View>;
 }
 
-function SidebarAction({ theme, label, icon, onPress, visible = true }: {
-  theme: Theme; label: string; icon: string; onPress(): void; visible?: boolean;
+function SidebarAction({ theme, label, icon, onPress, visible = true, fullTarget = false }: {
+  theme: Theme; label: string; icon: string; onPress(): void; visible?: boolean; fullTarget?: boolean;
 }) {
   const [focused, setFocused] = useState(false);
   const shown = visible || focused;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
       onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-      pointerEvents={shown ? "auto" : "none"} hitSlop={8} style={({ pressed }) => ({
-        width: 28, height: 28, alignItems: "center", justifyContent: "center", borderRadius: 8,
+      pointerEvents={shown ? "auto" : "none"} hitSlop={fullTarget ? 0 : 8} style={({ pressed }) => ({
+        width: fullTarget ? 44 : 28, height: fullTarget ? 44 : 28, alignItems: "center", justifyContent: "center", borderRadius: 8,
         opacity: shown ? 1 : 0,
         backgroundColor: pressed ? theme.colors.surface2 : "transparent",
       })}>
@@ -153,7 +153,7 @@ function NavigationTile({ theme, label, active, icon, onPress, settingsLabel, on
       })}>
       {icon(backgroundColor === "transparent" ? theme.colors.surface0 : backgroundColor)}
       <Text numberOfLines={1} style={{ alignSelf: "stretch", textAlign: "center", color: theme.colors.foreground, fontFamily,
-        fontSize: Math.round(fontSize * 12 / 14),
+        fontSize: Math.max(12, Math.round(fontSize * 12 / 14)),
         fontWeight: active ? "600" : "400" }}>{label}</Text>
     </Pressable>
     {!disabled && <View pointerEvents="box-none" style={{ position: "absolute", top: 0, right: 0 }}>
@@ -174,7 +174,9 @@ function AcknowledgeBotResult({ botId, agentId, resultId, hostId, focused, call 
   return null;
 }
 
-export function AssistantSidebar({ theme, host, layout, openScreen, reviewScopes }: Pick<PluginSidebarItemProps, "host" | "layout" | "theme" | "openScreen"> & {
+export function AssistantSidebar({ theme, host, layout, openScreen, reviewScopes, shelf = false, navigateAgent }: Pick<PluginSidebarItemProps, "host" | "layout" | "theme" | "openScreen"> & {
+  shelf?: boolean;
+  navigateAgent?(ref: AgentRef): void;
   reviewScopes?: ReadonlyMap<string, Pick<ReviewScope, "draftIds"> & Partial<Pick<ReviewScope, "botId">>>;
 }) {
   const data = useAssistantData();
@@ -188,6 +190,7 @@ export function AssistantSidebar({ theme, host, layout, openScreen, reviewScopes
   const latestOpen = useRef(0);
   const childDismiss = useRef<(() => void) | null>(null);
   const [settings, setSettings] = useState<{ id?: string; hostId?: string; title: string } | null>(null);
+  const [expanded, setExpanded] = useState(true);
   const [gridWidth, setGridWidth] = useState(0);
   const browser = globalThis as { matchMedia?: (query: string) => { matches: boolean } };
   const [reduceMotion, setReduceMotion] = useState(() => browser.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
@@ -229,35 +232,44 @@ export function AssistantSidebar({ theme, host, layout, openScreen, reviewScopes
     }
   }
   function openAgent(ref: AgentRef) {
+    if (navigateAgent) { navigateAgent(ref); return; }
     openScreen({ screenId: "open-chat", params: { agentId: ref.id, serverId: ref.hostId } });
   }
 
+  const ShelfScroll = shelf ? ScrollView : View;
   return <>
     {!settings && focusedComposer && activeBot && unreadAgentId && activeBot.unread &&
       <AcknowledgeBotResult botId={activeBot.id} agentId={unreadAgentId} resultId={activeBot.unread.id}
         hostId={activeBot.hostId} focused={focusedComposer} call={data.call} />}
-    <View style={{ marginTop: 8, paddingTop: 4, paddingBottom: 8, borderTopWidth: 1, borderTopColor: theme.colors.border }}>
+    <View testID={shelf ? "bots-before-chat-groups" : undefined} style={{ paddingBottom: shelf ? 2 : 8, borderBottomWidth: shelf ? 1 : 0, borderColor: theme.colors.border }}>
       <View style={{ ...row, justifyContent: "space-between", marginHorizontal: 8,
         minHeight: Math.max(36, target), paddingLeft: 8, paddingRight: 4, marginBottom: 4 }}>
-        <Text style={{ flex: 1, color: theme.colors.foregroundMuted, fontFamily, fontSize: Math.round(fontSize * 12 / 14), fontWeight: "400" }}>{t("assistants")}</Text>
-        <SidebarAction {...{ theme }} label={t("add")} icon="Plus"
+        {shelf ? <>
+          <Pressable accessibilityRole="button" accessibilityLabel="Bots" accessibilityState={{ expanded }}
+            onPress={() => setExpanded(value => !value)} style={{ ...row, flex: 1, minHeight: 44 }}>
+            <Text style={{ flex: 1, fontFamily, fontSize, color: theme.colors.foreground, fontWeight: "600" }}>{t("assistants")}</Text>
+            <Icon name={expanded ? "ChevronDown" : "ChevronRight"} size={14} color={theme.colors.foregroundMuted} />
+          </Pressable>
+          <SidebarAction fullTarget theme={theme} label="Manage bots" icon="Settings2" onPress={() => openScreen({ screenId: "bots" })} />
+        </> : <Text style={{ flex: 1, color: theme.colors.foregroundMuted, fontFamily, fontSize }}>{t("assistants")}</Text>}
+        <SidebarAction fullTarget={shelf} {...{ theme }} label={t("add")} icon="Plus"
           onPress={() => setSettings({ title: t("add") })} />
       </View>
-      {data.error && <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
+      {!!data.error && <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
         <Status {...{ theme }} text={data.error} />
       </View>}
-      {!botList.data && <View accessibilityRole="progressbar" accessibilityLabel={t("loading")}
+      {(!shelf || expanded) && !botList.data && <View accessibilityRole="progressbar" accessibilityLabel={t("loading")}
         style={{ ...row, paddingHorizontal: 16, minHeight: target }}>
         <ActivityIndicator size={14} color={theme.colors.foregroundMuted} />
         <Muted theme={theme}>{t("loading")}</Muted>
       </View>}
-      <View testID="paseo-bots-grid" onLayout={({ nativeEvent }) => setGridWidth(nativeEvent.layout.width)}
-        style={{ marginHorizontal: 8, flexDirection: "row", flexWrap: "wrap", columnGap: BOT_COLUMN_GAP, rowGap: 4 }}>
+      {(!shelf || expanded) && <ShelfScroll {...(shelf ? { horizontal: true, keyboardShouldPersistTaps: "handled" as const, showsHorizontalScrollIndicator: false } : {})}><View testID="paseo-bots-grid" onLayout={({ nativeEvent }) => setGridWidth(nativeEvent.layout.width)}
+        style={{ marginHorizontal: 8, flexDirection: "row", flexWrap: shelf ? "nowrap" : "wrap", columnGap: BOT_COLUMN_GAP, rowGap: 4 }}>
         {tiles.map((tile) => {
           const { bot } = tile;
           const appHost = hosts.find(({ serverId }) => serverId === bot.hostId);
           const unavailable = bot.offline || (appHost && appHost.status !== "online");
-          return <AnimatedBotTile key={tile.key} {...{ tile, reduceMotion }} width={tileWidth} onExited={removeTile}>
+          return <AnimatedBotTile key={tile.key} {...{ tile, reduceMotion }} width={shelf ? 80 : tileWidth} onExited={removeTile}>
           <NavigationTile {...{ theme }} label={bot.name} leaving={tile.leaving} unavailable={Boolean(unavailable)}
             accessibilityLabel={unavailable ? bot.name + " · " + t("offline") : undefined}
             icon={(backdrop) => <BotPortrait {...{ bot, theme, t, backdrop }} hostId={bot.hostId ?? host.id}
@@ -279,7 +291,7 @@ export function AssistantSidebar({ theme, host, layout, openScreen, reviewScopes
             touchLayout={touchLayout} />
           </AnimatedBotTile>;
         })}
-      </View>
+      </View></ShelfScroll>}
     </View>
     {settings && <Modal open title={settingsBot ? [settingsBot.name, settingsHostLabel].filter(Boolean).join(" · ") : settings.title}
       icon={settingsBot ? <Portrait bot={settingsBot} size={24} /> : undefined}

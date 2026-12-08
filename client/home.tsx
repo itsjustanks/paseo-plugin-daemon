@@ -26,7 +26,7 @@ type Go = (tab: TabId, fold?: Fold) => void;
 
 const WATCH_TONE: Record<WatchResult["state"], Tone> = { up: "success", slow: "warning", down: "danger", unknown: "neutral" };
 const PROCESS_CODES = new Set(["memory-pressure", "cpu-pressure", "too-many-jobs", "runaway", "pressure-driver", "process-zombie", "auto-stopped", "archived-leftover"]);
-/** 0.14.0: a full disk is fixed on Workspaces. */
+/** 0.14.0: a full disk is fixed on Storage. */
 const DISK_CODES = new Set(["disk-full"]);
 
 /** Older daemon messages call the advisory threshold a limit. Keep both Overview surfaces clear. */
@@ -154,7 +154,7 @@ function TechnicalDetails({ theme, hostId, verdict, report }: { theme: Theme; ho
     <>
       {values ? <Fact theme={theme} label="Checks every" value={`${values.snapshotIntervalSeconds} seconds${values.backgroundHealthChecks ? ", even with Paseo closed" : ", while Hosts is open"}`} /> : null}
       {values ? <Fact theme={theme} label="Heavy-job warning" value={`More than ${values.maxHeavyJobs} running; advisory only, never stops jobs`} /> : null}
-      <Fact theme={theme} label="Disk checks" value="Free space every 10 seconds; folder sizes only when you ask (Workspaces)" />
+      <Fact theme={theme} label="Disk checks" value="Free space every 10 seconds; folder sizes only when you ask (Storage)" />
       {values ? <Fact theme={theme} label="Browser links last" value={formatMinutes(values.tunnelMinutes)} /> : null}
       {report ? <Fact theme={theme} label="Memory measured" value={report.memoryBasis === "container" ? "against this container's limit" : "against the whole machine"} /> : null}
       {report ? <Fact theme={theme} label="Processes" value={`${report.total} running · Paseo uses ${formatBytes(report.paseoBytes)}`} /> : null}
@@ -196,10 +196,10 @@ export function HostTab({ theme, compact, hostId, verdict, report, physicalMemor
       <HeroCard theme={theme} tone={hero.tone} icon={hero.icon} title={hero.title} lead={hero.lead ?? undefined}>
         <View style={{ gap: SPACE.xs }}>
           {memory ? <StatusLine theme={theme} label="Memory" value={`${formatBytes(memory.used)} of ${formatBytes(memory.limit)}`} tone={shareTone(memory.percent)} action={{ label: "Processes", onPress: () => go("processes") }} /> : null}
-          {verdict?.disk ? <StatusLine theme={theme} label="Disk" value={`${formatSize(verdict.disk.freeBytes)} free`} tone={verdict.disk.level === "critical" ? "danger" : verdict.disk.level === "warning" ? "warning" : "success"} hint={`${Math.round(verdict.disk.percent)}% used`} action={{ label: "Workspaces", onPress: () => go("workspaces") }} /> : null}
+          {verdict?.disk ? <StatusLine theme={theme} label="Disk" value={`${formatSize(verdict.disk.freeBytes)} free`} tone={verdict.disk.level === "critical" ? "danger" : verdict.disk.level === "warning" ? "warning" : "success"} hint={`${Math.round(verdict.disk.percent)}% used`} action={{ label: "Storage", onPress: () => go("workspaces") }} /> : null}
           {/* 0.14.0: four rows at most; heavy jobs only when there are some. */}
           {jobs && (jobs.count > 0 || !verdict?.disk) ? <StatusLine theme={theme} label="Heavy jobs" value={`${jobs.count} running`} tone={jobs.count > jobs.limit ? "warning" : "success"} hint={`Warns above ${jobs.limit} running; this warning never stops jobs`} action={{ label: "Review", onPress: () => go("processes") }} /> : null}
-          <StatusLine theme={theme} label="Dev servers" value={devServers ? `${devServers} running` : "None running"} tone={devServers ? "success" : "neutral"} hint={liveLinks ? `${liveLinks} browser link${liveLinks === 1 ? "" : "s"} open` : null} action={{ label: "Workspaces", onPress: () => go("workspaces") }} />
+          <StatusLine theme={theme} label="Dev servers" value={devServers ? `${devServers} running` : "None running"} tone={devServers ? "success" : "neutral"} hint={liveLinks ? `${liveLinks} browser link${liveLinks === 1 ? "" : "s"} open` : null} action={{ label: "Storage", onPress: () => go("workspaces") }} />
           {watched.length ? <StatusLine theme={theme} label="Watched services" value={watchedNow.value} tone={watchedNow.tone} /> : null}
         </View>
         {last ? (
@@ -209,7 +209,7 @@ export function HostTab({ theme, compact, hostId, verdict, report, physicalMemor
           </Row>
         ) : null}
         <Row>
-          {primary === "workspaces" ? <Button theme={theme} label={diskIssue ? "Free up space" : "Open workspaces"} icon={diskIssue ? "HardDrive" : "FolderTree"} primary onPress={() => go("workspaces")} /> : null}
+          {primary === "workspaces" ? <Button theme={theme} label={diskIssue ? "Free up space" : "Open storage"} icon={diskIssue ? "HardDrive" : "FolderTree"} primary onPress={() => go("workspaces")} /> : null}
           <Button theme={theme} label="Recover another host" icon="LifeBuoy" onPress={() => go("workspaces", "recovery")} />
           <Button theme={theme} label={processIssue ? "Review processes" : "See processes"} icon="Cpu" primary={primary === "processes"} onPress={() => go("processes")} />
         </Row>

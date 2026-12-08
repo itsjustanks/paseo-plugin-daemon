@@ -9,3 +9,9 @@ export const providerChildren = defineRpc({
   input: z.object({ agentId: z.string().min(1), workspaceId: z.string().min(1), hostId: z.string().min(1) }),
   output: z.object({ children: z.array(child) }),
 });
+
+export const renameChat = defineRpc({
+  name: "daemon-link.sidebar.rename-chat",
+  input: z.object({ agentId: z.string().min(1), workspaceId: z.string().min(1), hostId: z.string().min(1), title: z.string().trim().min(1) }),
+  output: z.object({ title: z.string() }),
+});

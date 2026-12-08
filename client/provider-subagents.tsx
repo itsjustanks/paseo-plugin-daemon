@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import { Platform, Pressable, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import type { PluginClientContext } from "@getpaseo/plugin/client";
-import { providerChildren, type ProviderChild } from "../shared/provider-subagents";
+import { providerChildren, renameChat, type ProviderChild } from "../shared/provider-subagents";
 import type { ChatItem } from "./chat-sidebar-model";
 import { indexTree } from "./workspace-tree-model";
 import { Icon } from "@getpaseo/plugin/client/react-native";
@@ -29,6 +29,12 @@ export function registerProviderNavigation(client: PluginClientContext) {
     }).catch(() => {});
   }
   return () => { disposed = true; if (id && clients.get(id) === api) { clients.delete(id); announce(); } };
+}
+
+export async function renameNativeChat(item: ChatItem, title: string) {
+  const client = clients.get(item.ref.hostId);
+  if (!client || item.workspace.hostId !== item.ref.hostId) throw Error("This chat’s host is unavailable.");
+  await client.rpc(renameChat, {hostId:item.ref.hostId, workspaceId:item.workspace.id, agentId:item.ref.id, title});
 }
 
 export function useProviderNavigation(host: string) {
@@ -107,6 +113,17 @@ export function ProviderChildren({ item, view, depth, onCount }: { item: ChatIte
       e.preventDefault(); showActions(child, {x: e.clientX, y: e.clientY});
     }} : {})} style={{ flexDirection: "row", alignItems: "center", borderLeftWidth: 1,
       borderColor: colors.border, marginLeft: chatIndent(depth + level + 1) - chatIndent(depth) }}>
+      <Pressable ref={node => remember(child.id + ":row", node)} accessibilityRole="button" accessibilityLabel={child.title + ", subagent, " + child.status}
+        {...(Platform.OS === "web" ? {onKeyDown: (e: {key: string; shiftKey?: boolean; preventDefault(): void}) => {
+          if (e.key === "ContextMenu" || e.key === "F10" && e.shiftKey) { e.preventDefault(); showActions(child); }
+        }} : {})}
+        onPress={() => openChild(child)}
+        onLongPress={e => showActions(child, {x: e.nativeEvent.pageX, y: e.nativeEvent.pageY})}
+        style={({pressed}) => ({flex: 1, minWidth: 0, minHeight: 44, justifyContent: "center",
+          paddingHorizontal: 4, paddingVertical: 6, gap: 4, backgroundColor: pressed ? colors.surface2 : "transparent"})}>
+        <Text numberOfLines={1} ellipsizeMode="tail" style={{color: colors.foreground, fontSize: 13, lineHeight: 20, fontWeight: "500"}}>{child.title}</Text>
+        <Text style={{color: colors.foregroundMuted, fontSize: 12, lineHeight: 17}}>Subagent · {child.status}</Text>
+      </Pressable>
       {count > 0 ? <Pressable accessibilityRole="button" accessibilityState={{expanded: !collapsed}}
         accessibilityLabel={(collapsed ? "Expand " : "Collapse ") + child.title + " subagents"}
         onPress={() => setFolded(previous => {
@@ -117,18 +134,7 @@ export function ProviderChildren({ item, view, depth, onCount }: { item: ChatIte
         style={{width: 44, minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 2}}>
         <Icon name={collapsed ? "ChevronRight" : "ChevronDown"} size={12} color={colors.foregroundMuted} />
         <Text style={{fontSize: 10, color: colors.foregroundMuted}}>{count}</Text>
-      </Pressable> : <View style={{width: 44}} />}
-      <Pressable ref={node => remember(child.id + ":row", node)} accessibilityRole="button" accessibilityLabel={child.title + ", subagent, " + child.status}
-        {...(Platform.OS === "web" ? {onKeyDown: (e: {key: string; shiftKey?: boolean; preventDefault(): void}) => {
-          if (e.key === "ContextMenu" || e.key === "F10" && e.shiftKey) { e.preventDefault(); showActions(child); }
-        }} : {})}
-        onPress={() => openChild(child)}
-        onLongPress={e => showActions(child, {x: e.nativeEvent.pageX, y: e.nativeEvent.pageY})}
-        style={({pressed}) => ({flex: 1, minWidth: 0, minHeight: 44, justifyContent: "center",
-          paddingHorizontal: 4, paddingVertical: 6, gap: 4, backgroundColor: pressed ? colors.surface2 : "transparent"})}>
-        <Text numberOfLines={2} style={{color: colors.foreground, fontSize: 13, lineHeight: 20, fontWeight: "500"}}>{child.title}</Text>
-        <Text style={{color: colors.foregroundMuted, fontSize: 12, lineHeight: 17}}>Subagent · {child.status}</Text>
-      </Pressable>
+      </Pressable> : null}
       <Pressable ref={node => remember(child.id + ":actions", node)} accessibilityRole="button"
         accessibilityLabel={"Actions for subagent " + child.title}
         accessibilityState={{expanded: menu?.child.id === child.id}}

@@ -70,7 +70,7 @@ const stubs = {
     SidebarSeparator: () => { throw new Error("SidebarSeparator must render inside a sidebar item"); },
   },
   "react-native": { Platform: { OS: "web" }, useWindowDimensions: () => ({ width: 1440, height: 960 }),
-    View: element("div"), Text: element("span"), ActivityIndicator: element("span"),
+    View: element("div"), ScrollView: element("div"), Text: element("span"), ActivityIndicator: element("span"),
     Animated: { View: element("div"), Value: class { interpolate() { return "0deg"; } } },
     Pressable: ({ onPress, ...props }) => {
     pressHandlers.set(props.accessibilityLabel, onPress);
@@ -95,7 +95,7 @@ function loadModule(path) {
   return module.exports;
 }
 
-test("registers the assistant list in the default sidebar", () => {
+test("registers Bots management and chat contributions", () => {
   const contribute = loadModule(resolve(import.meta.dirname, "../index.client")).default;
   const registered = [];
   const client = new Proxy({
@@ -107,7 +107,7 @@ test("registers the assistant list in the default sidebar", () => {
     }),
   });
   contribute(client);
-  assert.deepEqual(registered, [["addScreen", "bots"], ["addCommandCenterItem", "open-bots"], ["addSidebarHeaderItem", "assistants"], ["addSettingsScreen", "approvals"],
+  assert.deepEqual(registered, [["addScreen", "bots"], ["addCommandCenterItem", "open-bots"], ["addSettingsScreen", "approvals"],
     ["addScreen", "open-chat"], ["addTimelineRenderer", "bot-schedule-result"], ["addTimelineRenderer", "bot-change-review"], ["addAttachmentSource", "bot-delegation"], ["addComposerItem", "bot-delegation"], ["addTimelineRenderer", "bot-delegation-started"], ["addTimelineTransformer", "bot-delegation-receipt"]]);
 });
 
@@ -120,7 +120,7 @@ function renderSidebar(options = {}, client = cache) {
   ));
 }
 
-test("renders the Bot grid inline inside the default sidebar item", () => {
+test("renders bot portraits in the management screen", () => {
   assert.match(renderSidebar(), /Ally/);
 });
 
@@ -246,6 +246,19 @@ test("a Bot row requests native chat navigation by agent reference", async () =>
   assert.deepEqual(events, [{ screenId: "open-chat", params: { agentId: "agent", serverId: "host" } }]);
 });
 
+
+test("the pinned Bots group opens the existing native ref and keeps management and creation reachable", async () => {
+  const openedRefs = [], screens = [];
+  const markup = renderSidebar({shelf:true, navigateAgent: ref => openedRefs.push(ref), openScreen: screen => screens.push(screen)});
+  assert.match(markup, /Ally/);
+  assert.ok(pressHandlers.has("Bots") && pressHandlers.has("add"));
+  pressHandlers.get("Ally")();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(openedRefs,[opened]);
+  assert.deepEqual(screens,[]);
+  pressHandlers.get("Manage bots")();
+  assert.deepEqual(screens,[{screenId:"bots"}]);
+});
 
 test("wide desktop reveals settings on interaction and compact or touch clients keep settings visible", () => {
   const settings = "Ally · settings";

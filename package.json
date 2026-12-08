@@ -59,6 +59,7 @@
     "agent-browser": "0.38.2",
     "esbuild": "0.28.2",
     "modal": "0.12.0",
+    "smol-toml": "1.9.1",
     "ws": "8.21.3",
     "zod": "4.4.3",
     "@superpowers/bots": "file:bots"

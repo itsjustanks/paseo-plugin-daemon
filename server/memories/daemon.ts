@@ -120,9 +120,19 @@ async function listProjects(paseo: Paseo): Promise<Array<{ name: string; path: s
   const projectApi = (paseo as unknown as { projects?: { list(): Promise<unknown> } }).projects;
   if (projectApi) {
     try {
-      const result = (await withDeadline(projectApi.list(), "its project list")) as { entries?: Array<{ name?: string; path?: string }> } | Array<{ name?: string; path?: string }>;
-      const entries = Array.isArray(result) ? result : result.entries ?? [];
-      for (const entry of entries) if (entry.path) out.push({ name: entry.name || basename(entry.path), path: entry.path });
+      type LegacyProject = { name?: string; path?: string };
+      const result = await withDeadline(projectApi.list(), "its project list") as LegacyProject[] | {
+        projects?: Array<{ projectRootPath: string; projectDisplayName: string }>;
+        entries?: LegacyProject[];
+      };
+      if (!Array.isArray(result)) {
+        for (const entry of result.projects ?? []) {
+          if (entry.projectRootPath) out.push({ name: entry.projectDisplayName || basename(entry.projectRootPath), path: entry.projectRootPath });
+        }
+      }
+      for (const entry of Array.isArray(result) ? result : result.entries ?? []) {
+        if (entry.path) out.push({ name: entry.name || basename(entry.path), path: entry.path });
+      }
     } catch {
       // fall through to workspaces
     }

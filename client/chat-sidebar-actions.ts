@@ -26,3 +26,7 @@ export async function applyChatAction(item: ChatItem | WorkspaceItem, action: Ch
 }
 
 export const horizontalSwipe = (dx: number, dy: number) => Math.abs(dx) >= 32 && Math.abs(dx) > Math.abs(dy) * 1.6;
+
+export async function renameWorkspace(item: WorkspaceItem, title: string) {
+  await getPaseoClient(item.workspace.hostId).workspaces.ref(item.workspace.id).setTitle(title);
+}

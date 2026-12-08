@@ -10,3 +10,8 @@ export function providerReader(home: string) {
     }));
   });
 }
+
+export function chatTitleWriter(home: string) {
+  const connect = localDaemon(home);
+  return (agentId: string, name: string) => connect(client => client.updateAgent(agentId, { name }));
+}

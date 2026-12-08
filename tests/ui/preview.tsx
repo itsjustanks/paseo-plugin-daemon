@@ -1,8 +1,10 @@
+import { Projects } from "../../client/projects";
 import { PluginsDirectory } from "../../client/plugins-directory";
 import { SkillsSurface } from "../../client/memories/skills-surface";
 import { McpSurface } from "../../client/connectors/mcp";
 import { MachineSetup } from "../../client/machine-setup";
 import { registerProviderNavigation } from "../../client/provider-subagents";
+import { renameFixtureChat } from "./sidebar-fixture";
 import { registerNestedSidebar } from "../../client/nested-sidebar";
 import type { Ref } from "../../client/sidebar-hierarchy";
 import { DiskBrowserSection } from "../../client/disk-browser";
@@ -27,7 +29,7 @@ const params = new URLSearchParams(location.search);
 if (params.has("providerChildren")) {
   const stop = registerProviderNavigation({
     paseo: { hosts: { list: async () => ({ self: { serverId: "Studio" } }) } },
-    rpc: async (_contract: unknown, input: { agentId: string }) => ({ children: input.agentId === "review"
+    rpc: async (contract: {name:string}, input: { agentId: string; title:string }) => contract.name === "daemon-link.sidebar.rename-chat" ? renameFixtureChat(input.agentId,input.title) : ({ children: input.agentId === "review"
       ? ["Review links", "Check styles", "Check spacing", "Review labels", "Check contrast", "Check keyboard"].map((title, i) =>
         ({ id: "fixture-child-" + i, parent: i === 5 ? "fixture-child-3" : null, title, status: "completed" })) : [] }),
     workspaceLayout: () => ({ open: (target: { panelId: string; params: Record<string,string> }) => {
@@ -48,7 +50,8 @@ const colors = light ? {
   foregroundMuted: "#a2adbc", accent: "#a5b4fc", accentForeground: "#14192c", statusSuccess: "#6ee7a0", statusWarning: "#facc6b", statusDanger: "#fda4af",
 };
 let Sidebar: React.ComponentType<any>;
-registerNestedSidebar({ addSidebarView(view: { Component: typeof Sidebar }) { Sidebar = view.Component; } });
+registerNestedSidebar({ addSidebarView(view: { Component: typeof Sidebar }) { Sidebar = view.Component; } },
+  params.has("bots") ? import("./bots-shelf").then(module => module.FixtureBots) : undefined);
 function Preview() {
   const [selection, setSelection] = useState<Ref | null>(null);
   useEffect(() => { if (view !== "disk-browser") return; const previous = document.body.style.backgroundColor; document.body.style.backgroundColor = colors.surface0; return () => { document.body.style.backgroundColor = previous; }; }, []);
@@ -59,13 +62,19 @@ function Preview() {
   useEffect(() => { const resize = () => setCompact(innerWidth < 640); addEventListener("resize", resize); return () => removeEventListener("resize", resize); }, []);
   const host = { theme: { colors }, host: { id: "preview", label: "Always-on helper" }, layout: { compact, platform: "web" as const } };
   const onWatchBrowser = (workspaceId: string) => { location.href = `/?view=browser&workspace=${encodeURIComponent(workspaceId)}${light ? "&light" : ""}`; };
+  const routeTo = (screen:string,target?:Record<string,string>) => {
+    const next = new URLSearchParams({view, populated:"1", screen, ...target});
+    history.pushState(null,"","?"+next); setRoute(next);
+  };
   return <QueryClientProvider client={queryClient}>
-    <div style={{ width: params.has("nested") ? Math.min(Number(params.get("nested")) || 680, innerWidth) : "100%", maxWidth: view === "disk-browser" ? 1100 : "100%", padding: view === "disk-browser" ? 12 : 0, boxSizing: "border-box", margin: "0 auto", background: colors.surface0, minHeight: "100vh", ...(view === "surface" || view === "plugins" || view === "tree" || params.has("managed") ? { height: "100vh", display: "flex", flexDirection: "column" as const } : {}), color: colors.foreground }}>
-    {view === "plugins" ? route.get("screen") === "skills" ? <SkillsSurface {...host} params={Object.fromEntries(route)} /> :
+    <div style={{ width: params.has("nested") ? Math.min(Number(params.get("nested")) || 680, innerWidth) : "100%", maxWidth: view === "disk-browser" ? 1100 : "100%", padding: view === "disk-browser" ? 12 : 0, boxSizing: "border-box", margin: "0 auto", background: colors.surface0, minHeight: "100vh", ...(view === "surface" || view === "projects" || view === "plugins" || view === "tree" || params.has("managed") ? { height: "100vh", display: "flex", flexDirection: "column" as const } : {}), color: colors.foreground }}>
+    {view === "plugins" || view === "projects" ? route.get("screen") === "skills" ? <SkillsSurface {...host} params={Object.fromEntries(route)} /> :
       route.get("screen") === "mcp" ? <McpSurface {...host} params={Object.fromEntries(route)} /> :
-      <PluginsDirectory {...host} open={(screen, target) => { const next = new URLSearchParams({ view, populated: "1", screen, ...target }); history.pushState(null, "", "?" + next); setRoute(next); }} /> :
+      view === "projects" ? <Projects {...host} params={Object.fromEntries(route)} open={routeTo}
+        navigateProject={(project,section)=>routeTo("projects",project?{project,...(section?{section}:{})}:{})}/> :
+      <PluginsDirectory {...host} params={Object.fromEntries(route)} navigate={params=>routeTo("plugins",params)} open={routeTo} /> :
       view === "machine-setup" ? <MachineSetup {...host} context="agent" agentId="a1" workspaceId="ws-fixture"
-      openCopy={() => location.assign("/?tab=overview&open=sync")} openModal={() => location.assign("/?tab=connections&open=sandboxes")} /> : view === "tree" ? <Sidebar theme={host.theme} active={{ agent: selection?.kind === "agent" ? selection : null, workspace: selection?.kind === "workspace" ? selection : null }} navigation={{ openAgent: setSelection, openWorkspace: setSelection, openProject: setSelection }} /> : view === "disk-browser" ? <TokensProvider value={tokens(host.theme as never, compact)}><DiskBrowserSection hostId="preview" initiallyOpen /></TokensProvider> : view === "burn" ? <ChatBurn {...host} context="agent" workspaceId="ws-fixture" agentId="a1" /> : view === "guest" ? <GuestPanel {...host} context="agent" workspaceId="fixture" agentId="fixture" /> : view === "chat" ? <BrowserChatPreview {...host} theme={host.theme as never} /> : params.has("managed") ? <WorkspaceBrowserPanel {...host} context="workspace" workspaceId="ws-fixture" /> : view === "browser" ? <BrowserWorkspacePanel {...host} context="workspace" workspaceId={params.get("workspace") ?? "ws-fixture"} /> : view === "panel" ? <WorkspacePanel {...host} context="workspace" workspaceId="ws-fixture" onWatchBrowser={onWatchBrowser} /> : view === "settings" ? <HostsSettings {...host} category={params.get("category") === "sidebar" ? "sidebar" : undefined} /> : view === "popover" ? <div style={{ maxWidth: 380, margin: 24, background: colors.surface1, border: `1px solid ${colors.border}`, borderRadius: 12 }}><QuickHealth theme={host.theme as never} close={() => {}} openScreen={() => {}} /></div> : <DaemonSurface {...host} shortcuts onWatchBrowser={onWatchBrowser} params={{ tab: route.get("tab") ?? "overview", open: route.get("open") ?? "" }} onNavigate={(tab, fold) => { const url = new URL(location.href); url.searchParams.set("tab", tab); if (fold) url.searchParams.set("open", fold); else url.searchParams.delete("open"); history.pushState(null, "", url); setRoute(new URLSearchParams(url.search)); }} />}
+      openCopy={() => location.assign("/?tab=overview&open=sync")} openModal={() => location.assign("/?tab=connections&open=sandboxes")} /> : view === "tree" ? <Sidebar theme={host.theme} layout={host.layout} active={{ agent: selection?.kind === "agent" ? selection : null, workspace: selection?.kind === "workspace" ? selection : null }} navigation={{ openAgent: setSelection, openWorkspace: setSelection, openProject: setSelection }} /> : view === "disk-browser" ? <TokensProvider value={tokens(host.theme as never, compact)}><DiskBrowserSection hostId="preview" initiallyOpen /></TokensProvider> : view === "burn" ? <ChatBurn {...host} context="agent" workspaceId="ws-fixture" agentId="a1" /> : view === "guest" ? <GuestPanel {...host} context="agent" workspaceId="fixture" agentId="fixture" /> : view === "chat" ? <BrowserChatPreview {...host} theme={host.theme as never} /> : params.has("managed") ? <WorkspaceBrowserPanel {...host} context="workspace" workspaceId="ws-fixture" /> : view === "browser" ? <BrowserWorkspacePanel {...host} context="workspace" workspaceId={params.get("workspace") ?? "ws-fixture"} /> : view === "panel" ? <WorkspacePanel {...host} context="workspace" workspaceId="ws-fixture" onWatchBrowser={onWatchBrowser} /> : view === "settings" ? <HostsSettings {...host} category={params.get("category") === "sidebar" ? "sidebar" : undefined} /> : view === "popover" ? <div style={{ maxWidth: 380, margin: 24, background: colors.surface1, border: `1px solid ${colors.border}`, borderRadius: 12 }}><QuickHealth theme={host.theme as never} close={() => {}} openScreen={() => {}} /></div> : <DaemonSurface {...host} shortcuts onWatchBrowser={onWatchBrowser} params={{ tab: route.get("tab") ?? "overview", open: route.get("open") ?? "" }} onNavigate={(tab, fold) => { const url = new URL(location.href); url.searchParams.set("tab", tab); if (fold) url.searchParams.set("open", fold); else url.searchParams.delete("open"); history.pushState(null, "", url); setRoute(new URLSearchParams(url.search)); }} />}
     </div>
   </QueryClientProvider>;
 }

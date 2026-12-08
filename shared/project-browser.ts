@@ -1,0 +1,45 @@
+import { defineRpc } from "@getpaseo/plugin";
+import { z } from "zod";
+
+const project = z.object({ id: z.string(), name: z.string(), root: z.string() });
+export type BrowserProject = z.infer<typeof project>;
+export const projectIndex = defineRpc({
+  name: "daemon-link.projects.index",
+  input: z.object({}),
+  output: z.object({ projects: z.array(project) }),
+});
+const target = z.object({ projectId: z.string().min(1), path: z.string().max(4096) });
+const entry = z.object({ name: z.string(), kind: z.enum(["folder", "file", "link", "other"]) });
+export const projectDirectory = defineRpc({
+  name: "daemon-link.projects.directory",
+  input: target.extend({ offset: z.number().int().nonnegative().default(0) }),
+  output: z.object({ entries: z.array(entry), total: z.number(), next: z.number().nullable() }),
+});
+export const projectFile = defineRpc({
+  name: "daemon-link.projects.file",
+  input: target,
+  output: z.object({
+    text: z.string().nullable(),
+    truncated: z.boolean(),
+    bytes: z.number(),
+    image: z.string().optional(),
+    message: z.string().optional(),
+  }),
+});
+export const aiPlugins = defineRpc({
+  name: "daemon-link.ai-plugins.list",
+  input: z.object({}),
+  output: z.object({
+    plugins: z.array(z.object({ id: z.string(), name: z.string(), description: z.string(), status: z.string() })),
+    unavailable: z.array(z.string()),
+  }),
+});
+
+export const projectMcp = defineRpc({
+  name: "daemon-link.projects.mcp",
+  input: z.object({ projectId: z.string().min(1) }),
+  output: z.object({
+    servers: z.array(z.object({ name: z.string(), source: z.string() })),
+    unavailable: z.array(z.string()),
+  }),
+});

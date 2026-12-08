@@ -1,0 +1,156 @@
+import { constants } from "node:fs";
+import { lstat, open, readdir, realpath } from "node:fs/promises";
+import { isAbsolute, join, relative, sep } from "node:path";
+import type { PluginServerContext } from "@getpaseo/plugin/server";
+import { parse as toml } from "smol-toml";
+import { stripJsonComments, stripTrailingCommas } from "./connectors/mcpjson";
+import type { PaseoApi } from "@getpaseo/client";
+import { projectIndex, projectDirectory, projectFile, projectMcp } from "../shared/project-browser";
+
+const PAGE = 100;
+const PREVIEW = 64 * 1024;
+const IMAGE_LIMIT = 512 * 1024;
+function rasterType(bytes: Buffer) {
+  if (bytes.subarray(0, 8).equals(Buffer.from("89504e470d0a1a0a", "hex"))) return "image/png";
+  if (bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255) return "image/jpeg";
+  if (["GIF87a", "GIF89a"].includes(bytes.toString("ascii", 0, 6))) return "image/gif";
+  if (bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP") return "image/webp";
+  return null;
+}
+async function projects(api: PaseoApi) {
+  const { projects } = await api.projects.list();
+  return projects.map((p) => ({ id: p.projectId, name: p.projectDisplayName, root: p.projectRootPath }));
+}
+async function resolveTarget(root: string, path: string) {
+  if (isAbsolute(path) || path.includes("\0") || path.split(/[/\\]/).some((part) => part === ".."))
+    throw Error("Invalid project path.");
+  const base = await realpath(root);
+  const requested = join(base, path);
+  const actual = await realpath(requested);
+  const rel = relative(base, actual);
+  if (isAbsolute(rel) || rel === ".." || rel.startsWith(".." + sep) || actual !== requested)
+    throw Error("This path is outside the project or is a link.");
+  return actual;
+}
+export async function listDirectory(root: string, path: string, offset: number) {
+  const directory = await resolveTarget(root, path);
+  const rows = await readdir(directory, { withFileTypes: true });
+  await resolveTarget(root, path);
+  const entries = rows
+    .map((entry) => ({
+      name: entry.name,
+      kind: entry.isDirectory()
+        ? ("folder" as const)
+        : entry.isFile()
+        ? ("file" as const)
+        : entry.isSymbolicLink()
+        ? ("link" as const)
+        : ("other" as const),
+    }))
+    .sort(
+      (a, b) =>
+        Number(b.kind === "folder") - Number(a.kind === "folder") ||
+        a.name.localeCompare(b.name) ||
+        (a.name < b.name ? -1 : Number(a.name > b.name))
+    );
+  return {
+    entries: entries.slice(offset, offset + PAGE),
+    total: entries.length,
+    next: offset + PAGE < entries.length ? offset + PAGE : null,
+  };
+}
+export async function previewFile(root: string, path: string) {
+  const resolved = await resolveTarget(root, path);
+  if (!(await lstat(resolved)).isFile()) throw Error("Choose a regular file.");
+  const handle = await open(resolved, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  try {
+    const stat = await handle.stat();
+    const current = await lstat(await resolveTarget(root, path));
+    if (!stat.isFile() || stat.dev !== current.dev || stat.ino !== current.ino)
+      throw Error("The file changed. Open it again.");
+    const buffer = Buffer.alloc(PREVIEW + 1);
+    const { bytesRead } = await handle.read(buffer, 0, buffer.length, 0);
+    const mime = rasterType(buffer.subarray(0, bytesRead));
+    if (mime) {
+      if (stat.size > IMAGE_LIMIT)
+        return {
+          text: null,
+          bytes: stat.size,
+          truncated: false,
+          message: "This image exceeds the 512 KiB preview limit.",
+        };
+      let image = buffer.subarray(0, bytesRead);
+      if (stat.size > bytesRead) {
+        const full = Buffer.alloc(stat.size);
+        image.copy(full);
+        const rest = await handle.read(full, bytesRead, full.length - bytesRead, bytesRead);
+        image = full.subarray(0, bytesRead + rest.bytesRead);
+      }
+      return {
+        text: null,
+        image: "data:" + mime + ";base64," + image.toString("base64"),
+        bytes: stat.size,
+        truncated: false,
+      };
+    }
+    const truncated = bytesRead > PREVIEW;
+    const sample = buffer.subarray(0, Math.min(bytesRead, PREVIEW));
+    try {
+      if (sample.includes(0)) throw Error();
+      const text = new TextDecoder("utf-8", { fatal: true }).decode(sample, { stream: truncated });
+      return { text, bytes: stat.size, truncated };
+    } catch {
+      return { text: null, bytes: stat.size, truncated: false, message: "No preview for this file type." };
+    }
+  } finally {
+    await handle.close();
+  }
+}
+const projectConfigs = [
+  [".mcp.json", "mcpServers"],
+  [".cursor/mcp.json", "mcpServers"],
+  [".vscode/mcp.json", "servers"],
+  [".codex/config.toml", "mcp_servers"],
+  ["opencode.json", "mcp"],
+  ["opencode.jsonc", "mcp"],
+] as const;
+
+export async function projectServers(root: string) {
+  const servers: { name: string; source: string }[] = [],
+    unavailable: string[] = [];
+  for (const [source, field] of projectConfigs) {
+    try {
+      const file = await previewFile(root, source);
+      if (file.text === null || file.truncated) {
+        unavailable.push(source);
+        continue;
+      }
+      const config = source.endsWith(".toml")
+        ? toml(file.text)
+        : JSON.parse(stripTrailingCommas(stripJsonComments(file.text).text).text);
+      const entries = config?.[field];
+      if (!entries) continue;
+      if (typeof entries !== "object" || Array.isArray(entries)) {
+        unavailable.push(source);
+        continue;
+      }
+      for (const name of Object.keys(entries)) servers.push({ name, source });
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== "ENOENT") unavailable.push(source);
+    }
+  }
+  return { servers, unavailable };
+}
+export function registerProjects(server: PluginServerContext) {
+  async function root(api: PaseoApi, id: string) {
+    const p = (await projects(api)).find((row) => row.id === id);
+    if (!p || !isAbsolute(p.root)) throw Error("This project is unavailable on this host.");
+    return p.root;
+  }
+  server.handle(projectIndex, async (_, { paseo }) => ({ projects: await projects(paseo) }));
+  server.handle(projectDirectory, async (input, { paseo }) =>
+    listDirectory(await root(paseo, input.projectId), input.path, input.offset)
+  );
+  server.handle(projectMcp, async ({ projectId }, { paseo }) => projectServers(await root(paseo, projectId)));
+  server.handle(projectFile, async (input, { paseo }) => previewFile(await root(paseo, input.projectId), input.path));
+}

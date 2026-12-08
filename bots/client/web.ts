@@ -51,13 +51,13 @@ type WebTypographyStorage = {
 
 const nativeTypography = {
   fontFamily: undefined as string | undefined,
-  fontSize: 15,
+  fontSize: 13,
   monoFontFamily: Platform.OS === "ios" ? "Menlo" : "monospace",
   codeFontSize: 12,
 };
 const webTypography = {
   fontFamily: "var(--paseo-ui-font, system-ui)",
-  fontSize: 14,
+  fontSize: 13,
   monoFontFamily: "monospace",
   codeFontSize: 12,
 };

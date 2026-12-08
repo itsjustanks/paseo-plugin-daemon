@@ -6,7 +6,14 @@ import type { Ref } from "../../client/sidebar-hierarchy";
 import { headlessFixture, fixtureHosts } from "./headless-fixtures";
 import React, { useCallback, useEffect, useState } from "react";
 import { Pressable, Switch, Text, TextInput, View } from "react-native";
-export { TextInput };
+export { TextInput, ScrollView } from "react-native";
+export const copyText = (text:string) => navigator.clipboard.writeText(text);
+export const Markdown = ({children}: any) => <Text>{children}</Text>;
+export const defineSubscription = <T,>(value:T) => value;
+export const defineTranslations = (value:any) => ({...value, message:(key:string)=>value.resources.en[key] || key});
+export const useTranslation = (messages:any) => ({t:messages.message, locale:"en"});
+export const useComposers = () => [];
+export const useSubscription = () => ({status:"live"});
 export function defineRpc<T>(contract: T) { return contract; }
 export function defineSettings<T>(definition: T) { return definition; }
 export function settingsRpc(id: string) { return { read: { name: `settings.${id}.read` }, write: { name: `settings.${id}.write` }, reset: { name: `settings.${id}.reset` } }; }
@@ -108,6 +115,10 @@ let revision = 1;
 let instructionRevision = 1, defaultPrompt = "", inventoryReads = 0;
 let modalPrefs = modalDefaults, modalRevision: string | null = null;
 const stub = async (name: string, input: any) => {
+  if (name === "assistants") {
+    if (input.op === "list") return {bots:[{id:"primary",name:"Ally",primary:true,role:"Assistant",memoryEnabled:true,portrait:"riverStone",color:"#80B9E8",hostId:"preview",agentId:"review"}],registeredHostIds:["preview"],reachableHostIds:["preview"]};
+    if (input.op === "open") return {agent:{kind:"agent",id:"review",hostId:"preview",key:JSON.stringify(["preview","review"])}};
+  }
   (window as any).__fixtureCalls.push({ name, input: name === "daemon-link.modal.account" ? "[masked]" : input });
   if (name === "daemon-link.chat-checkout" || name === "daemon-link.peer-checkout") {
     const remote = name === "daemon-link.peer-checkout";
@@ -154,6 +165,11 @@ const stub = async (name: string, input: any) => {
     days: input.days, firstDay: "2026-11-07", lastDay: "2026-12-06", rows: [],
     totals: { uses: 0, claude: 0, codex: 0, typed: 0 }, state: { state: "off" },
   });
+  if (name === "daemon-link.projects.index") return {projects:[{id:"design",name:"Design library",root:"/projects/library"},{id:"studio",name:"Studio",root:"/projects/studio"}]};
+  if (name === "daemon-link.projects.directory") return {entries:input.path?[{name:"tokens.ts",kind:"file"}]:[{name:"src",kind:"folder"},{name:"README.md",kind:"file"}],total:input.path?1:2,next:null};
+  if (name === "daemon-link.projects.file") return {text:"export const spacing = 12;",truncated:false,bytes:26};
+  if (name === "daemon-link.projects.mcp") return {servers:[{name:"Design database",source:".mcp.json"}],unavailable:[]};
+  if (name === "daemon-link.ai-plugins.list") return {plugins:[{id:"claude-layout",name:"Layout review",description:"layout-review@studio",status:"Claude Code · Installed"}],unavailable:[]};
   if (name === "daemon-link.plugins.installed") return [{ id: "daemon-link", name: "Superpowers", description: "Host tools", status: "running" }];
   if (name === skillsInventory.name || name === skillDetail.name) {
     const path = "/projects/library/.agents/skills/layout-review";

@@ -14,18 +14,18 @@ function Row({ label, kind, selected, open, view, depth, expanded, childrenPrese
   return <View style={{ marginHorizontal: SPACE.xs, marginLeft: SPACE.xs + treeIndent(depth), flexDirection: "row",
     alignItems: "stretch", borderLeftWidth: 2, borderLeftColor: selected ? colors.accent : depth ? colors.border : "transparent",
     borderRadius: selected ? RADIUS.control : 0, backgroundColor: selected ? colors.surface2 : "transparent" }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label + (context ? ", " + context : "")} accessibilityHint={kind}
+      accessibilityState={{ selected, ...(project && childrenPresent ? { expanded } : {}) }} onPress={open}
+      style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 44, justifyContent: "center", paddingVertical: SPACE.xs, paddingRight: SPACE.sm,
+        paddingLeft: SPACE.sm, backgroundColor: pressed ? colors.surface2 : "transparent" })}>
+      <Text style={{ ...(project ? TYPE.control : TYPE.secondary), color: selected ? colors.accent : colors.foreground, fontWeight: selected || project ? "600" : "500" }}>{label}</Text>
+      {info && <Text numberOfLines={2} style={{ ...TYPE.small, color: colors.foregroundMuted }}>{info}</Text>}
+    </Pressable>
     {childrenPresent ? <Pressable accessibilityRole="button" accessibilityLabel={`${expanded ? "Collapse" : "Expand"} ${label}`}
       accessibilityState={{ expanded }} aria-expanded={expanded} onPress={toggle}
       style={({ pressed }) => ({ minWidth: 44, minHeight: 44, justifyContent: "center", alignItems: "center", backgroundColor: pressed ? colors.surface2 : "transparent" })}>
       <Text style={{ ...TYPE.control, color: colors.foregroundMuted }}>{expanded ? "▾" : "▸"}</Text>
-    </Pressable> : <View style={{width: 16}} />}
-    <Pressable accessibilityRole="button" accessibilityLabel={label + (context ? ", " + context : "")} accessibilityHint={kind}
-      accessibilityState={{ selected, ...(project && childrenPresent ? { expanded } : {}) }} onPress={open}
-      style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 44, justifyContent: "center", paddingVertical: SPACE.xs, paddingRight: SPACE.sm,
-        paddingLeft: 0, backgroundColor: pressed ? colors.surface2 : "transparent" })}>
-      <Text style={{ ...(project ? TYPE.control : TYPE.secondary), color: selected ? colors.accent : colors.foreground, fontWeight: selected || project ? "600" : "500" }}>{label}</Text>
-      {info && <Text numberOfLines={2} style={{ ...TYPE.small, color: colors.foregroundMuted }}>{info}</Text>}
-    </Pressable>
+    </Pressable> : null}
   </View>;
 }
 function ProjectRow({ item, ...props }: Props & { item: Ref<"project"> }) {
@@ -106,17 +106,23 @@ function NestedSidebar(view: ViewProps) {
   </View>;
 }
 
-function ChatsSidebar(view: ViewProps) {
+function ChatsSidebar({ view, shelf }: { view: ViewProps; shelf?: Promise<import("./bot-ownership").BotsShelf | null> }) {
+  const [Bots, showBots] = useState<import("./bot-ownership").BotsShelf | null>(null);
+  useEffect(() => {
+    let mounted = true;
+    void shelf?.then(component => { if (mounted) showBots(() => component); });
+    return () => { mounted = false; };
+  }, [shelf]);
   const [tree, setTree] = useState(false);
-  if (!tree) return <ChatList view={view} openTree={() => setTree(true)} />;
+  if (!tree) return <ChatList view={view} bots={Bots && view.layout ? <Bots theme={view.theme} layout={view.layout} openAgent={ref => view.navigation.openAgent(ref)} /> : null} openTree={() => setTree(true)} />;
   return <View style={{ flex: 1, minHeight: 0 }}>
     <SidebarAction theme={view.theme} label="Back to chats" icon="ArrowLeft" onPress={() => setTree(false)} showLabel />
     <NestedSidebar {...view} />
   </View>;
 }
 
-export function registerNestedSidebar(client: object) {
+export function registerNestedSidebar(client: object, shelf?: Promise<import("./bot-ownership").BotsShelf | null>) {
   const native = client as { addSidebarView?(item: { id: string; title: string; Component: ComponentType<ViewProps> }): () => void };
   if (!native.addSidebarView || typeof sidebarSdk.useProjects !== "function" || typeof sidebarSdk.useWorkspaces !== "function" || typeof sidebarSdk.useAgents !== "function") return;
-  return native.addSidebarView({ id: "nested-chats", title: "Chats", Component: ChatsSidebar });
+  return native.addSidebarView({ id: "nested-chats", title: "Chats", Component: view => <ChatsSidebar view={view} shelf={shelf} /> });
 }

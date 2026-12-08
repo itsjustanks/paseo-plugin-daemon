@@ -1267,7 +1267,7 @@ function heroFor(status: Status, target: OverviewTarget, facts: { state: string;
 }
 
 /** `params` (Paseo 0.11 screens): `add=server` opens on Add a connector, from the sidebar row's "+"; `check=now` checks every connector again (0.19.1). */
-export function McpSurface({ theme, layout, host, params, embedded = false, workspaceLinks }: PluginSurfaceProps & { params?: Record<string, string>; embedded?: boolean; workspaceLinks?: React.ReactNode }) {
+export function McpSurface({ theme, layout, host, params, embedded = false, workspaceLinks, onTabChange }: PluginSurfaceProps & { params?: Record<string, string>; embedded?: boolean; onTabChange?(tab: ScreenTab): void; workspaceLinks?: React.ReactNode }) {
   const t = useUi(theme, layout.compact);
   return (
     <TokensProvider value={t}>
@@ -1280,6 +1280,7 @@ export function McpSurface({ theme, layout, host, params, embedded = false, work
         host={host}
         addRequest={addServerRequest(params)}
         checkRequest={checkNowRequest(params)}
+        onTabChange={onTabChange}
         embedded={embedded}
         workspaceLinks={workspaceLinks}
         tabParam={tabFromParams(params)}
@@ -1295,10 +1296,11 @@ function McpBody({
   addRequest,
   checkRequest,
   tabParam,
+  onTabChange,
   embedded,
   workspaceLinks,
   filterRequest: filterAsked,
-}: PluginSurfaceProps & { initialConnector?: string; projectConnector?: string; embedded: boolean; workspaceLinks?: React.ReactNode; addRequest: string | null; checkRequest: string | null; tabParam: ScreenTab | null; filterRequest: { filter: ScreenFilter; at: string } | null }) {
+}: PluginSurfaceProps & { initialConnector?: string; projectConnector?: string; embedded: boolean; onTabChange?(tab: ScreenTab): void; workspaceLinks?: React.ReactNode; addRequest: string | null; checkRequest: string | null; tabParam: ScreenTab | null; filterRequest: { filter: ScreenFilter; at: string } | null }) {
   const t = useTokens();
   const toast = useToast();
   const queryClient = useQueryClient();
@@ -1323,7 +1325,14 @@ function McpBody({
   const callLoginCancel = useRpc(mcpLoginCancel);
   const callLogout = useRpc(mcpLogout);
 
-  const [section, setSection] = useState<SectionId>(tabParam ?? (embedded || filterAsked ? "servers" : "overview"));
+  const landing = tabParam ?? (embedded || filterAsked || addRequest !== null ? "servers" : "overview");
+  const [localSection, storeSection] = useState<SectionId>(landing);
+  const section = onTabChange ? (localSection === "transfer" && landing === "servers" ? "transfer" : landing) : localSection;
+  function setSection(next: SectionId) {
+    storeSection(next);
+    const tab = next === "transfer" ? "servers" : next;
+    if (onTabChange && tab !== landing) onTabChange(tab);
+  }
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>(filterAsked?.filter ?? "all");
   const [mode, setMode] = useState<Mode>("add");
@@ -1371,7 +1380,7 @@ function McpBody({
   const shownTab = section === "transfer" ? "servers" : section;
   const paramTab = tabParam ?? (addRequest !== null || filterAsked ? "servers" : "overview");
   useEffect(() => {
-    if (!embedded && canSyncTab() && shownTab !== paramTab) syncTab(shownTab);
+    if (!onTabChange && !embedded && canSyncTab() && shownTab !== paramTab) syncTab(shownTab);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shownTab, embedded]);
 

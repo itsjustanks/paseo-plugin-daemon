@@ -41,7 +41,7 @@ vi.mock("react-native", () => ({
   PanResponder: {create: () => ({panHandlers:{}})}, Image: "Image", ScrollView: "ScrollView", Text: "Text", View: "View", Pressable: "Pressable", TextInput: "TextInput",
   FlatList: ({ data, renderItem, keyExtractor, ListEmptyComponent }: any) => data.length ? data.map((item: any) => <React.Fragment key={keyExtractor(item)}>{renderItem({item})}</React.Fragment>) : ListEmptyComponent,
 }));
-vi.mock("@getpaseo/plugin/client/react-native", () => ({ Icon: () => null }));
+vi.mock("@getpaseo/plugin/client/react-native", () => ({ Icon: () => null, Modal: undefined }));
 const { registerNestedSidebar } = await import("../client/nested-sidebar");
 it("starts compact, searches folded names without hidden row lookups, and preserves browsing and refs", async () => {
   expect(registerNestedSidebar({})).toBeUndefined();
@@ -58,7 +58,8 @@ it("starts compact, searches folded names without hidden row lookups, and preser
     fixture.readWorkspace.mockClear(); fixture.readAgent.mockClear();
     await act(async () => { ui = create(<view.Component {...props} />); });
     fixture.readWorkspace.mockClear(); fixture.readAgent.mockClear();
-    await act(async () => press("Browse workspace tree"));
+    await act(async () => press("Group chats"));
+    await act(async () => press("Browse project hierarchy"));
     expect(fixture.legacyGrouping).toHaveBeenCalledWith(expect.arrayContaining(['agent:["host","older"]']));
     expect(fixture.readWorkspace).not.toHaveBeenCalled();
     expect(fixture.readAgent).not.toHaveBeenCalled();
@@ -113,7 +114,8 @@ it("keeps initial/empty and no-result states actionable while collection data ar
   let ui!: ReactTestRenderer;
   try {
     await act(async () => { ui = create(<Component {...props} />); });
-    await act(async () => ui.root.findByProps({ accessibilityLabel: "Browse workspace tree" }).props.onPress());
+    await act(async () => ui.root.findByProps({ accessibilityLabel: "Group chats" }).props.onPress());
+    await act(async () => ui.root.findByProps({ accessibilityLabel: "Browse project hierarchy" }).props.onPress());
     expect(JSON.stringify(ui.toJSON())).toContain("Connected hosts appear as they load");
     fixture.projects.push(...originals.projects); fixture.workspaces.push(...originals.workspaces); fixture.agents.push(...originals.agents);
     await act(async () => ui.update(<Component {...props} />));
@@ -126,7 +128,7 @@ it("keeps initial/empty and no-result states actionable while collection data ar
   }
 });
 
-it("opens a chat or the native project composer from the chat list and filters Attention", async () => {
+it("opens a chat or its native workspace from the chat list and filters Attention", async () => {
   const register = vi.fn(); registerNestedSidebar({ addSidebarView: register });
   const [{ Component, id, title }] = register.mock.calls[0];
   expect([id, title]).toEqual(["nested-chats", "Chats"]);
@@ -143,8 +145,10 @@ it("opens a chat or the native project composer from the chat list and filters A
     expect(navigation.openAgent).toHaveBeenCalledWith(fixture.chat);
     await act(async () => press("Attention"));
     expect(JSON.stringify(ui.toJSON())).toContain("You’re all caught up.");
-    await act(async () => press("Project"));
-    await act(async () => press("New chat"));
-    expect(navigation.openProject).toHaveBeenCalledWith(fixture.project);
+    await act(async () => press("All"));
+    await act(async () => press("Choose workspace"));
+    await act(async () => press("Open workspace root, Project, host"));
+    expect(navigation.openWorkspace).toHaveBeenLastCalledWith(fixture.workspace);
+    expect(navigation.openProject).not.toHaveBeenCalled();
   } finally { await act(async () => ui.unmount()); }
 });
