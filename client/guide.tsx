@@ -113,7 +113,7 @@ function HowToUse({ theme, go }: { theme: Theme; go: Go }) {
       </Step>
       <Step theme={theme} n={3}><Text style={body}>To stop a runaway, select it and press <Text style={bold}>Stop</Text>. You see exactly what will stop, children included, before anything happens.</Text></Step>
       <Step theme={theme} n={4}>
-        <Text style={body}>Run a project's dev command in its Paseo terminal (such as <Text style={{ ...TYPE.mono }}>npm run dev</Text>). It appears under <Text style={bold}>Workspaces</Text> with an Open button.</Text>
+        <Text style={body}>Run a project's dev command in its Paseo terminal (such as <Text style={{ ...TYPE.mono }}>npm run dev</Text>). It appears under <Text style={bold}>Storage</Text> with an Open button.</Text>
         <Link theme={theme} label="Open Storage" onPress={() => go("workspaces")} />
       </Step>
       <Step theme={theme} n={5}><Text style={body}>Watch a service on another machine, such as OmniRoute, under <Text style={bold}>Settings → Tools → Watched services</Text>. A slow or failing answer shows up here.</Text></Step>
@@ -253,7 +253,7 @@ export function helpQuestions(minutes: string, shortcuts: boolean): Question[] {
         "Open Storage. It shows how much space is free, what each Paseo workspace uses (biggest first, with whether an agent is working in it), and how much of it looks safe to clear. The sidebar dot warns when the disk is 85% full and turns red at 95%.",
         "Looks safe to clear means a folder a tool makes and manages by itself: installed packages (node_modules, only with a lockfile), framework build files (.next, .nuxt, .svelte-kit), tool caches (.turbo, .vite, .parcel-cache) and Python caches (__pycache__, .pytest_cache), and only when git confirms the folder is ignored and holds nothing else. Build output such as dist, build, out, coverage and test reports is shown by size with Ask an agent, because people sometimes keep hand-made files there. Shared caches (npm, pnpm, browser downloads, tool caches) and the temporary folder are shown by size.",
         "In a workspace's row, Delete removes the build folders that look safe there (installed packages, build files), after a warning that lists exactly what goes and checks each one again. For the shared caches and the temporary folder, Hosts doesn't delete anything itself: press Ask an agent to clean this up, and the agent gets the exact list with paths and sizes, checks nothing is in use or unsaved, clears it, and tells you what it freed. You see the message before it's sent.",
-        "Checking sizes reads a lot of files, so it only runs when you ask: Check disk space on Storage (or in the Command Center), or Refresh at the top of Workspaces. It runs in the background at low priority, one check at a time, and stops after a few minutes with what it found.",
+        "Checking sizes reads a lot of files, so it only runs when you ask: Check disk space on Storage (or in the Command Center), or Refresh at the top of Storage. It runs in the background at low priority, one check at a time, and stops after a few minutes with what it found.",
       ],
       action: { label: "Open Storage", tab: "workspaces" },
     },
