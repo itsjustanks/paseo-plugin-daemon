@@ -1,15 +1,17 @@
 import React, { useState } from "react";
 import {act, create, type ReactTestRenderer} from "react-test-renderer";
 import {afterEach, expect, it, vi} from "vitest";
-const fixture=vi.hoisted(()=>({platform:"web",action:vi.fn(),save:vi.fn(),navigate:vi.fn(),focus:vi.fn()}));
+const fixture=vi.hoisted(()=>({platform:"web",action:vi.fn(),save:vi.fn(),navigate:vi.fn(),focus:vi.fn(),renameChat:vi.fn(),renameWorkspace:vi.fn()}));
 vi.mock("react-native",()=>({
   Platform:{get OS(){return fixture.platform;}},useWindowDimensions:()=>({width:390,height:844}),
   Modal: "Modal", ScrollView:"ScrollView", View:"View", Text:"Text", Pressable:"Pressable", TextInput:"TextInput",Image:"Image",
   PanResponder:{create:()=>({panHandlers:{}})},
 }));
+vi.mock("@getpaseo/plugin/client/ui",()=>({Icon:()=>null, ScrollView:"ScrollView",TextInput:"TextInput"}));
 vi.mock("@getpaseo/plugin/client/react-native",()=>({Icon:()=>null}));
 vi.mock("../client/feedback",()=>({Sheet:({children}:any)=><>{children}</>}));
-vi.mock("../client/chat-sidebar-actions",()=>({applyChatAction:fixture.action,horizontalSwipe:()=>false}));
+vi.mock("../client/chat-sidebar-actions",()=>({applyChatAction:fixture.action,renameWorkspace:fixture.renameWorkspace,horizontalSwipe:()=>false}));
+vi.mock("../client/provider-subagents",async importOriginal=>({...await importOriginal<typeof import("../client/provider-subagents")>(),renameNativeChat:fixture.renameChat}));
 import {ChatRow} from "../client/chat-row";
 import {ChatContextMenu,menuKeyIndex,menuPlacement} from "../client/chat-context-menu";
 import type {ChatRowData} from "../client/chat-sidebar-model";
@@ -21,7 +23,7 @@ let ui:ReactTestRenderer;
 const press=(label:string)=>ui.root.findByProps({accessibilityLabel:label}).props.onPress();
 const key=(value:string)=>({key:value,preventDefault:vi.fn(),stopPropagation:vi.fn()});
 const refs=()=>({focus:fixture.focus,measureInWindow:(fn:Function)=>fn(300,100,44,44)});
-function Fixture(){const [editing,edit]=useState(false);return <ChatRow row={row} view={view} toggle={fixture.save} editing={editing} edit={edit} avatars={{}} saveAvatar={fixture.save}/>;}
+function Fixture({value=row}:{value?:any}){const [editing,edit]=useState(false);return <ChatRow row={value} view={view} toggle={fixture.save} editing={editing} edit={edit} avatars={{}} saveAvatar={fixture.save}/>;}
 afterEach(async()=>{if(ui) await act(async()=>ui.unmount());fixture.platform="web";vi.clearAllMocks();vi.useRealTimers();});
 it("anchors right-click at the pointer, dismisses outside/Escape, and returns focus to the invoking row",async()=>{
   vi.useFakeTimers();await act(async()=>{ui=create(<Fixture/>,{createNodeMock:refs});});
@@ -84,4 +86,61 @@ it("clamps every edge, including narrow/short viewports, and cycles past disable
   expect(menuKeyIndex("ArrowDown",0,[0,2,4])).toBe(2);
   expect(menuKeyIndex("ArrowUp",0,[0,2,4])).toBe(4);
   expect(menuKeyIndex("Home",4,[0,2,4])).toBe(0);
+});
+
+it("aligns nested row text, highlights hover, and never discloses on ordinary navigation",async()=>{
+  await act(async()=>{ui=create(<Fixture/>,{createNodeMock:refs});});
+  const title=ui.root.findAllByType("Text" as never).find(n=>n.children.includes("Review mobile"))!;
+  expect(title.props.numberOfLines).toBe(1);expect(title.props.ellipsizeMode).toBe("tail");expect(title.props.style.fontSize).toBe(13);
+  const container=ui.root.findAllByType("View" as never).find(n=>n.props.onMouseEnter)!;
+  expect(container.props.style.alignItems).toBe("center");
+  await act(async()=>container.props.onMouseEnter());
+  const main=ui.root.findAllByType("Pressable" as never).find(n=>n.props.onLongPress)!;
+  await act(async()=>main.props.onPress());
+  expect(fixture.navigate).toHaveBeenCalledWith(chat);expect(fixture.save).not.toHaveBeenCalled();
+  await act(async()=>press("Expand Review mobile"));expect(fixture.save).toHaveBeenCalledOnce();
+});
+it("keeps rename errors and drafts visible, then saves the trimmed native chat title",async()=>{
+  fixture.renameChat.mockRejectedValueOnce(Error("Host disconnected")).mockResolvedValue(undefined);
+  await act(async()=>{ui=create(<Fixture/>,{createNodeMock:refs});});
+  await act(async()=>press("Actions for Review mobile"));
+  await act(async()=>press("Rename chat"));
+  const input=()=>ui.root.findByProps({accessibilityLabel:"Chat name"});
+  expect(input().props.value).toBe("Review mobile");
+  expect(ui.root.findByProps({accessibilityLabel:"Save name"}).props.disabled).toBe(true);
+  await act(async()=>input().props.onChangeText("  Review keyboard  "));
+  await act(async()=>press("Save name"));
+  expect(fixture.renameChat).toHaveBeenLastCalledWith(row.item,"Review keyboard");
+  expect(input().props.value).toBe("  Review keyboard  ");
+  expect(ui.root.findByProps({accessibilityRole:"alert"}).children).toContain("Host disconnected");
+  await act(async()=>input().props.onSubmitEditing());
+  expect(fixture.renameChat).toHaveBeenCalledTimes(2);
+  expect(ui.root.findAllByProps({accessibilityLabel:"Chat name"})).toHaveLength(0);
+});
+it("hover selects the menu item for keyboard activation and disabled actions cannot run",async()=>{
+  const run=vi.fn(),disabled=vi.fn();
+  await act(async()=>{ui=create(<ChatContextMenu title="Full title" colors={{} as any} anchor={{x:10,y:10}}
+    actions={[{label:"Open",icon:"File",run},{label:"Unavailable",icon:"Lock",run:disabled,disabled:true}]} close={()=>{}}/>,{createNodeMock:refs});});
+  await act(async()=>ui.root.findByProps({accessibilityLabel:"Open"}).props.onHoverIn());
+  await act(async()=>ui.root.findByProps({accessibilityRole:"menu"}).props.onKeyDown(key(" ")));
+  expect(run).toHaveBeenCalledOnce();
+  expect(ui.root.findByProps({accessibilityLabel:"Unavailable"}).props.disabled).toBe(true);
+  expect(disabled).not.toHaveBeenCalled();
+});
+
+it("renames the actual workspace and retains archive confirmation",async()=>{
+  const {ref:_,...item}=row.item;
+  const value={...row,kind:"workspace",item:{...item,parent:null},chatCount:1,workspaceCount:0,status:"Idle",unread:false};
+  fixture.renameWorkspace.mockResolvedValue(undefined);
+  await act(async()=>{ui=create(<Fixture value={value}/>,{createNodeMock:refs});});
+  await act(async()=>press("Actions for workspace Library"));
+  await act(async()=>press("Rename workspace"));
+  await act(async()=>ui.root.findByProps({accessibilityLabel:"Workspace name"}).props.onChangeText("Renamed library"));
+  await act(async()=>press("Save name"));
+  expect(fixture.renameWorkspace).toHaveBeenCalledWith(value.item,"Renamed library");
+  await act(async()=>press("Actions for workspace Library"));
+  await act(async()=>press("Archive workspace"));
+  expect(fixture.action).not.toHaveBeenCalled();
+  await act(async()=>press("Confirm archive"));
+  expect(fixture.action).toHaveBeenCalledWith(value.item,"archive");
 });

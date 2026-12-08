@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Modal, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
-import { Icon } from "@getpaseo/plugin/client/react-native";
+import { Modal, Platform, Pressable, Text, View, useWindowDimensions } from "react-native";
+import { Icon, ScrollView } from "@getpaseo/plugin/client/ui";
 import type { PluginTheme } from "@getpaseo/plugin";
 
 export type MenuAnchor = { x: number; y: number; width?: number; height?: number };
@@ -25,6 +25,9 @@ export function menuKeyIndex(key: string, current: number, enabled: number[]) {
   return enabled[(enabled.indexOf(current) + direction + enabled.length) % enabled.length];
 }
 
+// SDK 0.20.2 exports no standalone dropdown/context menu primitive. This
+// anchored fallback uses public host scrolling; header-menu descriptors cannot
+// attach to arbitrary sidebar rows. Keep focus and dismissal in this boundary.
 export function ChatContextMenu({title, anchor, actions, colors, error, close}: {
   title: string; anchor: MenuAnchor; actions: MenuAction[]; colors: PluginTheme["colors"]; error?: string; close(): void;
 }) {
@@ -59,12 +62,12 @@ export function ChatContextMenu({title, anchor, actions, colors, error, close}: 
           borderRadius:12, padding:4, shadowColor:"#000", shadowOpacity:0.22, shadowRadius:16, shadowOffset:{width:0,height:6}, elevation:12}}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{padding:0}}>
           <View onLayout={e => measure(e.nativeEvent.layout.height + 10)}>
-            <Text numberOfLines={2} style={{color:colors.foregroundMuted,fontSize:12,lineHeight:16,paddingHorizontal:10,paddingVertical:8}}>{title}</Text>
+            <Text numberOfLines={1} ellipsizeMode="tail" style={{color:colors.foregroundMuted,fontSize:12,lineHeight:16,paddingHorizontal:10,paddingVertical:8}}>{title}</Text>
             {actions.map((action,i) => <View key={action.label}>
               {action.divider && <View style={{height:1,backgroundColor:colors.border,marginVertical:4}} />}
               <Pressable ref={node => { buttons.current[i] = node; }} accessibilityRole="menuitem" accessibilityLabel={action.label}
                 disabled={action.disabled} accessibilityState={{disabled:!!action.disabled}} tabIndex={focused === i ? 0 : -1}
-                onFocus={() => focus(i)} onPress={action.run}
+                onFocus={() => focus(i)} onHoverIn={() => focusItem(i)} onPress={action.run}
                 style={({pressed}) => ({minHeight:44, paddingHorizontal:10,borderRadius:8,flexDirection:"row",alignItems:"center",gap:10,
                   opacity: action.disabled ? 0.5 : 1, backgroundColor:pressed || focused === i ? colors.surface2 : "transparent"})}>
                 <Icon name={action.icon} size={16} color={action.danger ? colors.statusDanger : colors.foregroundMuted} />

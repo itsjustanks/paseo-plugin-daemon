@@ -3,6 +3,7 @@ import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { expect, it, vi } from "vitest";
 vi.mock("react-native", () => ({ Platform: {OS: "ios"}, ScrollView: "ScrollView", Modal: "Modal", useWindowDimensions: () => ({width:390, height:844}), Pressable: "Pressable", View: "View", Text: "Text" }));
+vi.mock("@getpaseo/plugin/client/ui",()=>({Icon:()=>null, ScrollView:"ScrollView",TextInput:"TextInput"}));
 vi.mock("@getpaseo/plugin/client/react-native", () => ({ Icon: "Icon" }));
 vi.mock("../client/feedback", () => ({copyToClipboard: vi.fn(async () => true)}));
 import { ProviderChildren, providerRows, registerProviderNavigation } from "../client/provider-subagents";
