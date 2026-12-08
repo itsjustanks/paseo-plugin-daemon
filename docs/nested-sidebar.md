@@ -11,10 +11,14 @@ paths never manufacture lineage. Background helpers stay hidden.
 Right-click or long-press a chat to **Rename chat**, or open the three-dot menu. **Rename workspace** edits
 the workspace title independently. Paseo saves these names on the owning host.
 
-Select your assistant’s name above Pinned to open its conversation. The adjacent settings button opens its profile. The row follows updates to the chat. When Paseo supplies only an update timestamp, the row labels it **Last updated**.
+Select your assistant’s name above Pinned to open its conversation. The adjacent settings button opens its
+profile. The row follows updates to the chat. When Paseo supplies only an update timestamp, the row labels
+it **Last updated**.
 You can also choose **Open Paseo bot** in Command Center.
 
-Chats shows the project below its title. Enable **Host** in sidebar display settings to include the configured machine name. Right-click a chat to copy its session details. Provider subagents use the same task descriptions as the native pill.
+Chats shows the project below its title. Enable **Host** in sidebar display settings to include the
+configured machine name. Right-click a chat to copy its session details. Provider subagents use the same
+task descriptions as the native pill.
 
 Use **All**, **Attention**, **Pinned** or **Unread** to filter the list. Activity headings stick as you scroll.
 Selecting a workspace opens it and preserves its fold. Use the trailing chevron to show or hide its children.

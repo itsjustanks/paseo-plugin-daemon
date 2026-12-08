@@ -36,7 +36,8 @@ defaulted `display` object.
   actual workspace, with independent disclosure.
 - `projectIcons`: sidebarPlus, paseo. Partial: custom workspace/project avatars already supported; new Workspace
   avatars visibility switch. No native project icon import or heading icon-source switch.
-- `showHosts`: boolean. Partial: the Host switch shows the configured machine name in each row. Host sections remain separate work. Multi-host
+- `showHosts`: boolean. Partial: the Host switch shows the configured machine name in each row. Host
+  sections remain separate work. Multi-host
   identity is retained independently of visibility.
 - `hostColors`: server-id→color. Missing host tag colors.
 - `showSearchField`: boolean. Search is always visible; no toggle. Existing search matches chat/workspace title,
