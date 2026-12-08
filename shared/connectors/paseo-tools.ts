@@ -51,7 +51,7 @@ export const PASEO_TOOL_GROUPS: Array<{ id: PaseoToolGroup; label: string }> = [
   { id: "agents", label: "Agents" },
   { id: "terminals", label: "Terminals" },
   { id: "schedules", label: "Schedules and heartbeats" },
-  { id: "workspaces", label: "Workspaces" },
+  { id: "workspaces", label: "Storage" },
   { id: "browser", label: "Browser" },
 ];
 

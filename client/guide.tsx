@@ -114,7 +114,7 @@ function HowToUse({ theme, go }: { theme: Theme; go: Go }) {
       <Step theme={theme} n={3}><Text style={body}>To stop a runaway, select it and press <Text style={bold}>Stop</Text>. You see exactly what will stop, children included, before anything happens.</Text></Step>
       <Step theme={theme} n={4}>
         <Text style={body}>Run a project's dev command in its Paseo terminal (such as <Text style={{ ...TYPE.mono }}>npm run dev</Text>). It appears under <Text style={bold}>Workspaces</Text> with an Open button.</Text>
-        <Link theme={theme} label="Open Workspaces" onPress={() => go("workspaces")} />
+        <Link theme={theme} label="Open Storage" onPress={() => go("workspaces")} />
       </Step>
       <Step theme={theme} n={5}><Text style={body}>Watch a service on another machine, such as OmniRoute, under <Text style={bold}>Settings → Tools → Watched services</Text>. A slow or failing answer shows up here.</Text></Step>
     </Part>
@@ -208,10 +208,10 @@ export function helpQuestions(minutes: string, shortcuts: boolean): Question[] {
     {
       icon: "Globe", question: "How do I open my app in a browser?",
       answer: [
-        "Start its dev command (such as npm run dev) in that project's terminal in Paseo. It appears under Workspaces with an Open button.",
+        "Start its dev command (such as npm run dev) in that project's terminal in Paseo. It appears under Storage with an Open button.",
         `Open makes a temporary web address that works on any device, including your phone, with nothing to install. It lasts ${minutes} and can be extended; anyone with the address can see the app until then. The first time, Hosts asks to set up the link helper once. No account is needed.`,
       ],
-      action: { label: "Open Workspaces", tab: "workspaces" },
+      action: { label: "Open Storage", tab: "workspaces" },
     },
     {
       icon: "Laptop", question: "Can I open it privately, only on my own computer?",
@@ -224,7 +224,7 @@ export function helpQuestions(minutes: string, shortcuts: boolean): Question[] {
     {
       icon: "SearchX", question: "My dev server isn't listed",
       answer: [
-        "Workspaces shows the current snapshot of up to 50 listeners, including apps outside Paseo projects. Search by app or port, or refresh. The inventory does not require a disk check.",
+        "Storage shows the current snapshot of up to 50 listeners, including apps outside Paseo projects. Search by app or port, or refresh. The inventory does not require a disk check.",
         "Open and port sharing need a verified project association. Register each project folder on its own; your home folder or the whole disk is too broad. A custom server needs a Paseo service script with its port.",
         "After the daemon restarts, open Hosts on that host once so it can read its projects again. Overview's Setup checks show what's missing.",
       ],
@@ -250,12 +250,12 @@ export function helpQuestions(minutes: string, shortcuts: boolean): Question[] {
     {
       icon: "HardDrive", question: "My disk is filling up. What can I clear?",
       answer: [
-        "Open Workspaces. It shows how much space is free, what each Paseo workspace uses (biggest first, with whether an agent is working in it), and how much of it looks safe to clear. The sidebar dot warns when the disk is 85% full and turns red at 95%.",
+        "Open Storage. It shows how much space is free, what each Paseo workspace uses (biggest first, with whether an agent is working in it), and how much of it looks safe to clear. The sidebar dot warns when the disk is 85% full and turns red at 95%.",
         "Looks safe to clear means a folder a tool makes and manages by itself: installed packages (node_modules, only with a lockfile), framework build files (.next, .nuxt, .svelte-kit), tool caches (.turbo, .vite, .parcel-cache) and Python caches (__pycache__, .pytest_cache), and only when git confirms the folder is ignored and holds nothing else. Build output such as dist, build, out, coverage and test reports is shown by size with Ask an agent, because people sometimes keep hand-made files there. Shared caches (npm, pnpm, browser downloads, tool caches) and the temporary folder are shown by size.",
         "In a workspace's row, Delete removes the build folders that look safe there (installed packages, build files), after a warning that lists exactly what goes and checks each one again. For the shared caches and the temporary folder, Hosts doesn't delete anything itself: press Ask an agent to clean this up, and the agent gets the exact list with paths and sizes, checks nothing is in use or unsaved, clears it, and tells you what it freed. You see the message before it's sent.",
-        "Checking sizes reads a lot of files, so it only runs when you ask: Check disk space on Workspaces (or in the Command Center), or Refresh at the top of Workspaces. It runs in the background at low priority, one check at a time, and stops after a few minutes with what it found.",
+        "Checking sizes reads a lot of files, so it only runs when you ask: Check disk space on Storage (or in the Command Center), or Refresh at the top of Workspaces. It runs in the background at low priority, one check at a time, and stops after a few minutes with what it found.",
       ],
-      action: { label: "Open Workspaces", tab: "workspaces" },
+      action: { label: "Open Storage", tab: "workspaces" },
     },
     {
       icon: "MapPin", question: "Where else does Hosts show disk space?",
@@ -263,9 +263,9 @@ export function helpQuestions(minutes: string, shortcuts: boolean): Question[] {
         "A workspace's Tools tab: when 500 MB or more of it looks safe to clear, or the disk is 85% full, it shows the workspace's size and Ask an agent to clean this up. Otherwise it's one quiet line at the bottom.",
         "The sidebar dot turns yellow at 85% full and red at 95%; press it, then Free up space. At 95% a chip also appears under every chat's message box, since agents start failing to write files.",
         `In the Command Center: Check disk space and Clean up disk space.${shortcuts ? " In a chat's message box: /disk checks now, /disk clean asks an agent." : ""} In the attach menu, Hosts → Disk report gives an agent the whole picture. Asking an agent about a heavy process mentions the disk when it's low.`,
-        "These read the last check. Only Refresh on Workspaces, Check disk space and /disk start a new one.",
+        "These read the last check. Only Refresh on Storage, Check disk space and /disk start a new one.",
       ],
-      action: { label: "Open Workspaces", tab: "workspaces" },
+      action: { label: "Open Storage", tab: "workspaces" },
     },
     {
       icon: "Trash2", question: "What can Delete remove, and what can't it?",
@@ -280,7 +280,7 @@ export function helpQuestions(minutes: string, shortcuts: boolean): Question[] {
         "The warning lists every folder with its size and checks them all again first. The red button says how much it deletes; Cancel is the default, and Enter never confirms. Over 10 GB or 20 folders, you tick \"I understand\" first. It says how each kind comes back (the next install, build or test run). Every delete is logged under Processes → Recent stops.",
         "If Hosts stops in the middle of a delete, the next time it loads it says only what it knows. A folder that hadn't started being deleted goes back whole; if something new is in its place, it's shown as set aside, not deleted. A folder whose delete may have started is put back where possible and shown as possibly incomplete: run the project's install or build to be sure.",
       ],
-      action: { label: "Open Workspaces", tab: "workspaces" },
+      action: { label: "Open Storage", tab: "workspaces" },
     },
     {
       icon: "ShieldBan", question: "What does the agent check before it deletes anything?",

@@ -1,3 +1,5 @@
+import { registerProjects } from "./server/project-browser";
+import { registerAiPlugins } from "./server/ai-plugins";
 import { registerProviderChildren } from "./server/provider-subagents";
 import { registerBots } from "./server/bot-ownership";
 import { chatPreferences } from "./shared/chat-sidebar-preferences";
@@ -187,6 +189,8 @@ export default function contribute(server: PluginServerContext) {
   server.handle(peer.peerServices, ({ id }, context) => runtime.withContext(context, () => runtime.peers.services(id)));
   server.handle(peer.peerForward, ({ id, port }, context) => runtime.withContext(context, () => runtime.peers.forward(id, port)));
   server.handle(peer.peerDisconnect, ({ id }, context) => runtime.withContext(context, () => runtime.peers.disconnect(id)));
+  registerProjects(server);
+  registerAiPlugins(server);
   registerProviderChildren(server);
   const closeBots = registerBots(server);
   registerEnvCatalogue(server);

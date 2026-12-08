@@ -154,6 +154,11 @@ const stub = async (name: string, input: any) => {
     days: input.days, firstDay: "2026-11-07", lastDay: "2026-12-06", rows: [],
     totals: { uses: 0, claude: 0, codex: 0, typed: 0 }, state: { state: "off" },
   });
+  if (name === "daemon-link.projects.index") return {projects:[{id:"design",name:"Design library",root:"/projects/library"},{id:"studio",name:"Studio",root:"/projects/studio"}]};
+  if (name === "daemon-link.projects.directory") return {entries:input.path?[{name:"tokens.ts",kind:"file"}]:[{name:"src",kind:"folder"},{name:"README.md",kind:"file"}],total:input.path?1:2,next:null};
+  if (name === "daemon-link.projects.file") return {text:"export const spacing = 12;",truncated:false,bytes:26};
+  if (name === "daemon-link.projects.mcp") return {servers:[{name:"Design database",source:".mcp.json"}],unavailable:[]};
+  if (name === "daemon-link.ai-plugins.list") return {plugins:[{id:"claude-layout",name:"Layout review",description:"layout-review@studio",status:"Claude Code · Installed"}],unavailable:[]};
   if (name === "daemon-link.plugins.installed") return [{ id: "daemon-link", name: "Superpowers", description: "Host tools", status: "running" }];
   if (name === skillsInventory.name || name === skillDetail.name) {
     const path = "/projects/library/.agents/skills/layout-review";

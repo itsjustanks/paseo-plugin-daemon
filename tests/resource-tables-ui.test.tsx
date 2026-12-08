@@ -215,7 +215,7 @@ describe("readable host navigation", () => {
       fold={{ id: "setup", asked: 1 }} openPairing={vi.fn()} checks={[{ state: "error", title: "Project access", detail: "Could not read projects." }]} />);
     expect(text(renderer.toJSON())).toContain("Could not read projects.");
     expect(buttons(renderer, "Copy a project")).toHaveLength(1);
-    for (const [label, id] of [["Host", "host"], ["Processes", "processes"], ["Workspaces", "workspaces"], ["Machines", "connections"],
+    for (const [label, id] of [["Host", "host"], ["Processes", "processes"], ["Storage", "workspaces"], ["Machines", "connections"],
       ["Connectors", "connectors"], ["Skills", "skills"], ["Memories", "memories"], ["Help", "help"]] as const) {
       await press(renderer, label);
       expect(go.mock.lastCall).toEqual(id === "workspaces" ? [id, "tree"] : [id]);
@@ -226,7 +226,7 @@ describe("readable host navigation", () => {
     const { renderer } = await mount(<TabBar theme={theme} compact tabs={TAB_IDS} active="processes" onSelect={select} />);
     const scroller = renderer.root.findByType("ScrollView" as never);
     expect(scroller.props.horizontal).toBe(true);
-    for (const label of ["Overview", "Processes", "Workspaces", "Machines", "Connectors", "Help"]) expect(text(renderer.toJSON())).toContain(label);
+    for (const label of ["Overview", "Processes", "Storage", "Machines", "Connectors", "Help"]) expect(text(renderer.toJSON())).toContain(label);
     await press(renderer, "Help");
     expect(select).toHaveBeenCalledWith("help");
   });
@@ -335,7 +335,7 @@ describe("readable host navigation", () => {
     const bar = renderer.root.findAll((node) => (node.type as unknown) === "View" && node.props.accessibilityLabel === "Tools navigation")[0]!;
     await act(async () => bar.props.onLayout({ nativeEvent: { layout: { width: 390 } } }));
     expect(renderer.root.findByType("ScrollView" as never).props.horizontal).toBe(true);
-    for (const label of ["Overview", "Processes", "Workspaces", "Machines", "Connectors", "Help"]) expect(text(renderer.toJSON())).toContain(label);
+    for (const label of ["Overview", "Processes", "Storage", "Machines", "Connectors", "Help"]) expect(text(renderer.toJSON())).toContain(label);
   });
 });
 

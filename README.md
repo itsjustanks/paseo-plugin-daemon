@@ -1,12 +1,18 @@
 # Superpowers for Paseo
 
+
+Open **Projects** in the sidebar or **Browse projects** in Command Center. Search the host’s registered
+projects by name or folder. Open a project to browse files, preview text and images, inspect its skills,
+or see its MCPs and inherited user connectors. **Tools → Storage** shows disk use and running apps.
+**Plugins** brings together AI provider plugins, skills and connectors. Manage Paseo extensions in **Settings → Plugins**.
+
 Use **Plugins** in the Paseo sidebar to search installed plugins, connectors and skills on the selected host.
 **Discover** opens their catalogs.
 In **Chats**, the oldest independent chat in each workspace is labeled **Primary chat**. Open the row menu
 with the ellipsis, a long press or a left swipe.
 
 Open **Tools → Machines** to see each connected computer’s CPU, memory, free disk space and agent-access settings.
-Under **Tools → Workspaces → Workspace tree**, open a project, follow a chat’s subthreads across worktrees, or start
+Under **Tools → Storage → Workspace tree**, open a project, follow a chat’s subthreads across worktrees, or start
 an empty child chat with its parent’s provider and model. Open **Tools Browser** inside a workspace for its shared tabs.
 
 The Tools sidebar stays visible on wide screens. Narrow panels keep labeled tabs.
@@ -54,7 +60,7 @@ or request worker status. A successful automatic snapshot can be restored for 30
 
 ## Find a project or a skill
 
-Choose **Workspaces** from the Tools overview, or use **Find a project or workspace** in Command Center.
+Choose **Storage** from the Tools overview, or use **Find a project or workspace** in Command Center.
 Search by project, folder or chat name. Open a workspace row and choose **Find skills** to search skills
 available there. The first results favor project skills and recent use. Opening a skill shows its
 instructions and provider-specific commands.
@@ -206,7 +212,7 @@ paseo plugin update daemon-link
 
 ## Open a dev server in one press
 
-With the remote host selected, open **Tools → Workspaces** (or the **Tools** tab of the workspace
+With the remote host selected, open **Tools → Storage** (or the **Tools** tab of the workspace
 the server runs in) and press **Open in browser** on its card. Tools reserves a browser tab,
 starts a temporary HTTPS link to that port (or reuses the live one), and sends the tab there once the
 link is connected. The card reads **Starting link**, then **Link ready · 2 h left**, or **Link
@@ -240,7 +246,7 @@ project's terminal. For example:
 npm run dev
 ```
 
-Keep that terminal running. Open **Tools → Workspaces** with the server selected.
+Keep that terminal running. Open **Tools → Storage** with the server selected.
 Recognized apps appear automatically with their project, framework, and listening port.
 The plugin discovers an existing server; opening the panel does not start your project for you.
 
@@ -280,7 +286,7 @@ project access. Both plugins must remain running while you use a connection.
 | **Overview** | Check setup, copy a Git project from another computer, or open any Tools feature. |
 | **Host** | See resource usage, watched services, alerts and recovery actions for the selected computer. |
 | **Processes** | Heaviest processes, runaways, memory against the limit, the ask-first stop; recent stops fold out. |
-| **Workspaces** | Current running-app snapshot with ownership, resources, Open and reviewed Stop; disk below. |
+| **Storage** | Current running-app snapshot with ownership, resources, Open and reviewed Stop; disk below. |
 | **Machines** | Add computers, review agent access, private apps/files, SSH forwards and SSH recovery. |
 | **Help** | Plain questions, each folded, starting with how Hosts works. |
 
@@ -476,7 +482,7 @@ per cycle. Activity is checked per 16-candidate batch (at most 31 batch checks a
 while policy/cancellation and inode checks run per unlink. A new job can start within that bounded
 batch window; the next batch refuses. There is no continuation cursor yet: later passes can revisit
 the same first workspaces or entries, leaving later ones unexamined indefinitely. A scan-limit result
-says so; use Workspaces for manual inspection of the rest. Refused, skipped and partial results are
+says so; use Storage for manual inspection of the rest. Refused, skipped and partial results are
 reported; a count never proves an exit or delete.
 
 Audit files are private (0600) under `$PASEO_HOME/daemon-link`: `housekeeping.jsonl` rotates at 600
@@ -497,7 +503,7 @@ are deliberately not offered: the URL is public for as long as the link lives.
 
 ### Running apps and workspace ownership
 
-The Workspaces table shows the current snapshot of up to 50 listening apps with memory, CPU, ownership,
+The Storage table shows the current snapshot of up to 50 listening apps with memory, CPU, ownership,
 Open where sharing is allowed, and reviewed Stop. App filter selects All apps, Can stop or No workspace;
 Reset clears search and filtering. Disk measurement is separate; apps appear before a
 disk check. The existing screenshots below predate this table layout.
@@ -508,7 +514,7 @@ disk check. The existing screenshots below predate this table layout.
 
 Under **Machines**, restricted **Private apps and project files**, **SSH port forwards**, and
 **SSH recovery for an offline computer** are separate from full-authority agent access.
-**Browser links you've opened** remains under Workspaces.
+**Browser links you've opened** remains under Storage.
 
 ![Private localhost access between fictional hosts.](docs/screenshots/dev-relay.png)
 
@@ -581,9 +587,9 @@ Unknown readings stay last. Open a process name for its command, parent and fold
 **Which chat tagged it.** The workspace/chat column shows attribution on every row. Each tagged job
 shows **Tagged by chat** with its title and workspace, including detached jobs and builds outside project
 folders. **Open chat** opens that chat on hosts with native navigation; older apps keep the title.
-Workspaces groups **Running here** by chat too. Tags are labels, not proof of origin. Unknown attribution stays unknown.
+Storage groups **Running here** by chat too. Tags are labels, not proof of origin. Unknown attribution stays unknown.
 
-**Disk tables.** Workspaces shows project/path, status, disk use, reclaimable space and running-job
+**Disk tables.** Storage shows project/path, status, disk use, reclaimable space and running-job
 count. Search its last report or filter by status; total disk use starts highest first. Build folders,
 shared caches and temporary entries also have size/name sorting and search, with cache group/type
 filters. These controls never trigger a disk scan. Partial measurements and shared bytes stay
@@ -709,7 +715,7 @@ to an older one. The `/hosts` composer shortcut appears only when the host provi
 
 | Symptom | What to check |
 | --- | --- |
-| No apps listed | Start the app in a registered project. Refresh Workspaces; check the selected host. |
+| No apps listed | Start the app in a registered project. Refresh Storage; check the selected host. |
 | Open does nothing | Allow pop-ups for Paseo. The card reads Starting link, then Link ready; Link failed shows why. |
 | Link expired mid-session | Press Extend before it runs out; after 24 hours of life, Close it and press Open again. |
 | Custom server is missing | Configure it as a Paseo service script with its listening port. |

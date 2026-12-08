@@ -1,6 +1,6 @@
 /** Hosts destinations and backwards-compatible links. Connections separates agent access from workspace inventory. */
 
-export const TAB_LABELS: Record<TabId, string> = { overview: "Overview", host: "Host", usage: "Usage", processes: "Processes", workspaces: "Workspaces", connections: "Machines", connectors: "Connectors", skills: "Skills", memories: "Memories", instructions: "Agent instructions", help: "Help", enhancements: "Enhancements", recommended: "Recommended plugins", zerosub: "ZeroSub" };
+export const TAB_LABELS: Record<TabId, string> = { overview: "Overview", host: "Host", usage: "Usage", processes: "Processes", workspaces: "Storage", connections: "Machines", connectors: "Connectors", skills: "Skills", memories: "Memories", instructions: "Agent instructions", help: "Help", enhancements: "Enhancements", recommended: "Recommended plugins", zerosub: "ZeroSub" };
 export const TAB_IDS = ["overview", "host", "processes", "usage", "workspaces", "connections", "connectors", "zerosub", "skills", "memories", "instructions", "help", "enhancements", "recommended"] as const;
 export type TabId = (typeof TAB_IDS)[number];
 

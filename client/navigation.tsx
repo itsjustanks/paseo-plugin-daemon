@@ -10,7 +10,7 @@ type Theme = PluginTheme;
 
 /** Task-focused destinations. Legacy links follow the moved sections in shared/tabs.ts. */
 export const TAB_ICONS: Record<TabId, string> = {
-  overview: "LayoutDashboard", host: "Server", usage: "Flame", processes: "Cpu", workspaces: "FolderTree", connections: "Network",
+  overview: "LayoutDashboard", host: "Server", usage: "Flame", processes: "Cpu", workspaces: "HardDrive", connections: "Network",
   connectors: "Plug", skills: "Sparkles", memories: "Brain", instructions: "NotebookPen", help: "CircleHelp", enhancements: "PanelLeft", recommended: "Puzzle", zerosub: "Users",
 };
 export { TAB_IDS, type TabId };

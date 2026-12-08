@@ -477,7 +477,7 @@ function validate(entry: Entry, name: string, dialect: Dialect, text: string): J
 
 // ------------------------------------------------------------------ paste normalisation
 
-function stripJsonComments(text: string): { text: string; removed: boolean } {
+export function stripJsonComments(text: string): { text: string; removed: boolean } {
   let out = "";
   let removed = false;
   let inString = false;
@@ -513,7 +513,7 @@ function stripJsonComments(text: string): { text: string; removed: boolean } {
   return { text: out, removed };
 }
 
-function stripTrailingCommas(text: string): { text: string; removed: boolean } {
+export function stripTrailingCommas(text: string): { text: string; removed: boolean } {
   let out = "";
   let removed = false;
   let inString = false;
