@@ -127,19 +127,19 @@ export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar 
     <View {...swipe.panHandlers} {...(Platform.OS === "web" ? { onContextMenu: (event: { preventDefault(): void; clientX: number; clientY: number }) => { event.preventDefault(); toggleActions(true,{x:event.clientX,y:event.clientY},main.current); } } : {})} style={{ flexDirection: "row", alignItems: "center", borderRadius: 9, backgroundColor: active || editing ? colors.surface2 : "transparent" }}>
       {count > 0 || providerBranch ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open}
         accessibilityLabel={(open ? "Collapse " : "Expand ") + targetLabel} onPress={toggle}
-        style={{ width: 44, minHeight: 44, flexDirection:"row", gap:2, alignItems: "center", justifyContent: "center" }}>
-        <Icon name={open ? "ChevronDown" : "ChevronRight"} size={12} color={colors.foregroundMuted} />
-        {(visibleCount > 0 || providerBranch && providerCount === 0) && <Text style={{fontSize:10,color:colors.foregroundMuted}}>{visibleCount}</Text>}
+        style={{ width: 44, minHeight: 44, flexDirection:"row", gap:4, alignItems: "center", justifyContent: "center" }}>
+        <Icon name={open ? "ChevronDown" : "ChevronRight"} size={14} color={colors.foregroundMuted} />
+        {(visibleCount > 0 || providerBranch && providerCount === 0) && <Text style={{fontSize:12,color:colors.foregroundMuted}}>{visibleCount}</Text>}
       </Pressable> : <View style={{width:44}} />}
-      {workspace && <Avatar value={avatars[workspaceKey] || avatars[projectKey]} size={24} initial={Array.from(item.project.name.trim())[0]?.toLocaleUpperCase()} background={avatarColor(projectKey)} />}
+      {workspace && <Avatar value={avatars[workspaceKey] || avatars[projectKey]} size={32} initial={Array.from(item.project.name.trim())[0]?.toLocaleUpperCase()} background={avatarColor(projectKey)} />}
       <Pressable ref={node => {main.current = node;}} {...(Platform.OS === "web" ? {onKeyDown:(e:Parameters<typeof contextKey>[0]) => contextKey(e,main.current)} : {})} accessibilityRole="button" accessibilityState={{ selected: active }} {...(Platform.OS === "web" ? {"aria-current":active ? "page" as const : undefined} : {})} accessibilityLabel={[targetLabel, ...(workspace ? [] : [role]), status, caption].join(", ")}
         onPress={openChat} onLongPress={event => toggleActions(true,{x:event.nativeEvent.pageX,y:event.nativeEvent.pageY},main.current)} style={({ pressed }) => ({ flex: 1, minWidth: 0, paddingHorizontal: 4, paddingVertical: 6,
           minHeight: workspace || row.kind === "chat" && row.primary ? 52 : 44, justifyContent: "center", gap: 4, opacity: pressed ? 0.78 : 1 })}>
-        <Text numberOfLines={2} style={{ fontSize: workspace || row.kind === "chat" && row.primary ? 14 : 13, lineHeight: 20, fontWeight: workspace || row.kind === "chat" && row.primary || unread ? "600" : "500", color: colors.foreground }}>{title}</Text>
+        <Text numberOfLines={1} ellipsizeMode="tail" style={{ fontSize: workspace || row.kind === "chat" && row.primary ? 14 : 13, lineHeight: 20, fontWeight: workspace || row.kind === "chat" && row.primary || unread ? "600" : "500", color: colors.foreground }}>{title}</Text>
         <View style={{flexDirection: "row", alignItems: "center", gap: 4}}>
           {item.pinned && workspace && <Icon name="Pin" size={12} color={colors.foregroundMuted} />}
           {unread && <View accessibilityLabel="Unread" style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.accent }} />}
-          <Text numberOfLines={2} style={{ flexShrink: 1, fontSize: 12, lineHeight: 17, color: colors.foregroundMuted }}>
+          <Text numberOfLines={1} ellipsizeMode="tail" style={{ flexShrink: 1, fontSize: 12, lineHeight: 17, color: colors.foregroundMuted }}>
             {workspaceCaption} · <Text style={{ color: statusColor }}>{status}</Text>
           </Text>
           {!!item.time && <Text numberOfLines={1} style={{ fontSize: 11, color: colors.foregroundMuted }}>{activityTime(item.time)}</Text>}
