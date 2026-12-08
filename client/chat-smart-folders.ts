@@ -21,8 +21,15 @@ export function useFolderClock() {
   useEffect(() => {
     const refresh = () => update(Date.now());
     const timer = setTimeout(refresh, Math.max(1,nextLocalMidnight(now)-Date.now()));
-    if (typeof window !== "undefined") window.addEventListener("focus",refresh);
-    return () => { clearTimeout(timer); if(typeof window !== "undefined") window.removeEventListener("focus",refresh); };
+    const lifecycle = globalThis as {
+      addEventListener?(type: "focus", listener: () => void): void;
+      removeEventListener?(type: "focus", listener: () => void): void;
+    };
+    lifecycle.addEventListener?.("focus", refresh);
+    return () => {
+      clearTimeout(timer);
+      lifecycle.removeEventListener?.("focus", refresh);
+    };
   },[now]);
   return now;
 }
