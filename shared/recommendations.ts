@@ -10,7 +10,7 @@ export const recommendations = [
   { id: "remote-browser", source: "sbhas2k/remote-browser", name: "Remote Browser", detail: "Use a browser on a connected machine." },
   { id: "computer-use", source: "kevinle128/computer-use", name: "Computer Use", detail: "Interact with the host desktop." },
   { id: "design-canvas", source: "961853266hyt/design-canvas", name: "Design canvas", detail: "View designs on a canvas." },
-  { id: "folder", source: "jjayjackie/folder", name: "Folder", detail: "Organize projects into folders." },
+  { id: "folder", source: "jjayjackie/folder", name: "Folder", detail: "Compare files, connect mounts and transfer files between hosts." },
   { id: "paseo-doc-viewer", source: "nkwib/doc-viewer", name: "PDF and Office viewer", detail: "Preview documents in a workspace." },
   { id: "paseo-sidechat", source: "moyf/sidechat", name: "Side Chat", detail: "Open a conversation alongside your work." },
   { id: "progress", source: "stevecastaneda/progress", name: "Progress", detail: "Track work across sessions." },

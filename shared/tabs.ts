@@ -1,14 +1,16 @@
 /** Hosts destinations and backwards-compatible links. Connections separates agent access from workspace inventory. */
 
-export const TAB_LABELS: Record<TabId, string> = { overview: "Overview", host: "Host", usage: "Usage", processes: "Processes", workspaces: "Storage", connections: "Machines", connectors: "Connectors", skills: "Skills", memories: "Memories", instructions: "Agent instructions", help: "Help", enhancements: "Enhancements", recommended: "Recommended plugins", zerosub: "ZeroSub" };
-export const TAB_IDS = ["overview", "host", "processes", "usage", "workspaces", "connections", "connectors", "zerosub", "skills", "memories", "instructions", "help", "enhancements", "recommended"] as const;
+import { settingsRoutes, type SettingsRoute } from "./settings-routes";
+
+export const TAB_LABELS: Record<TabId, string> = { overview: "Overview", host: "Host", usage: "Usage", processes: "Processes", workspaces: "Storage", connections: "Machines", connectors: "Connectors", skills: "Skills", memories: "Memories", instructions: "Agent instructions", help: "Help", enhancements: "Enhancements", recommended: "Recommended plugins", zerosub: "ZeroSub", settings: "Settings" };
+export const TAB_IDS = ["overview", "host", "processes", "usage", "workspaces", "connections", "connectors", "zerosub", "skills", "memories", "instructions", "help", "enhancements", "recommended", "settings"] as const;
 export type TabId = (typeof TAB_IDS)[number];
 
 /** The fold-outs that an old tab id or a button can open: on Dev servers, and (0.12.1) Project Sync on Overview. */
-export const FOLD_IDS = ["setup", "tree", "private", "ssh", "links", "sync", "caches", "cleanup", "recovery", "disk-browser", "add-machine", "sandboxes"] as const;
+export const FOLD_IDS = ["setup", "tree", "private", "ssh", "links", "sync", "caches", "cleanup", "recovery", "disk-browser", "add-machine", "sandboxes", ...settingsRoutes] as const;
 export type Fold = (typeof FOLD_IDS)[number];
 /** The tab each fold-out lives on. */
-export const FOLD_TAB: Record<Fold, TabId> = { setup: "overview", tree: "workspaces", private: "connections", ssh: "connections", links: "workspaces", sync: "overview", caches: "workspaces", cleanup: "workspaces", recovery: "connections", "disk-browser": "host", "add-machine": "connections", sandboxes: "connections" };
+export const FOLD_TAB: Record<Fold, TabId> = { ...Object.fromEntries(settingsRoutes.map(route => [route, "settings"])) as Record<SettingsRoute, "settings">, setup: "overview", tree: "workspaces", private: "connections", ssh: "connections", links: "workspaces", sync: "overview", caches: "workspaces", cleanup: "workspaces", recovery: "connections", "disk-browser": "host", "add-machine": "connections", sandboxes: "connections" };
 
 export type TabTarget = { tab: TabId; fold: Fold | null };
 

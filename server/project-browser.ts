@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { constants } from "node:fs";
-import { lstat, open, opendir, readdir, realpath } from "node:fs/promises";
+import { lstat, mkdir, open, opendir, readdir, realpath } from "node:fs/promises";
 import { isAbsolute, join, relative, sep } from "node:path";
 import type { PluginServerContext } from "@getpaseo/plugin/server";
 import { swapFile } from "./memories/write";
@@ -10,6 +10,8 @@ import type { PaseoApi } from "@getpaseo/client";
 import {
   projectIndex,
   projectDirectory,
+  projectCreateFolder,
+  projectCreateFile,
   projectFile,
   projectMcp,
   projectSearch,
@@ -60,6 +62,32 @@ async function resolveTarget(root: string, path: string) {
   )
     throw Error("This path is outside the project or is a link.");
   return actual;
+}
+async function creationTarget(root: string, parent: string, name: string, kind: "file" | "folder") {
+  const leaf = name.trim();
+  if (!leaf || leaf === "." || leaf === ".." || /[/\\\x00-\x1f]/u.test(leaf) || Buffer.byteLength(leaf) > 255)
+    throw Error(`Enter one ${kind} name without path separators.`);
+  const directory = await resolveTarget(root, parent);
+  if (!(await lstat(directory)).isDirectory()) throw Error("Choose a project folder.");
+  return { filename: join(directory, leaf), path: parent ? parent + "/" + leaf : leaf };
+}
+function creationError(error: unknown): never {
+  if ((error as NodeJS.ErrnoException).code === "EEXIST") throw Error("A file or folder already uses this name.");
+  throw error;
+}
+export async function createProjectFolder(root: string, parent: string, name: string) {
+  const target = await creationTarget(root, parent, name, "folder");
+  try { await mkdir(target.filename); } catch (error) { creationError(error); }
+  return {path: target.path};
+}
+export async function createProjectFile(root: string, parent: string, name: string) {
+  const target = await creationTarget(root, parent, name, "file");
+  try {
+    // O_EXCL makes competing requests and existing (even dangling) symlinks fail.
+    const handle = await open(target.filename, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW, 0o666);
+    await handle.close();
+  } catch (error) { creationError(error); }
+  return {path: target.path};
 }
 export async function listDirectory(
   root: string,
@@ -293,6 +321,12 @@ export function registerProjects(server: PluginServerContext) {
       throw Error("This project is unavailable on this host.");
     return p.root;
   }
+  server.handle(projectCreateFolder, async ({projectId, path, name}, {paseo}) =>
+    createProjectFolder(await root(paseo, projectId), path, name)
+  );
+  server.handle(projectCreateFile, async ({projectId, path, name}, {paseo}) =>
+    createProjectFile(await root(paseo, projectId), path, name)
+  );
   server.handle(projectSearch, async ({ projectId, query }, { paseo }) =>
     searchFiles(await root(paseo, projectId), query)
   );

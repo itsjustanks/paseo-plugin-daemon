@@ -1,5 +1,6 @@
+import { ComposerPredictionsSettings } from "./client/composer-predictions-settings";
 import { registerReplyDraft } from "./client/reply-draft";
-import { registerProviderNavigation } from "./client/provider-subagents";
+import { registerProviderNavigation, registerSessionActions } from "./client/provider-subagents";
 import { registerBots } from "./client/bot-ownership";
 import { Projects } from "./client/projects";
 import { PluginsDirectory } from "./client/plugins-directory";
@@ -100,6 +101,11 @@ export default function contribute(client: PluginClientContext) {
   } else {
     client.addSettingsScreen({ id: "hosts", title: "Tools", icon: "Network", Component: props => <HostsSettings {...props} openModal={openModal} /> });
   }
+  client.addSettingsScreen({ id: "composer-predictions", title: "Composer predictions", icon: "Sparkles", Component: ComposerPredictionsSettings });
+  client.addCommandCenterItem({ id: "tools-settings", title: "Open Superpowers settings", icon: "Settings", context: "global",
+    onSelect(command) { openMainScreen(command, MAIN_SCREEN, { tab: "settings" }); } });
+  client.addCommandCenterItem({ id: "composer-predictions-settings", title: "Configure composer predictions", icon: "Sparkles", context: "global",
+    onSelect(command) { openMainScreen(command, MAIN_SCREEN, { tab: "settings", open: "composer-predictions" }); } });
   client.addCommandCenterItem({
     id: "configure-hosts", title: "Configure Tools", icon: "Settings", context: "global",
     keywords: ["hosts", "settings", "daemon link", "panel", "tunnel", "archive", "interval", "watch", "health url", "heavy jobs"],
@@ -219,11 +225,12 @@ export default function contribute(client: PluginClientContext) {
   // A chip only when a chat needs attention (0.11.0). Host health at a glance is the sidebar row's dot and
   // popover; no sidebar footer item, since on every app that has one the row already shows the same thing.
   const removePills = registerHealthPills(client);
+  const closeSessionActions = registerSessionActions(client);
   const closeProviderNavigation = registerProviderNavigation(client);
   const frame = frameScreens(tab => openMainScreen(client, MAIN_SCREEN, tab === "overview" ? {} : { tab }));
   const closeMemories = contributeMemories(client, frame);
   const closeConnectors = contributeConnectors(client, frame);
-  return () => { closeProviderNavigation(); closeBots(); removeMachinePicker?.(); removeReplyDraft?.(); void removeNestedSidebar?.(); closeMemories(); closeConnectors(); stopCrossDaemonSync(); removePills(); void removeAttachments(); };
+  return () => { closeSessionActions(); closeProviderNavigation(); closeBots(); removeMachinePicker?.(); removeReplyDraft?.(); void removeNestedSidebar?.(); closeMemories(); closeConnectors(); stopCrossDaemonSync(); removePills(); void removeAttachments(); };
 }
 
 /** Asks the daemon for a fresh health check; the screen, panel and sidebar dot then read it. A failure just opens the page as it is. */

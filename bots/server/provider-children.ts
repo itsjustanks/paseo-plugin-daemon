@@ -6,6 +6,7 @@ export function providerReader(home: string) {
     const result = await client.listProviderSubagents(agentId, { timeout: 10000 });
     if (result.error || result.parentAgentId !== agentId) throw new Error("Could not read this chat’s provider subagents.");
     return result.subagents.filter(child => child.parentAgentId === agentId).map(child => ({
+      provider: child.provider, subtitle: child.subtitle ?? null, cwd: child.cwd ?? null,
       id: child.id, parent: child.parentSubagentId ?? null, title: child.title?.trim() || "Subagent", status: child.status,
     }));
   });

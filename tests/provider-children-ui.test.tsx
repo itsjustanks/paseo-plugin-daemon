@@ -5,11 +5,11 @@ import { expect, it, vi } from "vitest";
 vi.mock("react-native", () => ({ Platform: {OS: "ios"}, ScrollView: "ScrollView", Modal: "Modal", useWindowDimensions: () => ({width:390, height:844}), Pressable: "Pressable", View: "View", Text: "Text" }));
 vi.mock("@getpaseo/plugin/client/ui",()=>({Icon:()=>null, ScrollView:"ScrollView",TextInput:"TextInput"}));
 vi.mock("@getpaseo/plugin/client/react-native", () => ({ Icon: "Icon" }));
-vi.mock("../client/feedback", () => ({copyToClipboard: vi.fn(async () => true)}));
+vi.mock("../client/feedback", () => ({Sheet:({children}:any)=><>{children}</>,copyToClipboard: vi.fn(async () => true)}));
 import { ProviderChildren, providerRows, registerProviderNavigation } from "../client/provider-subagents";
 
 it("shows every provider child and opens the native panel on the owning host", async () => {
-  const children = Array.from({ length: 6 }, (_, i) => ({ id: String(i), title: "Worker " + i, parent: i === 5 ? "2" : null, status: "completed" }));
+  const children = Array.from({ length: 6 }, (_, i) => ({ id: String(i), title: "Worker " + i, parent: i === 5 ? "2" : null, status: "completed", provider:"codex", subtitle:"Supplied subtitle" }));
   const open = vi.fn(), workspaceLayout = vi.fn(() => ({ open })), rpc = vi.fn(async () => ({ children }));
   const client = { rpc, workspaceLayout, paseo: { hosts: { list: async () => ({ self: { serverId: "source" } }) } } };
   const close = registerProviderNavigation(client as never);
@@ -40,6 +40,10 @@ it("shows every provider child and opens the native panel on the owning host", a
     expect(openWorkspace).toHaveBeenCalledWith(workspace);
     expect(workspaceLayout).toHaveBeenCalledWith("w1");
     expect(open).toHaveBeenCalledWith({ panelId: "paseo/subagent", params: { parentAgentId: "parent", subagentId: "5" } });
+    await act(async () => toggle("Worker 0,")!.props.onLongPress({nativeEvent:{pageX:30,pageY:80}}));
+    await act(async () => toggle("Subagent details")!.props.onPress());
+    const text=root!.root.findAllByType("Text" as never).flatMap(node=>node.children).join(" ");
+    expect(text).toContain("Provider: codex");expect(text).toContain("Model: Not supplied");expect(text).toContain("Subtitle: Supplied subtitle");
     expect(providerRows(children).find(row => row.child.id === "5")?.depth).toBe(1);
   } finally {
     await act(async () => root?.unmount());

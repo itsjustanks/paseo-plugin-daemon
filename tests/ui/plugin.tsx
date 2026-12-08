@@ -7,6 +7,10 @@ import { headlessFixture, fixtureHosts } from "./headless-fixtures";
 import React, { useCallback, useEffect, useState } from "react";
 import { Pressable, Switch, Text, TextInput, View } from "react-native";
 export { TextInput, ScrollView } from "react-native";
+const createdFolders = new Map<string, Set<string>>(), createdProjectFiles = new Map<string, Set<string>>();
+function projectPaths(store: Map<string, Set<string>>, projectId: string) {
+  const paths = store.get(projectId) ?? new Set<string>(); store.set(projectId, paths); return paths;
+}
 const editedFiles = new Map<string,string>(), removedFiles = new Set<string>();
 export const copyText = (text:string) => navigator.clipboard.writeText(text);
 export const Markdown = ({children}: any) => <Text>{children}</Text>;
@@ -62,6 +66,7 @@ let tunnels: FixtureTunnel[] = [];
 let installed = !empty;
 let tunnelSequence = 0;
 let budgetValues = { limits: {} };
+let predictionsRevision = 1, predictionMode = "automatic";
 let budgetRevision = 1;
 let settings: any = { closeTunnelsOnArchive: true, panelScope: "workspace", snapshotIntervalSeconds: 30, backgroundHealthChecks: true, showComposerPill: true, tunnelMinutes: Number(params.get("minutes") || 120), maxHeavyJobs: 4, autoStopRunaways: false, housekeeping: { ...HOUSEKEEPING_DEFAULTS, enabled: !params.has("hkoff"), dryRun: !params.has("hklive") },
   watchedServices: busy ? [{ id: "omniroute-ai-router", name: "OmniRoute (AI Router)", url: "http://router.example.test/health", expectedStatus: null }, { id: "status-page", name: "Status page", url: "https://status.example.com/health", expectedStatus: 200 }] : [] };
@@ -171,18 +176,31 @@ const stub = async (name: string, input: any) => {
     totals: { uses: 0, claude: 0, codex: 0, typed: 0 }, state: { state: "off" },
   });
   if (name === "daemon-link.projects.index") return {projects:[{id:"design",name:"Design library",root:"/projects/library"},{id:"studio",name:"Studio",root:"/projects/studio"}]};
+  if (name === "daemon-link.projects.create-folder" || name === "daemon-link.projects.create-file") {
+    const leaf=String(input.name).trim(), parent=String(input.path);
+    if (!leaf || leaf === "." || leaf === ".." || /[/\\\x00-\x1f]/u.test(leaf)) throw Error("Enter one name without path separators.");
+    const path=[parent,leaf].filter(Boolean).join("/");
+    const folders=projectPaths(createdFolders,input.projectId), files=projectPaths(createdProjectFiles,input.projectId);
+    if (folders.has(path) || files.has(path) || ["src","README.md","src/tokens.ts"].includes(path)) throw Error("A file or folder already uses this name.");
+    (name.endsWith("create-file") ? files : folders).add(path);
+    return {path};
+  }
   if (name === "daemon-link.projects.directory") {
-    const entries=(input.path?[{name:"tokens.ts",kind:"file"}]:[{name:"src",kind:"folder"},{name:"README.md",kind:"file"}])
+    const folders=projectPaths(createdFolders,input.projectId), files=projectPaths(createdProjectFiles,input.projectId);
+    const children=(paths:Set<string>,kind:string)=>[...paths].filter(path=>path.split("/").slice(0,-1).join("/")===input.path).map(path=>({name:path.split("/").pop()!,kind}));
+    const entries=(folders.has(String(input.path))?[]:input.path?[{name:"tokens.ts",kind:"file"}]:[{name:"src",kind:"folder"},{name:"README.md",kind:"file"}])
+      .concat(children(folders,"folder"),children(files,"file"))
       .filter(item=>!removedFiles.has([input.path,item.name].filter(Boolean).join("/")));
     return {entries,total:entries.length,next:null};
   }
-  if (name === "daemon-link.projects.search") return {paths: ["src/tokens.ts","README.md"].filter(path=>path.toLowerCase().includes(String(input.query).toLowerCase()) && !removedFiles.has(path)),partial:false};
+  if (name === "daemon-link.projects.search") return {paths: ["src/tokens.ts","README.md",...projectPaths(createdProjectFiles,input.projectId)].filter(path=>path.toLowerCase().includes(String(input.query).toLowerCase()) && !removedFiles.has(path)),partial:false};
   if (name === "daemon-link.projects.change") {
     const path=String(input.path), change=input.change as {kind:string;text?:string;confirmedPath?:string};
     if(change.kind==="remove" && change.confirmedPath===path) removedFiles.add(path);
     else if(change.kind==="save") editedFiles.set(path,change.text??"");
     return {backup:".memories-backup/fixture/copy.bak"};
   }
+  if (name === "daemon-link.projects.file" && projectPaths(createdProjectFiles,input.projectId).has(String(input.path)) && !editedFiles.has(String(input.path))) return {text:"",truncated:false,bytes:0,revision:"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"};
   if (name === "daemon-link.projects.file") return {text:editedFiles.get(String(input.path))??"export const spacing = 12;",truncated:false,bytes:26,revision:"a".repeat(64)};
   if (name === "daemon-link.projects.mcp") return {servers:[{name:"Design database",source:".mcp.json"}],unavailable:[]};
   if (name === "daemon-link.ai-plugins.list") return {plugins:[{id:"claude-layout",name:"Layout review",description:"layout-review@studio",status:"Claude Code · Installed"}],unavailable:[]};
@@ -330,6 +348,16 @@ const stub = async (name: string, input: any) => {
   }
   if (name === "daemon-link.processes.log") return { entries: actions };
   if (name === "daemon-link.watch.suggestions") return { suggestions: settings.watchedServices.length || mac ? [] : [{ name: "OmniRoute (AI Router)", url: "http://router.example.test/health", source: "ai-router", why: "The AI Router plugin on this daemon sends every request through it." }] };
+  if (name === "settings.composer-predictions.read") {
+    return { status: "ready", revision: String(predictionsRevision), values: { mode: predictionMode } };
+  }
+  if (name === "settings.composer-predictions.write") {
+    if (input.revision !== String(predictionsRevision)) throw Error("Settings changed");
+    predictionMode = input.values.mode;
+    return { status: "saved", revision: String(++predictionsRevision), values: { mode: predictionMode } };
+  }
+  if (name === "settings.chats-sidebar-folders.read") return {status:"ready",revision:"1",values:JSON.parse(localStorage.getItem("fixture.chat-folders") || '{"folders":[]}')};
+  if (name === "settings.chats-sidebar-folders.write") {localStorage.setItem("fixture.chat-folders",JSON.stringify(input.values));return {status:"saved"};}
   if (name === "settings.chats-sidebar-display.read") return {status:"ready", revision:"1", values: JSON.parse(localStorage.getItem("fixture.chat-display") || '{"group":"Activity","avatars":{}}')};
   if (name === "settings.chats-sidebar-display.write") { localStorage.setItem("fixture.chat-display", JSON.stringify(input.values)); return {status:"saved"}; }
   if (name === "settings.chat-spend-warnings.read") return { status: "ready", revision: String(budgetRevision), values: budgetValues };
@@ -415,12 +443,12 @@ export function Icon({ color, name, size = 24 }: { color: string; name: string; 
   return Glyph ? <Glyph color={color} size={size} aria-hidden /> : null;
 }
 /** Like Paseo's own Modal, a sheet above the page (a portal), so later rows never paint over it. */
-export const Modal = Object.assign(({ children, open, title }: any) => open ? createPortal(<View style={{ position: "fixed" as any, top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", paddingTop: 48, paddingHorizontal: 12, backgroundColor: "rgba(0,0,0,0.35)", zIndex: 10 }}><View style={{ width: "100%", maxWidth: 560, maxHeight: "90vh" as any, overflow: "auto" as any, backgroundColor: params.has("light") ? "#ffffff" : "#1a2029", borderWidth: 1, borderColor: "#8886", borderRadius: 16, boxShadow: "0 12px 40px rgba(0,0,0,0.35)" as any }}><Text style={{ padding: 16, paddingBottom: 0, fontSize: 17, fontWeight: "700", color: params.has("light") ? "#20252d" : "#eef1f6" }}>{title}</Text>{children}</View></View>, document.body) : null, { Content: ({ children }: any) => <View>{children}</View> });
+export const Modal = Object.assign(({ children, open, title }: any) => open ? createPortal(<View style={{ position: "fixed" as any, top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", paddingTop: 48, paddingHorizontal: 12, backgroundColor: "rgba(0,0,0,0.35)", zIndex: 10 }}><View style={{ width: "100%", maxWidth: 560, maxHeight: "90vh" as any, overflow: "auto" as any, backgroundColor: params.has("light") ? "#ffffff" : "#1a2029", borderWidth: 1, borderColor: "#8886", borderRadius: 16, boxShadow: "0 12px 40px rgba(0,0,0,0.35)" as any }}><Text style={{ padding: 16, paddingBottom: 0, fontSize: 17, fontWeight: "700", color: params.has("light") ? "#20252d" : "#eef1f6" }}>{title}</Text>{children}</View></View>, document.body) : null, { Content: ({ children, contentContainerStyle }: any) => <View style={[{padding:24,gap:16},contentContainerStyle]}>{children}</View> });
 /** Settings hook: reads the fixture document through the same stub the pill uses, saves synchronously. */
 export function useSettings(definition?: any) {
   if (definition?.id === "browser-display-preferences") return { status: "ready", values: { captureQuality: "medium", favoritePresetIds: [] }, revision: "1", saving: false, saveError: null, save: async () => true, reload: async () => {}, reset: async () => true };
   const [state, setState] = useState<any>({ status: "loading", saving: false, saveError: null });
-  const id = ["chat-spend-warnings", "agent-instructions", "chats-sidebar-display"].includes(definition?.id) ? definition.id : "hosts";
+  const id = ["chat-spend-warnings", "agent-instructions", "chats-sidebar-display", "chats-sidebar-folders", "composer-predictions"].includes(definition?.id) ? definition.id : "hosts";
   const load = useCallback(async () => { const result = await stub("settings." + id + ".read", {}); setState({ ...result, saving: false, saveError: null }); }, [id]);
   useEffect(() => { void load(); }, [load]);
   return { ...state, save: async (values: unknown, rev: string) => { await stub("settings." + id + ".write", { revision: rev, values }); await load(); return true; }, reset: async () => true, reload: load };

@@ -7,6 +7,7 @@ import { SNAPSHOT_INTERVAL_MAX, SNAPSHOT_INTERVAL_MIN, WATCHED_SERVICES_MAX, hos
 import { watchId, watchSuggestions, watchTarget, watchUrlProblem } from "../shared/watch";
 import { TUNNEL_MINUTES, TUNNEL_MINUTES_DEFAULT, formatMinutes, isTunnelMinutes } from "../shared/tunnel-lease";
 
+import { ChatDisplaySettings } from "./chat-display-settings";
 import { ChatsSettings } from "./chat-grouping";
 import { HousekeepingSettingsSection } from "./housekeeping";
 import { HeavyJobThresholdSelect } from "./heavy-job-settings";
@@ -201,7 +202,7 @@ export function HostsSettings({ category: fixed, ...props }: HostsSettingsProps)
       <SettingsSelect<Category> label="Settings category" value={category} onValueChange={select}
         options={settingsCategories.filter(item => props.openModal || item.id !== "machines").map(item => ({ label: item.label, value: item.id }))} />
     </SettingsCard></SettingsSection>}
-    {category === "sidebar" ? <ChatsSettings theme={props.theme} /> :
+    {category === "sidebar" ? <><ChatsSettings theme={props.theme} /><ChatDisplaySettings theme={props.theme} /></> :
       category === "machines" ? <SettingsSection title="Machines"><SettingsCard>
         <SettingsAction label="Modal account and worker preferences" hint="Set the token, app, sizes and images on this host."
           actionLabel="Configure" onPress={() => props.openModal?.()} />

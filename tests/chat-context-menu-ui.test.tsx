@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import {act, create, type ReactTestRenderer} from "react-test-renderer";
 import {afterEach, expect, it, vi} from "vitest";
-const fixture=vi.hoisted(()=>({platform:"web",action:vi.fn(),save:vi.fn(),navigate:vi.fn(),focus:vi.fn(),renameChat:vi.fn(),renameWorkspace:vi.fn()}));
+const fixture=vi.hoisted(()=>({paseo:{} as any,copy:vi.fn(async()=>true),platform:"web",action:vi.fn(),save:vi.fn(),navigate:vi.fn(),focus:vi.fn(),renameChat:vi.fn(),renameWorkspace:vi.fn()}));
 vi.mock("react-native",()=>({
   Platform:{get OS(){return fixture.platform;}},useWindowDimensions:()=>({width:390,height:844}),
   Modal: "Modal", ScrollView:"ScrollView", View:"View", Text:"Text", Pressable:"Pressable", TextInput:"TextInput",Image:"Image",
@@ -9,7 +9,8 @@ vi.mock("react-native",()=>({
 }));
 vi.mock("@getpaseo/plugin/client/ui",()=>({Icon:()=>null, ScrollView:"ScrollView",TextInput:"TextInput"}));
 vi.mock("@getpaseo/plugin/client/react-native",()=>({Icon:()=>null}));
-vi.mock("../client/feedback",()=>({Sheet:({children}:any)=><>{children}</>}));
+vi.mock("@getpaseo/plugin/client",()=>({getPaseoClient:()=>fixture.paseo,usePaseo:()=>fixture.paseo}));
+vi.mock("../client/feedback",()=>({copyToClipboard:fixture.copy,Sheet:({children}:any)=><>{children}</>}));
 vi.mock("../client/chat-sidebar-actions",()=>({applyChatAction:fixture.action,renameWorkspace:fixture.renameWorkspace,horizontalSwipe:()=>false}));
 vi.mock("../client/provider-subagents",async importOriginal=>({...await importOriginal<typeof import("../client/provider-subagents")>(),renameNativeChat:fixture.renameChat}));
 import {ChatRow} from "../client/chat-row";
@@ -144,4 +145,21 @@ it("renames the actual workspace and retains archive confirmation",async()=>{
   expect(fixture.action).not.toHaveBeenCalled();
   await act(async()=>press("Confirm archive"));
   expect(fixture.action).toHaveBeenCalledWith(value.item,"archive");
+});
+
+it("shows real provider/model on a single line and exposes exact IDs and resume copies",async()=>{
+  const agent={id:"chat",workspaceId:"checkout",provider:"codex",model:"actual-model",runtimeInfo:{sessionId:"provider-session"}};
+  const unsubscribe=vi.fn();fixture.paseo={agents:{ref:()=>({current:()=>agent,refresh:async()=>({agent}),subscribe:()=>unsubscribe})}};
+  await act(async()=>{ui=create(<Fixture/>);});
+  expect(ui.root.findAllByType("Text" as never).some(node=>node.children.includes("codex · actual-model"))).toBe(true);
+  await act(async()=>press("Actions for Review mobile"));
+  await act(async()=>press("Copy provider session ID"));
+  expect(fixture.copy).toHaveBeenLastCalledWith("provider-session");
+  await act(async()=>press("Actions for Review mobile"));
+  await act(async()=>press("Copy provider resume command"));
+  expect(fixture.copy).toHaveBeenLastCalledWith("codex resume 'provider-session'");
+  await act(async()=>press("Actions for Review mobile"));
+  await act(async()=>press("Session details"));
+  expect(ui.root.findAllByType("Text" as never).some(node=>node.children.includes("Host: peer"))).toBe(true);
+  await act(async()=>ui.unmount());expect(unsubscribe).toHaveBeenCalled();fixture.paseo={};
 });

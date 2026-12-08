@@ -1,7 +1,9 @@
+import { composerPredictionsSettings } from "./shared/composer-predictions";
 import { registerProjects } from "./server/project-browser";
 import { registerAiPlugins } from "./server/ai-plugins";
 import { registerProviderChildren } from "./server/provider-subagents";
 import { registerBots } from "./server/bot-ownership";
+import { chatFolders } from "./shared/chat-folders";
 import { chatPreferences } from "./shared/chat-sidebar-preferences";
 import { registerWorkspaceCheckout } from "./server/machine-checkout";
 import { registerDefaultInstructions } from "./server/agent-instructions";
@@ -99,8 +101,10 @@ export default function contribute(server: PluginServerContext) {
   server.handle(connectorSummary, () => readConnectorSummary());
   const removeDefaultInstructions = registerDefaultInstructions(server);
   const removeResourceGuidance = registerResourceGuidance(server);
+  server.registerSettings(composerPredictionsSettings);
   server.registerSettings(chatBudgets);
   server.registerSettings(chatPreferences);
+  server.registerSettings(chatFolders);
   const handle = server.registerSettings(hostsSettings) as SettingsHandle;
   const stopCrossDaemon = contributeCrossDaemon(server);
   const closeRecovery = contributeRecovery(server);

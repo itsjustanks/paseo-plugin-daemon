@@ -102,7 +102,7 @@ export function AssistantSidebar({ theme, host, layout, openScreen, reviewScopes
   const live = useAssistantChanges();
   const hosts = useHosts();
   const { t } = data;
-  const { fontFamily, fontSize, target, inset } = useUiMetrics();
+  const { fontFamily, target, inset } = useUiMetrics();
   const [focusedComposer] = useComposers({ focused: true });
   const activeBotId = focusedComposer?.agent.metadata[BOT_METADATA_KEY];
   const activeHostId = focusedComposer?.agent.metadata[BOT_HOST_METADATA_KEY] ?? host.id;
@@ -162,7 +162,7 @@ export function AssistantSidebar({ theme, host, layout, openScreen, reviewScopes
     openedAlias.current = true;
     void open();
   }, [openOnMount, bot?.id, ownerId, offline]);
-  const label = "Paseo bot";
+  const label = navigateAgent ? "Here's your bot" : "Paseo bot";
   const trailing = <View style={row}>
     {bot && <BotStatus bot={bot} theme={theme} t={t} hostId={ownerId} backdrop={theme.colors.surface0}
       pendingReview={ownerId === host.id && pendingReviewBots.has(bot.id)} />}
@@ -176,11 +176,11 @@ export function AssistantSidebar({ theme, host, layout, openScreen, reviewScopes
     <View testID="bots-before-chat-groups">
       {nativeHeader && SidebarRow ? <SidebarRow label={label} icon="Bot" active={Boolean(activeBot)}
         onPress={() => void open()} trailing={trailing} /> :
-        <View style={{ ...row, minHeight: Math.max(44, target), paddingHorizontal: 8 }}>
+        <View style={{ ...row, minHeight: Math.max(44, target), marginHorizontal: 4, paddingHorizontal: 8, borderRadius: 9, backgroundColor: activeBot ? theme.colors.surface2 : "transparent" }}>
           <Pressable accessibilityRole="button" accessibilityLabel={label} aria-selected={Boolean(activeBot)}
             onPress={() => void open()} style={{ ...row, minHeight: 44, flex: 1, gap: 8, paddingHorizontal: 8 }}>
-            <Icon name="Bot" color={theme.colors.foregroundMuted} size={18} />
-            <Text numberOfLines={1} style={{ color: theme.colors.foreground, fontSize, fontFamily }}>{label}</Text>
+            {bot ? <Portrait bot={bot} size={32} /> : <Icon name="Bot" color={theme.colors.foregroundMuted} size={28} />}
+            <Text numberOfLines={1} style={{ flex: 1, color: theme.colors.foreground, fontSize: 14, fontWeight: "600", fontFamily }}>{label}</Text>
           </Pressable>
           {trailing}
         </View>}

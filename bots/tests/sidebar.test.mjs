@@ -111,6 +111,22 @@ test("registers Bots management and chat contributions", () => {
     ["addScreen", "open-chat"], ["addTimelineRenderer", "bot-schedule-result"], ["addTimelineRenderer", "bot-change-review"], ["addAttachmentSource", "bot-delegation"], ["addComposerItem", "bot-delegation"], ["addTimelineRenderer", "bot-delegation-started"], ["addTimelineTransformer", "bot-delegation-receipt"]]);
 });
 
+test("publishes the integrated chat row without a duplicate header", async () => {
+  const contribute = loadModule(resolve(import.meta.dirname, "../index.client")).default;
+  const registered = [];
+  const client = new Proxy({
+    paseo: { hosts: { list: async () => ({self:{serverId:"integrated-test"}}) } },
+    subscribe: () => Object.assign(() => {}, { ready: Promise.resolve() }),
+  }, {get: (target, name) => target[name] ?? (item => { registered.push(name); return () => {}; })});
+  let shelf;
+  const close = contribute(client, component => { shelf = component; });
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(registered.includes("addSidebarHeaderItem"), false);
+  assert.equal(typeof shelf, "function");
+  assert.match(renderSidebar({navigateAgent() {}}), /aria-label="Here(?:&#x27;|')s your bot"/);
+  close();
+});
+
 function renderSidebar(options = {}, client = cache) {
   const { AssistantSidebar } = loadModule(resolve(import.meta.dirname, "../client/sidebar"));
   return renderToStaticMarkup(createElement(QueryClientProvider, { client },
@@ -252,8 +268,8 @@ test("the permanent Paseo bot row opens the existing native ref directly", async
   const openedRefs = [], screens = [];
   const markup = renderSidebar({navigateAgent: ref => openedRefs.push(ref), openScreen: screen => screens.push(screen)});
   assert.match(markup, /Ally/);
-  assert.ok(pressHandlers.has("Paseo bot") && !pressHandlers.has("Bots") && !pressHandlers.has("add"));
-  pressHandlers.get("Paseo bot")();
+  assert.ok(pressHandlers.has("Here's your bot") && !pressHandlers.has("Bots") && !pressHandlers.has("add"));
+  pressHandlers.get("Here's your bot")();
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(openedRefs,[opened]);
   assert.deepEqual(screens,[]);

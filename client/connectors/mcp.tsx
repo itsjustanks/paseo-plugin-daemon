@@ -1,3 +1,4 @@
+import { useNestedPage } from "../page-layout";
 import { EnvCatalogue } from "./env-catalog";
 /** Connectors (MCP servers): their settings, health and sign-ins, kept together per connector. */
 import type { PluginSurfaceProps, PluginWorkspacePanelProps } from "@getpaseo/plugin/client";
@@ -1302,6 +1303,7 @@ function McpBody({
   filterRequest: filterAsked,
 }: PluginSurfaceProps & { initialConnector?: string; projectConnector?: string; embedded: boolean; onTabChange?(tab: ScreenTab): void; workspaceLinks?: React.ReactNode; addRequest: string | null; checkRequest: string | null; tabParam: ScreenTab | null; filterRequest: { filter: ScreenFilter; at: string } | null }) {
   const t = useTokens();
+  const nested = useNestedPage();
   const toast = useToast();
   const queryClient = useQueryClient();
 
@@ -2678,7 +2680,7 @@ function McpBody({
             ? transferSection
             : helpSection;
 
-  const pad = t.compact ? 16 : 24;
+  const pad = nested ? 0 : t.compact ? 16 : 24;
   return (
     <View style={{ flex: 1, backgroundColor: t.color.surface0 }}>
       {/* Padded the same way as Screen below, so the header, the tab bar and the content share one left edge. */}
