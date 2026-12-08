@@ -15,7 +15,8 @@ vi.mock("react-native", () => ({ Platform:{OS:"web"}, View: "View", Text: "Text"
 vi.mock("../client/kit", () => ({
   Button: (props: object) => React.createElement("Button", props), Meta: ({ children }: any) => <>{children}</>, SPACE: { sm: 8, md: 16 }, HostIcon: (props: object) => React.createElement("Icon", props),
 }));
-vi.mock("../client/feedback", () => ({ Sheet: ({ children }: any) => <>{children}</> }));
+const copyPath = vi.hoisted(() => vi.fn(async () => true));
+vi.mock("../client/feedback", () => ({ copyToClipboard: copyPath, Sheet: ({ children }: any) => <>{children}</> }));
 vi.mock("../client/ask", () => ({ useOptionalPaseo: () => null }));
 vi.mock("../client/workspace-tree", () => ({ listConnectorWorkspaces: vi.fn() }));
 const { ProjectFiles } = await import("../client/project-files");
@@ -267,4 +268,14 @@ it("desktop drag onto a folder opens the same confirmed Move alternative",async(
  await act(async()=>row("src").props.onDrop(event));
  expect(target("Destination path").props.value).toBe("src/README.md");expect(rpc.move).not.toHaveBeenCalled();
  await press("Apply move or rename");expect(rpc.move).toHaveBeenCalledWith(expect.objectContaining({path:"README.md",destination:"src/README.md"}));
+});
+
+it("copies the displayed project-relative path without reading or changing the file", async () => {
+  await mount();
+  await press("src");
+  await press("File actions for src/a.ts");
+  await press("Copy relative path");
+  expect(copyPath).toHaveBeenCalledWith("src/a.ts", {verbatim: true});
+  expect(rpc.move).not.toHaveBeenCalled();
+  expect(JSON.stringify(ui.toJSON())).toContain("Path copied.");
 });

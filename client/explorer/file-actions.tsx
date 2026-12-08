@@ -3,7 +3,7 @@ import { Platform, Pressable, Text, TextInput, View } from "react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { useRpc } from "@getpaseo/plugin/client";
 import { projectActionInspect, projectRelocate, actionPath } from "../../shared/project-file-actions";
-import { Sheet } from "../feedback";
+import { copyToClipboard, Sheet } from "../feedback";
 import { ExplorerAction } from "./chrome";
 import { dragSource, readDrop } from "./file-actions-state";
 export type FileActionTarget = { path: string; destination?: string };
@@ -109,6 +109,7 @@ function ActionForm({
 }) {
   const [destination, setDestination] = useState(target.destination ?? target.path),
     [mode, setMode] = useState<"rename" | "move">(target.destination ? "move" : "rename");
+  const [copyStatus, setCopyStatus] = useState("");
   const parent = target.path.split("/").slice(0, -1).join("/"),
     name = destination.split("/").pop() ?? "";
   return (
@@ -124,9 +125,15 @@ function ActionForm({
       }}
     >
       <View style={{ padding: 16, gap: 12 }}>
-        <Text selectable style={{ color: theme.colors.foreground }}>
-          {target.path}
-        </Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+          <Text selectable style={{ flex: 1, minWidth: 0, color: theme.colors.foreground }}>{target.path}</Text>
+          <ExplorerAction compact iconOnly theme={theme} icon="Copy" label="Copy relative path"
+            onPress={async () => {
+              const ok = await copyToClipboard(target.path, {verbatim: true});
+              setCopyStatus(ok ? "Path copied." : "Select the path to copy it.");
+            }} />
+        </View>
+        {copyStatus && <Text accessibilityLiveRegion="polite" style={{color: theme.colors.foregroundMuted}}>{copyStatus}</Text>}
         <View style={{ flexDirection: "row", gap: 8 }}>
           <ExplorerAction
             compact

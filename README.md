@@ -633,12 +633,16 @@ Other plugins can read this host's health without depending on the plugin’s in
 Both carry the status, plain issue sentences, memory and heavy-job figures and watched services; never
 paths, commands, URLs or tokens.
 
-### Environment catalogue
+### Secrets
 
 On a paired host, open **Secrets** to find, open, add or edit a
 credential. Secret fields start masked. Select the host that owns the vault from any paired device. The
 vault supports API secrets, SSH keys, FTP accounts and site logins. A guest link only exposes the guest
 page.
+
+Enable **Secrets → Manage access** to make credential names searchable in new Claude, Codex and
+OpenCode chats on this host. Review each named field request in **Secrets → Review requests**.
+The originating chat can collect the approved value once. See the [owner and agent guide](docs/vault/access.md).
 
 Tools encrypts each record with AES-256-GCM. Back up the encrypted database in
 `$PASEO_HOME/plugin-data/daemon-link/vault` and its separate key in `~/.paseo-tools/vault-keys` using
