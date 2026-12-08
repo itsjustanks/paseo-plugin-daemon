@@ -1325,7 +1325,14 @@ function McpBody({
   const callLoginCancel = useRpc(mcpLoginCancel);
   const callLogout = useRpc(mcpLogout);
 
-  const [section, setSection] = useState<SectionId>(tabParam ?? (embedded || filterAsked ? "servers" : "overview"));
+  const landing = tabParam ?? (embedded || filterAsked || addRequest !== null ? "servers" : "overview");
+  const [localSection, storeSection] = useState<SectionId>(landing);
+  const section = onTabChange ? (localSection === "transfer" && landing === "servers" ? "transfer" : landing) : localSection;
+  function setSection(next: SectionId) {
+    storeSection(next);
+    const tab = next === "transfer" ? "servers" : next;
+    if (onTabChange && tab !== landing) onTabChange(tab);
+  }
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>(filterAsked?.filter ?? "all");
   const [mode, setMode] = useState<Mode>("add");
@@ -1369,19 +1376,11 @@ function McpBody({
     setFilter(filterAsked.filter);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filterAt]);
-  const previousTab = useRef(tabParam);
-  useEffect(() => {
-    if (onTabChange && previousTab.current !== tabParam) setSection(tabParam ?? "overview");
-    previousTab.current = tabParam;
-  }, [tabParam]);
   // The tab lives in the screen's params on Paseo 0.11, so the window title follows it (0.19.2).
   const shownTab = section === "transfer" ? "servers" : section;
   const paramTab = tabParam ?? (addRequest !== null || filterAsked ? "servers" : "overview");
   useEffect(() => {
-    if (shownTab !== paramTab) {
-      if (onTabChange) onTabChange(shownTab);
-      else if (!embedded && canSyncTab()) syncTab(shownTab);
-    }
+    if (!onTabChange && !embedded && canSyncTab() && shownTab !== paramTab) syncTab(shownTab);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shownTab, embedded]);
 
