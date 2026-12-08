@@ -1,8 +1,9 @@
 import { useRef, useState } from "react";
-import { Modal, ScrollView, Text, TextInput, View } from "react-native";
+import { ScrollView, Text, TextInput, View } from "react-native";
 import { useRpc } from "@getpaseo/plugin/client";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { Button, Meta, SPACE, TYPE } from "./kit";
+import { Sheet } from "./feedback";
 import { projectChange } from "../shared/project-browser";
 
 export function FileActions({
@@ -93,96 +94,70 @@ export function FileActions({
         )}
       </View>
       {form && (
-        <Modal visible transparent onRequestClose={cancel}>
-          <View
+        <Sheet open busy={busy} onClose={cancel} title={form.mode === "edit" ? "Edit file" : "Delete this file?"}
+          colors={{surface:theme.colors.surface0,border:theme.colors.border,foreground:theme.colors.foreground}}>
+          <View style={{gap:SPACE.sm, padding:SPACE.md, maxHeight:560}}>
+          <Text
+            selectable
             style={{
-              flex: 1,
-              justifyContent: "center",
-              padding: SPACE.md,
-              backgroundColor: "#0008",
+              ...TYPE.secondary,
+              color: theme.colors.foregroundMuted,
             }}
           >
-            <View
-              accessibilityViewIsModal
-              style={{
-                maxWidth: 720,
-                width: "100%",
-                maxHeight: "90%",
-                alignSelf: "center",
-                padding: SPACE.md,
-                gap: SPACE.sm,
-                backgroundColor: theme.colors.surface0,
-                borderRadius: 10,
-              }}
-            >
-              <Text
-                accessibilityRole="header"
-                style={{ ...TYPE.section, color: theme.colors.foreground }}
-              >
-                {form.mode === "edit" ? "Edit file" : "Delete this file?"}
-              </Text>
-              <Text
-                selectable
+            {path}
+          </Text>
+          {form.mode === "edit" ? (
+            <ScrollView keyboardShouldPersistTaps="handled">
+              <TextInput
+                accessibilityLabel="File contents"
+                multiline
+                autoCapitalize="none"
+                autoCorrect={false}
+                value={draft}
+                onChangeText={setDraft}
+                editable={!busy}
                 style={{
-                  ...TYPE.secondary,
-                  color: theme.colors.foregroundMuted,
+                  fontFamily: "monospace",
+                  fontSize: 13,
+                  minHeight: 160,
+                  textAlignVertical: "top",
+                  color: theme.colors.foreground,
                 }}
-              >
-                {path}
-              </Text>
-              {form.mode === "edit" ? (
-                <ScrollView keyboardShouldPersistTaps="handled">
-                  <TextInput
-                    accessibilityLabel="File contents"
-                    multiline
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    value={draft}
-                    onChangeText={setDraft}
-                    editable={!busy}
-                    style={{
-                      fontFamily: "monospace",
-                      fontSize: 13,
-                      minHeight: 160,
-                      textAlignVertical: "top",
-                      color: theme.colors.foreground,
-                    }}
-                  />
-                </ScrollView>
-              ) : (
-                <Meta theme={theme}>
-                  The file will be removed from this path. A recoverable copy
-                  stays beside it in .memories-backup.
-                </Meta>
-              )}
-              {!!error && (
-                <Text
-                  accessibilityRole="alert"
-                  style={{ ...TYPE.body, color: theme.colors.statusDanger }}
-                >
-                  {error}
-                </Text>
-              )}
-              <View style={{ flexDirection: "row", gap: SPACE.sm }}>
-                <Button
-                  theme={theme}
-                  label="Cancel"
-                  disabled={busy}
-                  onPress={cancel}
-                />
-                <Button
-                  theme={theme}
-                  label={form.mode === "edit" ? "Save" : "Delete file"}
-                  danger={form.mode === "remove"}
-                  primary={form.mode === "edit"}
-                  busy={busy}
-                  disabled={form.mode === "edit" && draft === text}
-                  onPress={() => void submit()}
-                />
-              </View>
-            </View>
+              />
+            </ScrollView>
+          ) : (
+            <Meta theme={theme}>
+              The file will be removed from this path. A recoverable copy
+              stays beside it in .memories-backup.
+            </Meta>
+          )}
+          {!!error && (
+            <Text
+              accessibilityRole="alert"
+              style={{ ...TYPE.body, color: theme.colors.statusDanger }}
+            >
+              {error}
+            </Text>
+          )}
+          <View style={{ flexDirection: "row", gap: SPACE.sm }}>
+            <Button
+              theme={theme}
+              label="Cancel"
+              disabled={busy}
+              onPress={cancel}
+            />
+            <Button
+              theme={theme}
+              label={form.mode === "edit" ? "Save" : "Delete file"}
+              danger={form.mode === "remove"}
+              primary={form.mode === "edit"}
+              busy={busy}
+              disabled={form.mode === "edit" && draft === text}
+              onPress={() => void submit()}
+            />
           </View>
-        </Modal>
+          </View>
+        </Sheet>
       )}
     </View>
   );
