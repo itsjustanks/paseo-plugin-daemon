@@ -571,12 +571,14 @@ test("the mounted shelf follows saved profile and native chat changes without po
 test("the shelf paints a full solid avatar while preserving the selected face on every surface", () => {
   const { Portrait } = loadModule(resolve(import.meta.dirname, "../client/ui"));
   const { SIDEBAR_AVATAR } = loadModule(resolve(import.meta.dirname, "../shared/sidebar-avatar"));
+  const { avatarBackingColor } = loadModule(resolve(import.meta.dirname, "../client/avatar-color"));
   for (const portrait of ["bean", "square", "cushion", "bun", "diamond", "arch", "riverStone", "pudding"]) {
     for (const color of ["#80B9E8", "#15231D"]) {
       const bot = { portrait, color };
       const plain = Portrait({ bot, size: SIDEBAR_AVATAR.size });
-      const avatar = Portrait({ bot, size: SIDEBAR_AVATAR.size, avatar: true });
-      assert.equal(avatar.props.style.backgroundColor, color);
+      const avatar = Portrait({ bot, size: SIDEBAR_AVATAR.size, avatar: {surface: theme.colors.surface1, foreground: theme.colors.foreground} });
+      assert.equal(avatar.props.style.backgroundColor, avatarBackingColor(color, theme.colors.surface1, theme.colors.foreground));
+      assert.notEqual(avatar.props.style.backgroundColor, color);
       assert.equal(avatar.props.style.borderRadius, SIDEBAR_AVATAR.size/2);
       assert.equal(avatar.props.style.flexShrink, 0);
       assert.equal(plain.props.style.backgroundColor, undefined);

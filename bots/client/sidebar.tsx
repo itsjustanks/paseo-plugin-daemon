@@ -206,7 +206,7 @@ export function AssistantSidebar({ theme, host, layout, openScreen, reviewScopes
         <View style={{ ...row, minHeight: Math.max(44, target), marginHorizontal: 4, paddingRight: 8, borderRadius: 9, backgroundColor: activeBot ? theme.colors.surface2 : theme.colors.surface1 }}>
           <Pressable accessibilityRole="button" accessibilityLabel={label} aria-selected={Boolean(activeBot)}
             onPress={() => void open()} style={{ ...row, minHeight: 44, flex: 1, gap: SIDEBAR_AVATAR.gap, paddingHorizontal: SIDEBAR_AVATAR.inset }}>
-            {bot ? <Portrait bot={bot} size={SIDEBAR_AVATAR.size} avatar testID="assistant-avatar" /> : <Icon name="Bot" color={theme.colors.foregroundMuted} size={SIDEBAR_AVATAR.size} />}
+            {bot ? <Portrait bot={bot} size={SIDEBAR_AVATAR.size} avatar={{ surface: activeBot ? theme.colors.surface2 : theme.colors.surface1, foreground: theme.colors.foreground }} testID="assistant-avatar" /> : <Icon name="Bot" color={theme.colors.foregroundMuted} size={SIDEBAR_AVATAR.size} />}
             <Text numberOfLines={1} ellipsizeMode="tail" style={{ flex: 1, color: theme.colors.foreground, fontSize: 14, fontWeight: "600", fontFamily }}>{label}</Text>
           </Pressable>
           {trailing}
