@@ -21,7 +21,7 @@ it("shows every provider child and opens the native panel on the owning host", a
         view={{ theme: {colors: {}}, navigation: { openWorkspace } } as never} /></QueryClientProvider>);
     });
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
-    const buttons = root!.root.findAll(node => typeof node.type === "string" && node.type === "Pressable");
+    const buttons = root!.root.findAll(node => typeof node.type === "string" && node.props.accessibilityRole === "button");
     expect(buttons).toHaveLength(6);
     const nested = buttons.find(node => node.props.accessibilityLabel.startsWith("Worker 5,"));
     await act(async () => nested!.props.onPress());
