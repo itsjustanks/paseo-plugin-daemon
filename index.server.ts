@@ -20,6 +20,7 @@ import { registerDefaultInstructions } from "./server/agent-instructions";
 import { registerChatOperations } from "./server/chat-operations";
 import { installedPlugins, recommendedPlugins, installRecommendation } from "./shared/recommendations";
 import { createRecommendations } from "./server/recommendations";
+import { registerChatMentions } from "./server/chat-mentions";
 import { registerChatPages } from "./server/chat-page";
 import { createDiskBrowser } from "./server/disk-browser";
 import { diskBrowseRoots, diskBrowseList, diskBrowseMeasure, diskBrowseStatus, diskBrowseCancel } from "./shared/disk-browser";
@@ -209,6 +210,7 @@ export default function contribute(server: PluginServerContext) {
   registerEnvCatalogue(server);
   const closeSecrets = registerSecrets(server);
   registerChatPages(server);
+  registerChatMentions(server);
   const closeGuests = registerGuestViews(server);
   const boxes = registerSandboxes(server);
   const closeOperations = registerChatOperations(server, runtime, boxes);
