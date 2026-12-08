@@ -20,7 +20,7 @@ vi.mock("react-native", () => ({
 vi.mock("@getpaseo/plugin/client/ui", () => ({SettingsSection: "SettingsSection", SettingsCard: "SettingsCard", SettingsAction: "SettingsAction", SettingsSelect: "SettingsSelect", SettingsSwitch: "SettingsSwitch", TextInput: "TextInput"}));
 vi.mock("@getpaseo/plugin/client/react-native", () => ({Icon: () => null}));
 vi.mock("../client/chat-grouping", () => ({ChatGroupingSheet: () => null}));
-vi.mock("../client/provider-subagents", () => ({useProviderNavigation: () => false, ProviderChildren: () => null}));
+vi.mock("../client/provider-subagents", () => ({useNativeSession: () => undefined, useProviderNavigation: () => false, ProviderChildren: () => null}));
 import { chatPreferences, defaultSidebarDisplay, resetSidebarDisplay } from "../shared/chat-sidebar-preferences";
 import { ChatDisplaySettings } from "../client/chat-display-settings";
 import { ChatList } from "../client/chat-sidebar";
@@ -85,7 +85,7 @@ it("only renders truthful optional session fields on chats, with single-line chi
   const main = ui.root.findAllByType("Pressable" as never).find(n => n.props.onLongPress)!;
   expect(main.props.style({pressed: false})).toMatchObject({minHeight: 48, flexDirection: "row"});
   expect(main.props.accessibilityLabel).toContain("Codex · Available model");
-  const details = ui.root.findAllByType("Text" as never).find(n => n.children.includes("Payments · Acme · host · Codex · Available model"))!;
+  const details = ui.root.findAllByType("Text" as never).find(n => n.children.includes("Payments · Acme · host"))!;
   expect(details.props.numberOfLines).toBe(1); expect(details.props.ellipsizeMode).toBe("tail");
   const actions = ui.root.findByProps({accessibilityLabel: "Actions for Fix receipts"});
   expect(actions.props.style.minHeight).toBeGreaterThanOrEqual(44);

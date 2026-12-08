@@ -50,12 +50,3 @@ Visual fixture: `tests/ui/explorer.html` with `tests/ui/explorer.vite.config.mts
 When preview capacity is unavailable, `tests/ui/explorer-bundle.mjs` creates a
 self-contained synthetic bundle for a local browser file. See
 `evidence/explorer/README.md` for capture provenance and limits.
-
-## Integration dependency
-
-New file passes `kind="file"` to the shared `ProjectFolderForm`. Its implementation
-and the registered `projectCreateFile` RPC are owned by sibling worker
-`thr_q8uzg6v5yw` through the parent. This commit deliberately does not change that
-form or any shared/server contract. The Explorer test asserts the form props and
-simulates its successful callback; end-to-end New file requires that sibling
-change. Folder creation retains the existing default form behavior.

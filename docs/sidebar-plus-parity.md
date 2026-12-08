@@ -72,7 +72,7 @@ Source: Sidebar+ `shared/display-settings.ts`, `client/view-options.tsx`. Sideba
 | --- | --- |
 | `display.showWorkspace` | Workspace context after the chat title; workspace headings keep their real title. |
 | `display.showAvatar` | Hides/shows existing workspace/project avatar visuals; mappings preserved. |
-| `display.showProvider`, `display.showModel` | Independent switches. `sidebarRowDetails` consumes optional `item.provider` / `item.model` strings on chat rows only. **Sessions worker must supply these via truthful public collection descriptors before release.** Current isolated base has neither field; absent values render nothing. Workspace rows never infer a provider/model. |
+| `display.showProvider`, `display.showModel` | Independent switches. `sidebarRowDetails` consumes optional `item.provider` / `item.model` strings on chat rows only. Both switches default to on. Chat rows use the provider and model supplied by Paseo’s agent snapshot. Missing values stay blank. Workspace rows never infer a provider/model. |
 | `display.showFolders` | Shows/hides All/Attention/Pinned/Unread tabs. When hidden, effective filter is All, so an invisible filter cannot hide chats. No stored folders deleted. |
 | `display.showSectionCounts` | Shows/hides root counts in section headings. Disclosure-child counts remain available. |
 | `display.stickySections` | Enables/disables actual FlatList sticky indices. |
@@ -81,7 +81,7 @@ Source: Sidebar+ `shared/display-settings.ts`, `client/view-options.tsx`. Sideba
 
 ## Verified installed display usage
 
-Parent thread `thr_tknm6cquwx` reported its OVH saved-document inspection on 8 Dec 2026: `grouping=status`, `sort=lastActivity`, `projectIcons=paseo`; services and labels are assigned to line3; checks, PR and diff are hidden. These are actual dependencies, not hypothetical settings. Superpowers Status grouping is available but does not implement Sidebar+'s exact time-in-status section ordering; native project icons, service details and labels remain gaps. Hidden checks/PR/diff fields are not current visible dependencies in that saved document. Parent decided to retain Sidebar+ where these gaps remain. No conclusion is made about other host/device documents without inspecting them.
+The OVH saved-document inspection on 8 Dec 2026: `grouping=status`, `sort=lastActivity`, `projectIcons=paseo`; services and labels are assigned to line3; checks, PR and diff are hidden. These are actual dependencies, not hypothetical settings. Superpowers Status grouping is available but does not implement Sidebar+'s exact time-in-status section ordering; native project icons, service details and labels remain gaps. Hidden checks/PR/diff fields are not current visible dependencies in that saved document. Parent decided to retain Sidebar+ where these gaps remain. No conclusion is made about other host/device documents without inspecting them.
 
 ## Actual dependencies before any retirement
 
@@ -91,8 +91,6 @@ Parent thread `thr_tknm6cquwx` reported its OVH saved-document inspection on 8 D
 4. **Session fields:** connect Sessions worker's public provider/model labels to optional `ChatItem.provider` / `ChatItem.model`. Do not infer a model from provider, workspace, or a settings default. This worker's tests demonstrate visibility with supplied strings and omission with absent data, not live model discovery.
 5. **Native project icon limitation:** installed Sidebar+ `server/project-icon.ts` reads Paseo's internal uploaded-icon path and hashes detected repository assets against icon revisions. That implementation is not copied: public SDK 0.11.1 does not provide an equivalent icon-byte field in Superpowers. Custom avatar visibility is truthful partial coverage.
 6. **Orders/identity:** Sidebar+ workspace refs and Superpowers typed row keys differ. Any later opt-in migration needs host-qualified mapping, offline-host preservation and independent recovery. Reset here performs no migration or pruning.
-7. **Capabilities after merge:** parent must combine dialog-worker changes in `chat-row.tsx` / `chat-sidebar.tsx` with this worker's narrow display wiring; this worker does not overwrite grouping/dialog changes. No shared dependency mutation, new package, deployment, push or retirement was performed.
-
 ## Validation and limits
 
 Guarded `host-test -- …vitest run` passed 22 tests across display settings, actual sidebar rendering, chat list, pin order, context menu and model suites. Includes legacy document defaults, revision-checked saves, serialization/remount, display-only reset preserving group/pins/avatars/extra folder values, rejection errors, actual folder/sticky/row visibility, absent session labels, child single-line truncation and 44-point action taps. Guarded repository main `tsc --noEmit` passed with the new tests. No browser/native visual review, production-host settings persistence, installed plugin build or live session discovery was performed in this worker; parent owns integrated verification. Persist/remount test uses SDK mocks and JSON serialization, not a real daemon reload.
