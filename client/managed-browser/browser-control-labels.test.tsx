@@ -1,7 +1,8 @@
 import React from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { expect, it, vi } from "vitest";
-vi.mock("react-native", () => ({ Pressable: "Pressable", Text: "Text", View: "View", ScrollView: "ScrollView",
+vi.mock("react-native", () => ({
+  Platform: { OS: "web" }, Pressable: "Pressable", Text: "Text", View: "View", ScrollView: "ScrollView",
   StyleSheet: { create: (styles: unknown) => styles } }));
 vi.mock("@getpaseo/plugin/client/react-native", () => ({ Icon: "Icon" }));
 vi.mock("./browser-chrome", () => ({ ChromeIconButton: "ChromeIconButton" }));
