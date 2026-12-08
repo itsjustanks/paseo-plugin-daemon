@@ -1,0 +1,144 @@
+import React from "react";
+import { act, create, type ReactTestRenderer } from "react-test-renderer";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+const rpc = vi.hoisted(() => ({ directory: vi.fn(), file: vi.fn(), search: vi.fn(), change: vi.fn(), create: vi.fn() }));
+vi.mock("@getpaseo/plugin/client", () => ({ useRpc: (contract: { name: string }) => ({
+  "daemon-link.projects.directory": rpc.directory, "daemon-link.projects.file": rpc.file,
+  "daemon-link.projects.search": rpc.search, "daemon-link.projects.change": rpc.change,
+  "daemon-link.projects.create-folder": rpc.create,
+})[contract.name] }));
+vi.mock("react-native", () => ({ View: "View", Text: "Text", TextInput: "TextInput", Pressable: "Pressable", ScrollView: "ScrollView", Image: "Image" }));
+vi.mock("../client/kit", () => ({
+  Button: (props: object) => React.createElement("Button", props), Meta: ({ children }: any) => <>{children}</>, SPACE: { sm: 8, md: 16 }, HostIcon: (props: object) => React.createElement("Icon", props),
+}));
+vi.mock("../client/feedback", () => ({ Sheet: ({ children }: any) => <>{children}</> }));
+vi.mock("../client/ask", () => ({ useOptionalPaseo: () => null }));
+vi.mock("../client/workspace-tree", () => ({ listConnectorWorkspaces: vi.fn() }));
+const { ProjectFiles } = await import("../client/project-files");
+const { filesKey } = await import("../client/explorer/state");
+const theme = { colors: { foreground: "#eee", foregroundMuted: "#999", surface0: "#111", surface1: "#222", surface2: "#333", border: "#444", accent: "#0af", statusDanger: "#f66" } } as any;
+let ui: ReactTestRenderer, client: QueryClient, sequence = 0;
+const tick = () => act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
+const target = (label: string) => ui.root.findAll(node => typeof node.type === "string" && (node.props.accessibilityLabel === label || node.props.label === label))[0];
+const press = async (label: string) => { expect(target(label), label).toBeDefined(); await act(async () => target(label).props.onPress()); await tick(); };
+const field = async (label: string, value: string) => act(async () => target(label).props.onChangeText(value));
+const revision = "a".repeat(64);
+async function mount(id = `fixture-${++sequence}`) {
+  client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
+  await act(async () => { ui = create(<QueryClientProvider client={client}><ProjectFiles hostId="host-fixture" project={{ id, name: "Fixture", root: "/fixture" }} theme={theme} /></QueryClientProvider>); });
+  await tick();
+  return id;
+}
+beforeEach(() => {
+  vi.clearAllMocks();
+  rpc.directory.mockImplementation(async ({ path, offset }) => ({ entries: path === "" ? offset ? [{ name: "late", kind: "folder" }] : [{ name: "src", kind: "folder" }, { name: "README.md", kind: "file" }, { name: "link", kind: "link" }] : path === "src" ? [{ name: "a.ts", kind: "file" }, { name: "b.ts", kind: "file" }] : [{ name: "deep.ts", kind: "file" }], total: 4, next: path === "" && !offset ? 100 : null }));
+  rpc.file.mockImplementation(async ({ path }) => ({ text: `contents of ${path}`, bytes: 30, truncated: false, revision }));
+  rpc.search.mockResolvedValue({ paths: ["late/deep.ts"], partial: false });
+  rpc.change.mockResolvedValue({ backup: ".memories-backup/fixture" });
+  rpc.create.mockResolvedValue({ path: "src/new" });
+});
+afterEach(async () => { if (ui) await act(async () => ui.unmount()); client?.clear(); });
+
+describe("project-rooted inline Explorer", () => {
+  it("opens immediately, expands in place with siblings intact and blocks links", async () => {
+    const id = await mount();
+    expect(rpc.directory).toHaveBeenCalledWith({ projectId: id, path: "", offset: 0 });
+    expect(target("Open Folder")).toBeUndefined();
+    await press("src");
+    expect(target("README.md")).toBeDefined(); expect(target("src/a.ts")).toBeDefined();
+    expect(target("link").props.disabled).toBe(true);
+    await press("src"); expect(target("src/a.ts")).toBeUndefined(); expect(target("README.md")).toBeDefined();
+  });
+  it("keeps multiple full-path tabs, edits and revisits drafts, then closes to the adjacent tab", async () => {
+    await mount(); await press("src"); await press("src/a.ts"); await press("Edit");
+    await field("Edit src/a.ts", "draft a"); await press("src/b.ts");
+    expect(ui.root.findAll(n => n.props.accessibilityRole === "tab")).toHaveLength(2);
+    const tab = ui.root.findAll(n => n.props.accessibilityRole === "tab" && n.props.accessibilityLabel === "src/a.ts")[0];
+    await act(async () => tab.props.onPress());
+    expect(target("Edit src/a.ts").props.value).toBe("draft a");
+    await press("Save");
+    expect(rpc.change).toHaveBeenCalledWith(expect.objectContaining({ path: "src/a.ts", expected: revision, change: { kind: "save", text: "draft a" } }));
+    await press("Close src/a.ts");
+    expect(ui.root.findAll(n => n.props.accessibilityRole === "tab" && n.props.accessibilityState.selected)[0].props.accessibilityLabel).toBe("src/b.ts");
+  });
+  it("mobile Back restores the expanded tree and re-opening retains the tab", async () => {
+    await mount(); await press("src"); await press("src/a.ts"); await press("Back to Explorer");
+    expect(target("src/b.ts")).toBeDefined(); await press("src/a.ts");
+    expect(ui.root.findAll(n => n.props.accessibilityRole === "tab")).toHaveLength(1);
+    expect(target("Back to Explorer")).toBeDefined();
+  });
+  it("search reveals ancestors beyond the first page and reads the exact result path", async () => {
+    const id = await mount(); await field("Search project files", "deep");
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 260)); }); await tick();
+    await press("Open late/deep.ts");
+    expect(rpc.directory).toHaveBeenCalledWith({ projectId: id, path: "", offset: 100 });
+    expect(rpc.directory).toHaveBeenCalledWith({ projectId: id, path: "late", offset: 0 });
+    expect(rpc.file).toHaveBeenCalledWith({ projectId: id, path: "late/deep.ts" });
+    expect(target("README.md")).toBeDefined();
+    expect(target("late/deep.ts").props.role).toBe("treeitem");
+  });
+  it("creates in the selected directory; opening a sibling does not change that parent", async () => {
+    const id = await mount(); await press("src"); await press("src/a.ts"); await press("Back to Explorer");
+    await press("New folder"); await field("Folder name", "new"); await press("Create folder");
+    expect(rpc.create).toHaveBeenCalledWith({ projectId: id, path: "src", name: "new" });
+    expect(target("src").props.accessibilityState.expanded).toBe(true);
+  });
+  it("requires explicit delete confirmation and keeps the captured revision", async () => {
+    const id = await mount(); await press("README.md"); await press("Delete…");
+    expect(rpc.change).not.toHaveBeenCalled(); await press("Cancel"); expect(rpc.change).not.toHaveBeenCalled();
+    await press("Delete…"); await press("Delete file");
+    expect(rpc.change).toHaveBeenCalledWith({ projectId: id, path: "README.md", expected: revision, change: { kind: "remove", confirmedPath: "README.md" } });
+    expect(ui.root.findAll(n => n.props.accessibilityRole === "tab")).toHaveLength(0);
+  });
+  it("leaves the draft intact on a stale revision failure", async () => {
+    rpc.change.mockRejectedValue(new Error("File changed; reopen before saving."));
+    await mount(); await press("README.md"); await press("Edit"); await field("Edit README.md", "my draft"); await press("Save");
+    expect(target("Edit README.md").props.value).toBe("my draft");
+    expect(JSON.stringify(ui.toJSON())).toContain("File changed; reopen before saving.");
+  });
+  it("handles Space/arrow expansion without native Enter double activation", async () => {
+    await mount(); const preventDefault = vi.fn();
+    await act(async () => target("src").props.onKeyDown({ key: "ArrowRight", preventDefault })); await tick();
+    expect(target("src/a.ts")).toBeDefined();
+    await act(async () => target("src").props.onKeyDown({ key: " ", preventDefault }));
+    expect(target("src/a.ts")).toBeUndefined(); expect(preventDefault).toHaveBeenCalledTimes(2);
+  });
+  it("recalls tabs on a Files revisit and never leaks them to another project", async () => {
+    const id = await mount(); await press("README.md"); await act(async () => ui.unmount()); client.clear();
+    await mount(id); expect(ui.root.findAll(n => n.props.accessibilityRole === "tab")).toHaveLength(1);
+    await act(async () => ui.unmount()); client.clear(); await mount();
+    expect(ui.root.findAll(n => n.props.accessibilityRole === "tab")).toHaveLength(0);
+    expect(filesKey("one", id, "/fixture")).not.toEqual(filesKey("two", id, "/fixture"));
+  });
+});
+
+it("asks before closing a dirty tab and preserves it on Keep editing", async () => {
+  await mount(); await press("README.md"); await press("Edit"); await field("Edit README.md", "unsaved");
+  await press("Close README.md");
+  expect(target("Discard and close")).toBeDefined(); await press("Keep editing");
+  expect(target("Edit README.md").props.value).toBe("unsaved");
+  await press("Close README.md"); await press("Discard and close");
+  expect(ui.root.findAll(n => n.props.accessibilityRole === "tab")).toHaveLength(0);
+  expect(rpc.change).not.toHaveBeenCalled();
+});
+it("does not offer editing for truncated or binary previews", async () => {
+  rpc.file.mockResolvedValue({ text: "partial", bytes: 100000, truncated: true });
+  await mount(); await press("README.md");
+  expect(target("Edit")).toBeUndefined(); expect(target("Delete…")).toBeUndefined();
+});
+it("manually appends pages without replacing existing siblings", async () => {
+  await mount(); await press("Load more in project");
+  expect(target("README.md")).toBeDefined(); expect(target("late")).toBeDefined();
+  expect(target("Load more in project")).toBeUndefined();
+});
+it("requests the shared file form in the selected folder and opens the created file for editing", async () => {
+  const { ProjectFolderForm } = await import("../client/project-folder-form");
+  await mount(); await press("src"); await press("New file");
+  const form = ui.root.findByType(ProjectFolderForm);
+  expect(form.props).toMatchObject({ parent: "src", kind: "file" });
+  rpc.file.mockResolvedValue({ text: "", revision, bytes: 0, truncated: false });
+  await act(async () => form.props.created("src/new.ts")); await tick();
+  expect(target("Edit src/new.ts")).toBeDefined();
+  expect(ui.root.findAll(n => n.props.accessibilityRole === "tab" && n.props.accessibilityState.selected)[0].props.accessibilityLabel).toBe("src/new.ts");
+});

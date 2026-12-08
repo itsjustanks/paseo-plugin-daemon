@@ -1,0 +1,16 @@
+const task = await taskSpace(112), page = task.page("p1");
+await page.cdp("Emulation.setDeviceMetricsOverride", {width:1440,height:900,deviceScaleFactor:1,mobile:false});
+await page.reload();
+await page.click('[role="treeitem"][aria-label="client"]');
+await page.click('[role="treeitem"][aria-label="client/project-files.tsx"]');
+await page.click('[role="treeitem"][aria-label="client/kit.tsx"]');
+await page.screenshot({path:MINI_BROWSER.artifactDir + "/desktop-final.png"});
+await page.click('[role="tab"][aria-label="client/project-files.tsx"]');
+await page.click('button[aria-label="Edit"]');
+await page.fill('textarea[aria-label="Edit client/project-files.tsx"]', '// unsaved fixture edit');
+await page.cdp("Emulation.setDeviceMetricsOverride", {width:390,height:844,deviceScaleFactor:1,mobile:true});
+await page.screenshot({path:MINI_BROWSER.artifactDir + "/mobile-editor-final.png"});
+await page.click('button[aria-label="Back to Explorer"]');
+await page.screenshot({path:MINI_BROWSER.artifactDir + "/mobile-tree-final.png"});
+console.log({artifacts:MINI_BROWSER.artifactDir});
+console.log(await page.snapshot());

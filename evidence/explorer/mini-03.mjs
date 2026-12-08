@@ -1,0 +1,14 @@
+const task = await taskSpace(112), page = task.page("p1");
+await page.click('[role="tab"][aria-label="client/project-files.tsx"]');
+await page.click('button[aria-label="Edit"]');
+await page.fill('textarea[aria-label="Edit client/project-files.tsx"]', '// unsaved fixture edit');
+await page.click('[role="tab"][aria-label="client/kit.tsx"]');
+await page.click('[role="tab"][aria-label="client/project-files.tsx"]');
+console.log({draft:await page.evaluate(() => document.querySelector('textarea').value)});
+await page.cdp("Emulation.setDeviceMetricsOverride", {width:390,height:844,deviceScaleFactor:1,mobile:true});
+const editor = MINI_BROWSER.artifactDir + "/mobile-editor.png";
+await page.screenshot({path:editor}); console.log({screenshot:editor});
+await page.click('button[aria-label="Back to Explorer"]');
+const tree = MINI_BROWSER.artifactDir + "/mobile-tree.png";
+await page.screenshot({path:tree}); console.log({screenshot:tree});
+console.log(await page.snapshot());

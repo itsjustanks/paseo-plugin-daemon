@@ -1,0 +1,10 @@
+const task = await taskSpace(112), page = task.page("p1");
+await page.cdp("Emulation.setDeviceMetricsOverride", {width:1440,height:900,deviceScaleFactor:1,mobile:false});
+await page.focus('[role="treeitem"][aria-label="client"]');
+await page.press('[role="treeitem"][aria-label="client"]', "ArrowLeft");
+console.log({collapsed:await page.evaluate(() => !document.querySelector('[role="treeitem"][aria-label="client/kit.tsx"]'))});
+await page.press('[role="treeitem"][aria-label="client"]', "ArrowRight");
+await page.press('[role="treeitem"][aria-label="client"]', "ArrowDown");
+console.log({focus:await page.evaluate(() => document.activeElement.getAttribute('aria-label'))});
+await page.press('[role="treeitem"][aria-label="client/project-files.tsx"]', "Space");
+console.log(await page.snapshot());
