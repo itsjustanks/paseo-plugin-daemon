@@ -16,11 +16,20 @@ import { chatFolders } from "../shared/chat-folders";
 import { chatPreferences, defaultSidebarDisplay } from "../shared/chat-sidebar-preferences";
 
 
-export function SidebarAction({ theme, label, icon, onPress, showLabel, displayLabel }: { theme: PluginTheme; label: string; icon: string; onPress(): void; showLabel?: boolean; displayLabel?: string }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => ({
-    flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minWidth: 44, minHeight: 44, paddingHorizontal: 8,
-    borderRadius: 22, backgroundColor: pressed ? theme.colors.surface2 : "transparent",
-  })}><Icon name={icon} size={18} color={theme.colors.foreground} />{showLabel && <Text style={{ color: theme.colors.foreground }}>{displayLabel ?? label}</Text>}</Pressable>;
+export function SidebarAction({ theme, label, icon, onPress, showLabel, active = false }: {
+  theme: PluginTheme; label: string; icon: string; onPress(): void; showLabel?: boolean; active?: boolean;
+}) {
+  const colors = theme.colors;
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
+    {...(Platform.OS === "web" ? {title: label} : {})}
+    style={({ pressed }) => ({
+      flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minWidth: 44, minHeight: 44,
+      width: showLabel ? undefined : 44, paddingHorizontal: showLabel ? 8 : 0, borderRadius: 8,
+      backgroundColor: pressed ? colors.surface2 : "transparent",
+    })}>
+    <Icon name={icon} size={16} color={active ? colors.accent : colors.foregroundMuted} />
+    {showLabel && <Text style={{ fontSize: 13, lineHeight: 18, color: colors.foreground }}>{label}</Text>}
+  </Pressable>;
 }
 
 // Public collection queries carry names and relationships for folded/offscreen chats.
@@ -122,8 +131,21 @@ export function ChatList({ view, openTree }: { view: ViewProps; openTree(): void
   const now = useFolderClock();
   const { entries, firstMatch, attention, pinnedRoots } = useMemo(() => workspaceOutline(visibleDirectory, folder, query, group, expansions, folded, pinnedOrder, Date.now(), placements),
     [visibleDirectory, folder, query, group, expansions, folded, pinnedOrder, now, placements]);
+  const fullPinList = !customFolder && !query.trim() && (folder === "all" || folder === "pinned");
+  const canReorder = group === "Activity" && fullPinList && pinnedRoots.length > 1 && prefs.status === "ready";
+  useEffect(() => {
+    if (reordering && prefs.status === "ready" && (group !== "Activity" || (fullPinList && pinnedRoots.length < 2))) {
+      setReordering(false);
+    }
+  }, [group, fullPinList, pinnedRoots.length, prefs.status, reordering]);
+  function startReordering() {
+    if (!canReorder) return;
+    pickGroup(false);
+    setReordering(true);
+    fold(previous => { const next = new Set(previous); next.delete("Activity:Pinned"); return next; });
+  }
   async function reorder(source: string, target: string) {
-    if (prefs.status !== "ready" || prefs.saving || reorderInFlight.current || customFolder) return;
+    if (prefs.status !== "ready" || prefs.saving || reorderInFlight.current || !canReorder) return;
     const next = movePinned(pinnedRoots, source, target);
     if (next.every((key,index) => key === pinnedRoots[index])) return;
     reorderInFlight.current = true;
@@ -135,6 +157,7 @@ export function ChatList({ view, openTree }: { view: ViewProps; openTree(): void
   }
   const tabs = [{ id: "all", name: "All" }, { id: "pinned", name: "Pinned" }, { id: "attention", name: "Attention" }, { id: "unread", name: "Unread" }, {id:"working-now",name:"Working now"}, {id:"failed-today",name:"Failed today"}, ...(folderValues?.folders ?? []).map(f=>({id:"folder:"+f.id,name:f.name}))];
   function chooseTab(id: string) {
+    if (id !== "all" && id !== "pinned") setReordering(false);
     if(id.startsWith("folder:")){selectFolder(id.slice(7));select("all");}
     else {selectFolder("");select(id);}
   }
@@ -167,7 +190,7 @@ export function ChatList({ view, openTree }: { view: ViewProps; openTree(): void
     </View>
     {(prefs.status === "invalid" || prefs.status === "error") && <Text accessibilityRole="alert" style={{paddingHorizontal:12,color:colors.foregroundMuted}}>Saved chat settings are unavailable. Showing the default grouping.</Text>}
     {!!actionError && <Text accessibilityRole="alert" style={{color:colors.statusDanger}}>{actionError}</Text>}
-    {groupPicker && <ChatGroupingSheet theme={theme} prefs={prefs} openTree={() => { pickGroup(false); openTree(); }} close={() => pickGroup(false)} manageFolders={()=>{pickGroup(false);pickFolder("manage");}} />}
+    {groupPicker && <ChatGroupingSheet theme={theme} prefs={prefs} openTree={() => { pickGroup(false); openTree(); }} close={() => pickGroup(false)} manageFolders={()=>{pickGroup(false);pickFolder("manage");}} reorderPinned={canReorder ? startReordering : undefined} />}
     <View style={{flexDirection:"row",alignItems:"center",justifyContent:"flex-end",minWidth:0}}>{display.showFolders && <ScrollView ref={strip} onLayout={event=>{stripWidth.current=event.nativeEvent.layout.width;revealTab(activeTab);}} onScroll={event=>{stripOffset.current=event.nativeEvent.contentOffset.x;}} scrollEventThrottle={16} accessibilityRole="tablist" accessibilityLabel="Chat folders" testID="chat-folder-strip" style={{flex:1,minWidth:0}} horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: "center", gap: 5, paddingHorizontal: 8 }}>
       {tabs.map(t => <Pressable key={t.id} onLayout={event=>{tabLayouts.current.set(t.id,event.nativeEvent.layout);if(t.id === activeTab)revealTab(t.id);}} onFocus={()=>revealTab(t.id)} accessibilityRole="tab" {...(Platform.OS === "web" ? {"aria-selected":t.id === activeTab,onKeyDown:(event:{key:string;repeat?:boolean;preventDefault():void})=>{if([" ","Spacebar","Enter"].includes(event.key)){event.preventDefault();if(!event.repeat)chooseTab(t.id);}}} : {})} accessibilityState={{ selected: t.id === activeTab }} accessibilityLabel={t.name} onPress={() => chooseTab(t.id)}
         style={{ minHeight: 44, minWidth:44, flexShrink:0, justifyContent: "center" }}><View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 11, paddingVertical: 4, borderRadius: 20, backgroundColor: t.id === activeTab ? colors.foreground : colors.surface1 }}>
@@ -180,22 +203,22 @@ export function ChatList({ view, openTree }: { view: ViewProps; openTree(): void
     {folderPicker && <ChatFolderSheet theme={theme} prefs={folders} directory={directory} activeWorkspace={activeWorkspace} selected={folderPicker === "create" ? "" : folderId} show={id=>{selectFolder(id);select("all");setQuery("");}} close={()=>pickFolder(false)}/>}
     {folder === "failed-today" && <Text style={{paddingHorizontal:12,paddingVertical:4,fontSize:12,color:colors.foregroundMuted}}>Current error chats active since local midnight. Chats without dated activity are excluded.</Text>}
     {customFolder && <View style={{flexDirection:"row",alignItems:"center",paddingHorizontal:12}}><Text numberOfLines={1} style={{flex:1,color:colors.foregroundMuted,fontSize:12}}>Folder: {customFolder.name}</Text><SidebarAction theme={theme} label="Clear folder filter" icon="X" onPress={()=>selectFolder("")}/></View>}
-    {reordering && <Text style={{paddingHorizontal:12,paddingVertical:6,fontSize:12,color:colors.foregroundMuted}}>{customFolder ? "Clear the folder filter to reorder all pinned workspaces." : "Drag the grip to reorder pinned workspaces, or use the up and down buttons."}</Text>}
+    {reordering && group === "Activity" && <Text style={{paddingHorizontal:12,paddingVertical:6,fontSize:12,color:colors.foregroundMuted}}>{fullPinList ? "Drag a grip or use the arrows to change the order." : "Clear the filter to change the pinned order."}</Text>}
     <FlatList style={sidebarListStyle} accessibilityLabel="Chats" keyboardShouldPersistTaps="handled" data={loadingLayout ? [] : entries} stickyHeaderIndices={!loadingLayout && display.stickySections ? stickyHeaders : []} removeClippedSubviews={false} keyExtractor={entry => entry.key}
       ListEmptyComponent={<Text style={{ padding: 16, color: colors.foregroundMuted }}>{loadingLayout ? "Loading chat settings…" : query.trim() ? "No matching chats." : folder === "attention" ? "You’re all caught up." : "No chats in this folder."}</Text>}
-      renderItem={({ item: row }) => row.kind === "section" ? <View style={{flexDirection:"row",alignItems:"center",backgroundColor:colors.surface0}}><Pressable accessibilityRole="button" accessibilityLabel={"Group " + row.title}
+      renderItem={({ item: row }) => row.kind === "section" ? <View style={{flexDirection:"row",alignItems:"center",backgroundColor:colors.surface0,borderBottomWidth:1,borderColor:colors.border}}><Pressable accessibilityRole="button" accessibilityLabel={"Group " + row.title}
         aria-expanded={!!query.trim() || !folded.has(row.key)}
         accessibilityState={{ expanded: !!query.trim() || !folded.has(row.key) }} disabled={!!query.trim()}
         onPress={() => fold(previous => { const next = new Set(previous); if (next.has(row.key)) next.delete(row.key); else next.add(row.key); return next; })}
-        style={{ flex: 1, flexDirection: "row", gap: 8, alignItems: "center", minHeight: 48, paddingHorizontal: 12, backgroundColor: colors.surface0, borderBottomWidth: 1, borderColor: colors.border }}>
+        style={{ flex: 1, flexDirection: "row", gap: 8, alignItems: "center", minHeight: 44, paddingHorizontal: 12, backgroundColor: colors.surface0 }}>
         {group === "Activity" && <Icon name={row.title === "Pinned" ? "Pin" : row.title === "Unread" ? "Mail" : row.title === "Done" ? "Check" : row.title === "Working" ? "Activity" : row.title === "Attention" ? "Bell" : "Circle"} size={14}
           color={row.title === "Attention" ? colors.statusWarning : row.title === "Working" ? colors.accent : colors.foregroundMuted} />}
-        <Text style={{ color: colors.foreground, fontSize: 13, lineHeight: 18, fontWeight: "600", flex: 1 }}>{row.title}</Text>{display.showSectionCounts && <Text style={{ color: colors.foregroundMuted }}>{row.count}</Text>}
+        <Text style={{ color: colors.foreground, fontSize: 13, lineHeight: 18, fontWeight: "600", flex: 1 }}>{row.title}</Text>{display.showSectionCounts && <Text style={{ color: colors.foregroundMuted, fontSize: 12, lineHeight: 16 }}>{row.count}</Text>}
         <Icon name={!query.trim() && folded.has(row.key) ? "ChevronRight" : "ChevronDown"} size={15} color={colors.foregroundMuted} />
       </Pressable>
-        {group === "Activity" && row.title === "Pinned" && <SidebarAction theme={theme}
-          showLabel displayLabel={reordering ? "Done" : "Reorder"} label={reordering ? "Finish reordering pinned" : "Reorder pinned"} icon={reordering ? "Check" : "ArrowDownUp"}
-          onPress={() => { setReordering(value => !value); fold(previous => { const next = new Set(previous); next.delete(row.key); return next; }); }} />}
+        {group === "Activity" && row.title === "Pinned" && (canReorder || reordering) && <SidebarAction theme={theme}
+          active={reordering} label={reordering ? "Finish reordering pinned" : "Reorder pinned"} icon={reordering ? "Check" : "ArrowDownUp"}
+          onPress={reordering ? () => setReordering(false) : startReordering} />}
       </View> :
         (() => {
           const content = <ChatRow display={display} row={row} view={view} avatars={avatars} saveAvatar={saveAvatar} editing={editing === row.key} edit={open => edit(open ? row.key : null)} toggle={() => expand(previous => new Map(previous).set(row.key, !row.open))} />;

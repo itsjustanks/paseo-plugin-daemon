@@ -1,6 +1,7 @@
 import React from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { expect, it, vi } from "vitest";
+vi.mock("@getpaseo/plugin/client/react-native",()=>({Icon:()=>null}));
 const native = vi.hoisted(() => ({platform:"web",handlers: {} as any}));
 vi.mock("react-native",()=>({Platform:{get OS(){return native.platform;}},PanResponder:{create:(handlers:any)=>{native.handlers=handlers;return {panHandlers:{}};}},Pressable:"Pressable",View:"View",Text:"Text"}));
 import { PinnedReorder, pinnedDrop, pinnedTarget, type PinnedMeasurements } from "../client/pinned-reorder";

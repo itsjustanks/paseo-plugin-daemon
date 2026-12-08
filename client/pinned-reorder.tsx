@@ -1,5 +1,6 @@
 import { createElement, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { PanResponder, Platform, Pressable, Text, View } from "react-native";
+import { Icon } from "@getpaseo/plugin/client/react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
 
 const dragType = "application/x-superpowers-pinned";
@@ -44,16 +45,16 @@ export function PinnedReorder({ id, label = id, order, theme, disabled, move, me
     accessibilityState={{disabled: disabled || !order[index+direction]}} disabled={disabled || !order[index+direction]}
     onPress={() => { const target=order[index+direction]; if(target) move(id,target); }}
     style={{minWidth:44,minHeight:44,alignItems:"center",justifyContent:"center",opacity:disabled || !order[index+direction] ? 0.35 : 1}}>
-    <Text style={{color:theme.colors.foreground}}>{direction < 0 ? "↑" : "↓"}</Text>
+    <Icon name={direction < 0 ? "ChevronUp" : "ChevronDown"} size={16} color={theme.colors.foreground} />
   </Pressable>;
   const handle = <View {...(Platform.OS !== "web" ? responder.panHandlers : {})} accessibilityLabel={`Drag pinned: ${label}`} accessibilityHint="Drag to a pinned workspace, or use the adjacent move buttons."
-    style={{minWidth:44,minHeight:44,alignItems:"center",justifyContent:"center"}}><Text style={{color:theme.colors.foregroundMuted}}>⠿</Text></View>;
-  const controls = <View style={{flexDirection:"row",alignItems:"center"}}>
+    style={{minWidth:44,minHeight:44,alignItems:"center",justifyContent:"center"}}><Icon name="GripVertical" size={16} color={theme.colors.foregroundMuted} /></View>;
+  const controls = <View style={{flexDirection:"row",alignItems:"center",paddingHorizontal:4}}>
     {Platform.OS === "web" ? createElement("div", {
       draggable: !disabled, "aria-label": `Drag pinned: ${label}`,
       onDragStart: (event: DragEvent) => { event.dataTransfer.setData(dragType,id); event.dataTransfer.effectAllowed="move"; event.stopPropagation(); },
     }, handle) : handle}
-    <Text style={{flex:1,color:theme.colors.foregroundMuted,fontSize:11}}>Drag to reorder · {index+1} of {order.length}</Text>
+    <Text style={{flex:1,color:theme.colors.foregroundMuted,fontSize:12,lineHeight:16}}>{index+1} of {order.length}</Text>
     {control(-1)}{control(1)}
   </View>;
   const content = <View ref={container} onLayout={measure}>{children}{controls}</View>;

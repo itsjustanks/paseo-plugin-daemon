@@ -15,7 +15,7 @@ import { Button, HostIcon, Note, RADIUS, SPACE, TYPE, type Tone } from "./kit";
 export type Message = { text: string; tone: Tone } | null;
 type ToastVariant = "default" | "info" | "success" | "warning" | "error";
 export type ToastApi = { show(message: string, options?: { variant?: ToastVariant; durationMs?: number }): void; error(message: string): void };
-type ModalComponent = ComponentType<{ title: string; icon?: ReactNode; open: boolean; onOpenChange(open: boolean): void; children: ReactNode }> & { Content?: ComponentType<{ children: ReactNode; contentContainerStyle?: StyleProp<ViewStyle> }> };
+type ModalComponent = ComponentType<{ title: string; icon?: ReactNode; open: boolean; onOpenChange(open: boolean): void; children: ReactNode }> & { Content?: ComponentType<{ children: ReactNode; scrollable?: boolean; contentContainerStyle?: StyleProp<ViewStyle> }> };
 const host = HostRN as unknown as { useToast?: () => ToastApi; copyText?: (text: string) => Promise<void>; Modal?: ModalComponent };
 
 const isComponent = (value: unknown) => typeof value === "function" || (typeof value === "object" && value !== null);
@@ -150,7 +150,7 @@ export function useOnce(open: boolean, action: () => void): () => void {
  * Force stop and Ask an agent never crash for want of a Modal. `busy` keeps
  * it from being dismissed mid-action.
  */
-export function Sheet({ title, icon, open, busy, onClose, colors, children, contentContainerStyle }: {
+export function Sheet({ title, icon, open, busy, onClose, colors, children, contentContainerStyle, scrollable, footer, fallbackCloseLabel }: {
   title: string;
   icon?: ReactNode;
   open: boolean;
@@ -158,6 +158,9 @@ export function Sheet({ title, icon, open, busy, onClose, colors, children, cont
   onClose(): void;
   colors: { surface: string; border: string; foreground: string };
   contentContainerStyle?: StyleProp<ViewStyle>;
+  scrollable?: boolean;
+  footer?: ReactNode;
+  fallbackCloseLabel?: string;
   children: ReactNode;
 }) {
   const HostModal = hostModal();
@@ -165,7 +168,7 @@ export function Sheet({ title, icon, open, busy, onClose, colors, children, cont
     const Content = HostModal.Content;
     return (
       <HostModal title={redactSecrets(title)} icon={icon} open={open} onOpenChange={(next) => { if (!next && !busy) onClose(); }}>
-        {Content ? <Content contentContainerStyle={contentContainerStyle}>{children}</Content> : children}
+        {Content ? <Content scrollable={scrollable} contentContainerStyle={contentContainerStyle}>{children}{footer}</Content> : <>{children}{footer}</>}
       </HostModal>
     );
   }
@@ -174,9 +177,13 @@ export function Sheet({ title, icon, open, busy, onClose, colors, children, cont
     <View accessibilityLabel={redactSecrets(title)} style={{ borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, borderRadius: 16, marginVertical: SPACE.sm }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.sm, paddingHorizontal: SPACE.card, paddingTop: SPACE.card }}>
         {icon ?? null}
-        <Text style={{ ...TYPE.item, color: colors.foreground, flexShrink: 1 }}>{redactSecrets(title)}</Text>
+        <Text style={{ ...TYPE.item, color: colors.foreground, flex: 1 }}>{redactSecrets(title)}</Text>
+        {fallbackCloseLabel && <Pressable accessibilityRole="button" accessibilityLabel={fallbackCloseLabel} disabled={busy}
+          onPress={onClose} style={{ minWidth: 44, minHeight: 44, justifyContent: "center", alignItems: "center" }}>
+          <Text style={{ ...TYPE.control, color: colors.foreground }}>Close</Text>
+        </Pressable>}
       </View>
-      <View style={{padding: SPACE.card, gap: SPACE.row}}>{children}</View>
+      <View style={[{padding: SPACE.card, gap: SPACE.row}, scrollable === false && {minHeight: 0, flexShrink: 1}, contentContainerStyle]}>{children}{footer}</View>
     </View>
   );
 }
