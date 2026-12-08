@@ -63,6 +63,7 @@ let tunnels: FixtureTunnel[] = [];
 let installed = !empty;
 let tunnelSequence = 0;
 let budgetValues = { limits: {} };
+let predictionsRevision = 1, predictionMode = "automatic";
 let budgetRevision = 1;
 let settings: any = { closeTunnelsOnArchive: true, panelScope: "workspace", snapshotIntervalSeconds: 30, backgroundHealthChecks: true, showComposerPill: true, tunnelMinutes: Number(params.get("minutes") || 120), maxHeavyJobs: 4, autoStopRunaways: false, housekeeping: { ...HOUSEKEEPING_DEFAULTS, enabled: !params.has("hkoff"), dryRun: !params.has("hklive") },
   watchedServices: busy ? [{ id: "omniroute-ai-router", name: "OmniRoute (AI Router)", url: "http://router.example.test/health", expectedStatus: null }, { id: "status-page", name: "Status page", url: "https://status.example.com/health", expectedStatus: 200 }] : [] };
@@ -338,6 +339,14 @@ const stub = async (name: string, input: any) => {
   }
   if (name === "daemon-link.processes.log") return { entries: actions };
   if (name === "daemon-link.watch.suggestions") return { suggestions: settings.watchedServices.length || mac ? [] : [{ name: "OmniRoute (AI Router)", url: "http://router.example.test/health", source: "ai-router", why: "The AI Router plugin on this daemon sends every request through it." }] };
+  if (name === "settings.composer-predictions.read") {
+    return { status: "ready", revision: String(predictionsRevision), values: { mode: predictionMode } };
+  }
+  if (name === "settings.composer-predictions.write") {
+    if (input.revision !== String(predictionsRevision)) throw Error("Settings changed");
+    predictionMode = input.values.mode;
+    return { status: "saved", revision: String(++predictionsRevision), values: { mode: predictionMode } };
+  }
   if (name === "settings.chats-sidebar-folders.read") return {status:"ready",revision:"1",values:JSON.parse(localStorage.getItem("fixture.chat-folders") || '{"folders":[]}')};
   if (name === "settings.chats-sidebar-folders.write") {localStorage.setItem("fixture.chat-folders",JSON.stringify(input.values));return {status:"saved"};}
   if (name === "settings.chats-sidebar-display.read") return {status:"ready", revision:"1", values: JSON.parse(localStorage.getItem("fixture.chat-display") || '{"group":"Activity","avatars":{}}')};
@@ -430,7 +439,7 @@ export const Modal = Object.assign(({ children, open, title }: any) => open ? cr
 export function useSettings(definition?: any) {
   if (definition?.id === "browser-display-preferences") return { status: "ready", values: { captureQuality: "medium", favoritePresetIds: [] }, revision: "1", saving: false, saveError: null, save: async () => true, reload: async () => {}, reset: async () => true };
   const [state, setState] = useState<any>({ status: "loading", saving: false, saveError: null });
-  const id = ["chat-spend-warnings", "agent-instructions", "chats-sidebar-display", "chats-sidebar-folders"].includes(definition?.id) ? definition.id : "hosts";
+  const id = ["chat-spend-warnings", "agent-instructions", "chats-sidebar-display", "chats-sidebar-folders", "composer-predictions"].includes(definition?.id) ? definition.id : "hosts";
   const load = useCallback(async () => { const result = await stub("settings." + id + ".read", {}); setState({ ...result, saving: false, saveError: null }); }, [id]);
   useEffect(() => { void load(); }, [load]);
   return { ...state, save: async (values: unknown, rev: string) => { await stub("settings." + id + ".write", { revision: rev, values }); await load(); return true; }, reset: async () => true, reload: load };
