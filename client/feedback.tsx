@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
-import { ActivityIndicator, Clipboard, Pressable, Text, View, type GestureResponderEvent, type StyleProp, type ViewStyle } from "react-native";
+import { ActivityIndicator, Clipboard, Pressable, ScrollView, Text, View, type GestureResponderEvent, type StyleProp, type ViewStyle } from "react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
 import * as HostRN from "@getpaseo/plugin/client/react-native";
 import { redactSecrets } from "../shared/redaction";
@@ -173,8 +173,11 @@ export function Sheet({ title, icon, open, busy, onClose, colors, children, cont
     );
   }
   if (!open) return null;
+  const bounded = !!fallbackCloseLabel || scrollable === false;
+  const bodyStyle = [{padding: SPACE.card, gap: SPACE.row}, contentContainerStyle];
   return (
-    <View accessibilityLabel={redactSecrets(title)} style={{ borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, borderRadius: 16, marginVertical: SPACE.sm }}>
+    <View accessibilityLabel={redactSecrets(title)} style={[{ borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, borderRadius: 16, marginVertical: SPACE.sm },
+      bounded && { minHeight: 0, flexShrink: 1, maxHeight: "80%" }]}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: SPACE.sm, paddingHorizontal: SPACE.card, paddingTop: SPACE.card }}>
         {icon ?? null}
         <Text style={{ ...TYPE.item, color: colors.foreground, flex: 1 }}>{redactSecrets(title)}</Text>
@@ -183,7 +186,10 @@ export function Sheet({ title, icon, open, busy, onClose, colors, children, cont
           <Text style={{ ...TYPE.control, color: colors.foreground }}>Close</Text>
         </Pressable>}
       </View>
-      <View style={[{padding: SPACE.card, gap: SPACE.row}, scrollable === false && {minHeight: 0, flexShrink: 1}, contentContainerStyle]}>{children}{footer}</View>
+      {fallbackCloseLabel && scrollable !== false
+        ? <ScrollView keyboardShouldPersistTaps="handled" style={{minHeight: 0, flexShrink: 1}} contentContainerStyle={bodyStyle}>{children}</ScrollView>
+        : <View style={[bodyStyle, scrollable === false && {minHeight: 0, flexShrink: 1}]}>{children}</View>}
+      {footer}
     </View>
   );
 }
