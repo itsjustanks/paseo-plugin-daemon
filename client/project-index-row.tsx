@@ -16,7 +16,7 @@ export function ProjectIndexRow({theme,project,open,refresh}:{theme:PluginTheme;
   <View style={{flexDirection:"row",alignItems:"center",gap:SPACE.sm}}><View style={{flex:1,minWidth:0}}><ProjectRow theme={theme} title={project.name} detail={project.root} icon="Folder" press={()=>open()}/></View>
    <Pressable ref={trigger as any} accessibilityRole="button" accessibilityLabel={`Actions for ${project.name}`} accessibilityState={{expanded:!!anchor}} onPress={show} onLongPress={show} style={{minHeight:44,minWidth:44,alignItems:"center",justifyContent:"center"}}>{HostIcon?<HostIcon name="Ellipsis" size={18} color={theme.colors.foregroundMuted}/>:<Text>…</Text>}</Pressable>
   </View>
-  {anchor&&<ChatContextMenu title={project.name} anchor={anchor} colors={theme.colors} close={close} actions={[
+  {anchor&&<ChatContextMenu dismissLabel="Dismiss project actions" title={project.name} anchor={anchor} colors={theme.colors} close={close} actions={[
    {label:"Open project",icon:"FolderOpen",run:()=>{close();open();}},
    {label:"Rename project",icon:"Pencil",run:()=>{close();setName(project.name);edit(true);setMessage("");}},
    {label:"Project skills",icon:"Sparkles",run:()=>{close();open("Skills");}},
