@@ -40,13 +40,13 @@ export function DetailRow({ color, rule, leading, title, subtitle, meta, trailin
 
 export type DetailFieldProps = {
   label?: string; value: string; onChangeText(value: string): void; placeholder?: string; multiline?: boolean;
-  mono?: boolean; minHeight?: number; autoFocus?: boolean; hint?: string; secure?: boolean; clearLabel?: string; maxLength?: number; inputLabel?: string;
+  fullWidth?: boolean; mono?: boolean; minHeight?: number; autoFocus?: boolean; hint?: string; secure?: boolean; clearLabel?: string; maxLength?: number; inputLabel?: string;
 };
 
-export function DetailField({ color, monoStyle, label, value, onChangeText, placeholder, multiline, mono, minHeight, autoFocus, hint, secure, clearLabel, maxLength, inputLabel }: DetailFieldProps & { color: Pick<Palette, "fg" | "accent" | "muted" | "placeholder" | "surface0" | "border">; monoStyle?: TextStyle }) {
+export function DetailField({ color, monoStyle, label, value, onChangeText, placeholder, multiline, mono, minHeight, autoFocus, hint, secure, clearLabel, maxLength, inputLabel, fullWidth }: DetailFieldProps & { color: Pick<Palette, "fg" | "accent" | "muted" | "placeholder" | "surface0" | "border">; monoStyle?: TextStyle }) {
   const [focused, setFocused] = useState(false);
   const input = useRef<TextInput>(null);
-  return <View style={{ width: "100%", minWidth: 0, maxWidth: multiline ? undefined : 640, gap: SPACE.xs }}>
+  return <View style={{ width: "100%", minWidth: 0, maxWidth: multiline || fullWidth ? undefined : 640, gap: SPACE.xs }}>
     {label ? <Text style={{ ...TYPE.control, color: color.fg }}>{label}</Text> : null}
     <View style={{ flexDirection: "row", alignItems: "center", borderRadius: RADIUS.control, borderWidth: 1,
       borderColor: focused ? color.accent : color.border, backgroundColor: color.surface0 }}>

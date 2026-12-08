@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, expect, it, vi } from "vitest";
 const calls = vi.hoisted(() => ({ list: vi.fn(async () => ({available:true,entries:[{name:"EXAMPLE_KEY",kind:"secret"}]})), issue: vi.fn(async () => ({name:"EXAMPLE_KEY",kind:"secret",value:"synthetic-value",access:null,createdAt:"test",updatedAt:"test"})), save:vi.fn() }));
 vi.mock("@getpaseo/plugin/client", () => ({useRpc:(contract:{name:string}) => contract.name.endsWith(".list") ? calls.list : contract.name.endsWith(".issue") ? calls.issue : calls.save}));
-vi.mock("react-native", () => ({View:"View",Text:"Text",TextInput:"TextInput",Pressable:"Pressable",ScrollView:"ScrollView",Modal:({visible,children}:any)=>visible?children:null}));
+vi.mock("react-native", () => ({Platform:{OS:"web"},View:"View",Text:"Text",TextInput:"TextInput",Pressable:"Pressable",ScrollView:"ScrollView",Modal:({visible,children}:any)=>visible?children:null}));
 vi.mock("../client/connectors/ui", () => ({ useTokens:()=>({space:{sm:8,xs:4},text:{body:{},caption:{},label:{}},color:{border:"gray"},radius:{sm:4}}),
  Button:(props:object)=>React.createElement("Button",props), Field:(props:object)=>React.createElement("Field",props) }));
 vi.mock("@getpaseo/plugin/client/react-native",()=>({Modal:undefined}));
@@ -91,4 +91,14 @@ it("uses compact rows inside a narrow desktop pane",async()=>{
  const root=ui.root.findAllByType("View" as any).find(node=>node.props.onLayout)!;
  await act(async()=>root.props.onLayout({nativeEvent:{layout:{width:500}}}));
  expect(JSON.stringify(ui.toJSON())).not.toContain('"NAME"');
+});
+
+it("activates credential kind filters with Space and leaves the vault unopened", async () => {
+ await mount();
+ const filter=ui.root.findByProps({accessibilityLabel:"SSH"});
+ const preventDefault=vi.fn();
+ await act(async()=>filter.props.onKeyDown({key:" ",preventDefault}));
+ expect(preventDefault).toHaveBeenCalledOnce();
+ expect(ui.root.findByProps({accessibilityLabel:"SSH"}).props.accessibilityState.selected).toBe(true);
+ expect(calls.issue).not.toHaveBeenCalled();
 });

@@ -7,6 +7,7 @@ import { kinds, type Credential, type Kind } from "../../shared/vault-record";
 import type { VaultRequest } from "../../shared/vault-access";
 import { Button, Field, useTokens } from "./ui";
 import { Sheet } from "../feedback";
+import { tabActivation } from "../tab-activation";
 import * as HostRN from "@getpaseo/plugin/client/react-native";
 import { blank, CredentialEditor } from "./credential-editor";
 
@@ -50,18 +51,19 @@ function HostCatalogue({ hostId, hostLabel, showHeading = false, request }: Prop
       <Button label="Add credential" variant="primary" disabled={!available} onPress={() => setEntry(blank("secret"))} />
     </View>
     <View style={{ gap: 10 }}>
-      <Field label="Search credentials" value={query} onChangeText={value => { setQuery(value); setLimit(20); }} placeholder="Search by name or type…" />
+      <Field fullWidth label="Search credentials" value={query} onChangeText={value => { setQuery(value); setLimit(20); }} placeholder="Search by name or type…" />
       <View accessibilityRole="tablist" style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-        {(["all", ...kinds] as const).map(value => <Pressable key={value} accessibilityRole="tab" accessibilityLabel={value === "all" ? "All credentials" : kindLabel[value]} accessibilityState={{ selected: kind === value }} onPress={() => { setKind(value); setLimit(20); }}
-          style={{ minHeight: 36, paddingHorizontal: 12, justifyContent: "center", borderRadius: 6, backgroundColor: kind === value ? t.color.fg : t.color.surface1, borderWidth: 1, borderColor: kind === value ? t.color.fg : t.color.border }}>
-          <Text style={{ ...t.text.caption, color: kind === value ? t.color.surface0 : t.color.fg }}>{value === "all" ? "All" : kindLabel[value]}</Text>
+        {(["all", ...kinds] as const).map(value => <Pressable key={value} accessibilityRole="tab" accessibilityLabel={value === "all" ? "All credentials" : kindLabel[value]} accessibilityState={{ selected: kind === value }} {...tabActivation(() => { setKind(value); setLimit(20); })}
+          style={{minHeight:44,justifyContent:"center"}}>
+          <View style={{ minHeight: 36, paddingHorizontal: 12, justifyContent: "center", borderRadius: 6, backgroundColor: kind === value ? t.color.fg : t.color.surface1, borderWidth: 1, borderColor: kind === value ? t.color.fg : t.color.border }}>
+          <Text style={{ ...t.text.caption, color: kind === value ? t.color.surface0 : t.color.fg }}>{value === "all" ? "All" : kindLabel[value]}</Text></View>
         </Pressable>)}
       </View>
     </View>
     {list.isPending ? <CatalogueState text="Loading this host’s credentials…" /> : list.isError || !available ? <CatalogueState error text="This host’s encrypted vault is unavailable." /> : !rows.length ? <CatalogueState text={list.data.entries.length ? "No credentials match your search." : "No credentials yet. Add your first API key or account."} /> :
       <View style={{ borderWidth: 1, borderColor: t.color.border, borderRadius: 8, overflow: "hidden", backgroundColor: t.color.surface1 }}>
         {!compactRows && <View style={{ flexDirection: "row", paddingHorizontal: 16, paddingVertical: 11, backgroundColor: t.color.surface2, gap: 24 }}>
-          <Text style={{ ...t.text.caption, flex: 1 }}>NAME</Text><Text style={{ ...t.text.caption, width: 120 }}>TYPE</Text><Text style={{ ...t.text.caption, width: 140 }}>CREDENTIAL</Text><Text style={{ ...t.text.caption, width: 48 }}> </Text>
+          <Text style={{ ...t.text.caption, flex: 1 }}>NAME</Text><Text style={{ ...t.text.caption, width: 120 }}>TYPE</Text><Text style={{ ...t.text.caption, width: 140 }}>VALUE</Text><Text style={{ ...t.text.caption, width: 64, textAlign: "right" }}>ACTIONS</Text>
         </View>}
         {rows.slice(0,limit).map((row,index) => <Pressable key={row.name} accessibilityRole="button" accessibilityLabel={row.name + " · " + row.kind} onPress={() => { setPurpose(""); setError(""); setPendingName(row.name); }}
           style={({pressed}) => ({ paddingHorizontal: 16, paddingVertical: compactRows ? 16 : 14, borderTopWidth: index > 0 || !compactRows ? 1 : 0, borderColor: t.color.border, gap: compactRows ? 10 : 24, flexDirection: compactRows ? "column" : "row", alignItems: compactRows ? "stretch" : "center", backgroundColor: pressed ? t.color.surface2 : t.color.surface1 })}>
@@ -69,7 +71,7 @@ function HostCatalogue({ hostId, hostLabel, showHeading = false, request }: Prop
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 24 }}>
             <Text style={{ ...t.text.caption, width: compactRows ? undefined : 120 }}>{kindLabel[row.kind]}</Text>
             <Text accessibilityLabel="Credential hidden" style={{ ...t.text.mono, color: t.color.muted, width: compactRows ? undefined : 140 }}>••••••••</Text>
-            <Text style={{ ...t.text.caption, width: 48, textAlign: "right" }}>Open</Text>
+            <Text style={{ ...t.text.caption, width: 64, textAlign: "right" }}>Open</Text>
           </View>
         </Pressable>)}
       </View>}
