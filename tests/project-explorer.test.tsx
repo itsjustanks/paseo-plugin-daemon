@@ -2,9 +2,10 @@ import React from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-const rpc = vi.hoisted(() => ({ directory: vi.fn(), file: vi.fn(), search: vi.fn(), change: vi.fn(), create: vi.fn(), readme: vi.fn() }));
+const rpc = vi.hoisted(() => ({ directory: vi.fn(), file: vi.fn(), search: vi.fn(), change: vi.fn(), create: vi.fn(), readme: vi.fn(), measure: vi.fn() }));
 vi.mock("@getpaseo/plugin/client", () => ({ useWorkspaceLayout: undefined, useRpc: (contract: { name: string }) => ({
   "daemon-link.projects.readme": rpc.readme,
+  "daemon-link.projects.measure-directory": rpc.measure,
   "daemon-link.projects.directory": rpc.directory, "daemon-link.projects.file": rpc.file,
   "daemon-link.projects.search": rpc.search, "daemon-link.projects.change": rpc.change,
   "daemon-link.projects.create-folder": rpc.create, "daemon-link.projects.create-file": rpc.create,
@@ -197,4 +198,33 @@ it("ignores a late README lookup after manual selection",async()=>{
  await press("src");await press("src/a.ts");
  await act(async()=>finish({path:"README.md"}));await tick();
  expect(rpc.file).not.toHaveBeenCalledWith(expect.objectContaining({path:"README.md"}));
+});
+it("keeps rows and selected tabs mounted through a pending refresh and exposes sorting controls",async()=>{
+ await mount();await press("src");await press("src/a.ts");
+ let finish!: (value:any)=>void;
+ rpc.directory.mockImplementation(()=>new Promise(resolve=>{finish=resolve;}));
+ await press("Refresh files");
+ expect(target("src/a.ts")).toBeDefined();expect(target("Updating files")).toBeDefined();
+ expect(ui.root.findAll(n=>n.props.accessibilityRole==="tab")).toHaveLength(1);
+ await press("Sort and folder sizes");expect(target("Sort by size")).toBeDefined();expect(target("Measure directory sizes")).toBeDefined();
+ await act(async()=>finish({entries:[],total:0,next:null}));
+});
+it("does not issue measurement RPCs on initial expansion and labels unknown folder sizes",async()=>{
+ await mount();expect(target("Folder size unknown; measure directory to inspect")).toBeDefined();
+ await press("src");expect(target("src/a.ts")).toBeDefined();
+});
+it("labels measured folder allocations as partial lower bounds",async()=>{
+ rpc.directory.mockResolvedValue({entries:[{name:"folder",kind:"folder",allocated:2048,sizePartial:true}],total:1,next:null,partial:true});
+ await mount();expect(target("2048 allocated bytes, partial lower bound")).toBeDefined();
+ expect(JSON.stringify(ui.toJSON())).toContain("Partial listing");
+});
+
+it("applies size sorting without closing draft tabs and only measures after an explicit action",async()=>{
+ await mount();await press("Sort and folder sizes");expect(rpc.measure).not.toHaveBeenCalled();
+ await press("Sort by size");expect(rpc.directory).toHaveBeenCalledWith(expect.objectContaining({sort:"size"}));
+ rpc.measure.mockResolvedValue({id:"synthetic-job",path:"/fixture",startedAt:"fixture-time",phase:"running",entries:[],visited:0,note:null});
+ await press("Measure directory sizes");expect(rpc.measure).toHaveBeenCalledWith(expect.objectContaining({path:"",action:"start"}));
+ expect(target("Cancel measurement")).toBeDefined();
+ rpc.measure.mockResolvedValue({id:"synthetic-job",path:"/fixture",startedAt:"fixture-time",phase:"cancelled",entries:[],visited:0,note:"lower bounds"});
+ await press("Cancel measurement");expect(rpc.measure).toHaveBeenCalledWith(expect.objectContaining({action:"cancel",id:"synthetic-job"}));
 });

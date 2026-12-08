@@ -12,6 +12,8 @@ import { useOptionalPaseo } from "./ask";
 import { listConnectorWorkspaces } from "./workspace-tree";
 import { ExplorerAction as Button } from "./explorer/chrome";
 import { Sheet } from "./feedback";
+import { DirectoryTools } from "./explorer/directory-tools";
+import type { DirectorySort } from "../shared/project-directory";
 import { ExplorerBranch, moveTreeFocus } from "./explorer/tree";
 import { NativeProjectFiles } from "./explorer/native-files";
 import { ExplorerEditor } from "./explorer/editor";
@@ -27,6 +29,7 @@ function ProjectExplorer({ theme, project, hostId, openPanel, navigateWorkspace 
   const [state, setState] = useState(() => recall(scope));
   const [status, setStatus] = useState<Record<string, { dirty: boolean; busy: boolean }>>({});
   const [closing, setClosing] = useState<string | null>(null);
+  const [sort,setSort]=useState<DirectorySort>("name"),[descending,setDescending]=useState(false),[sorting,setSorting]=useState(false);
   const [newFile, setNewFile] = useState<string | null>(null);
   const onStatus = useCallback((path: string, dirty: boolean, busy: boolean) => {
     setStatus(previous => previous[path]?.dirty === dirty && previous[path]?.busy === busy ? previous : { ...previous, [path]: { dirty, busy } });
@@ -60,10 +63,13 @@ function ProjectExplorer({ theme, project, hostId, openPanel, navigateWorkspace 
           <View style={{ flexDirection: "row", gap: 4 }}>
           <Button theme={theme} compact={!wide} iconOnly label="New file" icon="FilePlus" onPress={() => setCreating({ path: state.selected, kind: "file" })} />
           <Button theme={theme} compact={!wide} iconOnly label="New folder" icon="FolderPlus" onPress={() => setCreating({ path: state.selected, kind: "folder" })} />
+          <Button theme={theme} compact={!wide} iconOnly label="Sort and folder sizes" icon="ArrowDownWideNarrow" onPress={()=>setSorting(!sorting)} />
+          <Button theme={theme} compact={!wide} iconOnly label="Refresh files" icon="RefreshCw" onPress={()=>void cache.invalidateQueries({queryKey:[...base,"tree"]})} />
           </View>
           {workspace && navigateWorkspace && <NativeProjectFiles theme={theme} workspaceId={workspace.id}
             reveal={state.active ?? state.selected} navigate={() => navigateWorkspace(workspace.id)} report={setNotice} />}
         </View>
+        {sorting && <DirectoryTools key={state.selected} theme={theme} compact={!wide} projectId={project.id} path={state.selected} base={base} sort={sort} descending={descending} change={(value,direction)=>{setSort(value);setDescending(direction);}} />}
         <TextInput value={input} onChangeText={setInput} accessibilityLabel="Search project files" placeholder="Search files…"
           autoCapitalize="none" autoCorrect={false} maxLength={256} placeholderTextColor={theme.colors.foregroundMuted}
           style={{ minHeight: wide ? 28 : 36, color: theme.colors.foreground, borderBottomWidth: 1, borderColor: theme.colors.border, paddingHorizontal: 8, fontSize: 12 }} />
@@ -99,7 +105,7 @@ function ProjectExplorer({ theme, project, hostId, openPanel, navigateWorkspace 
               {HostIcon && <HostIcon name={state.expanded.includes("") ? "ChevronDown" : "ChevronRight"} size={14} color={theme.colors.foregroundMuted} />}
               <Text numberOfLines={1} style={{ color: theme.colors.foreground, fontSize: 13, fontWeight: "600" }}>{project.name}</Text>
             </Pressable>
-            {state.expanded.includes("") && <ExplorerBranch theme={theme} projectId={project.id} base={base} path="" depth={0} compact={!wide}
+            {state.expanded.includes("") && <ExplorerBranch theme={theme} projectId={project.id} base={base} sort={sort} descending={descending} path="" depth={0} compact={!wide}
               expanded={state.expanded} selected={state.selected} active={state.active} reveal={reveal} open={open}
               select={path => setState(previous => ({ ...previous, selected: path }))}
               toggle={path => { setReveal(null); setState(previous => ({ ...previous, expanded: previous.expanded.includes(path) ? previous.expanded.filter(item => item !== path) : [...previous.expanded, path] })); }} />}

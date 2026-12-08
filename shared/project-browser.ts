@@ -1,5 +1,7 @@
 import { defineRpc } from "@getpaseo/plugin";
 import { z } from "zod";
+import { directoryEntry, directorySort } from "./project-directory";
+import { DiskBrowserJob } from "./disk-browser";
 
 const project = z.object({
   id: z.string(),
@@ -26,16 +28,12 @@ export const projectCreateFile = defineRpc({
   input: projectCreateFolder.input,
   output: z.object({ path: z.string() }),
 });
-const entry = z.object({
-  name: z.string(),
-  kind: z.enum(["folder", "file", "link", "other"]),
-  bytes: z.number().int().nonnegative().optional(),
-});
 export const projectDirectory = defineRpc({
   name: "daemon-link.projects.directory",
-  input: target.extend({ offset: z.number().int().nonnegative().default(0) }),
+  input: target.extend({ offset: z.number().int().nonnegative().default(0), sort: directorySort.optional(), descending: z.boolean().optional(), snapshot: z.string().optional() }),
   output: z.object({
-    entries: z.array(entry),
+    entries: z.array(directoryEntry),
+    snapshot: z.string().optional(), partial: z.boolean().optional(),
     total: z.number(),
     next: z.number().nullable(),
   }),
@@ -96,3 +94,7 @@ export const projectChange = defineRpc({
   }),
   output: z.object({ backup: z.string().optional() }),
 });
+
+export const projectMeasure = defineRpc({ name: "daemon-link.projects.measure-directory", input: target.extend({
+  action: z.enum(["start", "status", "cancel"]), id: z.string().optional(),
+}), output: DiskBrowserJob });

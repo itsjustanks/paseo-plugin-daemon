@@ -29,8 +29,8 @@ it("browses the registered tree in stable pages and distinguishes text, binary a
   const page = await listDirectory(root, "", 0),
     next = await listDirectory(root, "", 100);
   expect(page.next).toBe(100);
-  expect(page.entries[0]).toEqual({ name: "src", kind: "folder" });
-  expect([...page.entries, ...next.entries].find(entry => entry.name === "p0")).toEqual({ name: "p0", kind: "file", bytes: 5 });
+  expect(page.entries[0]).toMatchObject({ name: "src", kind: "folder" });
+  expect([...page.entries, ...next.entries].find(entry => entry.name === "p0")).toMatchObject({ name: "p0", kind: "file", bytes: 5 });
   expect([...page.entries, ...next.entries].find(entry => entry.name === "outside")).not.toHaveProperty("bytes");
   expect(new Set([...page.entries, ...next.entries].map((e) => e.name)).size).toBe(page.total);
   expect(await previewFile(root, "src/text")).toEqual({ text: "a".repeat(65535), truncated: true, bytes: 65537 });
@@ -153,7 +153,7 @@ it("creates one new directory under the selected parent and reports collisions",
   const root = await temporary();
   await mkdir(join(root, "existing"));
   expect(await createProjectFolder(root, "existing", "Design notes")).toEqual({path:"existing/Design notes"});
-  expect((await listDirectory(root, "existing", 0)).entries).toEqual([{name:"Design notes",kind:"folder"}]);
+  expect((await listDirectory(root, "existing", 0)).entries).toMatchObject([{name:"Design notes",kind:"folder"}]);
   await expect(createProjectFolder(root, "existing", "Design notes")).rejects.toThrow("already uses");
   for (const name of ["", "..", "parent/child"]) await expect(createProjectFolder(root, "", name)).rejects.toThrow();
   await symlink(await temporary(), join(root, "link"));

@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { randomUUID, createHash } from "node:crypto";
 import { constants } from "node:fs";
 import { lstat, mkdir, open, opendir, readdir, realpath } from "node:fs/promises";
 import { isAbsolute, join, relative, sep } from "node:path";
@@ -10,6 +10,7 @@ import type { PaseoApi } from "@getpaseo/client";
 import {
   projectIndex,
   projectDirectory,
+  projectMeasure,
   projectCreateFolder,
   projectCreateFile,
   projectFile,
@@ -18,7 +19,29 @@ import {
   projectChange,
 } from "../shared/project-browser";
 
+import { sortDirectory, type DirectoryEntry, type DirectorySort } from "../shared/project-directory";
+import { createDiskBrowser } from "./disk-browser";
 const PAGE = 100;
+const snapshots = new Map<string, { key: string; at: number; entries: DirectoryEntry[]; partial: boolean }>();
+const latestMeasurements = new Map<string, Awaited<ReturnType<ReturnType<typeof createDiskBrowser>["measure"]>>>();
+const measurements = new Map<string, ReturnType<typeof createDiskBrowser>>();
+const measurementKey = (root: string, path: string) => JSON.stringify([root, path]);
+export async function measureProjectDirectory(root: string, path: string, action: "start" | "status" | "cancel", id?: string) {
+  const directory = await resolveTarget(root, path), key = measurementKey(root, path);
+  let browser = measurements.get(key);
+  if (!browser && action === "start") {
+    for (const [oldKey, old] of measurements) {
+      const prior = latestMeasurements.get(oldKey);
+      if (prior && old.status(prior.id).phase !== "running") { old.close(); measurements.delete(oldKey); latestMeasurements.delete(oldKey); }
+    }
+    if (measurements.size >= 4) throw Error("Measurement slots are full. Refresh the plugin session before measuring another directory.");
+    browser = createDiskBrowser(); measurements.set(key, browser);
+  }
+  if (!browser) throw Error("No measurement for this project directory.");
+  if (action === "start") { const job = await browser.measure(directory); latestMeasurements.set(key,job); return job; }
+  if (!id) throw Error("Choose this directory’s measurement.");
+  const job = action === "cancel" ? browser.cancel(id) : browser.status(id); latestMeasurements.set(key,job); return job;
+}
 const PREVIEW = 64 * 1024;
 const IMAGE_LIMIT = 512 * 1024;
 function rasterType(bytes: Buffer) {
@@ -92,46 +115,44 @@ export async function createProjectFile(root: string, parent: string, name: stri
   } catch (error) { creationError(error); }
   return {path: target.path};
 }
-export async function listDirectory(
-  root: string,
-  path: string,
-  offset: number
-) {
+export async function listDirectory(root: string, path: string, offset: number,
+  options: { sort?: DirectorySort; descending?: boolean; snapshot?: string } = {}) {
   const directory = await resolveTarget(root, path);
-  const rows = await readdir(directory, { withFileTypes: true });
-  await resolveTarget(root, path);
-  const entries = rows
-    .map((entry) => ({
-      name: entry.name,
-      kind: entry.isDirectory()
-        ? ("folder" as const)
-        : entry.isFile()
-        ? ("file" as const)
-        : entry.isSymbolicLink()
-        ? ("link" as const)
-        : ("other" as const),
-    }))
-    .sort(
-      (a, b) =>
-        Number(b.kind === "folder") - Number(a.kind === "folder") ||
-        a.name.localeCompare(b.name) ||
-        (a.name < b.name ? -1 : Number(a.name > b.name))
-    );
-  const page = await Promise.all(entries.slice(offset, offset + PAGE).map(async entry => {
-    if (entry.kind !== "file") return entry;
+  const key = JSON.stringify([directory, options.sort ?? "name", !!options.descending]);
+  const now = Date.now();
+  for (const [id, item] of snapshots) if (now - item.at > 60000) snapshots.delete(id);
+  let id = options.snapshot, data = id ? snapshots.get(id) : undefined;
+  if (id && (!data || data.key !== key)) throw Error("Listing expired or sorting changed. Refresh this directory.");
+  if (!data) {
+    const entries: DirectoryEntry[] = [], handle = await opendir(directory), deadline = now + 2000;
+    let partial = false;
     try {
-      // Metadata only, never follow a link; stat only this bounded page.
-      const info = await lstat(join(directory, entry.name));
-      if (info.isFile()) return { ...entry, bytes: info.size };
-    } catch { /* A concurrently removed entry remains visible until refresh. */ }
-    return entry;
-  }));
-  await resolveTarget(root, path);
-  return {
-    entries: page,
-    total: entries.length,
-    next: offset + PAGE < entries.length ? offset + PAGE : null,
-  };
+      for (;;) {
+        if (Date.now() >= deadline || entries.length >= 10000) { partial = true; break; }
+        const child = await handle.read(); if (!child) break;
+        const row: DirectoryEntry = {name:child.name,kind:child.isDirectory()?"folder":child.isFile()?"file":child.isSymbolicLink()?"link":"other"};
+        try {
+          const info = await lstat(join(directory, child.name));
+          row.kind = info.isSymbolicLink()?"link":info.isDirectory()?"folder":info.isFile()?"file":"other";
+          row.modified = info.mtimeMs;
+          if (info.isFile() && row.kind === "file") row.bytes = info.size;
+        } catch { partial = true; }
+        entries.push(row);
+      }
+    } finally { await handle.close(); }
+    await resolveTarget(root, path);
+    const browser = measurements.get(measurementKey(root,path));
+    // A completed/partial measurement is applied only when explicitly refreshing.
+    const job = latestMeasurements.get(measurementKey(root,path));
+    if (browser && job) for (const row of entries) {
+      const measured = job.entries.find(item => item.name === row.name && item.kind === "directory");
+      if (row.kind === "folder" && measured) { row.allocated = measured.allocated; row.measuredAt = job.startedAt; row.sizePartial = measured.partial || !measured.measured || job.phase !== "complete"; }
+    }
+    data = {key,at:now,entries:sortDirectory(entries,options.sort??"name",!!options.descending),partial};
+    if (snapshots.size >= 20) snapshots.delete(snapshots.keys().next().value!);
+    id = randomUUID(); snapshots.set(id,data);
+  }
+  return {entries:data.entries.slice(offset,offset+PAGE),total:data.entries.length,next:offset+PAGE<data.entries.length?offset+PAGE:null,snapshot:id,partial:data.partial};
 }
 export async function previewFile(root: string, path: string) {
   const resolved = await resolveTarget(root, path);
@@ -334,6 +355,7 @@ export function registerProjects(server: PluginServerContext) {
       throw Error("This project is unavailable on this host.");
     return p.root;
   }
+  server.handle(projectMeasure, async ({projectId,path,action,id},{paseo}) => measureProjectDirectory(await root(paseo,projectId),path,action,id));
   server.handle(projectCreateFolder, async ({projectId, path, name}, {paseo}) =>
     createProjectFolder(await root(paseo, projectId), path, name)
   );
@@ -352,7 +374,7 @@ export function registerProjects(server: PluginServerContext) {
     projects: await projects(paseo),
   }));
   server.handle(projectDirectory, async (input, { paseo }) =>
-    listDirectory(await root(paseo, input.projectId), input.path, input.offset)
+    listDirectory(await root(paseo, input.projectId), input.path, input.offset, input)
   );
   server.handle(projectMcp, async ({ projectId }, { paseo }) =>
     projectServers(await root(paseo, projectId))
