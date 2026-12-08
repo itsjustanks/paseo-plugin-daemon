@@ -92,10 +92,10 @@ export default function contribute(client: PluginClientContext) {
     Component: (props) => <WorkspacePanel {...props} onWatchBrowser={onWatchBrowser} />,
   });
   if ("addSidebarView" in client && typeof client.addSidebarView === "function" && "subscribe" in client && typeof client.subscribe === "function") {
-    for (const category of settingsCategories) client.addSettingsScreen({
+    settingsCategories.forEach(category => client.addSettingsScreen({
       id: category.id === "workspace" ? "hosts" : "tools-" + category.id, title: category.label, icon: category.icon,
       Component: props => <HostsSettings {...props} category={category.id} openModal={openModal} />,
-    });
+    }));
   } else {
     client.addSettingsScreen({ id: "hosts", title: "Tools", icon: "Network", Component: props => <HostsSettings {...props} openModal={openModal} /> });
   }
