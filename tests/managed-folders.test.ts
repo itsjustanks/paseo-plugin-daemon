@@ -52,3 +52,11 @@ it("preserves the new folder on uncertain registration and never hooks native at
   nativeCreate.mockResolvedValue({ id: "workspace" });
   expect((await create({ name: "next", expectedRoot: configured }, context)).workspaceId).toBe("workspace");
 });
+it("attaches existing children through native SDK and rejects symlink escapes", async () => {
+ const root=await fixture();const outside=await fixture();await mkdir(join(root,"existing"));await symlink(outside,join(root,"escape"));
+ const handlers=new Map<string,Function>();const server={registerSettings:()=>({read:async()=>({status:"ready",values:{projectsRoot:root}})}),handle:(rpc:{name:string},fn:Function)=>handlers.set(rpc.name,fn)};
+ registerManagedFolders(server as never,root);const open=vi.fn().mockResolvedValue({id:"w"});const attach=handlers.get("machines.managed-folders.attach")!;
+ expect(await attach({name:"existing",expectedRoot:root},{paseo:{workspaces:{open}}})).toMatchObject({workspaceId:"w"});
+ expect(open).toHaveBeenCalledWith({cwd:join(root,"existing")});
+ await expect(attach({name:"escape",expectedRoot:root},{paseo:{workspaces:{open}}})).rejects.toThrow(/inside/);expect(open).toHaveBeenCalledTimes(1);
+});

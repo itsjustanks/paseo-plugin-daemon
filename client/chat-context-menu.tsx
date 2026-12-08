@@ -34,8 +34,8 @@ export function menuKeyIndex(key: string, current: number, enabled: number[]) {
 // SDK 0.20.2 exports no standalone dropdown/context menu primitive. This
 // anchored fallback uses public host scrolling; header-menu descriptors cannot
 // attach to arbitrary sidebar rows. Keep focus and dismissal in this boundary.
-export function ChatContextMenu({title, anchor, actions, colors, error, close}: {
-  title: string; anchor: MenuAnchor; actions: MenuAction[]; colors: PluginTheme["colors"]; error?: string; close(): void;
+export function ChatContextMenu({title, anchor, actions, colors, error, close, dismissLabel = "Dismiss chat actions"}: {
+  title: string; dismissLabel?: string; anchor: MenuAnchor; actions: MenuAction[]; colors: PluginTheme["colors"]; error?: string; close(): void;
 }) {
   const viewport = useWindowDimensions();
   const [height, measure] = useState(actions.length * 44 + 58);
@@ -61,7 +61,7 @@ export function ChatContextMenu({title, anchor, actions, colors, error, close}: 
   };
   return <Modal transparent visible animationType="none" onRequestClose={close} onShow={() => buttons.current[focused]?.focus?.()}>
     <View style={{flex: 1}}>
-      <Pressable accessibilityRole="button" accessibilityLabel="Dismiss chat actions" onPress={close} style={{position:"absolute",top:0,bottom:0,left:0,right:0}} />
+      <Pressable accessibilityRole="button" accessibilityLabel={dismissLabel} onPress={close} style={{position:"absolute",top:0,bottom:0,left:0,right:0}} />
       <View accessibilityRole="menu" accessibilityLabel={"Actions for " + title} accessibilityViewIsModal onAccessibilityEscape={close}
         {...(Platform.OS === "web" ? {onKeyDown: keyboard} : {})}
         style={{position:"absolute", ...placement, backgroundColor:colors.surface1, borderWidth:1, borderColor:colors.border,

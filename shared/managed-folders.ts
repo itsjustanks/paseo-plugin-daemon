@@ -10,3 +10,5 @@ export const managedFolderStatus = defineRpc({ name: "machines.managed-folders.s
 export const createManagedFolder = defineRpc({ name: "machines.managed-folders.create",
   input: z.object({ name: folderName, expectedRoot: z.string().min(1) }),
   output: z.object({ directory: z.string(), workspaceId: z.string().nullable() }) });
+export const attachManagedFolder = defineRpc({ name: "machines.managed-folders.attach",
+  input: createManagedFolder.input, output: createManagedFolder.output });

@@ -5,6 +5,8 @@ import { useRpc, type PluginSurfaceProps } from "@getpaseo/plugin/client";
 import { projectIndex, projectMcp, type BrowserProject } from "../shared/project-browser";
 import { mcpMatrix } from "../shared/connectors/contracts";
 import { Button, Field, HostIcon, Meta, SPACE } from "./kit";
+import { ProjectIndexRow } from "./project-index-row";
+import { NewProject } from "./new-project";
 import { ProjectFiles } from "./project-files";
 import { ProjectRow as Row, ProjectRetry as Retry } from "./project-row";
 import { PageHeading } from "./page-heading";
@@ -118,6 +120,7 @@ const tabs = [
 export function Projects(props: Props) {
   const { theme, host, layout } = props,
     c = theme.colors;
+  const [creating, setCreating] = useState(false);
   const [query, search] = useState(""),
     [id, select] = useState<string | null>(null),
     [tab, setTab] = useState<(typeof tabs)[number]["id"]>("Files");
@@ -160,7 +163,10 @@ export function Projects(props: Props) {
       </View> :
 
       <PageHeading title="Projects" caption={host.label} compact={layout.compact}
-        colors={{ fg: c.foreground, muted: c.foregroundMuted, border: c.border }} />}
+        colors={{ fg: c.foreground, muted: c.foregroundMuted, border: c.border }} action={<View style={{ flexDirection: "row", flexWrap: "wrap", gap: SPACE.sm }}>
+          <Button theme={theme} icon="RefreshCw" label="Refresh projects" busy={index.isFetching} onPress={() => { void index.refetch(); }} />
+          <Button theme={theme} primary icon="FolderPlus" label="New project" onPress={() => setCreating(true)} />
+        </View>} />}
       {project ? (
         <>
           {activeTab === "Files" ? (
@@ -173,7 +179,13 @@ export function Projects(props: Props) {
         </>
       ) : (
         <>
-          <Field theme={theme} placeholder="Search projects or paths" value={query} onChangeText={search} />
+          {creating && <NewProject theme={theme} hostId={host.id} close={() => setCreating(false)} opened={async directory => {
+            const result = await index.refetch();
+            const exact = result.data?.projects.find(p => p.root === directory);
+            if (result.isError || !exact) throw Error("Project index has not confirmed the exact directory yet.");
+            search(""); chooseProject(exact.id); setCreating(false);
+          }} />}
+          <Field theme={theme} label="Search projects" placeholder="Search projects or paths" value={query} onChangeText={search} />
           {index.isError && (
             <Retry theme={theme} label="Couldn’t load this host’s projects." retry={() => void index.refetch()} />
           )}
@@ -187,13 +199,8 @@ export function Projects(props: Props) {
               </Meta>
             }
             renderItem={({ item }) => (
-              <Row
-                theme={theme}
-                title={item.name}
-                detail={item.root}
-                icon="Folder"
-                press={() => chooseProject(item.id)}
-              />
+              <ProjectIndexRow theme={theme} project={item} refresh={() => index.refetch()}
+                open={section => { if (section && props.navigateProject) props.navigateProject(item.id, section); else { chooseProject(item.id); if (section) setTab(section as "Skills" | "Connectors"); } }} />
             )}
           />
         </>

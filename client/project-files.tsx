@@ -1,4 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useDefaultReadme } from "./explorer/default-readme";
+import {FileActionDialog,useProjectFileActions} from "./explorer/file-actions";
+import {actionBlocked,relocateExplorer,relocatePath} from "./explorer/file-actions-state";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRpc } from "@getpaseo/plugin/client";
@@ -11,6 +14,8 @@ import { useOptionalPaseo } from "./ask";
 import { listConnectorWorkspaces } from "./workspace-tree";
 import { ExplorerAction as Button } from "./explorer/chrome";
 import { Sheet } from "./feedback";
+import { DirectoryTools } from "./explorer/directory-tools";
+import type { DirectorySort } from "../shared/project-directory";
 import { ExplorerBranch, moveTreeFocus } from "./explorer/tree";
 import { NativeProjectFiles } from "./explorer/native-files";
 import { ExplorerEditor } from "./explorer/editor";
@@ -24,8 +29,23 @@ export function ProjectFiles(props: Props) {
 function ProjectExplorer({ theme, project, hostId, openPanel, navigateWorkspace }: Props) {
   const base = filesKey(hostId, project.id, project.root), scope = JSON.stringify(base);
   const [state, setState] = useState(() => recall(scope));
+  const editorKeys = useRef(new Map<string, number>());
+  const nextEditorKey = useRef(0);
+  const editorKey = (path: string) => {
+    const existing = editorKeys.current.get(path);
+    if (existing !== undefined) return existing;
+    const key = nextEditorKey.current++;
+    editorKeys.current.set(path, key);
+    return key;
+  };
+  useEffect(() => {
+    for (const path of editorKeys.current.keys()) {
+      if (!state.tabs.includes(path)) editorKeys.current.delete(path);
+    }
+  }, [state.tabs]);
   const [status, setStatus] = useState<Record<string, { dirty: boolean; busy: boolean }>>({});
   const [closing, setClosing] = useState<string | null>(null);
+  const [sort,setSort]=useState<DirectorySort>("name"),[descending,setDescending]=useState(false),[sorting,setSorting]=useState(false);
   const [newFile, setNewFile] = useState<string | null>(null);
   const onStatus = useCallback((path: string, dirty: boolean, busy: boolean) => {
     setStatus(previous => previous[path]?.dirty === dirty && previous[path]?.busy === busy ? previous : { ...previous, [path]: { dirty, busy } });
@@ -47,6 +67,14 @@ function ProjectExplorer({ theme, project, hostId, openPanel, navigateWorkspace 
     try { openPanel(workspace.id, "paseo/file", `${project.root.replace(/\/$/, "")}/${path}`); }
     catch (e) { setNotice(e instanceof Error ? e.message : "This panel is unavailable on the current host."); }
   }
+  useDefaultReadme(wide, project.id, base, state, setState);
+  const actions=useProjectFileActions({projectId:project.id,root:project.root,hostId,
+    blocked:path=>actionBlocked(Object.fromEntries(Object.entries(status).filter(([file])=>state.tabs.includes(file))),path),changed:(source,destination)=>{
+      editorKeys.current=new Map([...editorKeys.current].map(([path,key])=>[relocatePath(path,source,destination),key]));
+      setState(previous=>relocateExplorer(previous,source,destination));setReveal(destination);setNotice(`Moved ${source} to ${destination}`);
+      setStatus(previous=>Object.fromEntries(Object.entries(previous).filter(([path])=>path!==source&&!path.startsWith(source+"/"))));
+      void cache.invalidateQueries({queryKey:base});
+    }});
   const editorVisible = wide || (showEditor && !!state.active);
   return <View onLayout={event => setWide(event.nativeEvent.layout.width >= 760)} testID="project-files" style={{ flex: 1, minHeight: 0, gap: 0 }}>
     {!!notice && <Text selectable accessibilityLiveRegion="polite" style={{ fontSize: 12, color: theme.colors.foreground }}>{notice}</Text>}
@@ -58,10 +86,13 @@ function ProjectExplorer({ theme, project, hostId, openPanel, navigateWorkspace 
           <View style={{ flexDirection: "row", gap: 4 }}>
           <Button theme={theme} compact={!wide} iconOnly label="New file" icon="FilePlus" onPress={() => setCreating({ path: state.selected, kind: "file" })} />
           <Button theme={theme} compact={!wide} iconOnly label="New folder" icon="FolderPlus" onPress={() => setCreating({ path: state.selected, kind: "folder" })} />
+          <Button theme={theme} compact={!wide} iconOnly label="Sort and folder sizes" icon="ArrowDownWideNarrow" onPress={()=>setSorting(!sorting)} />
+          <Button theme={theme} compact={!wide} iconOnly label="Refresh files" icon="RefreshCw" onPress={()=>void cache.invalidateQueries({queryKey:[...base,"tree"]})} />
           </View>
           {workspace && navigateWorkspace && <NativeProjectFiles theme={theme} workspaceId={workspace.id}
             reveal={state.active ?? state.selected} navigate={() => navigateWorkspace(workspace.id)} report={setNotice} />}
         </View>
+        {sorting && <DirectoryTools key={state.selected} theme={theme} compact={!wide} projectId={project.id} path={state.selected} base={base} sort={sort} descending={descending} change={(value,direction)=>{setSort(value);setDescending(direction);}} />}
         <TextInput value={input} onChangeText={setInput} accessibilityLabel="Search project files" placeholder="Search files…"
           autoCapitalize="none" autoCorrect={false} maxLength={256} placeholderTextColor={theme.colors.foregroundMuted}
           style={{ minHeight: wide ? 28 : 36, color: theme.colors.foreground, borderBottomWidth: 1, borderColor: theme.colors.border, paddingHorizontal: 8, fontSize: 12 }} />
@@ -97,14 +128,14 @@ function ProjectExplorer({ theme, project, hostId, openPanel, navigateWorkspace 
               {HostIcon && <HostIcon name={state.expanded.includes("") ? "ChevronDown" : "ChevronRight"} size={14} color={theme.colors.foregroundMuted} />}
               <Text numberOfLines={1} style={{ color: theme.colors.foreground, fontSize: 13, fontWeight: "600" }}>{project.name}</Text>
             </Pressable>
-            {state.expanded.includes("") && <ExplorerBranch theme={theme} projectId={project.id} base={base} path="" depth={0} compact={!wide}
+            {state.expanded.includes("") && <ExplorerBranch actions={actions.controls} theme={theme} projectId={project.id} base={base} sort={sort} descending={descending} path="" depth={0} compact={!wide}
               expanded={state.expanded} selected={state.selected} active={state.active} reveal={reveal} open={open}
               select={path => setState(previous => ({ ...previous, selected: path }))}
               toggle={path => { setReveal(null); setState(previous => ({ ...previous, expanded: previous.expanded.includes(path) ? previous.expanded.filter(item => item !== path) : [...previous.expanded, path] })); }} />}
           </View>}
         </ScrollView>
       </View>
-      <View style={{ display: editorVisible ? "flex" : "none", flex: 1, minWidth: 0, minHeight: 0, paddingLeft: 0, gap: 0 }}>
+      <View pointerEvents={actions.controls.pending ? "none" : "auto"} accessibilityElementsHidden={actions.controls.pending} style={{ display: editorVisible ? "flex" : "none", flex: 1, minWidth: 0, minHeight: 0, paddingLeft: 0, gap: 0 }}>
         {!wide && <Button theme={theme} compact label="Back to Explorer" icon="ArrowLeft" onPress={() => setShowEditor(false)} />}
         {state.tabs.length > 0 && <ScrollView horizontal role="tablist" accessibilityLabel="Open files" style={{ flexGrow: 0, borderBottomWidth: 1, borderColor: theme.colors.border }} contentContainerStyle={{ alignItems: "center" }}>
           {state.tabs.map(path => <View key={path} style={{ flexDirection: "row", alignItems: "center", borderBottomWidth: 2, borderColor: state.active === path ? theme.colors.accent : "transparent", backgroundColor: state.active === path ? theme.colors.surface1 : "transparent" }}>
@@ -127,7 +158,7 @@ function ProjectExplorer({ theme, project, hostId, openPanel, navigateWorkspace 
             </Pressable>
           </View>)}
         </ScrollView>}
-        {state.tabs.map(path => <ExplorerEditor key={path} theme={theme} projectId={project.id} path={path} base={base}
+        {state.tabs.map(path => <ExplorerEditor disabled={actions.controls.pending} key={editorKey(path)} theme={theme} projectId={project.id} path={path} base={base}
           compact={!wide} active={state.active === path} autoEdit={newFile === path} onStatus={onStatus} openNative={workspace && openPanel ? () => launch(path) : undefined}
           changed={(removed, backup) => { setNotice(removed ? `Removed ${path}${backup ? `. Recoverable copy: ${backup}` : ""}` : `Saved ${path}`); if (removed) setState(previous => closeFile(previous, path)); }} />)}
         {!state.active && <View style={{ flex: 1, justifyContent: "center", alignItems: "center", gap: SPACE.sm }}>
@@ -136,6 +167,7 @@ function ProjectExplorer({ theme, project, hostId, openPanel, navigateWorkspace 
         </View>}
       </View>
     </View>
+    <FileActionDialog theme={theme} actions={actions} />
     {closing && <Sheet open title="Discard unsaved changes?" onClose={() => setClosing(null)}
       colors={{ surface: theme.colors.surface0, border: theme.colors.border, foreground: theme.colors.foreground }}>
       <View style={{ padding: SPACE.md, gap: SPACE.sm }}>

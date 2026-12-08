@@ -4,6 +4,11 @@ import { paseoHome } from "./server/connectors/settings";
 import { registerManagedFolders } from "./server/managed-folders";
 import { registerAgentControls } from "./server/agent-controls";
 import { registerPredictionDiagnostics } from "./server/prediction-diagnostics";
+import { registerProjectFileActions } from "./server/project-file-actions";
+import { registerProjectReadme } from "./server/project-readme";
+import { registerProjectActions } from "./server/project-actions";
+import { createPaseoCli } from "./server/cross-daemon/paseo-cli.server";
+import { resolvePaseoCli } from "./server/cross-daemon/paseo-daemon.server";
 import { registerProjects } from "./server/project-browser";
 import { registerAiPlugins } from "./server/ai-plugins";
 import { registerProviderChildren } from "./server/provider-subagents";
@@ -192,6 +197,11 @@ export default function contribute(server: PluginServerContext) {
   registerPredictionDiagnostics(server);
   const closeAgentControls = registerAgentControls(server);
   registerProjects(server);
+  registerProjectReadme(server);
+  registerProjectFileActions(server);
+  registerProjectActions(server, {
+    runLocal: args => createPaseoCli(resolvePaseoCli(paseoHome())).runLocal(args),
+  });
   registerAiPlugins(server);
   registerProviderChildren(server);
   const closeBots = registerBots(server);

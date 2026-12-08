@@ -3,6 +3,9 @@ import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { expect, it, vi } from "vitest";
 import { machineKey } from "../shared/thread-machine";
 const state = vi.hoisted(() => ({ context: "agent", metadata: {} as Record<string, unknown>, rows: [] as { id: string; name: string; directory: string }[], fail: false }));
+vi.mock("react-native",()=>({Platform:{OS:"web"},View:"View",Text:"Text",TextInput:"TextInput",Pressable:"Pressable",ScrollView:"ScrollView"}));
+vi.mock("@getpaseo/plugin/client/react-native",()=>({Icon:"Icon"}));
+vi.mock("../client/feedback",()=>({Sheet:({children}:any)=><>{children}</>}));
 vi.mock("@getpaseo/plugin/client", () => ({
   useHosts: () => [{ serverId: "paired", label: "Paired Mac", status: "online" }],
   useComposer: () => ({ context: state.context, agent: { metadata: state.metadata }, setMetadata: async (patch: object) => Object.assign(state.metadata, patch) }),
@@ -13,8 +16,8 @@ vi.mock("@getpaseo/plugin/client", () => ({
     return state.rows;
   },
 }));
-vi.mock("@getpaseo/plugin/client/ui", () => ({ Combobox: "Picker" }));
-import { registerMachinePicker } from "../client/machine-picker";
+vi.mock("@getpaseo/plugin/client/ui", () => ({ Combobox: "Picker", Action:"Action" }));
+import { registerMachinePicker, MachineChoiceSheet, remoteMachineOption, fallbackMachineOption } from "../client/machine-picker";
 
 it("uses native composer pickers, remembers the remote checkout, and keeps the remote selection offline", async () => {
   const addComposerItem = vi.fn(() => () => {});
@@ -97,4 +100,45 @@ it("opens checkout review without changing the selected machine", async () => {
   expect(state.metadata).toEqual({});
 
   await act(() => view.unmount());
+});
+
+it("uses only real host connectivity and distinct local/remote/worker/action icons",()=>{
+  expect(remoteMachineOption("id","Work laptop","online")).toMatchObject({icon:"Server",description:expect.stringContaining("Connected")});
+  expect(remoteMachineOption("id","Worker","offline")).toMatchObject({icon:"ServerOff",label:"Worker"});
+  expect(remoteMachineOption("id","Work laptop")).toMatchObject({description:expect.stringContaining("Connection not reported")});
+  expect(remoteMachineOption("id","Work laptop","online",false)).toMatchObject({id:"@register/id",description:expect.stringContaining("Setup required")});
+});
+it("renders searchable icon rows, selection and errors without routing an unavailable machine locally",async()=>{
+  const rows=[remoteMachineOption("remote","Long remote machine name","offline"),{id:"@modal",label:"Modal worker",icon:"Cloud",description:"Cloud worker"}];
+  const search=vi.fn(async(query:string)=>rows.filter(row=>row.label.toLowerCase().includes(query.toLowerCase()))),select=vi.fn(async(_row:any)=>{throw Error("offline");}),close=vi.fn();
+  let ui!:ReactTestRenderer;
+  await act(async()=>{ui=create(<MachineChoiceSheet open close={close} theme={{colors:{}} as any} value={rows[0]} search={search} select={select}/>);});
+  expect(ui.root.findAllByType("Icon" as never).map(n=>n.props.name)).toEqual(["ServerOff","Check","Cloud"]);
+  const button=ui.root.findAllByType("Pressable" as never)[0];expect(button.props.accessibilityState.selected).toBe(true);
+  await act(async()=>button.props.onPress());expect(close).not.toHaveBeenCalled();expect(ui.root.findByProps({accessibilityRole:"alert"})).toBeTruthy();
+  await act(async()=>ui.root.findByProps({accessibilityLabel:"Search machines"}).props.onChangeText("Modal"));
+  expect(ui.root.findAllByType("Pressable" as never)).toHaveLength(1);
+  await act(async()=>ui.unmount());
+});
+
+it("keeps exactly one beside-composer selector with icon rows in creation context",async()=>{
+  state.metadata={};state.context="new-workspace";state.fail=false;
+  const register=vi.fn();registerMachinePicker({addComposerItem:register} as never,vi.fn());
+  const {Component}=register.mock.calls[0][0];let ui!:ReactTestRenderer;
+  await act(async()=>{ui=create(<Component theme={{colors:{}}}/>);});
+  expect(ui.root.findAllByType("Action" as never)).toHaveLength(1);expect(ui.root.findAllByType("Picker" as never)).toHaveLength(0);
+  await act(async()=>ui.root.findByType("Action" as never).props.onPress());
+  const remote=ui.root.findAllByType("Pressable" as never).find(node=>node.props.accessibilityLabel.startsWith("Mac mini,"))!;
+  expect(remote.findByType("Icon" as never).props.name).toBe("Server");
+  await act(async()=>remote.props.onPress());
+  expect(state.metadata[machineKey]).toMatchObject({serverId:"mini",name:"Mac mini"});
+  expect(ui.root.findAllByType("Action" as never)).toHaveLength(1);
+  expect(ui.root.findByType("Action" as never).props.icon).toBe("Server");
+  await act(async()=>ui.unmount());state.context="agent";
+});
+
+it("keeps readable names and canonical persistence behind legacy dropdown pictograms",()=>{
+  const remote=fallbackMachineOption(remoteMachineOption("id","Remote laptop","offline"));
+  expect(remote).toMatchObject({id:"id",canonicalLabel:"Remote laptop",label:"⊘  Remote laptop"});
+  expect(fallbackMachineOption({id:"modal",label:"Modal worker",icon:"Cloud"}).label).toBe("☁  Modal worker");
 });
