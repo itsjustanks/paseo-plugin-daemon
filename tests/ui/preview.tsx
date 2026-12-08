@@ -2,6 +2,7 @@ import { PluginsDirectory } from "../../client/plugins-directory";
 import { SkillsSurface } from "../../client/memories/skills-surface";
 import { McpSurface } from "../../client/connectors/mcp";
 import { MachineSetup } from "../../client/machine-setup";
+import { registerProviderNavigation } from "../../client/provider-subagents";
 import { registerNestedSidebar } from "../../client/nested-sidebar";
 import type { Ref } from "../../client/sidebar-hierarchy";
 import { DiskBrowserSection } from "../../client/disk-browser";
@@ -23,6 +24,19 @@ const QuickHealth = makeQuickHealth("daemon-link");
 const queryClient = new QueryClient();
 const stopPreviewDaemons = registerPreviewDaemons();
 const params = new URLSearchParams(location.search);
+if (params.has("providerChildren")) {
+  const stop = registerProviderNavigation({
+    paseo: { hosts: { list: async () => ({ self: { serverId: "Studio" } }) } },
+    rpc: async (_contract: unknown, input: { agentId: string }) => ({ children: input.agentId === "review"
+      ? ["Review links", "Check styles", "Check spacing", "Review labels", "Check contrast", "Check keyboard"].map((title, i) =>
+        ({ id: "fixture-child-" + i, parent: i === 5 ? "fixture-child-3" : null, title, status: "completed" })) : [] }),
+    workspaceLayout: () => ({ open: (target: { panelId: string; params: Record<string,string> }) => {
+      const url = new URL(location.href); url.searchParams.set("panel", target.panelId); url.searchParams.set("child", target.params.subagentId);
+      history.pushState(null, "", url);
+    } }),
+  } as never);
+  import.meta.hot?.dispose(stop);
+}
 const light = params.has("light");
 /** `?view=panel` mounts the workspace tab, `?view=settings` the Hosts settings screen; the default is the sidebar surface. */
 const view = params.get("view") || "surface";
