@@ -4,6 +4,7 @@ import { paseoHome } from "./server/connectors/settings";
 import { registerManagedFolders } from "./server/managed-folders";
 import { registerAgentControls } from "./server/agent-controls";
 import { registerPredictionDiagnostics } from "./server/prediction-diagnostics";
+import { registerProjectFileActions } from "./server/project-file-actions";
 import { registerProjectReadme } from "./server/project-readme";
 import { registerProjectActions } from "./server/project-actions";
 import { createPaseoCli } from "./server/cross-daemon/paseo-cli.server";
@@ -197,6 +198,7 @@ export default function contribute(server: PluginServerContext) {
   const closeAgentControls = registerAgentControls(server);
   registerProjects(server);
   registerProjectReadme(server);
+  registerProjectFileActions(server);
   registerProjectActions(server, {
     runLocal: args => createPaseoCli(resolvePaseoCli(paseoHome())).runLocal(args),
   });

@@ -24,6 +24,14 @@ export function useRpc(contract: { name: string }) {
         return {entries:sortDirectory(rows as any,input.sort??"name",!!input.descending),total:rows.length,next:null,snapshot:"synthetic-snapshot"};
       }
       case "daemon-link.projects.measure-directory": return {id:"synthetic-job",path:"/fictional/superpowers",startedAt:"2026-12-08T00:00:00Z",phase:input.action==="cancel"?"cancelled":"partial",entries:[],visited:10000,note:"Synthetic partial result; lower bounds"};
+      case "daemon-link.projects.action-inspect": return {revision:"fixture",kind:"file"};
+      case "daemon-link.projects.relocate": {
+        const parent=path.split("/").slice(0,-1).join("/"),name=path.split("/").pop(),destination=input.destination;
+        const to=destination.split("/").slice(0,-1).join("/"),leaf=destination.split("/").pop();
+        if((entries[to]??[]).some(item=>item.name===leaf))throw Error("A file or folder already uses the destination. Nothing was moved.");
+        const item=(entries[parent]??[]).find(item=>item.name===name);if(!item)throw Error("Fixture source missing");
+        entries[parent]=entries[parent].filter(item=>item!==item);entries[to]=[...(entries[to]??[]),{...item,name:leaf}];return {path:destination};
+      }
       case "daemon-link.projects.file": return { text: edits.get(path) ?? (path.endsWith(".md") ? "# Superpowers\n\nTools for your projects, files and workspaces.\n" : `// ${path}\nimport { useState } from "react";\n\nexport function Explorer() {\n  const [expanded, setExpanded] = useState(true);\n  return expanded;\n}\n`), bytes: 240, truncated: false, revision: "a".repeat(64) };
       case "daemon-link.projects.search": return { paths: Object.entries(entries).flatMap(([parent, files]) => files.filter(item => item.kind === "file").map(item => parent ? `${parent}/${item.name}` : item.name)).filter(path => path.includes(input.query)), partial: false };
       case "daemon-link.projects.create-file":

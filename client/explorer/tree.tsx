@@ -1,3 +1,4 @@
+import {FileActionRow,type FileActionControls} from "./file-actions";
 import { useEffect, useRef } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useInfiniteQuery } from "@tanstack/react-query";
@@ -9,7 +10,7 @@ import { Button, HostIcon, Meta } from "../kit";
 import { ProjectRetry } from "../project-row";
 import { childPath, fileIcon, formatFileSize } from "./state";
 
-type Props = { theme: PluginTheme; projectId: string; base: string[]; path: string; depth: number; compact?: boolean; sort?: DirectorySort; descending?: boolean;
+type Props = { actions?: FileActionControls; theme: PluginTheme; projectId: string; base: string[]; path: string; depth: number; compact?: boolean; sort?: DirectorySort; descending?: boolean;
   expanded: string[]; selected: string; active: string | null; reveal: string | null;
   toggle(path: string): void; select(path: string): void; open(path: string): void };
 /** Flat, compact rows with an inline group per branch, like Folder's Explorer. */
@@ -35,10 +36,10 @@ export function ExplorerBranch(props: Props) {
     {entries.map(entry => {
       const fullPath = childPath(path, entry.name), folder = entry.kind === "folder", isOpen = expanded.includes(fullPath);
       return <View key={fullPath}>
-        <TreeItem compact={compact} theme={theme} path={fullPath} name={entry.name} depth={depth} folder={folder} expanded={isOpen}
+        <FileActionRow compact={compact} controls={entry.kind === "file" || folder ? props.actions : undefined} path={fullPath} folder={folder} theme={theme}><TreeItem compact={compact} theme={theme} path={fullPath} name={entry.name} depth={depth} folder={folder} expanded={isOpen}
           selected={folder ? selected === fullPath : active === fullPath} reveal={reveal === fullPath}
           kind={entry.kind} bytes={entry.bytes} measuredAt={entry.measuredAt} allocated={entry.allocated} sizePartial={entry.sizePartial} activate={() => { if (folder) { select(fullPath); toggle(fullPath); } else if (entry.kind === "file") open(fullPath); }}
-          expand={() => { select(fullPath); if (!isOpen) toggle(fullPath); }} collapse={() => { select(fullPath); if (isOpen) toggle(fullPath); }} />
+          expand={() => { select(fullPath); if (!isOpen) toggle(fullPath); }} collapse={() => { select(fullPath); if (isOpen) toggle(fullPath); }} /></FileActionRow>
         {folder && isOpen && <ExplorerBranch {...props} path={fullPath} depth={depth + 1} />}
       </View>;
     })}
@@ -63,7 +64,11 @@ function TreeItem({ compact, theme, path, name, depth, folder, expanded, selecte
     if (event.key === "ArrowLeft") {
       event.preventDefault();
       if (folder && expanded) collapse();
-      else ref.current?.parentElement?.parentElement?.previousElementSibling?.focus?.();
+      else {
+        const parent=path.split("/").slice(0,-1).join("/");
+        const nodes=Array.from(ref.current?.closest('[role="tree"]')?.querySelectorAll('[role="treeitem"]')??[]) as any[];
+        (parent?nodes.find(node=>node.getAttribute("aria-label")===parent):nodes[0])?.focus?.();
+      }
     }
     moveTreeFocus(event);
   } };
