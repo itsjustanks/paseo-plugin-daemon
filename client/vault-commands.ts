@@ -3,7 +3,7 @@ import { vaultRequest } from "../shared/vault-access";
 
 /** Parent calls once after registering the env-catalog screen. No secret enters a command. */
 export function registerVaultAccessCommands(client: PluginClientContext) {
-  client.addSlashCommand({ name: "vault", description: "Open this host’s Env Catalog (names only until explicit issuance)",
+  client.addSlashCommand({ name: "vault", description: "Open this host’s Secrets (names only until explicit issuance)",
     argumentHint: "", context: "agent", onSubmit({ openScreen }) { openScreen({ screenId: "env-catalog" }); } });
   client.addSlashCommand({ name: "vault-request", description: "Open a masked credential-entry form; pass only name, kind and purpose",
     argumentHint: '{"name":"EXAMPLE_KEY","kind":"secret","purpose":"Connect the example service"}', context: "agent",

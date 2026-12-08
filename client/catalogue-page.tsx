@@ -1,17 +1,22 @@
-import { ScrollView } from "react-native";
+import { ScrollView, Text } from "react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
+import type { VaultRequest } from "../shared/vault-access";
 import { EnvCatalogue } from "./connectors/env-catalog";
 import { TokensProvider, useUi } from "./connectors/ui";
-import { SPACE } from "./kit";
+import { PageLayout } from "./page-layout";
+import { SPACE } from "./design";
 
-
-export function CataloguePage({ theme, compact, hostId, hostLabel }: {
-  theme: PluginTheme; compact: boolean; hostId: string; hostLabel?: string;
+export function CataloguePage({ theme, compact, hostId, hostLabel, request }: {
+  theme: PluginTheme; compact: boolean; hostId: string; hostLabel?: string; request?: VaultRequest;
 }) {
   const palette = useUi(theme, compact);
   return <TokensProvider value={palette}>
-    <ScrollView contentContainerStyle={{ padding: compact ? SPACE.md : SPACE.section, gap: SPACE.md, width: "100%", maxWidth: 1080, alignSelf: "center" }}>
-      <EnvCatalogue hostId={hostId} hostLabel={hostLabel} showHeading />
-    </ScrollView>
+    <PageLayout compact={compact}>
+      <ScrollView keyboardShouldPersistTaps="handled" style={{ minWidth: 0 }}
+        contentContainerStyle={{ gap: SPACE.row, paddingBottom: SPACE.md }}>
+        {request && <Text style={palette.text.caption}>Request purpose: {request.purpose}</Text>}
+        <EnvCatalogue hostId={hostId} hostLabel={hostLabel} showHeading request={request} />
+      </ScrollView>
+    </PageLayout>
   </TokensProvider>;
 }

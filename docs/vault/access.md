@@ -6,7 +6,7 @@ connection; it does not create a second vault or move encryption keys.
 
 ## Open the catalogue
 
-Open **Tools → Env Catalog**, or select **Open Env Catalog** in Command Center.
+Open **Secrets**, or select **Open Secrets** in Command Center.
 On a paired client, use the native host picker to select the machine that owns the records.
 
 ## Agent workflow

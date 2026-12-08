@@ -82,10 +82,8 @@ export default function contribute(client: PluginClientContext) {
   // A screen and the app's own sidebar row on Paseo 0.11 apps; the surface and sidebar item before.
   // On 0.11 the row also carries a status dot; pressing it opens a quick health check.
   registerMainScreen(client, { id: MAIN_SCREEN, title: "Tools", icon: "Network", Component: Surface, Trailing: makeStatusTrailing(makeQuickHealth(MAIN_SCREEN)) });
-  if (nativeVault) {
-    client.addScreen({ id: "env-catalog", title: "Env Catalog", Component: EnvCatalogueScreen });
-    if (typeof client.addSlashCommand === "function") registerVaultAccessCommands(client);
-  }
+  registerMainScreen(client, { id: "env-catalog", title: "Secrets", icon: "KeyRound", Component: EnvCatalogueScreen });
+  if (nativeVault && typeof client.addSlashCommand === "function") registerVaultAccessCommands(client);
   const layouts = client as unknown as {workspaceLayout?(id:string):{open(target:{panelId:string;params?:{path:string}}):unknown}};
   registerMainScreen(client, { id: "projects", title: "Projects", icon: "Folders",
     Component: props => <Projects key={props.host.id} {...props} openPanel={layouts.workspaceLayout ? (id,panelId,path)=>layouts.workspaceLayout!(id).open({panelId,...(path?{params:{path}}:{})}) : undefined}
@@ -136,7 +134,7 @@ export default function contribute(client: PluginClientContext) {
     keywords: ["tools", "sidebar", "search", "command center", "navigation"],
     onSelect(command) { openMainScreen(command, MAIN_SCREEN, { tab: "enhancements" }); },
   });
-  client.addCommandCenterItem({ id: "open-env-catalog", title: "Open Env Catalog", icon: "KeyRound", context: "global",
+  client.addCommandCenterItem({ id: "open-env-catalog", title: "Open Secrets", icon: "KeyRound", context: "global",
     keywords: ["credentials", "vault", "secrets", "keys", "logins"],
     onSelect(command) { if (nativeVault) openMainScreen(command, "env-catalog"); else openMainScreen(command, MAIN_SCREEN, { tab: "env-catalog" }); } });
   client.addCommandCenterItem({
