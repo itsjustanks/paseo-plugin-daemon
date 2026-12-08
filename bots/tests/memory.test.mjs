@@ -236,6 +236,7 @@ test("invalidates TTL cache when an entry expires, rejects update/merge without 
   assert.equal(cleared.entry.expiresAt, undefined);
 
   // 4. Stale cache invalidates automatically once a short-TTL item expires
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
   const soon = new Date(Date.now() + 30).toISOString();
   await memory.upsert("primary", {
     category: "experience",
@@ -246,7 +247,7 @@ test("invalidates TTL cache when an entry expires, rejects update/merge without 
   }, "bot");
   const beforeExp = await memory.ls("primary");
   assert.equal(beforeExp.categories.find((c) => c.category === "experience")?.count, 1);
-  await new Promise((resolve) => setTimeout(resolve, 60));
+  t.mock.timers.tick(30);
   const afterExp = await memory.ls("primary");
   assert.equal(afterExp.categories.find((c) => c.category === "experience")?.count, 0);
 
