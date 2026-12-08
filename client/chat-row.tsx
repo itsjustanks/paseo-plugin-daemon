@@ -10,6 +10,7 @@ import type { ChatRowData, WorkspaceRowData } from "./chat-sidebar-model";
 import { ChatDisplayDetails, sidebarRowDetails, sidebarRowHeight } from "./chat-display";
 import { defaultSidebarDisplay, type SidebarDisplay, validAvatar } from "../shared/chat-sidebar-preferences";
 import type { ViewProps } from "./sidebar-sdk";
+import { Button } from "./kit";
 import { Sheet } from "./feedback";
 import { ChatContextMenu, type FocusTarget, type MenuAnchor, type MenuAction } from "./chat-context-menu";
 
@@ -175,30 +176,30 @@ export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar,
     {row.kind === "chat" && providerBranch && open &&
       <ProviderChildren item={row.item} view={view} depth={depth} onCount={setProviderCount} />}
     {editing && panel === "actions" && <ChatContextMenu title={title} colors={colors} anchor={anchor} actions={actions} error={error} close={close} />}
-    {editing && panel !== "actions" && <Sheet open title={panel === "rename" ? renameLabel : title} busy={pending} onClose={close}
+    {editing && panel !== "actions" && <Sheet open title={panel === "rename" ? renameLabel : panel === "archive" ? "Archive workspace" : panel === "project" ? "Project avatar" : "Workspace avatar"} busy={pending} onClose={close}
       colors={{ surface: colors.surface1, border: colors.border, foreground: colors.foreground }}>
-      <View style={{ gap: 6, paddingVertical: 8 }}>
+      <View style={{ gap: 16, paddingVertical: 4 }}>
       {panel === "rename" ? <>
         <TextInput accessibilityLabel={workspace ? "Workspace name" : "Chat name"} autoFocus selectTextOnFocus
           value={draft} onChangeText={setDraft} editable={!pending} returnKeyType="done" onSubmitEditing={() => void saveTitle()}
           style={{ minHeight: 44, fontSize: 14, paddingHorizontal: 10, color: colors.foreground, borderWidth: 1, borderColor: colors.border, borderRadius: 8 }} />
-        <View style={{ flexDirection: "row" }}>
-          <RowButton label="Cancel" colors={colors} disabled={pending} press={close} />
-          <RowButton label="Save name" colors={colors} disabled={pending || !draft.trim() || draft.trim() === title} press={() => void saveTitle()} />
+        <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent:"flex-end", gap:8 }}>
+          <Button theme={view.theme} label="Cancel" disabled={pending} onPress={close} />
+          <Button theme={view.theme} primary label="Save name" disabled={pending || !draft.trim() || draft.trim() === title} onPress={() => void saveTitle()} />
         </View>
       </> : panel === "archive" ? <>
         <Text style={{ fontSize: 14, color: colors.foreground }}>Archive {item.workspaceName} on {item.workspace.hostId}? This archives every chat in the workspace. Paseo may remove its worktree.</Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap" }}><RowButton label="Cancel" colors={colors} disabled={pending} press={() => setPanel("actions")} />
-          <RowButton label="Confirm archive" colors={colors} danger disabled={pending} press={() => void act("archive")} /></View>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent:"flex-end", gap:8 }}><Button theme={view.theme} label="Cancel" disabled={pending} onPress={() => setPanel("actions")} />
+          <Button theme={view.theme} label="Confirm archive" danger disabled={pending} onPress={() => void act("archive")} /></View>
       </> : panel === "project" || panel === "workspace" ? <>
         <Text style={{ color: colors.foreground }}>{panel === "project" ? item.project.name : item.workspaceName} avatar</Text>
-        <TextInput accessibilityLabel="Custom avatar" placeholder="Emoji, initials or HTTPS image URL" placeholderTextColor={colors.foregroundMuted} value={draft} onChangeText={setDraft} autoCapitalize="none" maxLength={2048} style={{ minHeight: 44, color: colors.foreground }} />
-        <View style={{ flexDirection: "row" }}><RowButton label="Cancel" colors={colors} disabled={pending} press={() => setPanel("actions")} />
-          <RowButton label={draft.trim() ? "Save avatar" : "Use default"} colors={colors} disabled={pending || !validAvatar(draft.trim())}
-            press={() => void run(() => saveAvatar(avatarKey, draft.trim()), () => close())} /></View>
+        <Text style={{color:colors.foregroundMuted,fontSize:12,lineHeight:18}}>Use up to 6 characters, or an HTTPS image URL.</Text>
+        <TextInput accessibilityLabel="Custom avatar" placeholder="Emoji, initials or HTTPS image URL" placeholderTextColor={colors.foregroundMuted} value={draft} onChangeText={setDraft} autoCapitalize="none" maxLength={2048} style={{ minHeight: 44, paddingHorizontal:12, borderWidth:1, borderColor:colors.border, borderRadius:10, color: colors.foreground }} />
+        <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent:"flex-end", gap:8 }}><Button theme={view.theme} label="Cancel" disabled={pending} onPress={() => setPanel("actions")} />
+          <Button theme={view.theme} primary label={draft.trim() ? "Save avatar" : "Use default"} disabled={pending || !validAvatar(draft.trim())}
+            onPress={() => void run(() => saveAvatar(avatarKey, draft.trim()), () => close())} /></View>
       </> : null}
       {!!error && <Text accessibilityRole="alert" style={{ color: colors.statusDanger }}>{error}</Text>}
-      <RowButton label="Close menu" colors={colors} disabled={pending} press={() => toggleActions(false)} />
       </View>
     </Sheet>}
     {!editing && !!error && <Text accessibilityRole="alert" style={{ color: colors.statusDanger }}>{error}</Text>}

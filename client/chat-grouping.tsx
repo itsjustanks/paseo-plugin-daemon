@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Platform, Pressable, Text, View } from "react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { useSettings, type SettingsState } from "@getpaseo/plugin/client";
 import { SettingsCard, SettingsSection } from "@getpaseo/plugin/client/ui";
@@ -42,13 +42,14 @@ function Choices({ theme, prefs, done }: { theme: PluginTheme; prefs: Preference
     {groupModes.map((mode, i) => {
       const checked = ready.values.group === mode, disabled = ready.saving || saving;
       return <Pressable key={mode} accessibilityRole="radio" accessibilityLabel={mode} accessibilityHint={descriptions[mode]}
+        {...(Platform.OS === "web" ? {onKeyDown:(event:{key:string;repeat?:boolean;preventDefault():void})=>{if(event.key === " " || event.key === "Spacebar"){event.preventDefault();if(!event.repeat && !disabled) void select(mode);}}} : {})}
         aria-checked={checked} aria-disabled={disabled} accessibilityState={{ checked, disabled }} disabled={disabled} onPress={() => { void select(mode); }}
-        style={({ pressed }) => ({ minHeight: 60, paddingVertical: SPACE.row, paddingHorizontal: SPACE.md, gap: SPACE.row,
+        style={({ pressed }) => ({ minHeight: 48, paddingVertical: SPACE.sm, paddingHorizontal: SPACE.md, gap: SPACE.row,
           flexDirection: "row", alignItems: "center", borderTopWidth: i ? 1 : 0, borderColor: c.border,
           backgroundColor: pressed ? c.surface2 : "transparent" })}>
         <View style={{ flex: 1, minWidth: 0, gap: SPACE.xs }}>
-          <Text style={{ ...TYPE.item, color: c.foreground }}>{mode}</Text>
-          <Text style={{ ...TYPE.secondary, color: c.foregroundMuted }}>{descriptions[mode]}</Text>
+          <Text style={{ ...TYPE.control, color: c.foreground }}>{mode}</Text>
+          <Text style={{ ...TYPE.small, color: c.foregroundMuted }}>{descriptions[mode]}</Text>
         </View>
         <View style={{ width: 22, alignItems: "center" }}>{checked && <Icon name="Check" size={18} color={c.accent} />}</View>
       </Pressable>;
@@ -58,11 +59,11 @@ function Choices({ theme, prefs, done }: { theme: PluginTheme; prefs: Preference
 }
 
 export function ChatGroupingSheet({ theme, prefs, close, openTree }: { theme: PluginTheme; prefs: Preferences; close(): void; openTree(): void }) {
-  return <Sheet open title="Group chats by" onClose={close} busy={prefs.saving}
+  return <Sheet open title="Group chats by" onClose={close} busy={prefs.saving} contentContainerStyle={{padding:0,gap:0}}
     colors={{ surface: theme.colors.surface1, border: theme.colors.border, foreground: theme.colors.foreground }}>
     <Choices theme={theme} prefs={prefs} done={close} />
-    <Button theme={theme} label="Browse project hierarchy" icon="FolderTree" onPress={openTree} disabled={prefs.saving} />
-    <Button theme={theme} label="Close" onPress={close} disabled={prefs.saving} />
+    <View style={{padding:16,gap:8}}><Button theme={theme} label="Browse project hierarchy" icon="FolderTree" onPress={openTree} disabled={prefs.saving} />
+    <Button theme={theme} label="Close" onPress={close} disabled={prefs.saving} /></View>
   </Sheet>;
 }
 

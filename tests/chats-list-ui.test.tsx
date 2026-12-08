@@ -31,7 +31,7 @@ vi.mock("react-native",()=>({
   FlatList:(props:any)=>{f.list(props); const {data,renderItem,keyExtractor,ListEmptyComponent}=props;return data.length?data.map((item:any)=><React.Fragment key={keyExtractor(item)}>{renderItem({item})}</React.Fragment>):ListEmptyComponent;},
 }));
 vi.mock("@getpaseo/plugin/client/ui",()=>({Icon:()=>null, ScrollView:"ScrollView",TextInput:"TextInput"}));
-vi.mock("@getpaseo/plugin/client/react-native",()=>({Icon:()=>null}));
+vi.mock("@getpaseo/plugin/client/react-native",()=>({Icon:()=>null,Modal:undefined}));
 vi.mock("../client/chat-sidebar-actions",()=>({applyChatAction:vi.fn(),unreadField:"test.unread"}));
 import {ChatList} from "../client/chat-sidebar";
 it("indexes public parent refs once, preserves sibling navigation, selects empty results and never looks up folded rows",async()=>{
@@ -68,7 +68,7 @@ it("indexes public parent refs once, preserves sibling navigation, selects empty
   }finally{await act(async()=>ui.unmount());}
 });
 
-it("offers only four filters, uses actual sticky indices and opens a real workspace without creating parentage",async()=>{
+it("offers only four filters, uses actual sticky indices and opens a folder manager without creating agents",async()=>{
   const navigation={openAgent:vi.fn(),openWorkspace:vi.fn(),openProject:vi.fn()};
   const base={theme:{colors:{}},active:{agent:null,workspace:null},navigation} as any;
   let ui!:ReactTestRenderer;
@@ -86,14 +86,12 @@ it("offers only four filters, uses actual sticky indices and opens a real worksp
     expect(list.stickyHeaderIndices).toEqual(list.data.flatMap((row:any,i:number)=>row.kind==="section"?[i]:[]));
     expect(list.stickyHeaderIndices).toEqual([0]);
     const press=(label:string)=>ui.root.findByProps({accessibilityLabel:label}).props.onPress();
-    await act(async()=>press("Choose workspace"));
+    await act(async()=>press("Manage chat folders"));
+    expect(ui.root.findByProps({accessibilityLabel:"Folder name"})).toBeTruthy();
     expect(navigation.openProject).not.toHaveBeenCalled();
-    await act(async()=>press("Open workspace Empty child, p, host"));
-    expect(navigation.openWorkspace).toHaveBeenLastCalledWith(f.child);
-    await act(async()=>ui.update(<ChatList view={{...base,active:{agent:f.chat,workspace:null}}} openTree={()=>{}}/>));
-    await act(async()=>press("Open selected workspace"));
-    expect(navigation.openWorkspace).toHaveBeenLastCalledWith(f.root);
-    expect(navigation.openProject).not.toHaveBeenCalled();
+    expect(navigation.openWorkspace).not.toHaveBeenCalled();
+    expect(navigation.openAgent).not.toHaveBeenCalled();
+    await act(async()=>press("Cancel"));
     expect(controls().some(n=>n.props.accessibilityLabel?.startsWith("Lead, Primary chat"))).toBe(false);
     await act(async()=>press("Expand workspace Root"));
     const title=ui.root.findAllByType("Text" as never).find(n=>n.children.includes("Lead"))!;

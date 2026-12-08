@@ -338,6 +338,8 @@ const stub = async (name: string, input: any) => {
   }
   if (name === "daemon-link.processes.log") return { entries: actions };
   if (name === "daemon-link.watch.suggestions") return { suggestions: settings.watchedServices.length || mac ? [] : [{ name: "OmniRoute (AI Router)", url: "http://router.example.test/health", source: "ai-router", why: "The AI Router plugin on this daemon sends every request through it." }] };
+  if (name === "settings.chats-sidebar-folders.read") return {status:"ready",revision:"1",values:JSON.parse(localStorage.getItem("fixture.chat-folders") || '{"folders":[]}')};
+  if (name === "settings.chats-sidebar-folders.write") {localStorage.setItem("fixture.chat-folders",JSON.stringify(input.values));return {status:"saved"};}
   if (name === "settings.chats-sidebar-display.read") return {status:"ready", revision:"1", values: JSON.parse(localStorage.getItem("fixture.chat-display") || '{"group":"Activity","avatars":{}}')};
   if (name === "settings.chats-sidebar-display.write") { localStorage.setItem("fixture.chat-display", JSON.stringify(input.values)); return {status:"saved"}; }
   if (name === "settings.chat-spend-warnings.read") return { status: "ready", revision: String(budgetRevision), values: budgetValues };
@@ -423,12 +425,12 @@ export function Icon({ color, name, size = 24 }: { color: string; name: string; 
   return Glyph ? <Glyph color={color} size={size} aria-hidden /> : null;
 }
 /** Like Paseo's own Modal, a sheet above the page (a portal), so later rows never paint over it. */
-export const Modal = Object.assign(({ children, open, title }: any) => open ? createPortal(<View style={{ position: "fixed" as any, top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", paddingTop: 48, paddingHorizontal: 12, backgroundColor: "rgba(0,0,0,0.35)", zIndex: 10 }}><View style={{ width: "100%", maxWidth: 560, maxHeight: "90vh" as any, overflow: "auto" as any, backgroundColor: params.has("light") ? "#ffffff" : "#1a2029", borderWidth: 1, borderColor: "#8886", borderRadius: 16, boxShadow: "0 12px 40px rgba(0,0,0,0.35)" as any }}><Text style={{ padding: 16, paddingBottom: 0, fontSize: 17, fontWeight: "700", color: params.has("light") ? "#20252d" : "#eef1f6" }}>{title}</Text>{children}</View></View>, document.body) : null, { Content: ({ children }: any) => <View>{children}</View> });
+export const Modal = Object.assign(({ children, open, title }: any) => open ? createPortal(<View style={{ position: "fixed" as any, top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", paddingTop: 48, paddingHorizontal: 12, backgroundColor: "rgba(0,0,0,0.35)", zIndex: 10 }}><View style={{ width: "100%", maxWidth: 560, maxHeight: "90vh" as any, overflow: "auto" as any, backgroundColor: params.has("light") ? "#ffffff" : "#1a2029", borderWidth: 1, borderColor: "#8886", borderRadius: 16, boxShadow: "0 12px 40px rgba(0,0,0,0.35)" as any }}><Text style={{ padding: 16, paddingBottom: 0, fontSize: 17, fontWeight: "700", color: params.has("light") ? "#20252d" : "#eef1f6" }}>{title}</Text>{children}</View></View>, document.body) : null, { Content: ({ children, contentContainerStyle }: any) => <View style={[{padding:24,gap:16},contentContainerStyle]}>{children}</View> });
 /** Settings hook: reads the fixture document through the same stub the pill uses, saves synchronously. */
 export function useSettings(definition?: any) {
   if (definition?.id === "browser-display-preferences") return { status: "ready", values: { captureQuality: "medium", favoritePresetIds: [] }, revision: "1", saving: false, saveError: null, save: async () => true, reload: async () => {}, reset: async () => true };
   const [state, setState] = useState<any>({ status: "loading", saving: false, saveError: null });
-  const id = ["chat-spend-warnings", "agent-instructions", "chats-sidebar-display"].includes(definition?.id) ? definition.id : "hosts";
+  const id = ["chat-spend-warnings", "agent-instructions", "chats-sidebar-display", "chats-sidebar-folders"].includes(definition?.id) ? definition.id : "hosts";
   const load = useCallback(async () => { const result = await stub("settings." + id + ".read", {}); setState({ ...result, saving: false, saveError: null }); }, [id]);
   useEffect(() => { void load(); }, [load]);
   return { ...state, save: async (values: unknown, rev: string) => { await stub("settings." + id + ".write", { revision: rev, values }); await load(); return true; }, reset: async () => true, reload: load };

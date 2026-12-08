@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
-import { ActivityIndicator, Clipboard, Pressable, Text, View, type GestureResponderEvent } from "react-native";
+import { ActivityIndicator, Clipboard, Pressable, Text, View, type GestureResponderEvent, type StyleProp, type ViewStyle } from "react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
 import * as HostRN from "@getpaseo/plugin/client/react-native";
 import { redactSecrets } from "../shared/redaction";
@@ -15,7 +15,7 @@ import { Button, HostIcon, Note, RADIUS, SPACE, TYPE, type Tone } from "./kit";
 export type Message = { text: string; tone: Tone } | null;
 type ToastVariant = "default" | "info" | "success" | "warning" | "error";
 export type ToastApi = { show(message: string, options?: { variant?: ToastVariant; durationMs?: number }): void; error(message: string): void };
-type ModalComponent = ComponentType<{ title: string; icon?: ReactNode; open: boolean; onOpenChange(open: boolean): void; children: ReactNode }> & { Content?: ComponentType<{ children: ReactNode }> };
+type ModalComponent = ComponentType<{ title: string; icon?: ReactNode; open: boolean; onOpenChange(open: boolean): void; children: ReactNode }> & { Content?: ComponentType<{ children: ReactNode; contentContainerStyle?: StyleProp<ViewStyle> }> };
 const host = HostRN as unknown as { useToast?: () => ToastApi; copyText?: (text: string) => Promise<void>; Modal?: ModalComponent };
 
 const isComponent = (value: unknown) => typeof value === "function" || (typeof value === "object" && value !== null);
@@ -150,13 +150,14 @@ export function useOnce(open: boolean, action: () => void): () => void {
  * Force stop and Ask an agent never crash for want of a Modal. `busy` keeps
  * it from being dismissed mid-action.
  */
-export function Sheet({ title, icon, open, busy, onClose, colors, children }: {
+export function Sheet({ title, icon, open, busy, onClose, colors, children, contentContainerStyle }: {
   title: string;
   icon?: ReactNode;
   open: boolean;
   busy?: boolean;
   onClose(): void;
   colors: { surface: string; border: string; foreground: string };
+  contentContainerStyle?: StyleProp<ViewStyle>;
   children: ReactNode;
 }) {
   const HostModal = hostModal();
@@ -164,7 +165,7 @@ export function Sheet({ title, icon, open, busy, onClose, colors, children }: {
     const Content = HostModal.Content;
     return (
       <HostModal title={redactSecrets(title)} icon={icon} open={open} onOpenChange={(next) => { if (!next && !busy) onClose(); }}>
-        {Content ? <Content>{children}</Content> : children}
+        {Content ? <Content contentContainerStyle={contentContainerStyle}>{children}</Content> : children}
       </HostModal>
     );
   }
@@ -175,7 +176,7 @@ export function Sheet({ title, icon, open, busy, onClose, colors, children }: {
         {icon ?? null}
         <Text style={{ ...TYPE.item, color: colors.foreground, flexShrink: 1 }}>{redactSecrets(title)}</Text>
       </View>
-      {children}
+      <View style={{padding: SPACE.card, gap: SPACE.row}}>{children}</View>
     </View>
   );
 }

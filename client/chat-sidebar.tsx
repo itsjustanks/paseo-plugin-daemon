@@ -10,14 +10,16 @@ import { useHosts, useSettings } from "@getpaseo/plugin/client";
 import { ChatRow } from "./chat-row";
 import { applyChatAction, unreadField } from "./chat-sidebar-actions";
 import { ChatGroupingSheet } from "./chat-grouping";
+import { ChatFolderSheet, folderDirectory } from "./chat-folders";
+import { chatFolders } from "../shared/chat-folders";
 import { chatPreferences, defaultSidebarDisplay } from "../shared/chat-sidebar-preferences";
 
 
-export function SidebarAction({ theme, label, icon, onPress, showLabel }: { theme: PluginTheme; label: string; icon: string; onPress(): void; showLabel?: boolean }) {
+export function SidebarAction({ theme, label, icon, onPress, showLabel, displayLabel }: { theme: PluginTheme; label: string; icon: string; onPress(): void; showLabel?: boolean; displayLabel?: string }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => ({
     flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, minWidth: 44, minHeight: 44, paddingHorizontal: 8,
     borderRadius: 22, backgroundColor: pressed ? theme.colors.surface2 : "transparent",
-  })}><Icon name={icon} size={18} color={theme.colors.foreground} />{showLabel && <Text style={{ color: theme.colors.foreground }}>{label}</Text>}</Pressable>;
+  })}><Icon name={icon} size={18} color={theme.colors.foreground} />{showLabel && <Text style={{ color: theme.colors.foreground }}>{displayLabel ?? label}</Text>}</Pressable>;
 }
 
 // Public collection queries carry names and relationships for folded/offscreen chats.
@@ -40,10 +42,12 @@ const workspaceQuery: Parameters<typeof sidebarSdk.useWorkspaces>[0] = {
 
 export function ChatList({ view, openTree, bots }: { view: ViewProps; openTree(): void; bots?: ReactNode }) {
   const { theme } = view, { colors } = theme;
-  const [query, setQuery] = useState(""), [selected, select] = useState("all"), [choosing, choose] = useState(false);
+  const [query, setQuery] = useState(""), [selected, select] = useState("all");
   const [expansions, expand] = useState<ReadonlyMap<string, boolean>>(() => new Map());
   const workspaces = sidebarSdk.useWorkspaces(workspaceQuery), agents = sidebarSdk.useAgents(chatQuery);
   const prefs = useSettings(chatPreferences);
+  const folders = useSettings(chatFolders);
+  const [folderPicker, pickFolder] = useState(false), [folderId, selectFolder] = useState("");
   const hosts = useHosts();
   const [groupPicker, pickGroup] = useState(false), [editing, edit] = useState<string | null>(null);
   const [reordering, setReordering] = useState(false);
@@ -66,10 +70,12 @@ export function ChatList({ view, openTree, bots }: { view: ViewProps; openTree()
   const activeAgent = view.active.agent?.key;
   const activeWorkspace = view.active.workspace?.key ?? directory.items.get(activeAgent ?? "")?.workspace.key;
   const folder = display.showFolders ? selected : "all";
-  const { entries, firstMatch, attention, pinnedRoots } = useMemo(() => workspaceOutline(directory, folder, query, group, expansions, folded, pinnedOrder),
-    [directory, folder, query, group, expansions, folded, pinnedOrder]);
+  const customFolder = folders.status === "ready" ? folders.values.folders?.find(f => f.id === folderId) : undefined;
+  const visibleDirectory = useMemo(() => folderDirectory(directory, customFolder), [directory, customFolder]);
+  const { entries, firstMatch, attention, pinnedRoots } = useMemo(() => workspaceOutline(visibleDirectory, folder, query, group, expansions, folded, pinnedOrder),
+    [visibleDirectory, folder, query, group, expansions, folded, pinnedOrder]);
   async function reorder(source: string, target: string) {
-    if (prefs.status !== "ready" || prefs.saving || reorderInFlight.current) return;
+    if (prefs.status !== "ready" || prefs.saving || reorderInFlight.current || customFolder) return;
     const next = movePinned(pinnedRoots, source, target);
     if (next.every((key,index) => key === pinnedRoots[index])) return;
     reorderInFlight.current = true;
@@ -81,27 +87,9 @@ export function ChatList({ view, openTree, bots }: { view: ViewProps; openTree()
   }
   const tabs = [{ id: "all", name: "All" }, { id: "attention", name: "Attention" }, { id: "pinned", name: "Pinned" }, { id: "unread", name: "Unread" }];
   const stickyHeaders = useMemo(() => entries.flatMap((entry, index) => entry.kind === "section" ? [index] : []), [entries]);
-  // Public navigation cannot open the native composer. Open a real workspace
-  // without implying that navigation creates a chat or assigning parentage.
-  function openWorkspace() {
-    const workspace = activeWorkspace && directory.workspaceItems.get("workspace:" + activeWorkspace);
-    if (workspace) view.navigation.openWorkspace(workspace.workspace);
-    else choose(true);
-  }
-  if (choosing) return <View style={{ flex: 1 }}>
-    <SidebarAction theme={theme} label="Back to chats" icon="ArrowLeft" onPress={() => choose(false)} showLabel />
-    <Text style={{ margin: 12, color: colors.foreground, fontWeight: "600" }}>Open workspace</Text>
-    <Text style={{ marginHorizontal: 12, color: colors.foregroundMuted }}>Start a new chat from the workspace’s native controls.</Text>
-    <FlatList data={[...directory.workspaceItems.values()]} keyExtractor={w => w.key}
-      ListEmptyComponent={<Text style={{ margin: 12, color: colors.foregroundMuted }}>No connected workspaces.</Text>}
-      renderItem={({ item }) => <Pressable accessibilityRole="button" accessibilityLabel={"Open workspace " + item.workspaceName + ", " + item.project.name + ", " + item.workspace.hostId}
-        onPress={() => { choose(false); view.navigation.openWorkspace(item.workspace); }}
-        style={{ paddingHorizontal: 12, minHeight: 44, justifyContent: "center" }}><Text numberOfLines={1} ellipsizeMode="tail" style={{ color: colors.foreground }}>{item.workspaceName}</Text>
-        <Text numberOfLines={1} style={{ fontSize: 11, color: colors.foregroundMuted }}>{item.project.name} · {item.workspace.hostId}</Text></Pressable>} />
-  </View>;
   return <View style={{ flex: 1, minHeight: 0 }}>
     <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 8, paddingTop: 6, gap: 4 }}>
-      <View style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", paddingLeft: 12, borderRadius: 22, borderWidth: 2, borderColor: searchFocused ? colors.accent : "transparent", backgroundColor: colors.surface1 }}>
+      <View style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", paddingLeft: 12, borderRadius: 22, borderWidth: 1, borderColor: searchFocused ? colors.accent : colors.border, backgroundColor: colors.surface1 }}>
         <Icon name="Search" size={15} color={colors.foregroundMuted} />
         <TextInput accessibilityLabel="Search chats" placeholder="Search chats" placeholderTextColor={colors.foregroundMuted} value={query} onChangeText={setQuery}
           returnKeyType="search" onSubmitEditing={() => { const item = firstMatch;
@@ -114,7 +102,7 @@ export function ChatList({ view, openTree, bots }: { view: ViewProps; openTree()
         {!!query && <SidebarAction theme={theme} label="Clear search" icon="X" onPress={() => setQuery("")} />}
       </View>
       <SidebarAction theme={theme} label="Group chats" icon="ListFilter" onPress={() => pickGroup(true)} />
-      <SidebarAction theme={theme} label={activeWorkspace ? "Open selected workspace" : "Choose workspace"} icon="FolderOpen" onPress={openWorkspace} />
+      <SidebarAction theme={theme} label="Manage chat folders" icon="FolderPlus" onPress={() => pickFolder(true)} />
     </View>
     {!!actionError && <Text accessibilityRole="alert" style={{color:colors.statusDanger}}>{actionError}</Text>}
     {groupPicker && <ChatGroupingSheet theme={theme} prefs={prefs} openTree={() => { pickGroup(false); openTree(); }} close={() => pickGroup(false)} />}
@@ -124,6 +112,9 @@ export function ChatList({ view, openTree, bots }: { view: ViewProps; openTree()
         <Text style={{ fontSize: 13, fontWeight: "600", color: t.id === folder ? colors.surface0 : colors.foregroundMuted }}>{t.name}{t.id === "attention" && attention ? "  " + attention : ""}</Text>
       </View></Pressable>)}
     </ScrollView></View>}
+    {folderPicker && <ChatFolderSheet theme={theme} prefs={folders} directory={directory} activeWorkspace={activeWorkspace} selected={folderId} show={id=>{selectFolder(id);select("all");setQuery("");}} close={()=>pickFolder(false)}/>}
+    {customFolder && <View style={{flexDirection:"row",alignItems:"center",paddingHorizontal:12}}><Text numberOfLines={1} style={{flex:1,color:colors.foregroundMuted,fontSize:12}}>Folder: {customFolder.name}</Text><SidebarAction theme={theme} label="Clear folder filter" icon="X" onPress={()=>selectFolder("")}/></View>}
+    {reordering && <Text style={{paddingHorizontal:12,paddingVertical:6,fontSize:12,color:colors.foregroundMuted}}>{customFolder ? "Clear the folder filter to reorder all pinned workspaces." : "Drag the grip to reorder pinned workspaces, or use the up and down buttons."}</Text>}
     {bots}
     <FlatList accessibilityLabel="Chats" keyboardShouldPersistTaps="handled" data={entries} stickyHeaderIndices={display.stickySections ? stickyHeaders : []} removeClippedSubviews={false} keyExtractor={entry => entry.key}
       ListEmptyComponent={<Text style={{ padding: 16, color: colors.foregroundMuted }}>{query.trim() ? "No matching chats." : folder === "attention" ? "You’re all caught up." : "No chats in this folder."}</Text>}
@@ -138,13 +129,13 @@ export function ChatList({ view, openTree, bots }: { view: ViewProps; openTree()
         <Icon name={!query.trim() && folded.has(row.key) ? "ChevronRight" : "ChevronDown"} size={15} color={colors.foregroundMuted} />
       </Pressable>
         {group === "Activity" && row.title === "Pinned" && <SidebarAction theme={theme}
-          label={reordering ? "Finish reordering pinned" : "Reorder pinned"} icon={reordering ? "Check" : "ArrowDownUp"}
+          showLabel displayLabel={reordering ? "Done" : "Reorder"} label={reordering ? "Finish reordering pinned" : "Reorder pinned"} icon={reordering ? "Check" : "ArrowDownUp"}
           onPress={() => { setReordering(value => !value); fold(previous => { const next = new Set(previous); next.delete(row.key); return next; }); }} />}
       </View> :
         (() => {
           const content = <ChatRow display={display} row={row} view={view} avatars={avatars} saveAvatar={saveAvatar} editing={editing === row.key} edit={open => edit(open ? row.key : null)} toggle={() => expand(previous => new Map(previous).set(row.key, !row.open))} />;
           return reordering && group === "Activity" && row.depth === 0 && pinnedRoots.includes(row.key)
-            ? <PinnedReorder id={row.key} label={row.item.title} order={pinnedRoots} theme={theme} disabled={prefs.status !== "ready" || prefs.saving || !!query.trim() || (folder !== "all" && folder !== "pinned")}
+            ? <PinnedReorder id={row.key} label={row.item.title} order={pinnedRoots} theme={theme} disabled={prefs.status !== "ready" || prefs.saving || !!customFolder || !!query.trim() || (folder !== "all" && folder !== "pinned")}
                 measurements={measurements.current} move={(source,target) => { void reorder(source,target); }}>{content}</PinnedReorder>
             : content;
         })()} />

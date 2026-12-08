@@ -46,14 +46,14 @@ export function PinnedReorder({ id, label = id, order, theme, disabled, move, me
     style={{minWidth:44,minHeight:44,alignItems:"center",justifyContent:"center",opacity:disabled || !order[index+direction] ? 0.35 : 1}}>
     <Text style={{color:theme.colors.foreground}}>{direction < 0 ? "↑" : "↓"}</Text>
   </Pressable>;
-  const handle = <View {...(Platform.OS !== "web" ? responder.panHandlers : {})} accessibilityLabel={`Drag pinned: ${label}`}
+  const handle = <View {...(Platform.OS !== "web" ? responder.panHandlers : {})} accessibilityLabel={`Drag pinned: ${label}`} accessibilityHint="Drag to a pinned workspace, or use the adjacent move buttons."
     style={{minWidth:44,minHeight:44,alignItems:"center",justifyContent:"center"}}><Text style={{color:theme.colors.foregroundMuted}}>⠿</Text></View>;
   const controls = <View style={{flexDirection:"row",alignItems:"center"}}>
     {Platform.OS === "web" ? createElement("div", {
       draggable: !disabled, "aria-label": `Drag pinned: ${label}`,
       onDragStart: (event: DragEvent) => { event.dataTransfer.setData(dragType,id); event.dataTransfer.effectAllowed="move"; event.stopPropagation(); },
     }, handle) : handle}
-    <Text style={{flex:1,color:theme.colors.foregroundMuted,fontSize:11}}>Pinned position {index+1} of {order.length}</Text>
+    <Text style={{flex:1,color:theme.colors.foregroundMuted,fontSize:11}}>Drag to reorder · {index+1} of {order.length}</Text>
     {control(-1)}{control(1)}
   </View>;
   const content = <View ref={container} onLayout={measure}>{children}{controls}</View>;
