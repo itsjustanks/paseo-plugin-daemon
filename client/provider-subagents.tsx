@@ -56,7 +56,7 @@ export function useNativeSession(item: ChatItem | undefined, refreshKey: boolean
       const handle=getPaseoClient(item.ref.hostId).agents.ref(item.ref.id);
       const current=handle.current(); if(current) accept(current);
       unsubscribe=handle.subscribe(update=>{if(update.kind === "upsert") accept(update.agent);});
-      void handle.refresh().then(result=>{if(result?.agent) accept(result.agent);}).catch(()=>{if(active)setState(previous=>({...previous,key:item.key,error:"Session details are unavailable on this host."}));});
+      if (refreshKey || !current) void handle.refresh().then(result=>{if(result?.agent) accept(result.agent);}).catch(()=>{if(active)setState(previous=>({...previous,key:item.key,error:"Session details are unavailable on this host."}));});
     } catch { setState({key:item.key,error:"Session details are unavailable on this host."}); }
     return ()=>{active=false;unsubscribe?.();};
   },[item?.key,item?.workspace.id,refreshKey]);
