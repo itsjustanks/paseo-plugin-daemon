@@ -30,7 +30,9 @@ export function useRpc(contract: { name: string }) {
         const to=destination.split("/").slice(0,-1).join("/"),leaf=destination.split("/").pop();
         if((entries[to]??[]).some(item=>item.name===leaf))throw Error("A file or folder already uses the destination. Nothing was moved.");
         const item=(entries[parent]??[]).find(item=>item.name===name);if(!item)throw Error("Fixture source missing");
-        entries[parent]=entries[parent].filter(item=>item!==item);entries[to]=[...(entries[to]??[]),{...item,name:leaf}];return {path:destination};
+        entries[parent] = entries[parent].filter(sibling => sibling !== item);
+        entries[to] = [...(entries[to] ?? []), { ...item, name: leaf }];
+        return { path: destination };
       }
       case "daemon-link.projects.file": return { text: edits.get(path) ?? (path.endsWith(".md") ? "# Superpowers\n\nTools for your projects, files and workspaces.\n" : `// ${path}\nimport { useState } from "react";\n\nexport function Explorer() {\n  const [expanded, setExpanded] = useState(true);\n  return expanded;\n}\n`), bytes: 240, truncated: false, revision: "a".repeat(64) };
       case "daemon-link.projects.search": return { paths: Object.entries(entries).flatMap(([parent, files]) => files.filter(item => item.kind === "file").map(item => parent ? `${parent}/${item.name}` : item.name)).filter(path => path.includes(input.query)), partial: false };
