@@ -544,6 +544,9 @@ test("the mounted shelf follows saved profile and native chat changes without po
   try {
     await act(async()=>{ui=create(createElement(QueryClientProvider,{client},createElement(AssistantSidebar,{theme,layout:layouts,host:{id:"host",label:"Host"},openScreen(){},navigateAgent(){}})));});
     assert.deepEqual(shelfLabels(),["Ally"]);assert.equal(activityLabels().length,1);
+    const openButton = ui.root.find(node => node.type === "button" && node.props["aria-label"] === "Ally");
+    assert.equal(openButton.findAll(node => node.type === "span" && node.props["aria-label"] === activityLabels()[0]).length, 1);
+    assert.equal(openButton.findAll(node => node.type === "button" && node !== openButton).length, 0);
     const first=activityLabels()[0];
     await act(async()=>{agentUpdated="2026-12-03T11:00:00Z";publishNative();});
     assert.equal(activityLabels()[0],first); // native activity takes precedence

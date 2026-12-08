@@ -3,7 +3,7 @@
   "description": "Paseo tools for machines, workspaces, connectors, skills and memories.",
   "private": true,
   "type": "module",
-  "version": "0.24.4",
+  "version": "0.24.5",
   "license": "MIT",
   "repository": {
     "type": "git",
