@@ -56,21 +56,32 @@ function AiPluginsContent({ host, theme, layout, open, search, setSearch }: Dire
   const c = theme.colors, type = typeForLayout(layout.compact);
   const attention = items.filter(item => pluginAttention(item.scope) === "Needs attention").length;
   const disabled = items.filter(item => pluginAttention(item.scope) === "Disabled").length;
+  const count = `${items.length} ${items.length === 1 ? "plugin" : "plugins"}`;
+  const incomplete = Boolean(plugins.data?.unavailable.length);
+  const inventory = plugins.isPending ? "Checking accounts…" : plugins.isError
+    ? plugins.data ? `${items.length} last reported · refresh unavailable` : "Inventory unavailable"
+    : incomplete ? items.length ? `${items.length} reported · incomplete` : "Inventory incomplete" : count;
   return <View testID="ai-plugins-content" onLayout={event => setContentWidth(event.nativeEvent.layout.width)} style={{ flex: 1, minHeight: 0, minWidth: 0, gap: SPACE.row }}>
-    <PageHeading title="AI plugins" compact={layout.compact} colors={{fg:c.foreground,muted:c.foregroundMuted,border:c.border}} caption={host.label} />
-    <Text style={{...type.secondary,color:c.foregroundMuted}}>Extensions installed in this host’s AI provider accounts. Paseo host plugins are managed separately in Tools.</Text>
-    <Link theme={theme} label="Tools → Recommended Paseo plugins" onPress={()=>open("daemon-link",{tab:"recommended"})} />
-    <View style={{ flexDirection:"row", flexWrap:"wrap", gap:SPACE.sm, alignItems:"center" }}>
-      <Text style={{ ...type.secondary, color:c.foregroundMuted }}>{plugins.isPending ? "Checking provider accounts…" : `${items.length} AI ${items.length === 1 ? "plugin" : "plugins"}`}</Text>
-      {!!disabled && <Chip theme={theme} label={`${disabled} disabled`} />}
-      {!!attention && <Chip theme={theme} label={`${attention} need attention`} tone="warning" />}
-    </View>
+    <PageHeading title="AI plugins" compact={layout.compact} colors={{fg:c.foreground,muted:c.foregroundMuted,border:c.border}}
+      caption={`${host.label} · ${inventory}`} />
     <Field theme={theme} placeholder="Search AI plugins" value={search} onChangeText={setSearch} />
+    {(disabled > 0 || attention > 0) && <View style={{ flexDirection:"row", flexWrap:"wrap", gap:SPACE.sm, alignItems:"center" }}>
+      {!!disabled && <Chip theme={theme} label={`${disabled} disabled`} />}
+      {!!attention && <Chip theme={theme} label={`${attention} ${attention === 1 ? "needs" : "need"} attention`} tone="warning" />}
+    </View>}
     {!!plugins.data?.unavailable.length && <Text accessibilityRole="alert" style={{...type.secondary,color:c.statusWarning}}>Couldn’t read plugins for {plugins.data.unavailable.join(", ")}. Inventory may be incomplete.</Text>}
     {plugins.isError && <View style={{ gap:SPACE.sm }}><Text accessibilityRole="alert" style={{...type.secondary,color:c.foregroundMuted}}>Couldn’t load AI plugins.</Text><Button theme={theme} label="Retry AI plugins" onPress={() => {void plugins.refetch();}} /></View>}
     <FlatList keyboardShouldPersistTaps="handled" data={shown} keyExtractor={item => item.key}
-      ListHeaderComponent={!stacked && shown.length ? <View style={{flexDirection:"row",padding:SPACE.sm,backgroundColor:c.surface1,borderBottomWidth:1,borderColor:c.border}}><Text style={{...type.secondary,color:c.foregroundMuted,flex:1}}>Plugin</Text><Text style={{...type.secondary,color:c.foregroundMuted,width:220}}>Provider state</Text></View> : null}
-      ListEmptyComponent={<Text style={{...type.body,color:c.foregroundMuted}}>{plugins.isPending ? "Loading AI plugins…" : plugins.isError ? "Inventory unavailable." : search.trim() ? "No matching AI plugins." : "No AI plugins found in this host’s provider accounts."}</Text>}
+      ListHeaderComponent={!stacked && shown.length ? <View style={{flexDirection:"row",alignItems:"center",gap:SPACE.row,paddingVertical:SPACE.sm,backgroundColor:c.surface1,borderBottomWidth:1,borderColor:c.border}}>
+        {HostIcon && <View style={{width:18}} />}
+        <Text style={{...type.secondary,color:c.foregroundMuted,flex:1}}>Plugin</Text>
+        <Text style={{...type.secondary,color:c.foregroundMuted,width:220}}>Provider state</Text>
+        {HostIcon && <View style={{width:16}} />}
+      </View> : null}
+      ListFooterComponent={<View style={{paddingVertical:SPACE.md}}>
+        <Link theme={theme} label="Tools → Recommended Paseo plugins" onPress={()=>open("daemon-link",{tab:"recommended"})} />
+      </View>}
+      ListEmptyComponent={<Text style={{...type.body,color:c.foregroundMuted}}>{plugins.isPending ? "Loading AI plugins…" : plugins.isError ? "Inventory unavailable." : incomplete ? "Some provider accounts could not be read." : search.trim() ? "No matching AI plugins." : "No AI plugins found in this host’s provider accounts."}</Text>}
       renderItem={({item}) => {
         const isOpen = expanded === item.key, badge = pluginAttention(item.scope);
         return <Pressable accessibilityRole="button" accessibilityLabel={item.name + (badge ? ", " + badge : "")}
