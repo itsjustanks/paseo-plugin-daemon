@@ -47,3 +47,16 @@ it("registers the public RPC and resolves only the requested registered project"
  await expect(handler({projectId:"missing",path:"",name:"nope"},context)).rejects.toThrow("unavailable");
  expect(await readdir(first)).toEqual([]);
 });
+
+it("blocks creation in Git metadata and recovery paths without side effects", async () => {
+ const root = await temporary();
+ await mkdir(join(root,".git")); await mkdir(join(root,".memories-backup"));
+ for (const create of [createProjectFile, createProjectFolder]) {
+   for (const parent of [".git", ".memories-backup"])
+     await expect(create(root,parent,"payload")).rejects.toThrow("metadata");
+   for (const name of [".GIT", ".MEMORIES-BACKUP"])
+     await expect(create(root,"",name)).rejects.toThrow("metadata");
+ }
+ expect(await readdir(join(root,".git"))).toEqual([]);
+ expect(await readdir(join(root,".memories-backup"))).toEqual([]);
+});

@@ -59,7 +59,7 @@ export function MachineSetup({ theme, layout, host, agentId, openCopy, openModal
           {(!metadata || selection === undefined) ? <Note theme={theme}>Machine selection is unavailable. Check the Machine picker in this chat.</Note>
           : peer ? <Card flush theme={theme} title={peer.name} subtitle={peer.workspace?.name ?? "Choose a destination workspace"} icon="Monitor">
             <Meta theme={theme}>Commands run in the existing folder on this computer. Changes you make here stay here until you transfer them.</Meta>
-            {!peer.workspace ? <Note theme={theme}>Choose Remote workspace beside the composer.</Note>
+            {!peer.workspace ? <Note theme={theme}>Choose Chat checkout beside the composer. This must be an existing workspace on the destination; selecting a machine does not create a project.</Note>
             : destination.isError ? <Note theme={theme}>Couldn’t read the destination. Check that it’s online, paired and running the current Tools plugin.</Note>
             : destination.data ? <>
               <CheckoutDetails theme={theme} checkout={destination.data} />

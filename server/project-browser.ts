@@ -67,6 +67,9 @@ async function creationTarget(root: string, parent: string, name: string, kind: 
   const leaf = name.trim();
   if (!leaf || leaf === "." || leaf === ".." || /[/\\\x00-\x1f]/u.test(leaf) || Buffer.byteLength(leaf) > 255)
     throw Error(`Enter one ${kind} name without path separators.`);
+  // Creation, like edits, must never modify Git internals or recovery copies.
+  if ([...parent.split(/[/\\]/), leaf].some(part => [".git", ".memories-backup"].includes(part.toLowerCase())))
+    throw Error("Choose a project path outside Git metadata and backups.");
   const directory = await resolveTarget(root, parent);
   if (!(await lstat(directory)).isDirectory()) throw Error("Choose a project folder.");
   return { filename: join(directory, leaf), path: parent ? parent + "/" + leaf : leaf };
@@ -114,8 +117,18 @@ export async function listDirectory(
         a.name.localeCompare(b.name) ||
         (a.name < b.name ? -1 : Number(a.name > b.name))
     );
+  const page = await Promise.all(entries.slice(offset, offset + PAGE).map(async entry => {
+    if (entry.kind !== "file") return entry;
+    try {
+      // Metadata only, never follow a link; stat only this bounded page.
+      const info = await lstat(join(directory, entry.name));
+      if (info.isFile()) return { ...entry, bytes: info.size };
+    } catch { /* A concurrently removed entry remains visible until refresh. */ }
+    return entry;
+  }));
+  await resolveTarget(root, path);
   return {
-    entries: entries.slice(offset, offset + PAGE),
+    entries: page,
     total: entries.length,
     next: offset + PAGE < entries.length ? offset + PAGE : null,
   };

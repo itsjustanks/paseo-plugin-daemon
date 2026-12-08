@@ -2,8 +2,8 @@
 
 import { settingsRoutes, type SettingsRoute } from "./settings-routes";
 
-export const TAB_LABELS: Record<TabId, string> = { overview: "Overview", host: "Host", usage: "Usage", processes: "Processes", workspaces: "Storage", connections: "Machines", connectors: "Connectors", skills: "Skills", memories: "Memories", instructions: "Agent instructions", help: "Help", enhancements: "Enhancements", recommended: "Recommended plugins", zerosub: "ZeroSub", settings: "Settings" };
-export const TAB_IDS = ["overview", "host", "processes", "usage", "workspaces", "connections", "connectors", "zerosub", "skills", "memories", "instructions", "help", "enhancements", "recommended", "settings"] as const;
+export const TAB_LABELS: Record<TabId, string> = { overview: "Overview", host: "Host", usage: "Usage", processes: "Processes", workspaces: "Storage", connections: "Machines", connectors: "Connectors", "env-catalog": "Env Catalog", skills: "Skills", memories: "Memories", instructions: "Agent instructions", help: "Help", enhancements: "Enhancements", recommended: "Recommended plugins", zerosub: "ZeroSub", settings: "Settings" };
+export const TAB_IDS = ["overview", "host", "processes", "usage", "workspaces", "connections", "connectors", "env-catalog", "zerosub", "skills", "memories", "instructions", "help", "enhancements", "recommended", "settings"] as const;
 export type TabId = (typeof TAB_IDS)[number];
 
 /** The fold-outs that an old tab id or a button can open: on Dev servers, and (0.12.1) Project Sync on Overview. */

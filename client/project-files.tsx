@@ -11,15 +11,16 @@ import { useOptionalPaseo } from "./ask";
 import { listConnectorWorkspaces } from "./workspace-tree";
 import { Sheet } from "./feedback";
 import { ExplorerBranch, moveTreeFocus } from "./explorer/tree";
+import { NativeProjectFiles } from "./explorer/native-files";
 import { ExplorerEditor } from "./explorer/editor";
 import { closeFile, fileIcon, fileName, filesKey, openFile, recall, remember, ancestors } from "./explorer/state";
 
-type Props = { theme: PluginTheme; project: BrowserProject; hostId: string; openPanel?(workspaceId: string, panelId: string, path?: string): void };
+type Props = { theme: PluginTheme; project: BrowserProject; hostId: string; navigateWorkspace?(workspaceId: string): void; openPanel?(workspaceId: string, panelId: string, path?: string): void };
 // Remount on host/project/root changes. No old file, folder or draft crosses project scope.
 export function ProjectFiles(props: Props) {
   return <ProjectExplorer key={JSON.stringify([props.hostId, props.project.id, props.project.root])} {...props} />;
 }
-function ProjectExplorer({ theme, project, hostId, openPanel }: Props) {
+function ProjectExplorer({ theme, project, hostId, openPanel, navigateWorkspace }: Props) {
   const base = filesKey(hostId, project.id, project.root), scope = JSON.stringify(base);
   const [state, setState] = useState(() => recall(scope));
   const [status, setStatus] = useState<Record<string, { dirty: boolean; busy: boolean }>>({});
@@ -35,7 +36,7 @@ function ProjectExplorer({ theme, project, hostId, openPanel }: Props) {
   useEffect(() => { remember(scope, state); }, [scope, state]);
   useEffect(() => { const timer = setTimeout(() => setQuery(input.trim()), 220); return () => clearTimeout(timer); }, [input]);
   const matches = useQuery({ queryKey: [...base, "search", query], queryFn: () => search({ projectId: project.id, query }), enabled: !!query });
-  const workspaces = useQuery({ queryKey: ["daemon-link", hostId, "connector-workspaces"], queryFn: () => listConnectorWorkspaces(api!), enabled: !!api && !!openPanel });
+  const workspaces = useQuery({ queryKey: ["daemon-link", hostId, "connector-workspaces"], queryFn: () => listConnectorWorkspaces(api!), enabled: !!api && (!!openPanel || !!navigateWorkspace) });
   const workspace = workspaces.data?.find(row => row.projectId === project.id && row.directory === project.root);
   function open(path: string) {
     setState(previous => openFile(previous, path)); setReveal(path); setShowEditor(true); setInput(""); setQuery("");
@@ -57,13 +58,15 @@ function ProjectExplorer({ theme, project, hostId, openPanel }: Props) {
           <Button theme={theme} label="New file" icon="FilePlus" onPress={() => setCreating({ path: state.selected, kind: "file" })} />
           <Button theme={theme} label="New folder" icon="FolderPlus" onPress={() => setCreating({ path: state.selected, kind: "folder" })} />
           </View>
+          {workspace && navigateWorkspace && <NativeProjectFiles theme={theme} workspaceId={workspace.id}
+            reveal={state.active ?? state.selected} navigate={() => navigateWorkspace(workspace.id)} report={setNotice} />}
         </View>
         <TextInput value={input} onChangeText={setInput} accessibilityLabel="Search project files" placeholder="Search files…"
           autoCapitalize="none" autoCorrect={false} maxLength={256} placeholderTextColor={theme.colors.foregroundMuted}
           style={{ minHeight: 36, color: theme.colors.foreground, borderWidth: 1, borderRadius: 6, borderColor: theme.colors.border, paddingHorizontal: 8 }} />
         {creating !== null && <View style={{ gap: SPACE.sm }}>
           <Meta theme={theme}>New {creating.kind} in {creating.path || project.name}</Meta>
-          <ProjectFolderForm key={`${creating.kind}:${creating.path}`} {...(creating.kind === "file" ? { kind: "file" as const } : {})} theme={theme} projectId={project.id} parent={creating.path} close={() => setCreating(null)} created={path => {
+          <ProjectFolderForm key={`${creating.kind}:${creating.path}`} kind={creating.kind} theme={theme} projectId={project.id} parent={creating.path} close={() => setCreating(null)} created={path => {
             setCreating(null); setNotice("Created " + path); setReveal(path);
             if (creating.kind === "file") { setNewFile(path); open(path); void cache.invalidateQueries({ queryKey: base }); return; }
             setState(previous => ({ ...previous, selected: path, expanded: [...new Set([...previous.expanded, ...ancestors(path), path])] }));

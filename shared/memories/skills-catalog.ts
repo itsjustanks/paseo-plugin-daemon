@@ -35,6 +35,8 @@ const ANTHROPIC = { publisher: "Anthropic", owner: "anthropics", repo: "skills",
 const SUPERPOWERS = { publisher: "Superpowers (Jesse Vincent)", owner: "obra", repo: "superpowers", commit: "8ca22dba9a94f28898bbce59f2537ff4d87c747d", license: "MIT" } as const;
 
 export const CATALOG: readonly CatalogEntry[] = [
+  // Selected from skills.sh and reviewed on 2026-12-08: one non-executable Markdown file.
+  { id: "find-skills", title: "Find agent skills", blurb: "Discover relevant agent skills and review their sources before installing.", publisher: "Vercel", owner: "vercel-labs", repo: "skills", commit: "fc1cc73bceaeba2ffa1d1d8f8a0096663f504c6b", path: "skills/find-skills", tree: "76a98a285cb0434f3d39e1a873823556330e398b", license: "MIT", files: 1, scripts: false },
   { id: "test-driven-development", title: "Test first", blurb: "Writes a failing test first, then the code that makes it pass, for every feature and fix.", ...SUPERPOWERS, path: "skills/test-driven-development", tree: "847144cf0824095922c0d4875648b9fa74877e1a", files: 2, scripts: false },
   { id: "writing-plans", title: "Plan before coding", blurb: "Turns a request into a short step-by-step plan before any code is touched.", ...SUPERPOWERS, path: "skills/writing-plans", tree: "cc97fa00eb2ccd4f283e34eb2ba06a48e1e679f7", files: 1, scripts: false },
   { id: "verification-before-completion", title: "Check before saying done", blurb: "Runs the checks and reads their output before claiming anything works.", ...SUPERPOWERS, path: "skills/verification-before-completion", tree: "a4cb0b69aaefeab540947a7f1642bdaad810e37a", files: 1, scripts: false },

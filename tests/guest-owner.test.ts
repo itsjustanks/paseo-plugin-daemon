@@ -77,3 +77,24 @@ it("sends only after owner approval to the original chat and handles ambiguous d
     expect(send).toHaveBeenCalledTimes(2);
   } finally { await close(); }
 });
+
+it("shares only explicit live selections and revokes the parent link when a selected child closes",async()=>{
+  const handlers=new Map<string,Function>(),hooks=new Map<string,Function>();
+  const reader=vi.fn(async(_root:string,selected:unknown)=>({targets:[],chats:selected ? [{title:"Synthetic selected chat",status:"running",messages:[{role:"assistant",text:"Fixture reply"}]}] : []}));
+  const close=registerGuestViews({handle:(r:{name:string},fn:Function)=>handlers.set(r.name,fn),on:(name:string,fn:Function)=>{hooks.set(name,fn);return()=>{};}} as never,reader);
+  const refresh=vi.fn(async()=>({agent:{workspaceId:"fixture",archivedAt:null}}));
+  const context={paseo:{agents:{ref:()=>({address:{serverId:"fixture-host"},refresh})}}};
+  try {
+    await handlers.get(guestCreate.name)!({agentId:"root",pin:"112233",live:true,targets:[{kind:"native",id:"selected-child"}]},context);
+    expect(reader).toHaveBeenCalledWith("root",[{kind:"native",id:"selected-child"}],"fixture-host");
+    const base="http://localhost:"+captured.port;
+    expect((await fetch(base+"/updates")).status).toBe(403);expect(reader).toHaveBeenCalledTimes(1);
+    const login=await fetch(base+"/login",{method:"POST",headers:{origin:base,"content-type":"application/x-www-form-urlencoded"},body:"pin=112233",redirect:"manual"});
+    const cookie=login.headers.get("set-cookie")!.split(";")[0];
+    await fetch(base+"/updates",{headers:{cookie}});await new Promise(resolve=>setTimeout(resolve,5));
+    const data=await (await fetch(base+"/updates",{headers:{cookie}})).text();expect(data).toContain("Fixture reply");
+    expect(handlers.get(guestStatus.name)!({agentId:"root"}).live).toBe(true);
+    await hooks.get("agent.archived")!({agent:{id:"selected-child"}});
+    expect(handlers.get(guestStatus.name)!({agentId:"root"}).active).toBe(false);
+  }finally{await close();}
+});

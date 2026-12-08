@@ -6,7 +6,7 @@ import { TAB_IDS, resolveTab, TAB_LABELS } from "../shared/tabs";
 
 describe("Hosts tabs (0.11.0)", () => {
   it("lists named tabs, in the order people come to do things", () => {
-    expect(TAB_IDS).toEqual(["overview", "host", "processes", "usage", "workspaces", "connections", "connectors", "zerosub", "skills", "memories", "instructions", "help", "enhancements", "recommended", "settings"]);
+    expect(TAB_IDS).toEqual(["overview", "host", "processes", "usage", "workspaces", "connections", "connectors", "env-catalog", "zerosub", "skills", "memories", "instructions", "help", "enhancements", "recommended", "settings"]);
     expect(resolveTab("burn")).toEqual({ tab: "usage", fold: null });
   });
 
@@ -37,7 +37,7 @@ describe("Hosts tabs (0.11.0)", () => {
   });
 
   it("names the header after the tab", () => {
-    expect(TAB_IDS.map(id => TAB_LABELS[id])).toEqual(["Overview", "Host", "Processes", "Usage", "Storage", "Machines", "Connectors", "ZeroSub", "Skills", "Memories", "Agent instructions", "Help", "Enhancements", "Recommended plugins", "Settings"]);
+    expect(TAB_IDS.map(id => TAB_LABELS[id])).toEqual(["Overview", "Host", "Processes", "Usage", "Storage", "Machines", "Connectors", "Env Catalog", "ZeroSub", "Skills", "Memories", "Agent instructions", "Help", "Enhancements", "Recommended plugins", "Settings"]);
     expect(resolveTab("machines")).toEqual({ tab: "connections", fold: null });
     expect(resolveTab("cross-daemon")).toEqual({ tab: "connections", fold: null });
     // 0.14.0: old links to Dev servers land on Workspaces.

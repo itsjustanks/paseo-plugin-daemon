@@ -1,3 +1,4 @@
+import { openExternal } from "../web";
 import { useRpc } from "@getpaseo/plugin/client";
 import React, { useState } from "react";
 import type { z } from "zod";
@@ -107,6 +108,13 @@ export function AddSkill({ hostId, mode, onMode, onOpen, compact }: { hostId: st
   if (shown) return <PreviewCard preview={shown} busy={busy} confirmed={confirmed} onConfirmed={setConfirmed} onAdd={() => void confirm()} onBack={back} onPick={(link) => void check({ kind: "github", link })} error={error} />;
   return (
     <>
+      <Card title="Discover skills" icon="Search">
+        <Meta>Browse and search the full skills.sh catalogue. Choose a skill, then copy its GitHub folder link here to preview its files and installation targets before adding it.</Meta>
+        <View style={{flexDirection:"row",flexWrap:"wrap",gap:t.space.sm}}>
+          <Button label="Browse and search skills.sh" icon="ExternalLink" onPress={() => { void openExternal("https://skills.sh/").catch(() => setError("Couldn’t open skills.sh. Open https://skills.sh/ in your browser.")); }} />
+          <Button label="Preview a selected skill" icon="PackagePlus" onPress={() => onMode("github")} />
+        </View>
+      </Card>
       <Segmented<AddMode> options={(["catalog", "github", "write"] as const).map((value) => ({ value, label: S.add.modes[value]! }))} value={mode} onChange={onMode} />
       {error ? <Notice tone="error"><Text style={t.text.body}>{error}</Text></Notice> : null}
       {mode === "catalog" ? <CatalogList hostId={hostId} busy={busy ? source?.id ?? null : null} onPreview={(id, kind = "catalog") => void check({ kind, id })} compact={Boolean(compact)} /> : null}
@@ -175,7 +183,7 @@ function GithubForm({ busy, onPreview }: { busy: boolean; onPreview: (link: stri
       <View style={{ flexDirection: "row" }}>
         <Button label={S.add.preview} variant="primary" loading={busy} disabled={!link.trim()} onPress={() => onPreview(link.trim())} />
       </View>
-      <Meta>{t.compact ? "" : "Only public github.com folders. Nothing is added until you confirm."}</Meta>
+      <Meta>{"Paste the selected skill’s public GitHub folder link, not its skills.sh page or a shell command. Repositories with several skills need the specific folder. Nothing is added until you preview and confirm."}</Meta>
     </Card>
   );
 }

@@ -139,7 +139,7 @@ test("file kinds, safe paths, plan hashes and cleaned text", () => {
 });
 
 test("the curated list is pinned and consistent", () => {
-  assert.ok(CATALOG.length >= 6 && CATALOG.length <= 10);
+  assert.equal(CATALOG.length, 11);
   const ids = new Set<string>();
   for (const entry of CATALOG) {
     assert.match(entry.commit, /^[0-9a-f]{40}$/);

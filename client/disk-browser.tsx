@@ -5,6 +5,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { diskBrowseRoots, diskBrowseList, diskBrowseMeasure, diskBrowseStatus, diskBrowseCancel, type BrowserJob } from "../shared/disk-browser";
 import { useCopy } from "./feedback";
 import { diskCard } from "../shared/disk-card";
+import { StorageReclaim } from "./storage-reclaim";
 import { DiskRecords } from "./disk-records";
 import { DetailField } from "./detail-controls";
 import { Button, Section, useTokens } from "./ui";
@@ -14,6 +15,7 @@ export function DiskBrowserSection({ hostId, initiallyOpen = false }: { hostId: 
   const copy = useCopy();
   const [open, setOpen] = useState(initiallyOpen), [path, setPath] = useState(""), [draft, setDraft] = useState("");
   const [offset, setOffset] = useState(0);
+  const [rootNote, setRootNote] = useState("");
   const [history, setHistory] = useState<string[]>([]);
   const [job, setJob] = useState<BrowserJob | null>(null);
   const rootsRpc = useRpc(diskBrowseRoots), listRpc = useRpc(diskBrowseList), measureRpc = useRpc(diskBrowseMeasure), statusRpc = useRpc(diskBrowseStatus), cancelRpc = useRpc(diskBrowseCancel);
@@ -29,10 +31,11 @@ export function DiskBrowserSection({ hostId, initiallyOpen = false }: { hostId: 
   const rows = (measured && (measured.entries.length > 0 || measured.phase !== "running") ? measured.entries : listing.data?.entries) ?? [];
 
   return <Section title="Host disk browser">
-    <Text style={t.text.caption}>Browse outside projects using this host’s normal permissions. Metadata only; no file contents or deletion.</Text>
+    <Text style={t.text.caption}>Browse outside projects using this host’s normal permissions. Inspection reads metadata only, never file contents. Reclaim uses the separate owned-policy review below.</Text>
     <Button label={open ? "Hide disk browser" : "Browse host disk"} onPress={() => setOpen(!open)} />
     {open && <>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{roots.data?.map(root => <Button key={root.label} label={root.label} onPress={() => navigate(root.path)} />)}</View>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{roots.data?.map(root => <Button key={root.label} label={root.label} onPress={() => {setRootNote(root.note??"");navigate(root.path);}} />)}</View>
+      {!!rootNote&&<Text style={t.text.caption}>{rootNote}</Text>}
       {roots.isError && <Text style={t.text.body}>Shortcuts unavailable. Enter an absolute directory path.</Text>}
       <DetailField color={{ ...t.color, placeholder: t.color.muted }} mono label="Absolute host directory" placeholder="/path/to/directory" value={draft} onChangeText={setDraft} />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
@@ -68,6 +71,7 @@ export function DiskBrowserSection({ hostId, initiallyOpen = false }: { hostId: 
       {measured && measured.phase !== "running" && <Text style={t.text.caption}>Gen-UI copy uses the unfiltered measured snapshot with its existing 12-row export cap. Search does not change the copy.</Text>}
       {listing.data && <DiskRecords key={`${hostId}:${path}:${offset}`} entries={rows} measurement={!!measured} partialScope={measured ? measured.phase !== "complete" : listing.data.partial} onOpen={navigate} />}
 
+      <StorageReclaim key={hostId} hostId={hostId} onInspect={navigate}/>
     </>}
   </Section>;
 }

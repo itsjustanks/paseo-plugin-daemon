@@ -216,7 +216,7 @@ describe("readable host navigation", () => {
     expect(text(renderer.toJSON())).toContain("Could not read projects.");
     expect(buttons(renderer, "Copy a project")).toHaveLength(1);
     for (const [label, id] of [["Host", "host"], ["Processes", "processes"], ["Storage", "workspaces"], ["Machines", "connections"],
-      ["Connectors", "connectors"], ["Skills", "skills"], ["Memories", "memories"], ["Help", "help"]] as const) {
+      ["Connectors", "connectors"], ["Recommended plugins", "recommended"], ["Env Catalog", "env-catalog"], ["Memories", "memories"], ["Help", "help"]] as const) {
       await press(renderer, label);
       expect(go.mock.lastCall).toEqual(id === "workspaces" ? [id, "tree"] : [id]);
     }
@@ -240,20 +240,20 @@ describe("readable host navigation", () => {
     expect(buttons(renderer, "Switching preferences")).toHaveLength(1);
   });
   it("requires host-specific confirmation before installing and preserves disabled choices", async () => {
-    const item = { id: "tree-sidebar", state: "available" };
+    const item = { id: "genui", state: "available" };
     catalog.list.mockImplementation(async () => [item, { id: "zerosub", state: "disabled" }]);
     catalog.install.mockImplementation(async () => { item.state = "running"; return item; });
     const { renderer } = await mount(<ToolsFrame theme={theme} hostId="demo" hostLabel="Build machine" compact tab="recommended" go={vi.fn()}>{null}</ToolsFrame>);
-    await rendered(() => expect(buttons(renderer, "Install Tree Sidebar")).toHaveLength(1));
+    await rendered(() => expect(buttons(renderer, "Install Generative UI")).toHaveLength(1));
     expect(buttons(renderer, "Install ZeroSub")).toHaveLength(0);
-    await press(renderer, "Install Tree Sidebar");
+    await press(renderer, "Install Generative UI");
     expect(text(renderer.toJSON())).toContain("Build machine");
     await press(renderer, "Cancel");
     expect(catalog.install).not.toHaveBeenCalled();
-    await press(renderer, "Install Tree Sidebar");
-    await press(renderer, "Confirm install of Tree Sidebar");
-    await rendered(() => expect(buttons(renderer, "Install Tree Sidebar")).toHaveLength(0));
-    expect(catalog.install).toHaveBeenCalledWith({ id: "tree-sidebar" });
+    await press(renderer, "Install Generative UI");
+    await press(renderer, "Confirm install of Generative UI");
+    await rendered(() => expect(buttons(renderer, "Install Generative UI")).toHaveLength(0));
+    expect(catalog.install).toHaveBeenCalledWith({ id: "genui" });
     expect(text(renderer.toJSON())).toContain("Installed · disabled");
   });
   it("points to stock sidebar settings and the Command Center", async () => {
@@ -265,9 +265,11 @@ describe("readable host navigation", () => {
   it("keeps the rail mounted through tab changes and small width fluctuations", async () => {
     const select = vi.fn();
     const frame = (tab: typeof TAB_IDS[number]) => <ToolsFrame theme={theme} compact={false} tab={tab} go={select}>{null}</ToolsFrame>;
-    const { renderer, client } = await mount(frame("skills"));
+    const { renderer, client } = await mount(frame("env-catalog"));
     const resize = (width: number) => act(async () => renderer.root.findAllByProps({ testID: "tools-frame" })[0]!.props.onLayout({ nativeEvent: { layout: { width } } }));
-    expect(buttons(renderer, "Skills")).toHaveLength(1);
+    expect(buttons(renderer, "Env Catalog")).toHaveLength(1);
+    expect(buttons(renderer, "Recommended plugins")).toHaveLength(1);
+    expect(buttons(renderer, "Skills")).toHaveLength(0);
     const initialPage = renderer.root.findByProps({ testID: "tools-page" });
     await resize(1050);
     expect(renderer.root.findByProps({ testID: "tools-page" })).toBe(initialPage);

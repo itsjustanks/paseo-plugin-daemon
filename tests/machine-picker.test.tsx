@@ -4,6 +4,7 @@ import { expect, it, vi } from "vitest";
 import { machineKey } from "../shared/thread-machine";
 const state = vi.hoisted(() => ({ context: "agent", metadata: {} as Record<string, unknown>, rows: [] as { id: string; name: string; directory: string }[], fail: false }));
 vi.mock("@getpaseo/plugin/client", () => ({
+  useHosts: () => [{ serverId: "paired", label: "Paired Mac", status: "online" }],
   useComposer: () => ({ context: state.context, agent: { metadata: state.metadata }, setMetadata: async (patch: object) => Object.assign(state.metadata, patch) }),
   useRpc: (rpc: { name: string }) => async () => {
     if (rpc.name.endsWith("list-peers")) return { peers: [{ serverId: "mini", name: "Mac mini" }] };
@@ -24,7 +25,11 @@ it("uses native composer pickers, remembers the remote checkout, and keeps the r
   await act(() => { view = create(<Component />); });
   const pickers = () => view.root.findAll(n => n.type as unknown === "Picker");
   const show = () => act(() => view.update(<Component />));
-  const [local, mini, modal, add] = await pickers()[0].props.search({ query: "" });
+  const [local, mini, paired, modal, add] = await pickers()[0].props.search({ query: "" });
+  await pickers()[0].props.onSelect({ item: paired });
+  expect(state.metadata[machineKey]).toBeUndefined();
+  expect(openSetup).toHaveBeenCalledOnce();
+  openSetup.mockClear();
   await pickers()[0].props.onSelect({ item: add });
   expect(openSetup).toHaveBeenCalledOnce();
   expect(state.metadata[machineKey]).toBeUndefined();
@@ -45,7 +50,7 @@ it("uses native composer pickers, remembers the remote checkout, and keeps the r
   expect(pickers()).toHaveLength(1);
   state.rows.pop();
   await pickers()[0].props.onSelect({ item: mini }); await show();
-  expect(pickers()[1].props.value.id).toBe("one");
+  expect(pickers()[1].props.value).toBeNull();
   await pickers()[0].props.onSelect({ item: local }); await show();
   state.fail = true;
   await pickers()[0].props.onSelect({ item: mini }); await show();
@@ -72,5 +77,24 @@ it("offers machine selection before the first message and opens project copy wit
   await machine.props.onSelect({ item: modal });
   expect(state.metadata[machineKey]).toMatchObject({ kind: "modal" });
   state.context = "agent";
+  await act(() => view.unmount());
+});
+
+
+it("opens checkout review without changing the selected machine", async () => {
+  state.metadata = {};
+  state.fail = false;
+  const register = vi.fn();
+  const review = vi.fn();
+  registerMachinePicker({ addComposerItem: register } as never, vi.fn(), undefined, review);
+  const { Component } = register.mock.calls[0][0];
+  let view!: ReactTestRenderer;
+  await act(() => { view = create(<Component />); });
+  const picker = view.root.find(n => n.type as unknown === "Picker");
+  const [item] = await picker.props.search({ query: "Review chat checkout" });
+  await picker.props.onSelect({ item });
+  expect(review).toHaveBeenCalledOnce();
+  expect(state.metadata).toEqual({});
+
   await act(() => view.unmount());
 });

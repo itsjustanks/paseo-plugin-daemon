@@ -19,6 +19,15 @@ export const recommendations = [
   { id: "session-ids", source: "xrsec/session-ids", name: "Session IDs", detail: "Look up the IDs for your sessions." },
 ] as const;
 
+/** Kept in the wire enum for older paired clients; no longer offered or installable here. */
+export const supersededRecommendations = {
+  "tree-sidebar": "Superpowers Chats provides project/workspace grouping and child-agent navigation on this host. Select Chats in Settings → Sidebar; Tree Sidebar can remain installed for a preferred alternate view.",
+  folder: "Superpowers Projects covers registered project file browsing, editing and file actions on this host. Folder’s cross-host mounts, transfers and comparisons are not replaced.",
+  "beautiful-chat": "Superpowers supplies optional Chats themes. Beautiful Chat may still provide additional conversation styling.",
+  "session-ids": "Not offered by default. Session IDs remains useful for provider session identifiers; Superpowers Chat usage covers metering, not full identifier parity.",
+} as const;
+export const offeredRecommendations = recommendations.filter(item => !(item.id in supersededRecommendations));
+
 const recommendationId = z.enum(recommendations.map(item => item.id));
 export type RecommendationId = z.infer<typeof recommendationId>;
 const state = z.enum(["available", "running", "disabled", "installed"]);

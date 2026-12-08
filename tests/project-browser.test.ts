@@ -30,6 +30,8 @@ it("browses the registered tree in stable pages and distinguishes text, binary a
     next = await listDirectory(root, "", 100);
   expect(page.next).toBe(100);
   expect(page.entries[0]).toEqual({ name: "src", kind: "folder" });
+  expect([...page.entries, ...next.entries].find(entry => entry.name === "p0")).toEqual({ name: "p0", kind: "file", bytes: 5 });
+  expect([...page.entries, ...next.entries].find(entry => entry.name === "outside")).not.toHaveProperty("bytes");
   expect(new Set([...page.entries, ...next.entries].map((e) => e.name)).size).toBe(page.total);
   expect(await previewFile(root, "src/text")).toEqual({ text: "a".repeat(65535), truncated: true, bytes: 65537 });
   expect((await previewFile(root, "bin")).text).toBeNull();

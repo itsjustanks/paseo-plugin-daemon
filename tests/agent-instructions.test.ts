@@ -6,6 +6,7 @@ type Request = PluginBeforeRequests["agent.create"];
 function fixture(read = vi.fn().mockResolvedValue({ status: "ready", values: { defaultPrompt: "Review layout" } })) {
   let hook!: (args: { request: Request }, context: PluginHookContext) => Promise<Request>;
   registerDefaultInstructions({
+    handle: vi.fn(),
     registerSettings: () => ({ read }),
     before: (_: string, callback: typeof hook) => { hook = callback; return () => {}; },
   } as unknown as PluginServerContext);

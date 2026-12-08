@@ -5,6 +5,7 @@ import { dirname, join, resolve } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { isDeepStrictEqual } from "node:util";
 import { checkedRecord, type Credential } from "../shared/vault-record";
+import { redactSecrets } from "../shared/redaction";
 import { paseoHome } from "./memories/env";
 
 export function vaultPaths(home = paseoHome(), configuration = join(homedir(), ".paseo-tools", "vault-keys")) {
@@ -62,6 +63,9 @@ export class Vault {
       const verifier = createHmac("sha256", key).update("tools-vault/key-check/v1").digest("hex");
       db.prepare("INSERT OR IGNORE INTO identity VALUES (1, ?)").run(verifier);
       if (db.prepare("SELECT verifier FROM identity").get()?.verifier !== verifier) throw Error("The key does not match this vault.");
+      // Additive migration: preserve existing encrypted records and audit history.
+      if (!db.prepare("PRAGMA table_info(journal)").all().some(column => column.name === "purpose"))
+        db.exec("ALTER TABLE journal ADD COLUMN purpose TEXT");
       return new Vault(db, key);
     } catch (error) { db.close(); key.fill(0); throw error; }
   }
@@ -86,13 +90,17 @@ export class Vault {
     const body = Buffer.concat([cipher.update(JSON.stringify(record), "utf8"), cipher.final()]);
     this.db.prepare("INSERT OR REPLACE INTO credentials VALUES (?,?)").run(id, Buffer.concat([iv, cipher.getAuthTag(), body]));
   }
-  private audit(action: string, name: string) {
-    this.db.prepare("INSERT INTO journal VALUES (?,?,?)").run(new Date().toISOString(), action, this.id(name));
+  private audit(action: string, name: string, purpose: string | null = null) {
+    this.db.prepare("INSERT INTO journal (at,action,id,purpose) VALUES (?,?,?,?)").run(new Date().toISOString(), action, this.id(name), purpose);
   }
   private transaction<T>(fn: () => T) {
     this.db.exec("BEGIN IMMEDIATE");
     try { const result = fn(); this.db.exec("COMMIT"); return result; }
     catch (e) { this.db.exec("ROLLBACK"); throw e; }
+  }
+  history(name: string) {
+    return this.db.prepare("SELECT at, action, purpose FROM journal WHERE id=? ORDER BY rowid DESC LIMIT 50")
+      .all(this.id(name)).map(entry => ({ at: String(entry.at), action: String(entry.action), purpose: entry.purpose == null ? null : String(entry.purpose) }));
   }
   labels() {
     return this.db.prepare("SELECT id, box FROM credentials").all().map(row => {
@@ -108,11 +116,15 @@ export class Vault {
       this.audit("remove", name);
     });
   }
-  issue(name: string) {
+  issue(name: string, purpose?: string) {
     return this.transaction(() => {
       const record = this.lookup(name);
       if (!record) throw Error("Credential unavailable.");
-      this.audit("issue", name);
+      let safePurpose = purpose ? redactSecrets(purpose.trim()).slice(0, 240) : null;
+      // Also remove this record's known secrets, regardless of their token shape.
+      for (const value of [record.value, ...["password", "privateKey", "passphrase"].map(key => record.access?.[key])])
+        if (safePurpose && typeof value === "string" && value) safePurpose = safePurpose.split(value).join("[redacted]");
+      this.audit("issue", name, safePurpose);
       return record;
     });
   }

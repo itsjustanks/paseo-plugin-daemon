@@ -4,6 +4,9 @@ import type { AddressInfo } from "node:net";
 
 const digest = (s: string) => createHash("sha256").update(s).digest();
 const escape = (s: string) => s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+export type GuestChat = {title:string;status:string;messages:{role:string;text:string}[]};
+const liveScript = `(()=>{const box=document.getElementById('live-chat');if(!box)return;let stopped=false;async function tick(){try{const res=await fetch('/updates',{cache:'no-store'});if(res.status===410){box.textContent='This guest view has ended.';stopped=true;return;}if(res.ok){const data=await res.json();box.replaceChildren();const status=document.createElement('p');status.textContent=data.state==='unavailable'?'Live chat is temporarily unavailable. Still trying…':data.state==='loading'?'Loading shared conversation…':'Live conversation · Updates every 5 seconds';box.append(status);for(const chat of data.chats){const section=document.createElement('section'),heading=document.createElement('h2');heading.textContent=chat.title+' · '+chat.status;section.append(heading);for(const message of chat.messages){const article=document.createElement('article'),role=document.createElement('strong'),text=document.createElement('p');role.textContent=message.role==='user'?'User':'Assistant';text.textContent=message.text;article.append(role,text);section.append(article);}box.append(section);}}}catch{if(!box.children.length)box.textContent='Cannot reach the host. Still trying…';}finally{if(!stopped)setTimeout(tick,5000);}}tick();})();`;
+const scriptHash=createHash("sha256").update(liveScript).digest("base64");
 type Prompt = { id: string; text: string; state: "pending" | "sending" | "sent" | "unknown" };
 type GuestSession = { csrf: string; lastPrompt: number; recent: Prompt[] };
 const promptStatus = {
@@ -27,13 +30,13 @@ article, li p { white-space: pre-wrap; overflow-wrap: anywhere; } li p { margin:
 const login = '<form method="post" action="/login"><label>Guest PIN <input name="pin" type="password" inputmode="numeric" required maxlength="12" autocomplete="off"></label><button>Sign in</button></form>';
 const page = (content: string) => '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Guest view</title><style>' + style + '</style><main><h1>Guest view</h1>' + content + '</main></html>';
 
-function conversation(session: GuestSession, queue: readonly Prompt[], replies: readonly string[]) {
+function conversation(session: GuestSession, queue: readonly Prompt[], replies: readonly string[], live=false) {
   const recent = session.recent.slice().reverse().map(prompt => {
     const status = prompt.state === "pending" && !queue.includes(prompt) ? "Dismissed by host" : promptStatus[prompt.state];
     return `<li><strong>${status}</strong><p>${escape(prompt.text)}</p></li>`;
   });
   const published = replies.map(text => `<article>${escape(text)}</article>`).join("");
-  return `<section><h2>Suggest a prompt</h2><form method="post" action="/prompt">
+  return `${live ? '<section id="live-chat" aria-live="polite"><p>Loading shared conversation…</p></section><script>'+liveScript+'</script>' : ""}<section><h2>Suggest a prompt</h2><form method="post" action="/prompt">
     <input type="hidden" name="csrf" value="${session.csrf}">
     <textarea name="text" aria-label="Prompt for the host" required maxlength="4000"></textarea>
     <button>Send to host for review</button></form></section>
@@ -55,15 +58,22 @@ async function form(req: IncomingMessage) {
 }
 
 /** One new loopback listener per share. It holds published text and has no Paseo or shell access. */
-export async function guestPage(pin: string, expires: number) {
+export async function guestPage(pin: string, expires: number, source?:()=>Promise<GuestChat[]>) {
   const pinHash = digest(pin);
+  let snapshot:{state:"loading"|"live"|"unavailable";chats:GuestChat[]}={state:"loading",chats:[]};
+  let refreshing=false,lastRead=0;
+  function refresh() {
+    if(!source || refreshing || closed || Date.now()-lastRead<4000)return;
+    refreshing=true;lastRead=Date.now();
+    void source().then(chats=>{if(!closed)snapshot={state:"live",chats};}).catch(()=>{if(!closed)snapshot={state:"unavailable",chats:[]};}).finally(()=>{refreshing=false;});
+  }
   const prompts: Prompt[] = [];
   const replies: string[] = [];
   const sessions = new Map<string, GuestSession>();
   let attempts = 0, since = Date.now(), port = 0, closed = false;
   const cookie = "__Host-tools-guest";
   function finish(res: ServerResponse, code: number, text: string, html = false) {
-    res.writeHead(code, { "Content-Type": html ? "text/html; charset=utf-8" : "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'" });
+    res.writeHead(code, { "Content-Type": html ? "text/html; charset=utf-8" : "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin", "Content-Security-Policy": `default-src 'none'; connect-src 'self'; script-src 'sha256-${scriptHash}'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'` });
     res.end(text);
   }
   async function serve(req: IncomingMessage, res: ServerResponse) {
@@ -72,8 +82,14 @@ export async function guestPage(pin: string, expires: number) {
     if (req.headers.host !== host || (req.headers.origin && req.headers.origin !== "http://" + host)) return finish(res, 403, "Access denied.");
     const key = (req.headers.cookie || "").split(";").map(v => v.trim()).find(v => v.startsWith(cookie + "="))?.slice(cookie.length + 1);
     const session = key ? sessions.get(key) : undefined;
+    if(req.method === "GET" && req.url === "/updates") {
+      if(!session || !source)return finish(res,403,"Sign in to view this conversation.");
+      refresh();res.setHeader("Content-Type","application/json; charset=utf-8");
+      // The snapshot has already been projected and bounded by the owner source.
+      res.writeHead(200,{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"});return res.end(JSON.stringify(snapshot));
+    }
     if (req.method === "GET" && req.url === "/") {
-      const view = session ? conversation(session, prompts, replies) : login;
+      const view = session ? conversation(session, prompts, replies,!!source) : login;
       return finish(res, 200, page(view), true);
     }
     if (req.method !== "POST" || !["/login", "/prompt"].includes(req.url || "")) return finish(res, 404, "Page unavailable.");
@@ -109,7 +125,7 @@ export async function guestPage(pin: string, expires: number) {
   return { port, prompts, active: () => !closed && server.listening && Date.now() < expires,
     publish(text: string) { replies.push(text); if (replies.length > 50) replies.shift(); },
     async close() {
-      closed = true; sessions.clear(); prompts.length = 0; replies.length = 0; pinHash.fill(0);
+      closed = true; sessions.clear(); prompts.length = 0; replies.length = 0; snapshot={state:"unavailable",chats:[]}; pinHash.fill(0);
       server.closeAllConnections();
       await new Promise<void>(resolve => server.close(() => resolve()));
     },

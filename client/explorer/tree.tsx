@@ -6,7 +6,7 @@ import type { PluginTheme } from "@getpaseo/plugin";
 import { projectDirectory } from "../../shared/project-browser";
 import { Button, HostIcon, Meta } from "../kit";
 import { ProjectRetry } from "../project-row";
-import { childPath, fileIcon } from "./state";
+import { childPath, fileIcon, formatFileSize } from "./state";
 
 type Props = { theme: PluginTheme; projectId: string; base: string[]; path: string; depth: number;
   expanded: string[]; selected: string; active: string | null; reveal: string | null;
@@ -35,7 +35,7 @@ export function ExplorerBranch(props: Props) {
       return <View key={fullPath}>
         <TreeItem theme={theme} path={fullPath} name={entry.name} depth={depth} folder={folder} expanded={isOpen}
           selected={folder ? selected === fullPath : active === fullPath} reveal={reveal === fullPath}
-          kind={entry.kind} activate={() => { if (folder) { select(fullPath); toggle(fullPath); } else if (entry.kind === "file") open(fullPath); }}
+          kind={entry.kind} bytes={entry.bytes} activate={() => { if (folder) { select(fullPath); toggle(fullPath); } else if (entry.kind === "file") open(fullPath); }}
           expand={() => { select(fullPath); if (!isOpen) toggle(fullPath); }} collapse={() => { select(fullPath); if (isOpen) toggle(fullPath); }} />
         {folder && isOpen && <ExplorerBranch {...props} path={fullPath} depth={depth + 1} />}
       </View>;
@@ -46,9 +46,9 @@ export function ExplorerBranch(props: Props) {
   </View>;
 }
 
-function TreeItem({ theme, path, name, depth, folder, expanded, selected, reveal, kind, activate, expand, collapse }: {
+function TreeItem({ theme, path, name, depth, folder, expanded, selected, reveal, kind, bytes, activate, expand, collapse }: {
   theme: PluginTheme; path: string; name: string; depth: number; folder: boolean; expanded: boolean;
-  selected: boolean; reveal: boolean; kind: string; activate(): void; expand(): void; collapse(): void;
+  selected: boolean; reveal: boolean; kind: string; bytes?: number; activate(): void; expand(): void; collapse(): void;
 }) {
   const ref = useRef<any>(null);
   useEffect(() => { if (reveal) ref.current?.scrollIntoView?.({ block: "nearest" }); }, [reveal]);
@@ -71,6 +71,7 @@ function TreeItem({ theme, path, name, depth, folder, expanded, selected, reveal
     {HostIcon && <HostIcon name={folder ? expanded ? "ChevronDown" : "ChevronRight" : "Minus"} size={12} color={folder ? theme.colors.foregroundMuted : "transparent"} />}
     {HostIcon && <HostIcon name={folder ? expanded ? "FolderOpen" : "Folder" : kind === "link" ? "Link" : fileIcon(name)} size={16} color={theme.colors.foregroundMuted} />}
     <Text numberOfLines={1} style={{ flex: 1, fontSize: 13, color: enabled ? theme.colors.foreground : theme.colors.foregroundMuted }}>{name}</Text>
+    {bytes !== undefined && <Text accessibilityLabel={`${bytes} bytes`} style={{ fontSize: 11, color: theme.colors.foregroundMuted }}>{formatFileSize(bytes)}</Text>}
   </Pressable>;
 }
 

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { directoryItems, filterDirectory } from "../client/plugins-entries";
+import { directoryItems, filterDirectory, pluginAttention } from "../client/plugins-entries";
 import type { Skill } from "../shared/memories/skill-contracts";
 
 it("keeps same-named resources and combines each connector's scopes", () => {
@@ -13,4 +13,10 @@ it("keeps same-named resources and combines each connector's scopes", () => {
   expect(filterDirectory(items, "Skill", " places ")[0]?.params?.skill).toBe("sk_one");
   expect(filterDirectory(items, "Skill", "")).toHaveLength(2);
   expect(filterDirectory(items, "Plugin", "missing")).toEqual([]);
+});
+
+it("only badges explicit problem states, without claiming configured plugins are healthy", () => {
+  expect(pluginAttention("Codex · Disabled")).toBe("Disabled");
+  expect(pluginAttention("Pi · failed")).toBe("Needs attention");
+  for (const state of ["Claude Code · Installed", "OpenCode · Configured", "Codex · Enabled", "running", "Disabled plugin · Installed"]) expect(pluginAttention(state)).toBeNull();
 });

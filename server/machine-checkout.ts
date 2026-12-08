@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { lstat } from "node:fs/promises";
+import { lstat, stat } from "node:fs/promises";
 import { join, isAbsolute } from "node:path";
 import { promisify } from "node:util";
 import type { PluginServerContext } from "@getpaseo/plugin/server";
@@ -25,6 +25,9 @@ async function setupFiles(directory: string) {
 export async function inspectCheckout(directory: string): Promise<Checkout> {
   const result: Checkout = { directory: safeCrossDaemonText(directory), state: "unknown",
     commit: null, branch: null, setupFiles: await setupFiles(directory), tracked: 0, untracked: 0 };
+  // Do not inspect an ancestor repository when the requested native directory is missing.
+  try { if (!isAbsolute(directory) || !(await stat(directory)).isDirectory()) return result; }
+  catch { return result; }
   // One bounded Git read keeps HEAD, branch and working changes in the same snapshot.
   // Disable optional writes, rename detection and external file monitors on a UI read.
   try {

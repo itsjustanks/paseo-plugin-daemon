@@ -118,6 +118,8 @@ const watched = () => busy ? [
 ] : [];
 const demoPlugins = new Set(params.has("disabledZeroSub") ? ["tree-sidebar"] : ["tree-sidebar", "zerosub"]);
 let revision = 1;
+let controlsRevision = 1;
+let controlsValues = { contextWarningPercent: 80, classifierProvider: "", classifierModel: "", categories: {} };
 let instructionRevision = 1, defaultPrompt = "", inventoryReads = 0;
 let modalPrefs = modalDefaults, modalRevision: string | null = null;
 const stub = async (name: string, input: any) => {
@@ -269,10 +271,10 @@ const stub = async (name: string, input: any) => {
     workspaces: empty || nodisk ? [] : [
       workspaceUsage({ id: "website", workspaceIds: longnames ? ["ws-fixture", "ws-fixture-review", "ws-fixture-long"] : ["ws-fixture"], names: longnames ? ["Sandbox", "Review workspace with a deliberately long name", "Release verification workspace with another long name"] : ["main"], folder: "~/projects/website", path: "/home/fixture/projects/website", totalBytes: 8 * GB, clearableBytes: 0, state: "working", busy: "A chat and dev server are running here.", items: [clearItem({ name: "node_modules", where: "~/projects/website/node_modules", bytes: 3 * GB, blocked: "Workspace is in use" })] }),
       workspaceUsage({ id: "api", names: ["fix-auth"], project: "API service", folder: "~/projects/api", path: "/home/fixture/projects/api", totalBytes: 3 * GB, clearableBytes: 0, state: "working", branch: "fix-auth", busy: "A dev server is running here.", items: [] }),
-      workspaceUsage({ id: "docs", names: ["docs"], project: "Documentation", folder: "~/projects/docs", path: "/home/fixture/projects/docs", totalBytes: 2 * GB, clearableBytes: GB, items: [clearItem({ name: "node_modules", what: "Installed packages", where: "~/projects/docs/node_modules", bytes: GB, safe: true, token: "fixture-delete-docs" })] }),
+      workspaceUsage({ id: "docs", names: ["docs"], project: "Documentation", folder: "~/projects/docs", path: "/home/fixture/projects/docs", totalBytes: 2 * GB, clearableBytes: GB, items: [clearItem({ name: "node_modules", what: "Installed packages", where: "~/projects/docs/node_modules", path:"/home/fixture/projects/docs/node_modules", bytes: GB, safe: true, token: "fixture-delete-docs" })] }),
     ], caches: empty ? [] : [
-      { id: "packages", title: "Package downloads", totalBytes: 4 * GB, items: [clearItem({ name: "pnpm store", where: "~/.local/share/pnpm/store", bytes: 4 * GB, sharedBytes: 2 * GB, partial: true })] },
-      { id: "temporary", title: "Temporary files", totalBytes: 2 * GB, items: [clearItem({ name: "old-build", what: "Temporary", where: "/tmp/old-build", bytes: 2 * GB, askId: "fixture-temp" })] },
+      { id: "packages", title: "Package downloads", totalBytes: 4 * GB, items: [clearItem({ name: "pnpm store", where: "~/.local/share/pnpm/store", path:"/home/fixture/.local/share/pnpm/store", bytes: 4 * GB, sharedBytes: 2 * GB, partial: true })] },
+      { id: "temporary", title: "Temporary files", totalBytes: 2 * GB, items: [clearItem({ name: "old-build", what: "Temporary", where: "/tmp/old-build", path:"/tmp/old-build", bytes: 2 * GB, askId: "fixture-temp" })] },
     ], clearableBytes: GB, warnings: [],
   });
   if (name === "daemon-link.disk.preview") return { items: [{ workspace: "docs", where: "node_modules", path: "/home/fixture/projects/docs/node_modules", what: "Installed packages", cost: "Run the package install again.", bytes: GB, ok: true, reason: null }], bytes: GB, count: 1, checkedAt: Date.now() };
@@ -348,6 +350,15 @@ const stub = async (name: string, input: any) => {
   }
   if (name === "daemon-link.processes.log") return { entries: actions };
   if (name === "daemon-link.watch.suggestions") return { suggestions: settings.watchedServices.length || mac ? [] : [{ name: "OmniRoute (AI Router)", url: "http://router.example.test/health", source: "ai-router", why: "The AI Router plugin on this daemon sends every request through it." }] };
+  if (name === "daemon-link.agent-controls.diagnostics") return { settingsReady: true, limits: [], running: 0, runningCountComplete: true, gitThrottle: null, context: null, errors: [] };
+  if (name === "settings.agent-controls.read") return { status: "ready", revision: String(controlsRevision), values: controlsValues };
+  if (name === "settings.agent-controls.write") {
+    if (input.revision !== String(controlsRevision)) throw Error("Settings changed");
+    controlsValues = { ...controlsValues, ...input.values };
+    return { status: "saved", revision: String(++controlsRevision), values: controlsValues };
+  }
+  if (name === "predictions.diagnostics") return { generator: "running", claudeInstalled: true };
+  if (name === "instructions.diagnostics") return { defaultChars: defaultPrompt.length, appendedChars: 48, profiles: 1, profilesWithPrompts: 0 };
   if (name === "settings.composer-predictions.read") {
     return { status: "ready", revision: String(predictionsRevision), values: { mode: predictionMode } };
   }
@@ -449,7 +460,7 @@ export const Modal = Object.assign(({ children, open, title }: any) => open ? cr
 export function useSettings(definition?: any) {
   if (definition?.id === "browser-display-preferences") return { status: "ready", values: { captureQuality: "medium", favoritePresetIds: [] }, revision: "1", saving: false, saveError: null, save: async () => true, reload: async () => {}, reset: async () => true };
   const [state, setState] = useState<any>({ status: "loading", saving: false, saveError: null });
-  const id = ["chat-spend-warnings", "agent-instructions", "chats-sidebar-display", "chats-sidebar-folders", "composer-predictions"].includes(definition?.id) ? definition.id : "hosts";
+  const id = ["chat-spend-warnings", "agent-instructions", "chats-sidebar-display", "chats-sidebar-folders", "composer-predictions", "agent-controls"].includes(definition?.id) ? definition.id : "hosts";
   const load = useCallback(async () => { const result = await stub("settings." + id + ".read", {}); setState({ ...result, saving: false, saveError: null }); }, [id]);
   useEffect(() => { void load(); }, [load]);
   return { ...state, save: async (values: unknown, rev: string) => { await stub("settings." + id + ".write", { revision: rev, values }); await load(); return true; }, reset: async () => true, reload: load };

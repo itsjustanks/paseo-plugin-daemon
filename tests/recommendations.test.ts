@@ -14,11 +14,11 @@ it("scopes every operation to the owning daemon and verifies the installation ag
   let installed = false;
   const { run, catalog } = fixture(async (_, args) => {
     if (args.includes("add")) { installed = true; return ok("{}"); }
-    return ok(JSON.stringify(installed ? [present("tree-sidebar", true)] : []));
+    return ok(JSON.stringify(installed ? [present("genui", true)] : []));
   });
-  expect(await catalog.install("tree-sidebar")).toEqual({ id: "tree-sidebar", state: "running" });
+  expect(await catalog.install("genui")).toEqual({ id: "genui", state: "running" });
   expect(run.mock.calls.map(([, args]) => args)).toEqual([
-    ["--home", home, "plugin", "ls", "--json"], ["--home", home, "plugin", "add", "nightwatcher314/tree-sidebar", "--json"],
+    ["--home", home, "plugin", "ls", "--json"], ["--home", home, "plugin", "add", "anh-chu/genui", "--json"],
     ["--home", home, "plugin", "ls", "--json"],
   ]);
 });
@@ -31,7 +31,7 @@ it("keeps disabled plugins and installations with custom IDs", async () => {
 });
 it("never installs after an unreadable inventory or when the source is outside the list", async () => {
   const { run, catalog } = fixture(async () => ok("{}"));
-  await expect(catalog.install("tree-sidebar")).rejects.toThrow("unreadable");
+  await expect(catalog.install("genui")).rejects.toThrow("unreadable");
   await expect(catalog.install("unknown" as never)).rejects.toThrow("Unknown");
   expect(run).toHaveBeenCalledTimes(1);
   expect(recommendations.map(row => row.id)).not.toContain("linear");
@@ -39,7 +39,7 @@ it("never installs after an unreadable inventory or when the source is outside t
 it("handles concurrent requests and a command that completed without registering", async () => {
   let finish!: (v: CliResult) => void;
   const { catalog } = fixture(async (_, args) => args.includes("add") ? new Promise(resolve => { finish = resolve; }) : ok("[]"));
-  const attempt = catalog.install("tree-sidebar");
+  const attempt = catalog.install("genui");
   await expect(catalog.install("zerosub")).rejects.toThrow("in progress");
   await vi.waitFor(() => expect(finish).toBeTypeOf("function"));
   finish(ok("{}"));
@@ -62,4 +62,15 @@ it("includes unlisted and disabled installs in the directory and returns only pu
     { id: "custom", name: "Tools", description: "Host library", status: "running" },
     { id: "old", name: "old", description: "", status: "disabled" },
   ]);
+});
+
+it("does not offer or install superseded plugins and preserves their inventory", async () => {
+  const { catalog, run } = fixture(async () => ok(JSON.stringify([present("folder", true), present("tree-sidebar", false)])));
+  const { offeredRecommendations } = await import("../shared/recommendations");
+  expect(offeredRecommendations.map(item => item.id)).not.toContain("folder");
+  expect(offeredRecommendations.map(item => item.id)).not.toContain("tree-sidebar");
+  await expect(catalog.install("folder")).rejects.toThrow("no longer offered");
+  await expect(catalog.install("tree-sidebar")).rejects.toThrow("no longer offered");
+  expect(run).not.toHaveBeenCalled();
+  expect((await catalog.installed()).map(item => item.id)).toEqual(["folder", "tree-sidebar"]);
 });
