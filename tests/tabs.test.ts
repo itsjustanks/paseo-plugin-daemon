@@ -1,11 +1,12 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { settingsRoutes } from "../shared/settings-routes";
 import { TAB_IDS, resolveTab, TAB_LABELS } from "../shared/tabs";
 
 describe("Hosts tabs (0.11.0)", () => {
   it("lists named tabs, in the order people come to do things", () => {
-    expect(TAB_IDS).toEqual(["overview", "host", "processes", "usage", "workspaces", "connections", "connectors", "zerosub", "skills", "memories", "instructions", "help", "enhancements", "recommended"]);
+    expect(TAB_IDS).toEqual(["overview", "host", "processes", "usage", "workspaces", "connections", "connectors", "zerosub", "skills", "memories", "instructions", "help", "enhancements", "recommended", "settings"]);
     expect(resolveTab("burn")).toEqual({ tab: "usage", fold: null });
   });
 
@@ -19,6 +20,14 @@ describe("Hosts tabs (0.11.0)", () => {
     expect(resolveTab(" Processes ")).toEqual({ tab: "processes", fold: null });
   });
 
+  it("opens each settings editor directly and preserves the settings index", () => {
+    for (const route of settingsRoutes) {
+      expect(resolveTab("settings", route)).toEqual({ tab: "settings", fold: route });
+      expect(resolveTab("host", route)).toEqual({ tab: "host", fold: null });
+    }
+    expect(resolveTab("settings", "unknown")).toEqual({ tab: "settings", fold: null });
+  });
+
   it("sends 0.8–0.10 tab ids where their content lives now", () => {
     expect(resolveTab("connect")).toEqual({ tab: "connections", fold: "private" });
     expect(resolveTab("sync")).toEqual({ tab: "overview", fold: "sync" });
@@ -28,7 +37,7 @@ describe("Hosts tabs (0.11.0)", () => {
   });
 
   it("names the header after the tab", () => {
-    expect(TAB_IDS.map(id => TAB_LABELS[id])).toEqual(["Overview", "Host", "Processes", "Usage", "Storage", "Machines", "Connectors", "ZeroSub", "Skills", "Memories", "Agent instructions", "Help", "Enhancements", "Recommended plugins"]);
+    expect(TAB_IDS.map(id => TAB_LABELS[id])).toEqual(["Overview", "Host", "Processes", "Usage", "Storage", "Machines", "Connectors", "ZeroSub", "Skills", "Memories", "Agent instructions", "Help", "Enhancements", "Recommended plugins", "Settings"]);
     expect(resolveTab("machines")).toEqual({ tab: "connections", fold: null });
     expect(resolveTab("cross-daemon")).toEqual({ tab: "connections", fold: null });
     // 0.14.0: old links to Dev servers land on Workspaces.

@@ -3,6 +3,7 @@ import { SandboxesSection } from "./sandboxes";
 import { MemoriesSurface } from "./memories/surface";
 import { AgentInstructions } from "./instructions";
 import { SkillsSurface } from "./memories/skills-surface";
+import { ToolsSettings } from "./tools-settings";
 import { ToolsFrame } from "./tools-frame";
 import { ConnectorWorkspaces, type OpenConnectors } from "./connectors";
 import { RecoverySection } from "./recovery";
@@ -168,7 +169,8 @@ function DaemonBody(props: DaemonProps) {
 
   return (
     <ToolsFrame theme={theme} compact={layout.compact} hostId={props.host.id} hostLabel={props.host.label} workspacePanel={!!props.workspaceId} tab={tab} go={go}>
-    {tab === "skills" ? <SkillsSurface theme={theme} host={props.host} layout={layout} /> :
+    {tab === "settings" ? <ToolsSettings {...props} selected={fold.id} go={go} /> :
+      tab === "skills" ? <SkillsSurface theme={theme} host={props.host} layout={layout} /> :
       tab === "instructions" ? <AgentInstructions key={props.host.id} hostId={props.host.id} hostLabel={props.host.label} theme={theme} compact={layout.compact} /> :
       tab === "memories" ? <MemoriesSurface theme={theme} host={props.host} layout={layout} /> :
       tab === "connectors" ? <McpSurface theme={theme} host={props.host} layout={layout} embedded workspaceLinks={<ConnectorWorkspaces {...props} />} /> :

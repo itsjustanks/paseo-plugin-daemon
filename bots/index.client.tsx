@@ -6,6 +6,7 @@ import { connectAssistantHost } from "./client/data";
 import { messages } from "./client/strings";
 import { UiMetrics } from "./client/ui";
 import { installReviews } from "./client/reviews";
+export { ApprovalSettings } from "./client/approval-settings";
 import { ApprovalSettings } from "./client/approval-settings";
 import { REVIEW_KIND, reviewRow, scheduledResult, SCHEDULE_RESULT_KIND } from "./shared/bots";
 import { ScheduledResult } from "./client/schedule-result";
