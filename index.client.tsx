@@ -1,3 +1,4 @@
+import { registerChatMentionComposer } from "./client/chat-mentions";
 import { ComposerPredictionsSettings } from "./client/composer-predictions-settings";
 import { registerReplyDraft } from "./client/reply-draft";
 import { registerProviderNavigation, registerSessionActions } from "./client/provider-subagents";
@@ -235,13 +236,14 @@ export default function contribute(client: PluginClientContext) {
     : () => {};
   // A chip only when a chat needs attention (0.11.0). Host health at a glance is the sidebar row's dot and
   // popover; no sidebar footer item, since on every app that has one the row already shows the same thing.
+  const removeChatMentions = typeof client.addAttachmentSource === "function" ? registerChatMentionComposer(client) : undefined;
   const removePills = registerHealthPills(client);
   const closeSessionActions = registerSessionActions(client);
   const closeProviderNavigation = registerProviderNavigation(client);
   const frame = frameScreens(tab => openMainScreen(client, MAIN_SCREEN, tab === "overview" ? {} : { tab }));
   const closeMemories = contributeMemories(client, frame);
   const closeConnectors = contributeConnectors(client, frame);
-  return () => { closeSessionActions(); closeProviderNavigation(); closeBots(); removeMachinePicker?.(); removeReplyDraft?.(); void removeNestedSidebar?.(); closeMemories(); closeConnectors(); stopCrossDaemonSync(); removePills(); void removeAttachments(); };
+  return () => { removeChatMentions?.(); closeSessionActions(); closeProviderNavigation(); closeBots(); removeMachinePicker?.(); removeReplyDraft?.(); void removeNestedSidebar?.(); closeMemories(); closeConnectors(); stopCrossDaemonSync(); removePills(); void removeAttachments(); };
 }
 
 /** Asks the daemon for a fresh health check; the screen, panel and sidebar dot then read it. A failure just opens the page as it is. */

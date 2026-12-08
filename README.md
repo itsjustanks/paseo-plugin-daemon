@@ -11,6 +11,8 @@ Use **Plugins** in the Paseo sidebar to search installed plugins, connectors and
 **Discover** opens their catalogs.
 In **Chats**, the oldest independent chat in each workspace is labeled **Primary chat**. Open the row menu
 with the ellipsis, a long press or a left swipe.
+To use another chat as context, type `@thread:` and its title, or choose **Mention a chat** beside the composer.
+Select the chat to attach an excerpt to your draft. [Chat references](docs/chat-mentions.md)
 
 Open **Tools → Machines** to see each connected computer’s CPU, memory, free disk space and agent-access settings.
 Under **Tools → Storage → Workspace tree**, open a project, follow a chat’s subthreads across worktrees, or start
@@ -692,7 +694,7 @@ framework handling, pressure thresholds, and known limitations.
 
 ## Paseo compatibility
 
-Superpowers 0.25.0 requires Paseo **0.11.1 or newer**. Both entries compile and register with the real
+Superpowers 0.25.1 requires Paseo **0.11.1 or newer**. Both entries compile and register with the real
 0.11.1 and 0.11.2 SDK/compiler under Node 22.23.2. There is no upper version bound. This release does
 not claim Paseo 0.9 compatibility. Existing core Node engine metadata remains `>=20.19.4`; the new
 browser bridge/bootstrap was exercised on Node 22.23.2. Its supervisor, MCP server and CLI wrapper
