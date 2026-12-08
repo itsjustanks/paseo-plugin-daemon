@@ -58,7 +58,7 @@ export function MachineChoiceSheet({open,close,theme,value,search,select}:{open:
   const c=theme.colors;
   return <Sheet open={open} title="Machine" onClose={close} busy={saving} colors={{surface:c.surface1,border:c.border,foreground:c.foreground}}>
     <TextInput accessibilityLabel="Search machines" value={query} onChangeText={setQuery} autoFocus autoCorrect={false} autoCapitalize="none" placeholder="Search machines and actions" placeholderTextColor={c.foregroundMuted}
-      style={{minHeight:44,color:c.foreground,borderWidth:1,borderColor:c.border,borderRadius:8,paddingHorizontal:12}}/>
+      style={{width:"100%",minHeight:44,color:c.foreground,borderWidth:1,borderColor:c.border,borderRadius:8,paddingHorizontal:12}}/>
     {loading && <Text accessibilityLiveRegion="polite" style={{color:c.foregroundMuted}}>Loading machines…</Text>}
     {!!error && <Text accessibilityRole="alert" style={{color:c.statusDanger}}>{error}</Text>}
     {!loading&&!error&&!rows.length && <Text style={{color:c.foregroundMuted}}>No matching machines.</Text>}
