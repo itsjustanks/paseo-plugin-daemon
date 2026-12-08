@@ -11,6 +11,8 @@ Use **Plugins** in the Paseo sidebar to search installed plugins, connectors and
 **Discover** opens their catalogs.
 In **Chats**, the oldest independent chat in each workspace is labeled **Primary chat**. Open the row menu
 with the ellipsis, a long press or a left swipe.
+To use another chat as context, type `@thread:` and its title, or choose **Mention a chat** beside the composer.
+Select the chat to attach an excerpt to your draft. [Chat references](docs/chat-mentions.md)
 
 Open **Tools → Machines** to see each connected computer’s CPU, memory, free disk space and agent-access settings.
 Under **Tools → Storage → Workspace tree**, open a project, follow a chat’s subthreads across worktrees, or start
