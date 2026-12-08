@@ -39,6 +39,7 @@
   "exports": {
     "./client": "./index.client.tsx",
     "./server": "./index.server.ts",
+    "./sidebar-avatar": "./shared/sidebar-avatar.ts",
     "./approvals": "./shared/approval-settings.ts",
     "./provider-children": "./server/provider-children.ts"
   }

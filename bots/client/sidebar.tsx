@@ -5,6 +5,7 @@ import { ActivityIndicator, Animated, Easing, Platform, Pressable, Text, View } 
 import { BOT_HOST_METADATA_KEY, BOT_METADATA_KEY, type Bot, type ReviewScope } from "../shared/bots";
 import { useAssistantChanges, useAssistantData, useAssistantList, type AssistantData } from "./data";
 import { AssistantSettings } from "./settings";
+import { SIDEBAR_AVATAR } from "../shared/sidebar-avatar";
 import { ModalDismiss, Muted, Portrait, row, useUiMetrics, type Theme } from "./ui";
 
 function SidebarAction({ theme, label, icon, onPress, visible = true, fullTarget = false }: {
@@ -204,8 +205,8 @@ export function AssistantSidebar({ theme, host, layout, openScreen, reviewScopes
         onPress={() => void open()} trailing={trailing} /> :
         <View style={{ ...row, minHeight: Math.max(44, target), marginHorizontal: 4, paddingRight: 8, borderRadius: 9, backgroundColor: activeBot ? theme.colors.surface2 : theme.colors.surface1 }}>
           <Pressable accessibilityRole="button" accessibilityLabel={label} aria-selected={Boolean(activeBot)}
-            onPress={() => void open()} style={{ ...row, minHeight: 44, flex: 1, gap: 8, paddingHorizontal: 8 }}>
-            {bot ? <Portrait bot={bot} size={32} /> : <Icon name="Bot" color={theme.colors.foregroundMuted} size={32} />}
+            onPress={() => void open()} style={{ ...row, minHeight: 44, flex: 1, gap: SIDEBAR_AVATAR.gap, paddingHorizontal: SIDEBAR_AVATAR.inset }}>
+            {bot ? <Portrait bot={bot} size={SIDEBAR_AVATAR.size} avatar={{ surface: activeBot ? theme.colors.surface2 : theme.colors.surface1, foreground: theme.colors.foreground }} testID="assistant-avatar" /> : <Icon name="Bot" color={theme.colors.foregroundMuted} size={SIDEBAR_AVATAR.size} />}
             <Text numberOfLines={1} ellipsizeMode="tail" style={{ flex: 1, color: theme.colors.foreground, fontSize: 14, fontWeight: "600", fontFamily }}>{label}</Text>
           </Pressable>
           {trailing}

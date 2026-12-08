@@ -1,4 +1,4 @@
-import { chatIndent } from "./design";
+import { chatIndent, SIDEBAR_AVATAR } from "./design";
 import { ProviderChildren, renameNativeChat, useProviderNavigation, useNativeSession, SessionFields } from "./provider-subagents";
 import { useMemo, useRef, useState } from "react";
 import { Image, PanResponder, Platform, Pressable, Text, View, TextInput as NativeTextInput } from "react-native";
@@ -45,7 +45,7 @@ export function RowButton({ label, colors, press, danger, disabled }: { label: s
 function Avatar({ value, size, initial, background }: { value?: string; size: number; initial: string; background: string }) {
   const [failed, fail] = useState<string>();
   const uri = value?.startsWith("https://") ? value : undefined;
-  return <View style={{ width: size, height: size, borderRadius: size / 2, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: background }}>
+  return <View testID="chat-row-avatar" style={{ width: size, height: size, borderRadius: size / 2, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: background }}>
     {uri && uri !== failed ? <Image source={{ uri }} resizeMode="cover" onError={() => fail(uri)} style={{ width: size, height: size }} />
       : <Text numberOfLines={1} style={{ color: "#fff", fontWeight: "700", fontSize: size / 2.4 }}>{(!uri && value) || initial}</Text>}
   </View>;
@@ -160,8 +160,8 @@ export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar,
   const workspaceCaption = workspace ? [row.chatCount + (row.chatCount === 1 ? " chat" : " chats"),
     ...(row.workspaceCount ? [row.workspaceCount + " workspaces"] : []), depth ? "Child workspace" : "", caption].filter(Boolean).join(" · ") : [role, caption].filter(Boolean).join(" · ");
   return <View style={{ minWidth: 0, marginHorizontal: 4, marginTop: workspace && !depth ? 8 : 0, marginLeft: 4 + chatIndent(depth), borderLeftWidth: depth ? 1 : 0, borderLeftColor: colors.border }}>
-    <View {...swipe.panHandlers} {...(Platform.OS === "web" ? { onMouseEnter: () => hover(true), onMouseLeave: () => hover(false), onContextMenu: (event: { preventDefault(): void; clientX: number; clientY: number }) => { event.preventDefault(); toggleActions(true,{x:event.clientX,y:event.clientY},main.current); } } : {})} style={{ flexDirection: "row", alignItems: "center", paddingLeft: 8, borderRadius: 9, backgroundColor: active || editing ? colors.surface2 : hovered || focused ? colors.surface1 : "transparent" }}>
-      {workspace && display.showAvatar && <Avatar value={avatars[workspaceKey] || avatars[projectKey]} size={depth ? 28 : 32} initial={Array.from(item.project.name.trim())[0]?.toLocaleUpperCase()} background={avatarColor(projectKey)} />}
+    <View {...swipe.panHandlers} {...(Platform.OS === "web" ? { onMouseEnter: () => hover(true), onMouseLeave: () => hover(false), onContextMenu: (event: { preventDefault(): void; clientX: number; clientY: number }) => { event.preventDefault(); toggleActions(true,{x:event.clientX,y:event.clientY},main.current); } } : {})} style={{ flexDirection: "row", alignItems: "center", paddingLeft: SIDEBAR_AVATAR.inset, borderRadius: 9, backgroundColor: active || editing ? colors.surface2 : hovered || focused ? colors.surface1 : "transparent" }}>
+      {workspace && display.showAvatar && <Avatar value={avatars[workspaceKey] || avatars[projectKey]} size={depth ? SIDEBAR_AVATAR.childSize : SIDEBAR_AVATAR.size} initial={Array.from(item.project.name.trim())[0]?.toLocaleUpperCase()} background={avatarColor(projectKey)} />}
       <Pressable ref={node => {main.current = node;}} {...(Platform.OS === "web" ? {onKeyDown:(e:Parameters<typeof contextKey>[0]) => contextKey(e,main.current)} : {})} accessibilityRole="button" accessibilityState={{ selected: active }} {...(Platform.OS === "web" ? {"aria-current":active ? "page" as const : undefined} : {})} accessibilityLabel={[targetLabel, ...(workspace ? [] : [role]), status, caption, ...(providerModel ? [providerModel] : []), ...(unread ? ["Unread"] : [])].join(", ")}
         onFocus={() => focus(true)} onBlur={() => focus(false)} onPress={openChat} onLongPress={event => toggleActions(true,{x:event.nativeEvent.pageX,y:event.nativeEvent.pageY},main.current)} style={({ pressed }) => ({ flex: 1, minWidth: 0, paddingHorizontal: 8, paddingVertical: 6,
           minHeight: sidebarRowHeight(display, compact), flexDirection: compact ? "row" : "column",

@@ -1,14 +1,13 @@
 import { useState } from "react";
-import { FlatList, View } from "react-native";
+import { FlatList, Pressable, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { useRpc, type PluginSurfaceProps } from "@getpaseo/plugin/client";
 import { projectIndex, projectMcp, type BrowserProject } from "../shared/project-browser";
 import { mcpMatrix } from "../shared/connectors/contracts";
-import { Button, Field, Meta, SPACE } from "./kit";
+import { Button, Field, HostIcon, Meta, SPACE } from "./kit";
 import { ProjectFiles } from "./project-files";
 import { ProjectRow as Row, ProjectRetry as Retry } from "./project-row";
 import { PageHeading } from "./page-heading";
-import { SectionTabs } from "./section-tabs";
 import { useSkillsInventory } from "./memories/skills-data";
 import { projectConnectors, projectSkills } from "./project-resources";
 
@@ -141,35 +140,29 @@ export function Projects(props: Props) {
     .sort((a, b) => a.name.localeCompare(b.name) || a.root.localeCompare(b.root));
   return (
     <View style={{ flex: 1, minHeight: 0, minWidth: 0, width: "100%", alignSelf: "stretch",
-      paddingHorizontal: layout.compact ? SPACE.md : SPACE.section,
-      paddingTop: layout.compact ? SPACE.md : SPACE.section, paddingBottom: SPACE.md, gap: SPACE.row }}>
-      <PageHeading
-        title={project?.name || "Projects"}
-        caption={host.label}
-        compact={layout.compact}
-        colors={{ fg: c.foreground, muted: c.foregroundMuted, border: c.border }}
-        action={
-          project ? (
-            <Button
-              theme={theme}
-              label="Projects"
-              accessibilityLabel="Back to projects"
-              icon="ArrowLeft"
-              onPress={() => chooseProject()}
-            />
-          ) : undefined
-        }
-      />
+      paddingHorizontal: project ? 0 : layout.compact ? SPACE.md : SPACE.section,
+      paddingTop: project ? 0 : layout.compact ? SPACE.md : SPACE.section, paddingBottom: project ? 0 : SPACE.md, gap: project ? 0 : SPACE.row }}>
+      {project ? <View testID="project-explorer-header" style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", borderBottomWidth: 1, borderColor: c.border, backgroundColor: c.surface1 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Back to projects" onPress={() => chooseProject()}
+          style={{ minHeight: layout.compact ? 44 : 36, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", gap: 4 }}>
+          {HostIcon && <HostIcon name="ChevronLeft" size={15} color={c.foregroundMuted} />}
+          <Text style={{ color: c.foregroundMuted, fontSize: 12 }}>Projects</Text>
+        </Pressable>
+        <Text numberOfLines={1} style={{ flex: 1, minWidth: 60, paddingHorizontal: 4, color: c.foreground, fontSize: 13, fontWeight: "600" }}>{project.name}</Text>
+        <View accessibilityRole="tablist" accessibilityLabel="Project sections" style={{ flexDirection: "row" }}>
+          {tabs.map(item => <Pressable key={item.id} accessibilityRole="tab" accessibilityLabel={item.label} accessibilityState={{ selected: activeTab === item.id }}
+            onPress={() => props.navigateProject ? props.navigateProject(project.id, item.id) : setTab(item.id)}
+            {...{ onKeyDown: (event: any) => { if (event.key === " ") { event.preventDefault(); if (props.navigateProject) props.navigateProject(project.id, item.id); else setTab(item.id); } } }}
+            style={{ minHeight: layout.compact ? 44 : 36, paddingHorizontal: 8, justifyContent: "center", borderBottomWidth: 2, borderColor: activeTab === item.id ? c.accent : "transparent" }}>
+            <Text style={{ color: activeTab === item.id ? c.foreground : c.foregroundMuted, fontSize: 12 }}>{item.label}</Text>
+          </Pressable>)}
+        </View>
+      </View> :
+
+      <PageHeading title="Projects" caption={host.label} compact={layout.compact}
+        colors={{ fg: c.foreground, muted: c.foregroundMuted, border: c.border }} />}
       {project ? (
         <>
-          <SectionTabs<(typeof tabs)[number]["id"]>
-            tabs={tabs}
-            name="Project sections"
-            active={activeTab}
-            onSelect={(value) => (props.navigateProject ? props.navigateProject(project.id, value) : setTab(value))}
-            compact={layout.compact}
-            colors={{ fg: c.foreground, muted: c.foregroundMuted, accent: c.accent, surface2: c.surface2 }}
-          />
           {activeTab === "Files" ? (
             <ProjectFiles navigateWorkspace={props.navigation?.openWorkspace ? workspaceId => props.navigation!.openWorkspace!({ workspaceId, serverId: host.id }) : undefined} key={project.id} project={project} theme={theme} hostId={host.id} openPanel={props.openPanel && props.navigation?.openWorkspace ? (workspaceId,panelId,path)=>{ props.openPanel!(workspaceId,panelId,path); props.navigation!.openWorkspace({workspaceId,serverId:host.id}); } : undefined} />
           ) : activeTab === "Skills" ? (

@@ -4,12 +4,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRpc } from "@getpaseo/plugin/client";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { projectChange, projectFile } from "../../shared/project-browser";
-import { Button, Meta, SPACE } from "../kit";
+import { Meta, SPACE } from "../kit";
 import { ProjectRetry } from "../project-row";
+import { ExplorerAction as Button } from "./chrome";
 import { Sheet } from "../feedback";
 
-export function ExplorerEditor({ theme, projectId, path, base, active, changed, openNative, onStatus, autoEdit }: {
-  theme: PluginTheme; projectId: string; path: string; base: string[]; active: boolean; autoEdit?: boolean;
+export function ExplorerEditor({ theme, projectId, path, base, active, changed, openNative, onStatus, autoEdit, compact = false }: {
+  theme: PluginTheme; projectId: string; path: string; base: string[]; active: boolean; autoEdit?: boolean; compact?: boolean;
   changed(removed: boolean, backup?: string): void; onStatus(path: string, dirty: boolean, busy: boolean): void; openNative?: () => void;
 }) {
   const read = useRpc(projectFile), change = useRpc(projectChange), cache = useQueryClient();
@@ -41,28 +42,28 @@ export function ExplorerEditor({ theme, projectId, path, base, active, changed, 
     finally { pending.current = false; setBusy(false); }
   }
   const file = preview.data;
-  return <View style={{ flex: 1, minHeight: 0, display: active ? "flex" : "none", gap: SPACE.sm }}>
-    <Text selectable numberOfLines={2} style={{ fontSize: 12, color: theme.colors.foregroundMuted }}>{path}</Text>
+  return <View style={{ flex: 1, minHeight: 0, display: active ? "flex" : "none", gap: 0 }}>
+    <Text selectable numberOfLines={2} style={{ fontSize: 12, lineHeight: 24, paddingHorizontal: 8, color: theme.colors.foregroundMuted }}>{path}</Text>
     {preview.isError ? <ProjectRetry theme={theme} label="Couldn’t open this file." retry={() => void preview.refetch()} /> : !file ? <Meta theme={theme}>Loading file…</Meta> : <>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: SPACE.sm }}>
         {edit ? <>
-          <Button theme={theme} label="Save" primary busy={busy} disabled={edit.original === edit.draft || edit.draft.length > 65536} onPress={() => void submit(false)} />
-          <Button theme={theme} label="Discard changes" disabled={busy} onPress={() => { setEdit(null); setError(""); }} />
+          <Button compact={compact} theme={theme} label="Save" primary busy={busy} disabled={edit.original === edit.draft || edit.draft.length > 65536} onPress={() => void submit(false)} />
+          <Button compact={compact} theme={theme} label="Discard changes" disabled={busy} onPress={() => { setEdit(null); setError(""); }} />
           <Meta theme={theme}>{edit.original !== edit.draft ? "Unsaved changes" : "No changes"}</Meta>
         </> : <>
-          {file.revision && file.text !== null && !file.truncated && <Button theme={theme} label="Edit" icon="Pencil" onPress={() => { setEdit({ expected: file.revision!, original: file.text!, draft: file.text! }); setError(""); }} />}
-          {file.revision && <Button theme={theme} label="Delete…" danger onPress={() => { setDeleting(file.revision!); setError(""); }} />}
-          {openNative && <Button theme={theme} label="Open in Paseo" icon="ExternalLink" onPress={openNative} />}
+          {file.revision && file.text !== null && !file.truncated && <Button compact={compact} theme={theme} label="Edit" icon="Pencil" onPress={() => { setEdit({ expected: file.revision!, original: file.text!, draft: file.text! }); setError(""); }} />}
+          {file.revision && <Button compact={compact} theme={theme} label="Delete…" danger onPress={() => { setDeleting(file.revision!); setError(""); }} />}
+          {openNative && <Button compact={compact} theme={theme} label="Open in Paseo" icon="ExternalLink" onPress={openNative} />}
         </>}
       </View>
       {!!error && !deleting && <Text accessibilityRole="alert" style={{ color: theme.colors.statusDanger }}>{error}</Text>}
       {edit ? <TextInput accessibilityLabel={`Edit ${path}`} multiline autoCapitalize="none" autoCorrect={false} editable={!busy}
         value={edit.draft} onChangeText={draft => setEdit(previous => previous && { ...previous, draft })}
-        style={{ flex: 1, minHeight: 200, fontFamily: "monospace", fontSize: 13, lineHeight: 20, textAlignVertical: "top", color: theme.colors.foreground }} /> :
-        <ScrollView keyboardShouldPersistTaps="handled" style={{ flex: 1 }}>
+        style={{ flex: 1, minHeight: 200, paddingHorizontal: 8, fontFamily: "monospace", fontSize: 13, lineHeight: 18, textAlignVertical: "top", color: theme.colors.foreground }} /> :
+        <ScrollView keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 8 }}>
           {file.image ? <Image accessibilityLabel={path} source={{ uri: file.image }} resizeMode="contain" style={{ width: "100%", height: 300 }} /> :
             file.text === null ? <Meta theme={theme}>{file.message}</Meta> :
-              <Text selectable style={{ fontFamily: "monospace", fontSize: 13, lineHeight: 20, color: theme.colors.foreground }}>{file.text || "Empty file"}</Text>}
+              <Text selectable style={{ fontFamily: "monospace", fontSize: 13, lineHeight: 18, color: theme.colors.foreground }}>{file.text || "Empty file"}</Text>}
         </ScrollView>}
       <Meta theme={theme}>{file.bytes.toLocaleString()} bytes{file.truncated ? " · First 64 KiB · Read only" : ""}</Meta>
     </>}
@@ -74,8 +75,8 @@ export function ExplorerEditor({ theme, projectId, path, base, active, changed, 
         <Meta theme={theme}>The file will be removed from this path. A recoverable copy stays beside it in .memories-backup.</Meta>
         {!!error && <Text accessibilityRole="alert" style={{ color: theme.colors.statusDanger }}>{error}</Text>}
         <View style={{ flexDirection: "row", gap: SPACE.sm }}>
-          <Button theme={theme} label="Cancel" disabled={busy} onPress={() => setDeleting(null)} />
-          <Button theme={theme} label="Delete file" danger busy={busy} onPress={() => void submit(true)} />
+          <Button compact={compact} theme={theme} label="Cancel" disabled={busy} onPress={() => setDeleting(null)} />
+          <Button compact={compact} theme={theme} label="Delete file" danger busy={busy} onPress={() => void submit(true)} />
         </View>
       </View>
     </Sheet>}

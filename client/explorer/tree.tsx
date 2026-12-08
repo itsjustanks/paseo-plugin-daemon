@@ -8,12 +8,12 @@ import { Button, HostIcon, Meta } from "../kit";
 import { ProjectRetry } from "../project-row";
 import { childPath, fileIcon, formatFileSize } from "./state";
 
-type Props = { theme: PluginTheme; projectId: string; base: string[]; path: string; depth: number;
+type Props = { theme: PluginTheme; projectId: string; base: string[]; path: string; depth: number; compact?: boolean;
   expanded: string[]; selected: string; active: string | null; reveal: string | null;
   toggle(path: string): void; select(path: string): void; open(path: string): void };
 /** Flat, compact rows with an inline group per branch, like Folder's Explorer. */
 export function ExplorerBranch(props: Props) {
-  const { theme, projectId, base, path, depth, expanded, selected, active, reveal, toggle, select, open } = props;
+  const { compact = false, theme, projectId, base, path, depth, expanded, selected, active, reveal, toggle, select, open } = props;
   const readDir = useRpc(projectDirectory);
   const list = useInfiniteQuery({ queryKey: [...base, "tree", path], initialPageParam: 0,
     queryFn: ({ pageParam }) => readDir({ projectId, path, offset: pageParam }),
@@ -33,7 +33,7 @@ export function ExplorerBranch(props: Props) {
     {entries.map(entry => {
       const fullPath = childPath(path, entry.name), folder = entry.kind === "folder", isOpen = expanded.includes(fullPath);
       return <View key={fullPath}>
-        <TreeItem theme={theme} path={fullPath} name={entry.name} depth={depth} folder={folder} expanded={isOpen}
+        <TreeItem compact={compact} theme={theme} path={fullPath} name={entry.name} depth={depth} folder={folder} expanded={isOpen}
           selected={folder ? selected === fullPath : active === fullPath} reveal={reveal === fullPath}
           kind={entry.kind} bytes={entry.bytes} activate={() => { if (folder) { select(fullPath); toggle(fullPath); } else if (entry.kind === "file") open(fullPath); }}
           expand={() => { select(fullPath); if (!isOpen) toggle(fullPath); }} collapse={() => { select(fullPath); if (isOpen) toggle(fullPath); }} />
@@ -46,8 +46,8 @@ export function ExplorerBranch(props: Props) {
   </View>;
 }
 
-function TreeItem({ theme, path, name, depth, folder, expanded, selected, reveal, kind, bytes, activate, expand, collapse }: {
-  theme: PluginTheme; path: string; name: string; depth: number; folder: boolean; expanded: boolean;
+function TreeItem({ compact, theme, path, name, depth, folder, expanded, selected, reveal, kind, bytes, activate, expand, collapse }: {
+  compact: boolean; theme: PluginTheme; path: string; name: string; depth: number; folder: boolean; expanded: boolean;
   selected: boolean; reveal: boolean; kind: string; bytes?: number; activate(): void; expand(): void; collapse(): void;
 }) {
   const ref = useRef<any>(null);
@@ -66,11 +66,11 @@ function TreeItem({ theme, path, name, depth, folder, expanded, selected, reveal
   return <Pressable ref={ref} {...web} role="treeitem" accessibilityLabel={path}
     accessibilityHint={!enabled ? `${kind === "link" ? "Symbolic link" : "Special file"}; unavailable in project explorer` : undefined}
     accessibilityState={{ selected, ...(folder ? { expanded } : {}), disabled: !enabled }} disabled={!enabled} onPress={activate}
-    style={({ pressed }) => ({ minHeight: 36, flexDirection: "row", alignItems: "center", gap: 6,
+    style={({ pressed }) => ({ height: compact ? 36 : 26, flexDirection: "row", alignItems: "center", gap: 6,
       paddingLeft: 8 + depth * 16, paddingRight: 8, backgroundColor: selected || pressed ? theme.colors.surface2 : "transparent" })}>
     {HostIcon && <HostIcon name={folder ? expanded ? "ChevronDown" : "ChevronRight" : "Minus"} size={12} color={folder ? theme.colors.foregroundMuted : "transparent"} />}
     {HostIcon && <HostIcon name={folder ? expanded ? "FolderOpen" : "Folder" : kind === "link" ? "Link" : fileIcon(name)} size={16} color={theme.colors.foregroundMuted} />}
-    <Text numberOfLines={1} style={{ flex: 1, fontSize: 13, color: enabled ? theme.colors.foreground : theme.colors.foregroundMuted }}>{name}</Text>
+    <Text numberOfLines={1} style={{ flex: 1, fontSize: 12.5, lineHeight: 18, color: enabled ? theme.colors.foreground : theme.colors.foregroundMuted }}>{name}</Text>
     {bytes !== undefined && <Text accessibilityLabel={`${bytes} bytes`} style={{ fontSize: 11, color: theme.colors.foregroundMuted }}>{formatFileSize(bytes)}</Text>}
   </Pressable>;
 }

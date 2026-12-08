@@ -157,3 +157,14 @@ it("shows compact file sizes without inventing a size for folders", async () => 
   expect(JSON.stringify(ui.toJSON())).toContain("1.5 KiB");
   expect(target("src").props.accessibilityLabel).toBe("src");
 });
+it("uses consecutive Folder-density rows and flush panes while retaining phone targets", async () => {
+  await mount();
+  expect(target("src").props.style({pressed:false}).height).toBe(36);
+  expect(target("New file").props.style({pressed:false}).minHeight).toBe(44);
+  const root = ui.root.findAll(n => typeof n.type === "string" && n.props.testID === "project-files")[0];
+  expect(root.props.style.gap).toBe(0);
+  await act(async () => root.props.onLayout({nativeEvent:{layout:{width:1100}}}));
+  expect(target("src").props.style({pressed:false}).height).toBe(26);
+  expect(target("src").props.style({pressed:false}).marginVertical).toBeUndefined();
+  expect(target("New file").props.style({pressed:false}).minHeight).toBe(28);
+});

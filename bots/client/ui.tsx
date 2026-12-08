@@ -3,6 +3,7 @@ import type { PluginHostProps } from "@getpaseo/plugin/client";
 import { Icon, TextInput, useToast } from "@getpaseo/plugin/client/ui";
 import { ActivityIndicator, Platform, Pressable, Text, View, type PressableStateCallbackType, type TextInput as NativeTextInput, type TextInputProps, type TextStyle } from "react-native";
 import type { Bot } from "../shared/bots";
+import { avatarBackingColor } from "./avatar-color";
 import type { AssistantData } from "./data";
 import { getUiTypography, subscribeToUiTypography } from "./web";
 
@@ -75,7 +76,7 @@ const portraitGeometry: Record<Bot["portrait"], PortraitGeometry> = {
     eyes: { x: .47, top: .46, width: .19, rightWidth: .23, height: .12 } },
 };
 
-export function Portrait({ bot, size = 36 }: { bot: Pick<Bot, "portrait" | "color">; size?: number }) {
+export function Portrait({ bot, size = 36, avatar, testID }: { bot: Pick<Bot, "portrait" | "color">; size?: number; avatar?: { surface: string; foreground: string }; testID?: string }) {
   const { color, portrait } = bot;
   const rgb = [1, 3, 5].map((part) => parseInt(color.slice(part, part + 2), 16) / 255);
   const light = rgb.map((value) => value < 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
@@ -86,7 +87,10 @@ export function Portrait({ bot, size = 36 }: { bot: Pick<Bot, "portrait" | "colo
   const eyeGap = size * .09;
   const eyeStyle = { height: Math.max(2, size * eyes.height), borderRadius: 999, backgroundColor: eyeColor };
   return (
-    <View accessible={false} style={{ width: size, height: size }}>
+    // A chat avatar paints the full slot. Keep the saved face and its proportions
+    // over a contrasting solid backing; the decorative insets remain on other surfaces.
+    <View accessible={false} testID={testID} style={{ width: size, height: size, flexShrink: 0,
+      ...(avatar ? { backgroundColor: avatarBackingColor(color, avatar.surface, avatar.foreground), borderRadius: size / 2 } : {}) }}>
       <View style={{ position: "absolute", top: size * body.top, left: size * (1 - body.width) / 2,
         width: size * body.width, height: size * body.height, borderRadius: size * body.radius,
         borderBottomLeftRadius: size * (body.bottomRadius ?? body.radius),
