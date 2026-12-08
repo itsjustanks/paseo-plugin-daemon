@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import { useRpc, useSettings } from "@getpaseo/plugin/client";
-import { secretsSettings } from "../shared/secrets-settings";
+import { secretsReadiness, secretsSettings } from "../shared/secrets-settings";
 import { decideSecretRequest, secretRequests } from "../shared/secret-requests";
 import { Button, useTokens } from "./connectors/ui";
 import { credentialFieldLabel } from "./connectors/credential-editor";
@@ -13,7 +13,13 @@ export function SecretAccess({ hostId, hostLabel }: {hostId: string; hostLabel?:
   const t = useTokens();
   const prefs = useSettings(secretsSettings);
   const pending = useRpc(secretRequests), decide = useRpc(decideSecretRequest);
+  const readReadiness = useRpc(secretsReadiness);
   const enabled = prefs.status === "ready" && prefs.values.enabled === true;
+  const readiness = useQuery({
+    queryKey: ["daemon-link", hostId, "secret-readiness", prefs.status === "ready" ? prefs.revision : null],
+    queryFn: () => readReadiness({}), enabled, staleTime: 30_000, retry: false,
+  });
+  const unavailable = enabled && (readiness.isError || readiness.data?.ready === false);
   const requests = useQuery({queryKey: ["daemon-link", hostId, "secret-requests"], queryFn: () => pending({}),
     enabled, refetchInterval: enabled ? 4000 : false, retry: false});
   const [manage, setManage] = useState(false), [reviewId, setReviewId] = useState<string | null>(null);
@@ -33,7 +39,7 @@ export function SecretAccess({ hostId, hostLabel }: {hostId: string; hostLabel?:
     finally { inFlight.current = false; setBusy(false); }
   }
   const status = prefs.status === "ready" ? enabled ? "On" : "Off" : prefs.status === "loading" ? "Loading…" : "Unavailable";
-  const description = requests.isError && enabled ? "Requests unavailable" : rows.length ? `${rows.length} awaiting approval` : status;
+  const description = requests.isError && enabled ? "Requests unavailable" : rows.length ? `${rows.length} awaiting approval` : unavailable ? "Enabled · MCP unavailable" : enabled && readiness.isPending ? "Checking connection…" : status;
   const colors = {surface: t.color.surface1, border: t.color.border, foreground: t.color.fg};
   return <View style={{ gap: SPACE.sm }}>
     <View style={{flexDirection:"row", alignItems:"center", gap:SPACE.row, borderWidth:1, borderColor:t.color.border,
@@ -66,6 +72,10 @@ export function SecretAccess({ hostId, hostLabel }: {hostId: string; hostLabel?:
           try { if (!await prefs.save({enabled:!enabled},prefs.revision)) setError("Couldn’t save agent access. Reopen this screen and try again."); }
           catch { setError("Couldn’t save agent access. Check this host’s connection."); }
         }} />
+        {unavailable && <View style={{gap:SPACE.xs}}>
+          <Text style={t.text.body}>Paseo couldn’t start the Secrets MCP on this host. Check the Superpowers install in Settings → Plugins.</Text>
+          <Button label="Check again" disabled={readiness.isFetching} onPress={() => void readiness.refetch()} />
+        </View>}
         {enabled && <Text accessibilityRole="header" style={{...TYPE.section,color:t.color.fg}}>Pending requests</Text>}
         {enabled && !rows.length && <Text style={t.text.caption}>{requests.isError ? "Couldn’t load requests. Reopen this screen to retry." : requests.isPending ? "Loading requests…" : "No requests pending."}</Text>}
         {rows.map(row => <View key={row.id} style={{flexDirection:"row",alignItems:"center",gap:SPACE.row,borderTopWidth:1,borderColor:t.color.border,paddingVertical:SPACE.sm}}>

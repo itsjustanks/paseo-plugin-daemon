@@ -11,6 +11,7 @@ export function useRpc(contract: {name: string}) {
  return async (input: any) => {
   calls.push({method:contract.name,...(contract.name.endsWith('.issue') ? {name:input.name,purpose:input.purpose} : {})});
   const state = new URLSearchParams(location.search).get('state');
+  if (contract.name === 'daemon-link.secrets.readiness') return { enabled: true, ready: state !== 'mcp-offline' };
   if (contract.name === 'daemon-link.secrets.requests') return { requests: [] };
   if (contract.name.endsWith('.list')) {
    if(state==='loading') await new Promise(()=>{});

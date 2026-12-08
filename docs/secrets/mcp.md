@@ -4,10 +4,9 @@ This stdio server exposes `secrets_search`, `secrets_request`, and `secrets_coll
 It connects only to the daemon's private Unix consent socket. It does not open a
 database, key, credential file or network endpoint. Search projects only label
 and kind; notes, history, service/tags, account/access fields and payloads are
-never discovery output. The daemon broker owns label-table/legacy handling; do
-not substitute the old `Vault.labels()` implementation, which decrypts records.
-Legacy vaults without safe label metadata must remain unavailable until the
-broker/owner performs its supported migration.
+never discovery output. The daemon reads its encrypted catalogue and projects
+names and kinds. Only the daemon can open the vault. Existing records use the
+same label projection as the owner catalogue.
 
 Request one exact `name` and `field` with a non-secret `purpose`. The broker
 returns a pending request ID. The owner must explicitly approve in Secrets on
@@ -20,7 +19,7 @@ authority for expiry, revision checks, kind/field eligibility and issuance.
 No MCP operation approves, decrypts, or bypasses that authority. Enabling MCP,
 provider permission or forced environment variables never approves issuance.
 
-Do not print delivered values in chat, telemetry, files or command arguments.
+The approved value enters the tool transcript. Avoid repeating it in replies, telemetry, files or command arguments.
 Use the approved scalar only for the requested operation in memory. If missing,
 ask the owner to use `/vault-request` with `{name,kind,purpose}` only; the owner
 enters the value in the existing masked form. MCP itself offers no value-entry,
