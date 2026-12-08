@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, it } from "vitest";
 import { rm } from "node:fs/promises";
-import { changeFile, listDirectory, previewFile, projectServers, searchFiles } from "../server/project-browser";
+import { createProjectFolder, changeFile, listDirectory, previewFile, projectServers, searchFiles } from "../server/project-browser";
 import { paseoProjects } from "../server/memories/daemon";
 import { accountPlugins } from "../server/ai-plugins";
 import { projectSkills, projectConnectors } from "../client/project-resources";
@@ -145,4 +145,15 @@ it("preserves conflicting edits and makes a recoverable copy only after exact fi
   const removed=await changeFile(root,path,second,{kind:"remove",confirmedPath:path});
   await expect(stat(filename)).rejects.toThrow();
   expect(await readFile(join(root,removed.backup!),"utf8")).toBe("second");
+});
+
+it("creates one new directory under the selected parent and reports collisions", async () => {
+  const root = await temporary();
+  await mkdir(join(root, "existing"));
+  expect(await createProjectFolder(root, "existing", "Design notes")).toEqual({path:"existing/Design notes"});
+  expect((await listDirectory(root, "existing", 0)).entries).toEqual([{name:"Design notes",kind:"folder"}]);
+  await expect(createProjectFolder(root, "existing", "Design notes")).rejects.toThrow("already uses");
+  for (const name of ["", "..", "parent/child"]) await expect(createProjectFolder(root, "", name)).rejects.toThrow();
+  await symlink(await temporary(), join(root, "link"));
+  await expect(createProjectFolder(root, "link", "new")).rejects.toThrow("link");
 });

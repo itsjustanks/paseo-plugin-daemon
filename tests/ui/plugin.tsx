@@ -7,6 +7,7 @@ import { headlessFixture, fixtureHosts } from "./headless-fixtures";
 import React, { useCallback, useEffect, useState } from "react";
 import { Pressable, Switch, Text, TextInput, View } from "react-native";
 export { TextInput, ScrollView } from "react-native";
+const createdFolders = new Set<string>();
 const editedFiles = new Map<string,string>(), removedFiles = new Set<string>();
 export const copyText = (text:string) => navigator.clipboard.writeText(text);
 export const Markdown = ({children}: any) => <Text>{children}</Text>;
@@ -171,8 +172,15 @@ const stub = async (name: string, input: any) => {
     totals: { uses: 0, claude: 0, codex: 0, typed: 0 }, state: { state: "off" },
   });
   if (name === "daemon-link.projects.index") return {projects:[{id:"design",name:"Design library",root:"/projects/library"},{id:"studio",name:"Studio",root:"/projects/studio"}]};
+  if (name === "daemon-link.projects.create-folder") {
+    const path=[input.path,input.name].filter(Boolean).join("/");
+    if (createdFolders.has(path)) throw Error("A folder already uses this name.");
+    createdFolders.add(path);
+    return {path};
+  }
   if (name === "daemon-link.projects.directory") {
-    const entries=(input.path?[{name:"tokens.ts",kind:"file"}]:[{name:"src",kind:"folder"},{name:"README.md",kind:"file"}])
+    const entries=(createdFolders.has(String(input.path))?[]:input.path?[{name:"tokens.ts",kind:"file"}]:[{name:"src",kind:"folder"},{name:"README.md",kind:"file"}])
+      .concat([...createdFolders].filter(path=>path.split("/").slice(0,-1).join("/")===input.path).map(path=>({name:path.split("/").pop()!,kind:"folder"})))
       .filter(item=>!removedFiles.has([input.path,item.name].filter(Boolean).join("/")));
     return {entries,total:entries.length,next:null};
   }

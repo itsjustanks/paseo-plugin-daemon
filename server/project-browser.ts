@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { constants } from "node:fs";
-import { lstat, open, opendir, readdir, realpath } from "node:fs/promises";
+import { lstat, mkdir, open, opendir, readdir, realpath } from "node:fs/promises";
 import { isAbsolute, join, relative, sep } from "node:path";
 import type { PluginServerContext } from "@getpaseo/plugin/server";
 import { swapFile } from "./memories/write";
@@ -10,6 +10,7 @@ import type { PaseoApi } from "@getpaseo/client";
 import {
   projectIndex,
   projectDirectory,
+  projectCreateFolder,
   projectFile,
   projectMcp,
   projectSearch,
@@ -60,6 +61,20 @@ async function resolveTarget(root: string, path: string) {
   )
     throw Error("This path is outside the project or is a link.");
   return actual;
+}
+export async function createProjectFolder(root: string, parent: string, name: string) {
+  const leaf = name.trim();
+  if (!leaf || leaf === "." || leaf === ".." || /[/\\\x00-\x1f]/u.test(leaf) || Buffer.byteLength(leaf) > 255)
+    throw Error("Enter one folder name without path separators.");
+  const directory = await resolveTarget(root, parent);
+  try {
+    await mkdir(join(directory, leaf));
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "EEXIST")
+      throw Error("A file or folder already uses this name.");
+    throw error;
+  }
+  return { path: parent ? parent + "/" + leaf : leaf };
 }
 export async function listDirectory(
   root: string,
@@ -293,6 +308,9 @@ export function registerProjects(server: PluginServerContext) {
       throw Error("This project is unavailable on this host.");
     return p.root;
   }
+  server.handle(projectCreateFolder, async ({projectId, path, name}, {paseo}) =>
+    createProjectFolder(await root(paseo, projectId), path, name)
+  );
   server.handle(projectSearch, async ({ projectId, query }, { paseo }) =>
     searchFiles(await root(paseo, projectId), query)
   );

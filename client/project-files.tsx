@@ -19,6 +19,7 @@ import {
 import { Button, Meta, SPACE, TYPE } from "./kit";
 import { ProjectRow, ProjectRetry } from "./project-row";
 
+import { ProjectFolderForm } from "./project-folder-form";
 import { FileActions } from "./project-file-actions";
 import { useOptionalPaseo } from "./ask";
 import { listConnectorWorkspaces } from "./workspace-tree";
@@ -81,6 +82,7 @@ export function ProjectFiles({
   const [stack, setStack] = useState<Folder[]>([{ path: "", offset: 0 }]);
   const [fileName, setFileName] = useState<string | null>(null);
   const [wide, setWide] = useState(false);
+  const [creating, setCreating] = useState(false);
   const folder = stack[stack.length - 1];
   const inside = (name: string) =>
     folder.path ? folder.path + "/" + name : name;
@@ -112,6 +114,7 @@ export function ProjectFiles({
     setFileName(file);
   }
   function back() {
+    setCreating(false);
     if (narrowPreview) setFileName(null);
     else {
       setStack((previous) => previous.slice(0, -1));
@@ -225,7 +228,14 @@ export function ProjectFiles({
             >
               {narrowPreview ? inside(fileName) : folder.path || project.root}
             </Text>
+            {!narrowPreview && !creating && <Button theme={theme} label="New folder" icon="FolderPlus" onPress={() => setCreating(true)} />}
           </View>
+          {creating && <ProjectFolderForm key={folder.path} theme={theme} projectId={project.id} parent={folder.path}
+            close={() => setCreating(false)} created={(path) => {
+              setCreating(false); setFileName(null); setNotice("Created " + path);
+              setStack(previous => [...previous, {path, offset:0}]);
+              void cache.invalidateQueries({queryKey:base});
+            }} />}
           <View
             style={{
               flex: 1,
