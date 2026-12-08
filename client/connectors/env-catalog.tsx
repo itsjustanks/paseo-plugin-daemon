@@ -108,7 +108,7 @@ function HostCatalogue({ hostId, request }: { hostId: string; request?: VaultReq
   return <View style={{ gap: t.space.sm }}>
     <Text style={t.text.caption}>This catalogue belongs to the selected host. To use another owner, open the dedicated Env Catalog screen and use Paseo’s header host picker.</Text>
     {list.isPending ? <Text style={t.text.body}>Opening this host’s vault…</Text> : list.data?.available ? <>
-      <Text style={t.text.body}>Encrypted on this Paseo host · {list.data.entries.length} credentials</Text>
+      <Text style={t.text.body}>Encrypted on this Paseo host · {list.data.entries.length} {list.data.entries.length === 1 ? "credential" : "credentials"}</Text>
       <Field value={query} onChangeText={v => { setQuery(v); setLimit(10); }} placeholder="Find a credential by name or type" />
       {rows.slice(0, limit).map(row => <Button key={row.name} label={row.name + " · " + row.kind} disabled={opening} onPress={() => { setPurpose(""); setPendingName(row.name); }} />)}
       {!rows.length && <Text style={t.text.body}>No matching credentials.</Text>}
