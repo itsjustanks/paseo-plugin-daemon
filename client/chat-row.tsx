@@ -1,3 +1,4 @@
+import { useProviderNavigation, ProviderChildren } from "./provider-subagents";
 import { useMemo, useRef, useState } from "react";
 import { Image, PanResponder, Platform, Pressable, Text, TextInput, View } from "react-native";
 import { Icon } from "@getpaseo/plugin/client/react-native";
@@ -46,6 +47,8 @@ type Props = { row: ChatRowData | WorkspaceRowData; view: ViewProps; toggle(): v
 export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar }: Props) {
   const { item, open, count } = row, { colors } = view.theme;
   const workspace = row.kind === "workspace";
+  const providerNavigation = useProviderNavigation(item.ref.hostId);
+  const providerBranch = !workspace && providerNavigation;
   const depth = workspace ? 0 : row.depth;
   const role = workspace ? "Workspace" : item.parent ? "Subagent" : row.primary ? "Primary chat" : "Chat";
   const title = workspace ? item.workspaceName : item.title;
@@ -91,7 +94,7 @@ export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar 
   }
   return <View style={{ marginHorizontal: 4, marginTop: workspace ? 8 : 2, marginLeft: 4 + treeIndent(depth), borderLeftWidth: depth ? 2 : 0, borderLeftColor: colors.border }}>
     <View {...swipe.panHandlers} {...(Platform.OS === "web" ? { onContextMenu: (event: { preventDefault(): void }) => { event.preventDefault(); toggleActions(true); } } : {})} style={{ flexDirection: "row", alignItems: "center", borderRadius: 9, backgroundColor: active || editing ? colors.surface2 : "transparent" }}>
-      {count > 0 ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }}
+      {count > 0 || providerBranch ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }}
         accessibilityLabel={(open ? "Collapse " : "Expand ") + targetLabel} onPress={toggle}
         style={{ width: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}>
         {workspace && <Avatar value={avatars[workspaceKey] || avatars[projectKey]} size={30} initial={Array.from(item.project.name.trim())[0]?.toLocaleUpperCase()} background={avatarColor(projectKey)} />}
@@ -140,6 +143,7 @@ export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar 
       <RowButton label="Close menu" colors={colors} disabled={pending} press={() => toggleActions(false)} />
       </View>
     </Sheet>}
+    {providerBranch && open && <ProviderChildren item={item} view={view} depth={depth} />}
     {!editing && !!error && <Text accessibilityRole="alert" style={{ color: colors.statusDanger }}>{error}</Text>}
   </View>;
 }

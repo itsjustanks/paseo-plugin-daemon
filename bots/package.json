@@ -38,6 +38,7 @@
   "exports": {
     "./client": "./index.client.tsx",
     "./server": "./index.server.ts",
-    "./approvals": "./shared/approval-settings.ts"
+    "./approvals": "./shared/approval-settings.ts",
+    "./provider-children": "./server/provider-children.ts"
   }
 }

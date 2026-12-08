@@ -89,3 +89,6 @@ snapshot supplies an icon revision but no native icon image.
 **Group chats** opens the same five choices as **Settings → Plugins → Superpowers → Sidebar**.
 Changing grouping saves this host’s preference and keeps workspace avatars. On compact clients the chooser
 opens as a sheet. Paseo controls the sidebar width. Its folded overlay and hinge-aligned layouts use a fixed width.
+
+Expanding a chat also requests its provider subagents from the chat’s own host. Each child opens the native
+Paseo subagent tab. Provider subagents and workspaces have separate identifiers, even when their titles match.

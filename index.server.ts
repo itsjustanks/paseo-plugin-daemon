@@ -1,3 +1,4 @@
+import { registerProviderChildren } from "./server/provider-subagents";
 import { registerBots } from "./server/bot-ownership";
 import { chatPreferences } from "./shared/chat-sidebar-preferences";
 import { registerWorkspaceCheckout } from "./server/machine-checkout";
@@ -186,6 +187,7 @@ export default function contribute(server: PluginServerContext) {
   server.handle(peer.peerServices, ({ id }, context) => runtime.withContext(context, () => runtime.peers.services(id)));
   server.handle(peer.peerForward, ({ id, port }, context) => runtime.withContext(context, () => runtime.peers.forward(id, port)));
   server.handle(peer.peerDisconnect, ({ id }, context) => runtime.withContext(context, () => runtime.peers.disconnect(id)));
+  registerProviderChildren(server);
   const closeBots = registerBots(server);
   registerEnvCatalogue(server);
   registerChatPages(server);

@@ -1,3 +1,4 @@
+import { registerProviderNavigation } from "./client/provider-subagents";
 import { registerBots } from "./client/bot-ownership";
 import { PluginsDirectory } from "./client/plugins-directory";
 import { registerChatThemes } from "./client/chat-themes";
@@ -219,10 +220,11 @@ export default function contribute(client: PluginClientContext) {
   // popover; no sidebar footer item, since on every app that has one the row already shows the same thing.
   const removePills = registerHealthPills(client);
   const closeBots = registerBots(client);
+  const closeProviderNavigation = registerProviderNavigation(client);
   const frame = frameScreens(tab => openMainScreen(client, MAIN_SCREEN, tab === "overview" ? {} : { tab }));
   const closeMemories = contributeMemories(client, frame);
   const closeConnectors = contributeConnectors(client, frame);
-  return () => { closeBots(); removeMachinePicker?.(); void removeNestedSidebar?.(); closeMemories(); closeConnectors(); stopCrossDaemonSync(); removeBrowserChat(); removeBrowserPresence(); browserNavigation.stop(); removePills(); void removeAttachments(); };
+  return () => { closeProviderNavigation(); closeBots(); removeMachinePicker?.(); void removeNestedSidebar?.(); closeMemories(); closeConnectors(); stopCrossDaemonSync(); removeBrowserChat(); removeBrowserPresence(); browserNavigation.stop(); removePills(); void removeAttachments(); };
 }
 
 /** Asks the daemon for a fresh health check; the screen, panel and sidebar dot then read it. A failure just opens the page as it is. */
