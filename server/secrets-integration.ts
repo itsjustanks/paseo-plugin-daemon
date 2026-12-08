@@ -1,6 +1,7 @@
+import { stat } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
 import type { PluginServerContext } from "@getpaseo/plugin/server";
-import { secretsSettings } from "../shared/secrets-settings";
+import { secretsReadiness, secretsSettings } from "../shared/secrets-settings";
 import { paseoHome } from "./connectors/settings";
 import { createPaseoCli } from "./cross-daemon/paseo-cli.server";
 import { resolvePaseoCli } from "./cross-daemon/paseo-daemon.server";
@@ -40,12 +41,19 @@ export function registerSecrets(server: PluginServerContext) {
   async function prepare() {
     if (await enabled()) await Promise.allSettled([entryPath(), consent.socketPath()]);
   }
+  server.handle(secretsReadiness, async () => {
+    if (!await enabled()) return {enabled: false, ready: false};
+    try {
+      const [path] = await Promise.all([entryPath(), consent.socketPath()]);
+      return {enabled: true, ready: (await stat(path)).isFile()};
+    } catch { return {enabled: true, ready: false}; }
+  });
   const unsubscribe = settings?.subscribe?.(() => { void prepare(); });
   void prepare();
   return () => {
     closed = true;
-    try { unsubscribe?.(); } finally {
-      try { removeHook(); } finally { return consent.dispose(); }
-    }
+    const cleanup = consent.dispose();
+    try { unsubscribe?.(); } finally { removeHook(); }
+    return cleanup;
   };
 }
