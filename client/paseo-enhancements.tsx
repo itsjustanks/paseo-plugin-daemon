@@ -1,4 +1,5 @@
 import { CancelButton } from "./feedback";
+import { ResourceTable, ResourceHeader, ResourceCells } from "./resource-table";
 import { PageHeading } from "./page-heading";
 import React, { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
@@ -7,7 +8,7 @@ import type { PluginTheme } from "@getpaseo/plugin";
 import { useRpc } from "@getpaseo/plugin/client";
 import { Button, Card, Field, Link, RADIUS, Row, SPACE, TYPE } from "./kit";
 import { openExternal } from "./web";
-import { recommendations, recommendedPlugins, installRecommendation, type RecommendationId } from "../shared/recommendations";
+import { recommendations, offeredRecommendations, supersededRecommendations, recommendedPlugins, installRecommendation, type RecommendationId } from "../shared/recommendations";
 
 type Props = { theme: PluginTheme; compact: boolean; hostId: string; hostLabel?: string };
 
@@ -33,7 +34,7 @@ export function RecommendedPlugins({ theme, compact, hostId, hostLabel }: Props)
   const inventory = useQuery({
     queryKey: ["daemon-link", hostId, "recommended-plugins-with-later"], queryFn: async () => recommendedPlugins.output.parse(await list({ includeLater: true })), retry: false, staleTime: 15000,
   });
-  const matches = recommendations.filter(item => item.id !== "beautiful-chat" && item.id !== "session-ids" && (item.name + " " + item.detail).toLowerCase().includes(search.trim().toLowerCase()));
+  const matches = offeredRecommendations.filter(item => (item.name + " " + item.detail).toLowerCase().includes(search.trim().toLowerCase()));
   const action = useMutation({
     mutationFn: (id: RecommendationId) => install({ id }),
     onSuccess: async result => {
@@ -56,16 +57,17 @@ export function RecommendedPlugins({ theme, compact, hostId, hostLabel }: Props)
     <View style={{ gap: SPACE.xs }}>
       {inventory.isError && <Button theme={theme} label="Retry plugin inventory" onPress={() => void inventory.refetch()} />}
       {notice ? <Text accessibilityLiveRegion="polite" style={body}>{notice}</Text> : null}
-      {matches.map(item => {
+      <Text style={body}>Inventory and installations apply only to {hostLabel || "this host"}. A plugin running here does not establish parity on another computer.</Text>
+      <ResourceTable compact={compact} theme={theme} header={narrow => <ResourceHeader theme={theme} compact={narrow} columns={recommendationColumns} />}>
+      {narrow => matches.map(item => {
         const state = inventory.data?.find(row => row.id === item.id)?.state;
         const installing = action.isPending && action.variables === item.id;
-        const status = inventory.isError ? "Inventory unavailable" : !state ? "Checking…" : state === "running" ? "Running" : state === "disabled" ? "Installed · disabled" : state === "installed" ? "Installed" : "Available";
+        const status = inventory.isError ? "Inventory unavailable" : !state ? inventory.isPending ? "Checking…" : "Not reported" : state === "running" ? "Running" : state === "disabled" ? "Installed · disabled" : state === "installed" ? "Installed" : "Available";
         return <View key={item.id} style={{ paddingVertical: SPACE.row, gap: SPACE.sm, borderTopWidth: 1, borderColor: colors.border }}>
-          <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: SPACE.sm }}>
-            <Text style={{ ...TYPE.body, fontWeight: "600", color: colors.foreground }}>{item.name}</Text>
-            <Text style={{ ...TYPE.secondary, color: colors.foregroundMuted }}>{status}</Text>
-          </View>
-          <Text style={body}>{item.detail}</Text>
+          <ResourceCells theme={theme} compact={narrow} columns={recommendationColumns} cells={{
+            plugin:<View style={{gap:SPACE.xs}}><Text style={{...TYPE.item,color:colors.foreground}}>{item.name}</Text><Text style={body}>{item.detail}</Text></View>,
+            status:<Text style={{...TYPE.secondary,color:colors.foregroundMuted}}>{status}</Text>,
+          }} />
           <Row>
             <Link theme={theme} label="Registry" accessibilityLabel={`View ${item.name} in the registry`} onPress={() => { void openExternal(`https://paseo.sh/plugins/${item.source}`).catch(() => setNotice("Could not open the registry.")); }} />
             {state === "available" && !inventory.isError && review !== item.id &&
@@ -81,8 +83,17 @@ export function RecommendedPlugins({ theme, compact, hostId, hostLabel }: Props)
               </Row>
             </View>}
         </View>;
-      })}
+      })}</ResourceTable>
+      <View style={{gap:SPACE.sm,paddingVertical:SPACE.row}}><Text accessibilityRole="header" style={{...TYPE.section,color:colors.foreground}}>Built-in overlap and optional alternatives</Text>
+        {Object.entries(supersededRecommendations).map(([id,note]) => {
+          const state = inventory.data?.find(row => row.id === id)?.state;
+          const status = inventory.isError ? "Inventory unavailable" : !state ? inventory.isPending ? "Checking…" : "Not reported" : state === "available" ? "Not installed" : state === "running" ? "Running" : state === "disabled" ? "Installed · disabled" : "Installed";
+          return <Text key={id} style={body}>{recommendations.find(item => item.id === id)?.name} · {status} on {hostLabel || "this host"}. {note}</Text>;
+        })}
+      </View>
       {!matches.length && <Text style={body}>No matching plugins.</Text>}
     </View>
   </ScrollView>;
 }
+
+const recommendationColumns = [{id:"plugin",label:"Plugin",weight:3},{id:"status",label:"On this host",weight:1}] as const;

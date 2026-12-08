@@ -4,10 +4,12 @@ Open Tools → Host → Host disk browser, or use **Browse host disk** in Paseo�
 public Command Center. Choose a shortcut or enter an absolute directory path.
 The browser reads names and filesystem metadata with the daemon user's normal
 permissions. It never reads file contents, deletes files, elevates privileges,
-or starts a volume scan automatically. Existing workspace cleanup is separate.
+or starts a volume scan automatically. The owned-policy reclaim table below inspection uses the existing
+workspace cleanup service; browsing a path grants no deletion permission.
 
 Shortcuts include the filesystem root, home, tmp, BB thread histories, BB managed
-worktrees, and Paseo histories/worktrees when those directories exist. Paseo
+worktrees, persistent temporary files, Claude/Codex histories, and Paseo histories/worktrees when those
+directories exist. Each shortcut describes its inspection-only policy. Paseo
 paths use the daemon process's active `PASEO_HOME`, falling back to `~/.paseo`.
 Use the canonical paths returned by shortcuts on systems where tmp/home aliases
 are symlinks. Other mounted filesystems can be opened by their exact path or by
@@ -88,3 +90,28 @@ parent. `measure` returns a job immediately; poll `status` for `running`,
 note. Stale IDs and concurrent start requests fail explicitly. Filesystem errors
 are contained per entry where possible; inaccessible selected directories fail
 the request. No content or delete RPC exists.
+
+
+## Owned-policy reclaim
+
+Open **Review host reclaim candidates** to read the cached host report. **Check eligible caches** explicitly
+starts the existing bounded workspace/cache scan; no recursive scan starts merely by browsing. The reclaim table
+has searchable path/owner, unshared size, policy/impact and action columns, sorts locally and pages twenty
+records at a time. Selection spans pages and search results, with its count visible and a Clear selection
+action.
+
+Only complete, non-busy, unblocked workspace build-cache records with a signed provider token can be selected.
+Shared caches, temporary entries, history, whole worktrees, missing paths and duplicate ownership records stay
+inspect-only. Inspect opens the canonical host directory; it never grants deletion permission. Sizes subtract
+known shared bytes but are not guaranteed physical space recovery.
+
+**Review selected (dry run)** opens the existing DeleteDialog: the server refreshes ownership, Git/ignored-file
+checks, identity and usage and reports what would go. Nothing is deleted during preview. Confirmation is
+separate, with the existing extra acknowledgement for large plans. The cleaner rechecks again just before
+quarantine/removal; changing or busy targets are skipped. The view follows the started job and reports each
+deleted/skipped result, then refreshes reports/listings without starting another measurement.
+
+No new delete RPC, shell cleanup command or filesystem-wide deletion policy is introduced. The host browser uses
+the existing disk.report, disk.preview, disk.clear and disk.clear-status contracts. Root server registration
+already supplies those contracts. Reclaiming histories or whole worktrees still belongs to their owning
+product’s retention/lifecycle workflow; arbitrary files cannot be deleted from this table.

@@ -26,6 +26,9 @@ import { makeQuickHealth, makeStatusTrailing } from "./client/quick";
 import { HostsSettings, settingsCategories } from "./client/settings";
 import { WorkspacePanel } from "./client/workspace-panel";
 
+import { EnvCatalogueScreen } from "./client/vault-screen";
+import { registerVaultAccessCommands } from "./client/vault-commands";
+import { AgentControlsPanel } from "./client/agent-controls";
 import { ChatBurn } from "./client/chat-burn";
 import { toolsIntro } from "./shared/tools-guide";
 import { openSkillEditor } from "./client/memories/skills-nav";
@@ -33,6 +36,7 @@ import { openSkillEditor } from "./client/memories/skills-nav";
 const MAIN_SCREEN = "daemon-link";
 
 export default function contribute(client: PluginClientContext) {
+  const nativeVault = typeof client.addScreen === "function" && typeof client.openScreen === "function";
   const openCopy = () => openMainScreen(client, MAIN_SCREEN, { tab: "overview", open: "sync" });
   const openModal = () => openMainScreen(client, MAIN_SCREEN, { tab: "connections", open: "sandboxes" });
   client.addWorkspacePanel({ id: "machine-setup", title: "Machine setup", icon: "Monitor", context: "agent",
@@ -50,6 +54,8 @@ export default function contribute(client: PluginClientContext) {
   client.addCommandCenterItem({ id: "chat-page", title: "Open this chat’s page", icon: "FileText", context: "agent", keywords: ["pages", "artifact", "genui"], onSelect({ openPanel }) { openPanel("chat-page"); } });
   client.addWorkspacePanel({ id: "guest-view", title: "Guest view", icon: "Users", context: "agent", locations: ["workspace", "explorer"], Component: GuestPanel });
   client.addCommandCenterItem({ id: "guest-view", title: "Share this chat with a guest", icon: "Users", context: "agent", keywords: ["guest", "share", "pin"], onSelect({ openPanel }) { openPanel("guest-view"); } });
+  client.addWorkspacePanel({ id: "agent-controls", title: "Agent controls", icon: "SlidersHorizontal", context: "agent",
+    locations: ["workspace", "explorer"], Component: AgentControlsPanel });
   client.addWorkspacePanel({ id: "chat-burn", title: "Chat usage", icon: "Flame", context: "agent", locations: ["workspace", "explorer"], Component: ChatBurn });
   client.addCommandCenterItem({ id: "chat-burn", title: "Show this chat's usage", icon: "Flame", context: "agent", keywords: ["burn", "tokens", "cost"], onSelect({ openPanel }) { openPanel("chat-burn"); } });
   client.addCommandCenterItem({ id: "tools-usage", title: "Compare chat usage", icon: "Flame", context: "global",
@@ -72,10 +78,14 @@ export default function contribute(client: PluginClientContext) {
     });
   }
   const openConnectors = workspaceConnectorOpener(client);
-  const Surface = (props: PluginSurfaceProps & { params?: Record<string, string> }) => <DaemonSurface {...props} onNavigate={typeof client.openScreen === "function" ? (tab, fold) => openMainScreen(client, MAIN_SCREEN, { tab, ...(fold ? { open: fold } : {}) }) : undefined} openConnectors={openConnectors} shortcuts={shortcuts} />;
+  const Surface = (props: PluginSurfaceProps & { params?: Record<string, string> }) => <DaemonSurface {...props} onNavigate={typeof client.openScreen === "function" ? (tab, fold) => tab === "env-catalog" && nativeVault ? openMainScreen(client, "env-catalog") : openMainScreen(client, MAIN_SCREEN, { tab, ...(fold ? { open: fold } : {}) }) : undefined} openConnectors={openConnectors} shortcuts={shortcuts} />;
   // A screen and the app's own sidebar row on Paseo 0.11 apps; the surface and sidebar item before.
   // On 0.11 the row also carries a status dot; pressing it opens a quick health check.
   registerMainScreen(client, { id: MAIN_SCREEN, title: "Tools", icon: "Network", Component: Surface, Trailing: makeStatusTrailing(makeQuickHealth(MAIN_SCREEN)) });
+  if (nativeVault) {
+    client.addScreen({ id: "env-catalog", title: "Env Catalog", Component: EnvCatalogueScreen });
+    if (typeof client.addSlashCommand === "function") registerVaultAccessCommands(client);
+  }
   const layouts = client as unknown as {workspaceLayout?(id:string):{open(target:{panelId:string;params?:{path:string}}):unknown}};
   registerMainScreen(client, { id: "projects", title: "Projects", icon: "Folders",
     Component: props => <Projects key={props.host.id} {...props} openPanel={layouts.workspaceLayout ? (id,panelId,path)=>layouts.workspaceLayout!(id).open({panelId,...(path?{params:{path}}:{})}) : undefined}
@@ -126,6 +136,9 @@ export default function contribute(client: PluginClientContext) {
     keywords: ["tools", "sidebar", "search", "command center", "navigation"],
     onSelect(command) { openMainScreen(command, MAIN_SCREEN, { tab: "enhancements" }); },
   });
+  client.addCommandCenterItem({ id: "open-env-catalog", title: "Open Env Catalog", icon: "KeyRound", context: "global",
+    keywords: ["credentials", "vault", "secrets", "keys", "logins"],
+    onSelect(command) { if (nativeVault) openMainScreen(command, "env-catalog"); else openMainScreen(command, MAIN_SCREEN, { tab: "env-catalog" }); } });
   client.addCommandCenterItem({
     id: "open-recommended-plugins", title: "Recommended plugins", icon: "Puzzle", context: "global",
     keywords: ["tools", "gallery", "install"],

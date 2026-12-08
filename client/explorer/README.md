@@ -50,3 +50,9 @@ Visual fixture: `tests/ui/explorer.html` with `tests/ui/explorer.vite.config.mts
 When preview capacity is unavailable, `tests/ui/explorer-bundle.mjs` creates a
 self-contained synthetic bundle for a local browser file. See
 `evidence/explorer/README.md` for capture provenance and limits.
+
+## Host sweep
+
+The baseline now includes the shared New file form/RPC. The integrated form to
+editor path is tested. See [host-sweep.md](host-sweep.md) for page width, optional
+byte metadata, public native tree navigation and the Folder retirement assessment.

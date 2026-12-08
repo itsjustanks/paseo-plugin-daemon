@@ -202,10 +202,10 @@ export function AssistantSidebar({ theme, host, layout, openScreen, reviewScopes
     <View testID="bots-before-chat-groups">
       {nativeHeader && SidebarRow ? <SidebarRow label={label} icon="Bot" active={Boolean(activeBot)}
         onPress={() => void open()} trailing={trailing} /> :
-        <View style={{ ...row, minHeight: Math.max(44, target), marginHorizontal: 4, paddingHorizontal: 8, borderRadius: 9, backgroundColor: activeBot ? theme.colors.surface2 : "transparent" }}>
+        <View style={{ ...row, minHeight: Math.max(44, target), marginHorizontal: 4, paddingRight: 8, borderRadius: 9, backgroundColor: activeBot ? theme.colors.surface2 : theme.colors.surface1 }}>
           <Pressable accessibilityRole="button" accessibilityLabel={label} aria-selected={Boolean(activeBot)}
             onPress={() => void open()} style={{ ...row, minHeight: 44, flex: 1, gap: 8, paddingHorizontal: 8 }}>
-            {bot ? <Portrait bot={bot} size={32} /> : <Icon name="Bot" color={theme.colors.foregroundMuted} size={28} />}
+            {bot ? <Portrait bot={bot} size={32} /> : <Icon name="Bot" color={theme.colors.foregroundMuted} size={32} />}
             <Text numberOfLines={1} ellipsizeMode="tail" style={{ flex: 1, color: theme.colors.foreground, fontSize: 14, fontWeight: "600", fontFamily }}>{label}</Text>
           </Pressable>
           {trailing}

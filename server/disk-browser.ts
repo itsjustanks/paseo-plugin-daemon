@@ -25,16 +25,31 @@ async function entry(path: string): Promise<BrowserEntry> {
       allocated: Math.max(0, stat.blocks * 512), measured: kind !== "directory", partial: false, note: kind === "directory" ? "Directory metadata only; contents not measured" : kind === "symlink" ? "Link allocation only; never followed" : null };
   } catch (error) { return { name: path.split(/[\\/]/).pop()!, path, kind: "unavailable", allocated: 0, measured: false, partial: true, note: code(error) }; }
 }
+export type DiskBrowserPlaces = {home:string;paseoHome:string;temporary:string};
+export async function diskInspectionRoots(places:DiskBrowserPlaces) {
+  const {home,paseoHome,temporary}=places;
+  const choices=[
+    ["Filesystem root",parse(home).root,"Explicit directory inspection; measurement is bounded."],
+    ["Home",home,"Personal files are inspect-only."],
+    ["Temporary files",temporary,"Temporary does not mean disposable; inspect before using the owning tool."],
+    ["Persistent temporary files","/var/tmp","Files may be in use or contain unsaved work; inspect only."],
+    ["BB thread histories",join(home,".bb/thread-storage"),"Thread histories and artifacts are user data; inspect only."],
+    ["Paseo histories",join(paseoHome,"agents"),"Conversation history is user data; inspect only."],
+    ["Claude histories",join(home,".claude/projects"),"Provider-owned history; no generic deletion."],
+    ["Codex histories",join(home,".codex/sessions"),"Provider-owned history; no generic deletion."],
+    ["Paseo worktrees",join(paseoHome,"worktrees"),"Whole worktrees require the owner’s lifecycle cleanup. Only eligible build caches use reclaim below."],
+    ["BB managed worktrees",join(home,".bb/plugins/environment-git-worktree/host-data/worktrees"),"Use BB’s owning cleanup workflow for whole worktrees; source and Git state remain protected."],
+  ];
+  const result=[];
+  for(const [label,path,note] of choices)try{const actual=await realpath(path!);if((await lstat(actual)).isDirectory())result.push({label:label!,path:actual,note:note!,policy:"inspection" as const});}catch{/* A missing shortcut grants no permission. */}
+  return result;
+}
 export function createDiskBrowser(testLimits: Partial<Record<keyof typeof limits, number>> = {}) {
   const bounds = { ...limits, ...testLimits };
   let job: BrowserJob | null = null, busy = false, stop = false;
   const snapshot = () => { if (!job) throw new Error("No measurement in this plugin session."); return { ...job, entries: largestFirst(job.entries.map(row => ({ ...row }))) }; };
   async function roots() {
-    const paseoHome = resolve(process.env.PASEO_HOME || join(homedir(), ".paseo"));
-    const choices = [["Filesystem root", parse(homedir()).root], ["Home", homedir()], ["Temporary files", tmpdir()], ["BB thread histories", join(homedir(), ".bb/thread-storage")], ["Paseo histories", join(paseoHome, "agents")], ["Paseo worktrees", join(paseoHome, "worktrees")], ["BB managed worktrees", join(homedir(), ".bb/plugins/environment-git-worktree/host-data/worktrees")]];
-    const result = [];
-    for (const [label, path] of choices) { try { result.push({ label: label!, path: await realpath(path!) }); } catch { /* Missing shortcuts are omitted; arbitrary directories remain browseable. */ } }
-    return result;
+    return diskInspectionRoots({home:homedir(),paseoHome:resolve(process.env.PASEO_HOME || join(homedir(),".paseo")),temporary:tmpdir()});
   }
   async function list(path: string, offset = 0) {
     const target = await directory(path), entries: BrowserEntry[] = [];

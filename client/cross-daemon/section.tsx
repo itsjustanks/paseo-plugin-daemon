@@ -46,10 +46,10 @@ export function CrossDaemonSection({ theme, layout }: Pick<PluginSurfaceProps, "
     ? "Choose at least two online computers below. Review and turn on agent access for each one."
     : optedIn.some((row) => (daemons.data?.daemons.find((daemon) => daemon.serverId === row.serverId)?.peers.length ?? 0) === 0)
       ? "Waiting for the selected computers to share access. Keep this app open and refresh if needed."
-      : "Access is shared. Start a new agent on a selected computer to use the cross-computer tools.";
+      : "Registered for chat commands. Choose Machine beside the composer, then choose its existing Chat checkout. Review folders and revisions with /machine-setup.";
   const columns: readonly ResourceColumn[] = [{ id: "computer", label: "Computer", weight: 1.4 }, { id: "status", label: "Agent access", weight: 2 }, { id: "actions", label: "Permission", width: 176 }];
   return <View style={{ gap: SPACE.row, minWidth: 0 }}>
-    <SectionTitle theme={theme} icon="Network">Your computers</SectionTitle>
+    <SectionTitle theme={theme} icon="Network">Machines available to Paseo</SectionTitle>
     {!hosts ? <Text accessibilityRole="alert" style={{ ...TYPE.body, color: theme.colors.foregroundMuted }}>Update Paseo to use connected-host discovery.</Text> : null}
     {daemons.isPending && hosts ? <Meta theme={theme}>Checking connected hosts…</Meta> : null}
     {daemons.isError || (daemons.data?.failedCount ?? 0) > 0 ? <Note theme={theme} tone="warning">Some hosts could not be checked. Reconnect them and check that Paseo and Tools are up to date.</Note> : null}
@@ -79,6 +79,7 @@ export function CrossDaemonSection({ theme, layout }: Pick<PluginSurfaceProps, "
       <MachineConnectors theme={theme} hosts={hosts} daemons={daemons.data?.daemons ?? []} />
     </Disclosure>}
     {toggle.isError ? <Note theme={theme} tone="warning">The change could not be confirmed. Check the refreshed host status before trying again.</Note> : null}
+    <Meta theme={theme}>Paseo pairing makes a computer visible here. Review agent access on both computers to register it for chat commands. No project or checkout is created during registration. For Modal deploy and worker preferences, open Modal in Tools; selecting a worker alone starts no compute.</Meta>
     <Meta theme={theme}>Turning off clears local peers and pending deliveries. It does not revoke full-control links already shared; rotate pairing credentials separately to revoke access.</Meta>
     {hosts && hosts.length > 0 ? <Meta theme={theme}>{nextStep}</Meta> : null}
     <Disclosure theme={theme} label="Setup guide and example task" initiallyOpen={hosts?.length === 0} quiet>

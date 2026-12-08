@@ -1,0 +1,15 @@
+const task = await taskSpace(115), page = task.page("p1");
+await page.click('[role="treeitem"][aria-label="client"]');
+await page.click('[role="treeitem"][aria-label="client/project-files.tsx"]');
+await page.click('button[aria-label="New file"]');
+await page.fill('input[aria-label="File name"]', 'new-file.ts');
+await page.click('button[aria-label="Create file"]');
+await page.waitForSelector('textarea[aria-label="Edit client/new-file.ts"]');
+console.log({pageWidth:await page.evaluate(() => document.querySelector('[aria-label="Project sections"]').parentElement.getBoundingClientRect().width)});
+await page.screenshot({path:MINI_BROWSER.artifactDir + "/sweep-desktop.png"});
+await page.cdp("Emulation.setDeviceMetricsOverride", {width:390,height:844,deviceScaleFactor:1,mobile:true});
+await page.screenshot({path:MINI_BROWSER.artifactDir + "/sweep-mobile-editor.png"});
+await page.click('button[aria-label="Back to Explorer"]');
+await page.screenshot({path:MINI_BROWSER.artifactDir + "/sweep-mobile-tree.png"});
+console.log({artifacts:MINI_BROWSER.artifactDir});
+console.log(await page.snapshot());

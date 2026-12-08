@@ -5,6 +5,7 @@ import { ScrollView, Text } from "react-native";
 import { botOwnership } from "../shared/bot-ownership";
 import { SETTINGS_ROUTES, isSettingsRoute, type SettingsRoute } from "../shared/settings-routes";
 import type { Fold, TabId } from "../shared/tabs";
+import { AgentControlsSettings } from "./agent-controls";
 import { ComposerPredictionsSettings } from "./composer-predictions-settings";
 import { HealthSettingsScreen, InjectionSettingsScreen } from "./connectors/settings";
 import { Button, SPACE } from "./kit";
@@ -15,13 +16,13 @@ import { PageLayout } from "./page-layout";
 import { HostsSettings } from "./settings";
 
 const sections: ReadonlyArray<{ label: string; routes: readonly SettingsRoute[] }> = [
-  { label: "Chats", routes: ["composer-predictions", "chat-sidebar", "bot-approvals"] },
+  { label: "Chats", routes: ["composer-predictions", "agent-controls", "chat-sidebar", "bot-approvals"] },
   { label: "Host", routes: ["host-workspace", "host-processes", "disk-preferences", "worker-preferences"] },
   { label: "Knowledge and connections", routes: ["skills-preferences", "connector-injection", "connector-health"] },
 ];
 
 const settingIcons: Record<SettingsRoute, string> = {
-  "composer-predictions": "Sparkles", "chat-sidebar": "PanelLeft", "host-workspace": "Server",
+  "agent-controls": "SlidersHorizontal", "composer-predictions": "Sparkles", "chat-sidebar": "PanelLeft", "host-workspace": "Server",
   "host-processes": "Activity", "disk-preferences": "HardDrive", "worker-preferences": "Network",
   "skills-preferences": "Brain", "connector-injection": "Plug", "connector-health": "HeartPulse",
   "bot-approvals": "ClipboardCheck",
@@ -60,6 +61,7 @@ export function ToolsSettings({ selected, go, ...props }: Props) {
         </>}
       </SettingsCard></SettingsSection>)}
       {hostEditor && <HostsSettings {...props} category={hostEditor} openModal={() => go("connections", "sandboxes")} />}
+      {route === "agent-controls" && <AgentControlsSettings {...props} />}
       {route === "composer-predictions" && <ComposerPredictionsSettings {...props} />}
       {route === "bot-approvals" && <BotApprovals {...props} />}
       {route === "skills-preferences" && <MemoriesSettingsScreen {...props} />}

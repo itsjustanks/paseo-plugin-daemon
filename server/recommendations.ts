@@ -1,7 +1,7 @@
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { PaseoCli, runCli, type CliRun } from "./paseo-cli";
-import { recommendations, type RecommendationId } from "../shared/recommendations";
+import { recommendations, offeredRecommendations, type RecommendationId } from "../shared/recommendations";
 import { z } from "zod";
 
 const inventory = z.array(z.object({
@@ -43,6 +43,7 @@ export function createRecommendations(
   async function install(id: RecommendationId) {
     const item = recommendations.find(candidate => candidate.id === id);
     if (!item) throw new Error("Unknown recommendation.");
+    if (!offeredRecommendations.some(candidate => candidate.id === id)) throw new Error("This recommendation is no longer offered here. Existing installations are preserved; consult the host parity notes.");
     if (active) throw new Error("Another plugin installation is in progress.");
     active = true;
     try {

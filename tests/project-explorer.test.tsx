@@ -3,10 +3,10 @@ import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const rpc = vi.hoisted(() => ({ directory: vi.fn(), file: vi.fn(), search: vi.fn(), change: vi.fn(), create: vi.fn() }));
-vi.mock("@getpaseo/plugin/client", () => ({ useRpc: (contract: { name: string }) => ({
+vi.mock("@getpaseo/plugin/client", () => ({ useWorkspaceLayout: undefined, useRpc: (contract: { name: string }) => ({
   "daemon-link.projects.directory": rpc.directory, "daemon-link.projects.file": rpc.file,
   "daemon-link.projects.search": rpc.search, "daemon-link.projects.change": rpc.change,
-  "daemon-link.projects.create-folder": rpc.create,
+  "daemon-link.projects.create-folder": rpc.create, "daemon-link.projects.create-file": rpc.create,
 })[contract.name] }));
 vi.mock("react-native", () => ({ View: "View", Text: "Text", TextInput: "TextInput", Pressable: "Pressable", ScrollView: "ScrollView", Image: "Image" }));
 vi.mock("../client/kit", () => ({
@@ -141,4 +141,19 @@ it("requests the shared file form in the selected folder and opens the created f
   await act(async () => form.props.created("src/new.ts")); await tick();
   expect(target("Edit src/new.ts")).toBeDefined();
   expect(ui.root.findAll(n => n.props.accessibilityRole === "tab" && n.props.accessibilityState.selected)[0].props.accessibilityLabel).toBe("src/new.ts");
+});
+
+it("submits real New file form with the selected project and opens the returned path", async () => {
+  const id = await mount(); await press("src"); await press("New file");
+  rpc.create.mockResolvedValueOnce({ path: "src/fresh.ts" });
+  await field("File name", "fresh.ts"); await press("Create file");
+  expect(rpc.create).toHaveBeenCalledWith({ projectId: id, path: "src", name: "fresh.ts" });
+  expect(target("Edit src/fresh.ts")).toBeDefined();
+});
+it("shows compact file sizes without inventing a size for folders", async () => {
+  rpc.directory.mockResolvedValue({ entries: [{ name: "src", kind: "folder" }, { name: "big.txt", kind: "file", bytes: 1536 }], total: 2, next: null });
+  await mount();
+  expect(target("1536 bytes")).toBeDefined();
+  expect(JSON.stringify(ui.toJSON())).toContain("1.5 KiB");
+  expect(target("src").props.accessibilityLabel).toBe("src");
 });

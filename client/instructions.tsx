@@ -1,7 +1,9 @@
 import React, { useState } from "react";
-import { Linking, Platform, Pressable, ScrollView, Text, TextInput } from "react-native";
+import { ScrollView, Text, TextInput } from "react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
-import { useSettings } from "@getpaseo/plugin/client";
+import { ExternalLink } from "@getpaseo/plugin/client/ui";
+import { instructionDiagnostics } from "../shared/instruction-diagnostics";
+import { useRpc, useSettings } from "@getpaseo/plugin/client";
 import { agentInstructions } from "../shared/agent-instructions";
 import { Button, Meta, SPACE, TYPE } from "./kit";
 import { PageHeading } from "./page-heading";
@@ -18,7 +20,8 @@ export function AgentInstructions({ hostId, hostLabel, theme, compact }: {
   const [notice, setNotice] = useState("");
   const ready = settings.status === "ready";
   const current = ready ? settings.values.defaultPrompt : "";
-  const path = `/settings/hosts/${encodeURIComponent(hostId)}/agent-profiles`;
+  const diagnose = useRpc(instructionDiagnostics);
+  const [checking, setChecking] = useState(false);
   const colors = theme.colors;
   const title = { ...TYPE.section, color: colors.foreground };
   return <ScrollView contentContainerStyle={{ padding: compact ? SPACE.md : SPACE.section, gap: SPACE.md }}>
@@ -44,10 +47,20 @@ export function AgentInstructions({ hostId, hostLabel, theme, compact }: {
     <TokensProvider value={tokens}><ModeProvider><PromptEditor hostId={hostId} /></ModeProvider></TokensProvider>
     <Text accessibilityRole="header" style={title}>Agent profiles</Text>
     <Meta theme={theme}>Give a profile a task name, select its provider and model, and add instructions for chats started with that profile.</Meta>
-    <Pressable accessibilityRole="link" accessibilityLabel="Manage agent profiles"
-      {...(Platform?.OS === "web" ? { href: path } : { onPress: async () => {
-        try { await Linking.openURL(`paseo:/${path}`); } catch { setNotice("Open Settings → Hosts → Agent profiles."); }
-      } })} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ ...TYPE.item, color: colors.foreground }}>Manage agent profiles →</Text></Pressable>
+    <ExternalLink href="paseo://settings/hosts" accessibilityLabel="Open native host settings"
+      onError={() => setNotice("Open Settings → Hosts, select this host, then Agent profiles.")}>
+      <Text style={{ ...TYPE.item, color: colors.foreground, minHeight: 44 }}>Open native host settings →</Text>
+    </ExternalLink>
+    <Meta theme={theme}>Select {hostLabel || "this host"}, then Agent profiles. Paseo’s public links open the host picker; direct profile links are not supported on this version.</Meta>
+    <Button theme={theme} label="Check instruction setup" disabled={checking} onPress={async () => {
+      setChecking(true);
+      try {
+        const result = await diagnose({});
+        setNotice(`Saved on this host: default ${result.defaultChars} characters; appended instructions ${result.appendedChars} characters; ${result.profilesWithPrompts} of ${result.profiles} profiles have instructions. No agent was started.`);
+      } catch { setNotice("Could not read instruction setup. Check the selected host and retry."); }
+      finally { setChecking(false); }
+    }} />
+    <Meta theme={theme}>A blank default is valid. Appended instructions keep the provider’s startup prompt and apply at the next launch. Profile prompts and deliberate empty prompts take precedence over the new-chat default.</Meta>
     {notice ? <Text accessibilityLiveRegion="polite" style={{ ...TYPE.body, color: colors.foreground }}>{notice}</Text> : null}
   </ScrollView>;
 }

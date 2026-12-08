@@ -47,6 +47,9 @@ it("distinguishes inaccessible folders from non-Git folders", async () => {
   rmSync(join(root, ".git"), { recursive: true });
   expect((await inspectCheckout(root)).state).toBe("folder");
   expect((await inspectCheckout(join(root, "gone"))).state).toBe("unknown");
+  writeFileSync(join(root, "file"), "not a directory");
+  expect((await inspectCheckout(join(root, "file"))).state).toBe("unknown");
+  expect((await inspectCheckout(".")).state).toBe("unknown");
 });
 
 it("passes the source revision and pending changes to the worker along with the original task", () => {

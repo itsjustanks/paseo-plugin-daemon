@@ -7,7 +7,6 @@ import { mcpMatrix } from "../shared/connectors/contracts";
 import { Button, Field, Meta, SPACE } from "./kit";
 import { ProjectFiles } from "./project-files";
 import { ProjectRow as Row, ProjectRetry as Retry } from "./project-row";
-import { PageLayout } from "./page-layout";
 import { PageHeading } from "./page-heading";
 import { SectionTabs } from "./section-tabs";
 import { useSkillsInventory } from "./memories/skills-data";
@@ -141,7 +140,9 @@ export function Projects(props: Props) {
     .filter((p) => terms.every((word) => (p.name + " " + p.root).toLowerCase().includes(word)))
     .sort((a, b) => a.name.localeCompare(b.name) || a.root.localeCompare(b.root));
   return (
-    <PageLayout compact={layout.compact}>
+    <View style={{ flex: 1, minHeight: 0, minWidth: 0, width: "100%", alignSelf: "stretch",
+      paddingHorizontal: layout.compact ? SPACE.md : SPACE.section,
+      paddingTop: layout.compact ? SPACE.md : SPACE.section, paddingBottom: SPACE.md, gap: SPACE.row }}>
       <PageHeading
         title={project?.name || "Projects"}
         caption={host.label}
@@ -170,7 +171,7 @@ export function Projects(props: Props) {
             colors={{ fg: c.foreground, muted: c.foregroundMuted, accent: c.accent, surface2: c.surface2 }}
           />
           {activeTab === "Files" ? (
-            <ProjectFiles key={project.id} project={project} theme={theme} hostId={host.id} openPanel={props.openPanel && props.navigation?.openWorkspace ? (workspaceId,panelId,path)=>{ props.openPanel!(workspaceId,panelId,path); props.navigation!.openWorkspace({workspaceId,serverId:host.id}); } : undefined} />
+            <ProjectFiles navigateWorkspace={props.navigation?.openWorkspace ? workspaceId => props.navigation!.openWorkspace!({ workspaceId, serverId: host.id }) : undefined} key={project.id} project={project} theme={theme} hostId={host.id} openPanel={props.openPanel && props.navigation?.openWorkspace ? (workspaceId,panelId,path)=>{ props.openPanel!(workspaceId,panelId,path); props.navigation!.openWorkspace({workspaceId,serverId:host.id}); } : undefined} />
           ) : activeTab === "Skills" ? (
             <ProjectSkills {...props} project={project} />
           ) : (
@@ -204,6 +205,6 @@ export function Projects(props: Props) {
           />
         </>
       )}
-    </PageLayout>
+    </View>
   );
 }

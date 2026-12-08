@@ -5,8 +5,8 @@ import { TAB_LABELS, type TabId } from "../shared/tabs";
 import { HostIcon, TYPE, SPACE, RADIUS } from "./kit";
 import { TAB_ICONS, TabBar } from "./navigation";
 export const DESTINATION_GROUPS = [
-  { title: "Tools", ids: ["host", "processes", "usage", "skills", "enhancements", "settings", "help"] },
-  { title: "Customizer", ids: ["zerosub", "recommended", "instructions"] },
+  { title: "Tools", ids: ["host", "processes", "usage", "env-catalog", "recommended", "enhancements", "settings", "help"] },
+  { title: "Customizer", ids: ["zerosub", "instructions"] },
   { title: "Workspace", ids: ["overview", "workspaces", "connections", "connectors", "memories"] },
 ] as const;
 

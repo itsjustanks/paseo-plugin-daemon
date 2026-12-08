@@ -15,6 +15,7 @@ const FEATURES: Record<Exclude<TabId, "overview">, string> = {
   processes: "CPU, memory and running apps",
   workspaces: "Projects, worktrees and chats",
   connections: "Paired computers and private links",
+  "env-catalog": "Encrypted credentials and access history",
   connectors: "MCP servers, accounts and project access",
   skills: "Install skills and review where they run",
   instructions: "Default prompt, appended instructions and agent profiles",

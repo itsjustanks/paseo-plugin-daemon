@@ -4,6 +4,7 @@ import type { PluginTheme } from "@getpaseo/plugin";
 import { PAGE_CONTENT_WIDTH, SPACE } from "./kit";
 import { type TabId } from "./navigation";
 import { ToolsNavigation } from "./tools-navigation";
+import { CataloguePage } from "./catalogue-page";
 import { ZeroSub } from "./zerosub";
 import { PaseoEnhancements, RecommendedPlugins } from "./paseo-enhancements";
 
@@ -27,6 +28,7 @@ export function ToolsFrame({ theme, compact, hostId = "", hostLabel, workspacePa
   const nav = <ToolsNavigation theme={theme} rail={rail} active={tab} onSelect={go} />;
   const pageProps = { theme, compact, hostId, hostLabel };
   const page = tab === "enhancements" ? <PaseoEnhancements {...pageProps} browse={() => go("recommended")} />
+    : tab === "env-catalog" ? <CataloguePage {...pageProps} />
     : tab === "recommended" ? <RecommendedPlugins key={hostId} {...pageProps} />
     : tab === "zerosub" ? <ZeroSub key={hostId} {...pageProps} browse={() => go("recommended")} />
     : children;

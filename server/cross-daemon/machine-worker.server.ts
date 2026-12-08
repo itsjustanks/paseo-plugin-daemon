@@ -1,3 +1,4 @@
+import { isAbsolute, win32 } from "node:path";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import { randomUUID } from "node:crypto";
@@ -46,8 +47,11 @@ export function startMachineWorker(link: string, job: WorkerRequest, signal: Abo
   return withMachine(link, signal, async (_connection, api) => {
     const workspace = api.workspaces.ref(job.workspaceId);
     const row = await workspace.refresh();
-    if (!row?.workspaceDirectory || row.archivingAt || ("background" in row && row.background))
+    if (!row?.workspaceDirectory || !(isAbsolute(row.workspaceDirectory) || win32.isAbsolute(row.workspaceDirectory)) || row.archivingAt || ("background" in row && row.background))
       throw Error("Remote workspace unavailable");
+    // Validate the native directory on the destination before any agent creation.
+    const checkout = checkoutSchema.parse(await _connection.invokePluginRpc("daemon-link", workspaceCheckout.name, { workspaceId: job.workspaceId }));
+    if (checkout.state === "unknown" || !(isAbsolute(checkout.directory) || win32.isAbsolute(checkout.directory))) throw Error("Remote checkout unavailable");
     await beforeCreate();
     signal.throwIfAborted();
     // Supplying both IDs lets Paseo reconcile a lost create acknowledgement on this same turn.

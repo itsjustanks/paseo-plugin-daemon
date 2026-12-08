@@ -6,7 +6,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { registerEnvCatalogue } from "../server/env-catalog";
 import { Vault, vaultPaths } from "../server/vault";
 import { checkedRecord } from "../shared/vault-record";
-import { envCatalogue, issueCredential, saveCredential } from "../shared/env-catalog";
+import { envCatalogue, issueCredential, saveCredential, credentialHistory, removeCredential } from "../shared/env-catalog";
 
 const base = () => ({ createdAt:"2026-01-01", updatedAt:"2026-01-02", description:"test", tags:["test"] });
 const examples = [
@@ -73,9 +73,39 @@ it("exposes native single-item operations and lists an empty host without creati
   expect(existsSync(vaultPaths().database)).toBe(false);
   expect(call(saveCredential,{record:examples[0],expectedRevision:null})).toEqual({ok:true});
   expect(call(envCatalogue).entries).toEqual([{name:"alpha",kind:"secret"}]);
-  expect(call(issueCredential,{name:"alpha"}).value).toBe(examples[0].value);
+  expect(call(issueCredential,{name:"alpha",purpose:"Synthetic verification"}).value).toBe(examples[0].value);
   expect(()=>call(saveCredential,{record:examples[0],expectedRevision:null})).toThrow();
-  expect(()=>call(issueCredential,{name:"absent"})).toThrow();
+  expect(()=>call(issueCredential,{name:"absent",purpose:"Synthetic verification"})).toThrow();
+  expect(call(credentialHistory,{name:"alpha",purpose:"Synthetic verification"}).map((entry:{action:string})=>entry.action)).toEqual(["issue","save"]);
+  expect(call(credentialHistory,{name:"absent",purpose:"Synthetic verification"})).toEqual([]);
+  expect(()=>call(removeCredential,{name:"alpha",expectedRevision:"stale"})).toThrow();
+  const revision=call(issueCredential,{name:"alpha",purpose:"Synthetic verification"}).updatedAt;
+  expect(call(removeCredential,{name:"alpha",expectedRevision:revision})).toEqual({ok:true});
+  expect(call(envCatalogue).entries).toEqual([]);
   unlinkSync(vaultPaths().key);
   expect(call(envCatalogue).available).toBe(false);
+});
+
+it("requires an explicit issuance purpose and audits it without the credential value", () => {
+  vi.stubEnv("HOME",directory()); vi.stubEnv("PASEO_HOME",directory());
+  const handlers = new Map<string,Function>();
+  registerEnvCatalogue({handle:(rpc:{name:string},fn:Function)=>handlers.set(rpc.name,fn)} as never);
+  const call = (rpc:{name:string}, input:unknown) => handlers.get(rpc.name)!(input);
+  call(saveCredential,{record:examples[0],expectedRevision:null});
+  for (const input of [{name:"alpha"},{name:"alpha",purpose:" "},{names:["alpha"],purpose:"test"}])
+    expect(() => call(issueCredential,input)).toThrow("explicit purpose");
+  expect(call(issueCredential,{name:"alpha",purpose:`Test ${examples[0].value}`})).toEqual(expect.objectContaining({name:"alpha"}));
+  const events = call(credentialHistory,{name:"alpha"});
+  expect(events[0]).toMatchObject({action:"issue",purpose:"Test [redacted]"});
+  expect(JSON.stringify(events)).not.toContain(examples[0].value);
+  expect(call(envCatalogue,{query:"alp",kind:"secret"}).entries).toHaveLength(1);
+  expect(call(envCatalogue,{kind:"ssh"}).entries).toHaveLength(0);
+});
+it("migrates historical audit rows without changing their actions", () => {
+  const path = paths(), initial = Vault.open(path); initial.import([examples[0]]); initial.close();
+  const db = new DatabaseSync(path.database);
+  db.exec("ALTER TABLE journal DROP COLUMN purpose"); db.close();
+  const migrated = Vault.open(path);
+  try { expect(migrated.history("alpha")[0]).toMatchObject({action:"import",purpose:null}); }
+  finally { migrated.close(); }
 });

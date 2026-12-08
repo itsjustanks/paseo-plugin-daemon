@@ -33,3 +33,10 @@ export function filterDirectory(items: DirectoryItem[], kind: DirectoryKind | "A
   return items.filter(item => (kind === "All" || item.kind === kind) && words.every(word =>
     (item.name + " " + item.kind + " " + item.detail + " " + item.scope).toLowerCase().includes(word)));
 }
+
+/** Only explicit provider-reported problems warrant an attention badge. */
+export function pluginAttention(status: string): string | null {
+  const states = status.toLowerCase().split(/\s*·\s*/);
+  if (states.some(state => ["error", "failed", "crashed", "incompatible"].includes(state))) return "Needs attention";
+  return states.includes("disabled") ? "Disabled" : null;
+}
