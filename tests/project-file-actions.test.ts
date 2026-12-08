@@ -45,3 +45,21 @@ it("remaps open tabs, selection and expanded descendants; blocks drafts and isol
  dragSource(event,"host/project/root","src/a");expect(readDrop(event,"host/project/root","dest")).toEqual({path:"src/a",destination:"dest/a"});
  expect(readDrop(event,"other-host","dest")).toBe(null);dragSource(event,"scope","src");expect(readDrop(event,"scope","src/deep")).toBe(null);
 });
+
+it("preserves a live workspace inside a moving folder, including later registry pages", async () => {
+ const root = await fixture();
+ await mkdir(join(root, "src", "active"));
+ const handlers = new Map();
+ registerProjectFileActions({handle: (c: any, h: any) => handlers.set(c.name, h)} as any);
+ const paseo = {
+   projects: {list: async () => ({projects: [{projectId: "p", projectRootPath: root}]})},
+   workspaces: {list: async ({page}: any) => page.cursor
+     ? {entries: [{workspaceDirectory: join(root, "src", "active")}], pageInfo: {hasMore: false}}
+     : {entries: [], pageInfo: {hasMore: true, nextCursor: "second"}}}
+ };
+ const {revision} = await inspectProjectAction(root, "src");
+ await expect(handlers.get(projectRelocate.name)({
+   projectId: "p", root, path: "src", destination: "dest/moved", expected: revision,
+ }, {paseo})).rejects.toThrow("registered workspace");
+ expect((await lstat(join(root, "src", "active"))).isDirectory()).toBe(true);
+});

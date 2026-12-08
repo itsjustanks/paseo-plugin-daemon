@@ -109,6 +109,27 @@ export async function relocateProjectPath(root: string, path: string, destinatio
     locks.delete(lock);
   }
 }
+async function checkWorkspaceDirectories(paseo: PaseoApi, source: string) {
+  const seen = new Set<string>();
+  let cursor: string | undefined;
+  do {
+    const page = await paseo.workspaces.list({ page: { limit: 100, cursor } });
+    for (const workspace of page.entries) {
+      const root = workspace.workspaceDirectory || workspace.projectRootPath;
+      if (!root) continue;
+      const path = await realpath(root).catch(() => root);
+      if (path === source || path.startsWith(source + sep)) {
+        throw Error("This folder contains a registered workspace. Move files inside it individually.");
+      }
+    }
+    if (!page.pageInfo.hasMore) return;
+    const next = page.pageInfo.nextCursor;
+    if (!next || seen.has(next)) throw Error("Couldn’t verify the host’s workspace directories.");
+    seen.add(next);
+    cursor = next;
+  } while (cursor);
+}
+
 export function registerProjectFileActions(server: PluginServerContext) {
   const resolve = async (
     input: { projectId: string; root: string; path: string; destination?: string },
@@ -139,7 +160,10 @@ export function registerProjectFileActions(server: PluginServerContext) {
     const result = await inspectProjectAction(await resolve(input, paseo), input.path);
     return { revision: result.revision, kind: result.kind };
   });
-  server.handle(projectRelocate, async (input, { paseo }) =>
-    relocateProjectPath(await resolve(input, paseo), input.path, input.destination, input.expected)
-  );
+  server.handle(projectRelocate, async (input, { paseo }) => {
+    const base = await resolve(input, paseo);
+    const source = await inspectProjectAction(base, input.path);
+    if (source.kind === "folder") await checkWorkspaceDirectories(paseo, join(base, input.path));
+    return relocateProjectPath(base, input.path, input.destination, input.expected);
+  });
 }
