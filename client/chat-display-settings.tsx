@@ -3,7 +3,7 @@ import { Text, View } from "react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { useSettings } from "@getpaseo/plugin/client";
 import { SettingsAction, SettingsCard, SettingsSection, SettingsSelect, SettingsSwitch } from "@getpaseo/plugin/client/ui";
-import { chatPreferences, resetSidebarDisplay, type SidebarDisplay } from "../shared/chat-sidebar-preferences";
+import { chatPreferences, defaultSidebarDisplay, resetSidebarDisplay, type SidebarDisplay } from "../shared/chat-sidebar-preferences";
 import { sidebarRowDetails, sidebarRowHeight } from "./chat-display";
 
 const fields = [
@@ -33,7 +33,7 @@ export function ChatDisplaySettings({ theme }: { theme: PluginTheme }) {
     <Text accessibilityRole="alert" style={{ color: c.statusDanger }}>{prefs.error}</Text>
     <SettingsAction label="Reload sidebar display" actionLabel="Reload" onPress={() => { void prefs.reload(); }} />
   </SettingsCard></SettingsSection>;
-  const ready = prefs, display = ready.values.display;
+  const ready = prefs, display = { ...defaultSidebarDisplay, ...ready.values.display };
   const disabled = ready.saving || pending;
   async function save(patch?: Partial<SidebarDisplay>) {
     if (busy.current || ready.saving) return;

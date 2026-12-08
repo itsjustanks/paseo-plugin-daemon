@@ -46,6 +46,7 @@ it("defaults a legacy document and resets only the nested display document", () 
 });
 it("persists controls across remount, affects actual sidebar rows and organization, and resets without losing organization data", async () => {
   prepare();
+  Reflect.deleteProperty(fixture.values, "display"); // Legacy host document before the display controls were added.
   const settings = () => <ChatDisplaySettings theme={view.theme} />;
   await act(async () => {ui = create(settings());});
   const toggle = async (label: string, value: boolean) => {
