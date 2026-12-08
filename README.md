@@ -1,10 +1,10 @@
 # Superpowers for Paseo
 
-
 Open **Projects** in the sidebar or **Browse projects** in Command Center. Search the host’s registered
 projects by name or folder. Open a project to browse files, preview text and images, inspect its skills,
 or see its MCPs and inherited user connectors. **Tools → Storage** shows disk use and running apps.
-**Plugins** brings together AI provider plugins, skills and connectors. Manage Paseo extensions in **Settings → Plugins**.
+**Plugins** brings together AI provider plugins, skills and connectors.
+Manage Paseo extensions in **Settings → Plugins**.
 
 Use **Plugins** in the Paseo sidebar to search installed plugins, connectors and skills on the selected host.
 **Discover** opens their catalogs.
