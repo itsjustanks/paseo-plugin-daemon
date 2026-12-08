@@ -94,6 +94,7 @@ it("keeps one assistant docked after the chat list through loading, searches, pi
   const press=async(label:string)=>act(async()=>ui.root.findByProps({accessibilityLabel:label}).props.onPress());
   try {
     await act(async()=>{ui=create(render());});check();
+    expect(rows()).toEqual([]); // A cold preference load must not paint a temporary Activity ordering.
     expect(ui.root.findAll(node=>node.props.accessibilityRole === "tab").map(node=>node.props.accessibilityLabel)).toEqual(["All","Pinned","Attention","Unread","Working now","Failed today"]);
     const strip=ui.root.findByProps({testID:"chat-folder-strip"});
     expect(strip.props.horizontal).toBe(true);
