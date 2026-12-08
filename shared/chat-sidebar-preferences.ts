@@ -7,6 +7,8 @@ export const chatPreferences = defineSettings({
   id: "chats-sidebar-display", scope: "host", version: 1,
   schema: z.object({
     group: z.enum(groupModes).default("Activity"),
+    // Full row keys include host IDs, so equal workspace IDs never collide.
+    pinnedOrder: z.array(z.string()).default([]),
     avatars: z.record(z.string(), z.string().max(2048).refine(validAvatar)).default({}),
   }),
 });

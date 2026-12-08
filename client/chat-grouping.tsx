@@ -11,7 +11,7 @@ import { Button } from "./kit";
 
 type Preferences = SettingsState<typeof chatPreferences.schema>;
 const descriptions: Record<GroupMode, string> = {
-  Activity: "Separate pinned workspaces, requests for input, running work and idle chats.",
+  Activity: "Pinned in your order, then unread, attention, working and done by recent activity; idle A–Z.",
   Recent: "Put the workspace with the latest chat activity first.",
   Project: "Keep workspaces from the same project together.",
   Workspace: "List workspaces alphabetically.",

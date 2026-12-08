@@ -26,6 +26,7 @@ vi.mock("@getpaseo/plugin/client", () => {
     return [...result.values()];
   };
   return {
+    useHosts: () => [{serverId:"host",status:"online"}],
     useSettings: () => ({ status: "ready", values: {group:"Recent", avatars:{}}, save:vi.fn() }),
     getPaseoClient: vi.fn(),
     useProjects: (query: any) => groups(fixture.projects, query),

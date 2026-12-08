@@ -1,11 +1,12 @@
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useMemo, useRef, useState } from "react";
 import { FlatList, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { Icon } from "@getpaseo/plugin/client/react-native";
-import { chatDirectory, chatStatus, workspaceOutline } from "./chat-sidebar-model";
+import { chatDirectory, chatStatus, workspaceOutline, movePinned, persistPinnedOrder } from "./chat-sidebar-model";
+import { PinnedReorder, type PinnedMeasurements } from "./pinned-reorder";
 import { rowKey } from "./sidebar-hierarchy";
 import { sidebarSdk, type ViewProps } from "./sidebar-sdk";
-import { useSettings } from "@getpaseo/plugin/client";
+import { useHosts, useSettings } from "@getpaseo/plugin/client";
 import { ChatRow } from "./chat-row";
 import { applyChatAction, unreadField } from "./chat-sidebar-actions";
 import { ChatGroupingSheet } from "./chat-grouping";
@@ -43,8 +44,13 @@ export function ChatList({ view, openTree, bots }: { view: ViewProps; openTree()
   const [expansions, expand] = useState<ReadonlyMap<string, boolean>>(() => new Map());
   const workspaces = sidebarSdk.useWorkspaces(workspaceQuery), agents = sidebarSdk.useAgents(chatQuery);
   const prefs = useSettings(chatPreferences);
+  const hosts = useHosts();
   const [groupPicker, pickGroup] = useState(false), [editing, edit] = useState<string | null>(null);
+  const [reordering, setReordering] = useState(false);
   const [folded, fold] = useState<ReadonlySet<string>>(() => new Set());
+  const reorderInFlight = useRef(false);
+  const measurements = useRef<PinnedMeasurements>(new Map());
+  const pinnedOrder = prefs.status === "ready" ? prefs.values.pinnedOrder ?? [] : [];
   const group = prefs.status === "ready" ? prefs.values.group : "Activity";
   const avatars = prefs.status === "ready" ? prefs.values.avatars : {};
   async function saveAvatar(id: string, value: string) {
@@ -59,8 +65,19 @@ export function ChatList({ view, openTree, bots }: { view: ViewProps; openTree()
   const activeAgent = view.active.agent?.key;
   const activeWorkspace = view.active.workspace?.key ?? directory.items.get(activeAgent ?? "")?.workspace.key;
   const folder = selected;
-  const { entries, firstMatch, attention } = useMemo(() => workspaceOutline(directory, folder, query, group, expansions, folded),
-    [directory, folder, query, group, expansions, folded]);
+  const { entries, firstMatch, attention, pinnedRoots } = useMemo(() => workspaceOutline(directory, folder, query, group, expansions, folded, pinnedOrder),
+    [directory, folder, query, group, expansions, folded, pinnedOrder]);
+  async function reorder(source: string, target: string) {
+    if (prefs.status !== "ready" || prefs.saving || reorderInFlight.current) return;
+    const next = movePinned(pinnedRoots, source, target);
+    if (next.every((key,index) => key === pinnedRoots[index])) return;
+    reorderInFlight.current = true;
+    try {
+      if (!await prefs.save({...prefs.values, pinnedOrder: persistPinnedOrder(pinnedOrder, next, hosts.filter(host => host.status !== "online").map(host => host.serverId))}, prefs.revision)) reportError("Couldn’t save pinned order. Reload preferences and try again.");
+      else reportError("");
+    } catch { reportError("Couldn’t save pinned order. Reload preferences and try again."); }
+    finally { reorderInFlight.current = false; }
+  }
   const tabs = [{ id: "all", name: "All" }, { id: "attention", name: "Attention" }, { id: "pinned", name: "Pinned" }, { id: "unread", name: "Unread" }];
   const stickyHeaders = useMemo(() => entries.flatMap((entry, index) => entry.kind === "section" ? [index] : []), [entries]);
   // Public navigation cannot open the native composer. Open a real workspace
@@ -109,15 +126,25 @@ export function ChatList({ view, openTree, bots }: { view: ViewProps; openTree()
     {bots}
     <FlatList accessibilityLabel="Chats" keyboardShouldPersistTaps="handled" data={entries} stickyHeaderIndices={stickyHeaders} removeClippedSubviews={false} keyExtractor={entry => entry.key}
       ListEmptyComponent={<Text style={{ padding: 16, color: colors.foregroundMuted }}>{query.trim() ? "No matching chats." : folder === "attention" ? "You’re all caught up." : "No chats in this folder."}</Text>}
-      renderItem={({ item: row }) => row.kind === "section" ? <Pressable accessibilityRole="button" accessibilityLabel={"Group " + row.title}
+      renderItem={({ item: row }) => row.kind === "section" ? <View style={{flexDirection:"row",alignItems:"center",backgroundColor:colors.surface0}}><Pressable accessibilityRole="button" accessibilityLabel={"Group " + row.title}
         accessibilityState={{ expanded: !!query.trim() || !folded.has(row.key) }} disabled={!!query.trim()}
         onPress={() => fold(previous => { const next = new Set(previous); if (next.has(row.key)) next.delete(row.key); else next.add(row.key); return next; })}
-        style={{ flexDirection: "row", gap: 8, alignItems: "center", minHeight: 48, paddingHorizontal: 12, backgroundColor: colors.surface0, borderBottomWidth: 1, borderColor: colors.border }}>
-        {group === "Activity" && <Icon name={row.title === "Pinned" ? "Pin" : row.title === "Working" ? "Activity" : row.title === "Needs attention" ? "Bell" : "Circle"} size={14}
-          color={row.title === "Needs attention" ? colors.statusWarning : row.title === "Working" ? colors.accent : colors.foregroundMuted} />}
+        style={{ flex: 1, flexDirection: "row", gap: 8, alignItems: "center", minHeight: 48, paddingHorizontal: 12, backgroundColor: colors.surface0, borderBottomWidth: 1, borderColor: colors.border }}>
+        {group === "Activity" && <Icon name={row.title === "Pinned" ? "Pin" : row.title === "Unread" ? "Mail" : row.title === "Done" ? "Check" : row.title === "Working" ? "Activity" : row.title === "Attention" ? "Bell" : "Circle"} size={14}
+          color={row.title === "Attention" ? colors.statusWarning : row.title === "Working" ? colors.accent : colors.foregroundMuted} />}
         <Text style={{ color: colors.foreground, fontSize: 13, lineHeight: 18, fontWeight: "600", flex: 1 }}>{row.title}</Text><Text style={{ color: colors.foregroundMuted }}>{row.count}</Text>
         <Icon name={!query.trim() && folded.has(row.key) ? "ChevronRight" : "ChevronDown"} size={15} color={colors.foregroundMuted} />
-      </Pressable> :
-        <ChatRow row={row} view={view} avatars={avatars} saveAvatar={saveAvatar} editing={editing === row.key} edit={open => edit(open ? row.key : null)} toggle={() => expand(previous => new Map(previous).set(row.key, !row.open))} />} />
+      </Pressable>
+        {group === "Activity" && row.title === "Pinned" && <SidebarAction theme={theme}
+          label={reordering ? "Finish reordering pinned" : "Reorder pinned"} icon={reordering ? "Check" : "ArrowDownUp"}
+          onPress={() => { setReordering(value => !value); fold(previous => { const next = new Set(previous); next.delete(row.key); return next; }); }} />}
+      </View> :
+        (() => {
+          const content = <ChatRow row={row} view={view} avatars={avatars} saveAvatar={saveAvatar} editing={editing === row.key} edit={open => edit(open ? row.key : null)} toggle={() => expand(previous => new Map(previous).set(row.key, !row.open))} />;
+          return reordering && group === "Activity" && row.depth === 0 && pinnedRoots.includes(row.key)
+            ? <PinnedReorder id={row.key} label={row.item.title} order={pinnedRoots} theme={theme} disabled={prefs.status !== "ready" || prefs.saving || !!query.trim() || (folder !== "all" && folder !== "pinned")}
+                measurements={measurements.current} move={(source,target) => { void reorder(source,target); }}>{content}</PinnedReorder>
+            : content;
+        })()} />
   </View>;
 }

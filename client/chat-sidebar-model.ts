@@ -9,7 +9,8 @@ export function chatStatus(agent: { status?: string; requiresAttention?: boolean
   if (agent.status === "error" || agent.attentionReason === "error") return "Error";
   if (agent.attentionReason === "permission") return "Needs input";
   if (agent.status === "running" || agent.status === "initializing" || (agent.backgroundWork?.count ?? 0) > 0) return "Working";
-  if (agent.requiresAttention) return agent.attentionReason === "finished" ? "Finished" : "Needs input";
+  if (agent.status === "closed" || agent.attentionReason === "finished") return "Finished";
+  if (agent.requiresAttention) return "Needs input";
   return "Idle";
 }
 type Folder = { id: string; name: string; host: string };
@@ -116,11 +117,13 @@ export function chatDirectory(workspaces: readonly NamedGroup<"workspace">[], gr
   return { workspaceItems, outlineLinks, outlineTree, projects: [...projects.values()].sort((a,b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id)), items, links, tree, primary, attention: attentionWorkspaces.size };
 }
 
-export type Activity = "Pinned" | "Needs attention" | "Working" | "Idle";
-const activities: Activity[] = ["Pinned", "Needs attention", "Working", "Idle"];
+export type Activity = "Pinned" | "Unread" | "Attention" | "Working" | "Done" | "Idle";
+const activities: Activity[] = ["Pinned", "Unread", "Attention", "Working", "Done", "Idle"];
 function activityOf(item: ChatItem | WorkspaceItem): Activity {
   if (item.pinned) return "Pinned";
-  if (item.status === "Error" || item.status === "Needs input") return "Needs attention";
+  if (item.unread) return "Unread";
+  if (item.status === "Error" || item.status === "Needs input") return "Attention";
+  if (item.status === "Finished") return "Done";
   return item.status === "Working" ? "Working" : "Idle";
 }
 export type ChatRowData = { kind: "chat"; primary: boolean; key: string; item: ChatItem; depth: number; open: boolean; count: number };
@@ -139,7 +142,7 @@ function workspaceMatches(item: ChatItem | WorkspaceItem, folder: string) {
 /** A single tree of real workspaces and chats. Ancestors provide search/filter context;
  * independent roots remain independent, and empty workspaces have no invented agent ref. */
 export function workspaceOutline(directory: ReturnType<typeof chatDirectory>, folder: string, query: string,
-  mode: GroupMode, expanded: ReadonlyMap<string, boolean>, folded: ReadonlySet<string>) {
+  mode: GroupMode, expanded: ReadonlyMap<string, boolean>, folded: ReadonlySet<string>, pinnedOrder: readonly string[] = []) {
   const terms = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean), searching = terms.length > 0;
   const {outlineLinks: links, outlineTree: tree, items, workspaceItems, attention} = directory;
   const included = new Set<string>(), ancestors = new Set<string>();
@@ -178,7 +181,7 @@ export function workspaceOutline(directory: ReturnType<typeof chatDirectory>, fo
   }
   for (const key of traversal.reverse()) {
     const item = items.get(key) ?? workspaceItems.get(key)!;
-    const current = {status: item.status, unread: item.unread, pinned: item.pinned, time: item.time};
+    const current = {status: item.status, unread: item.unread, pinned: item.pinned, time: meaningfulTime(item.time, item.created)};
     for (const child of tree.get(key) ?? []) {
       const value = aggregates.get(child.key)!;
       if (priority.indexOf(value.status) > priority.indexOf(current.status)) current.status = value.status;
@@ -189,7 +192,16 @@ export function workspaceOutline(directory: ReturnType<typeof chatDirectory>, fo
   }
   const sections = new Map<string, {header: Section; roots: string[]}>();
   let roots = (tree.get(null) ?? []).filter(node => included.has(node.key));
-  if (mode === "Recent") roots = [...roots].sort((a,b) => (aggregates.get(b.key)?.time ?? "").localeCompare(aggregates.get(a.key)?.time ?? "") || a.key.localeCompare(b.key));
+  const alphabetical = (a: string, b: string) => {
+    const left = workspaceItems.get(a) ?? items.get(a)!;
+    const right = workspaceItems.get(b) ?? items.get(b)!;
+    return left.title.localeCompare(right.title, undefined, {sensitivity: "base", numeric: true}) || a.localeCompare(b);
+  };
+  const recent = (a: string, b: string) => (aggregates.get(b)?.time ?? "").localeCompare(aggregates.get(a)?.time ?? "") || a.localeCompare(b);
+  roots = [...roots].sort((a,b) => mode === "Recent" ? recent(a.key,b.key) : alphabetical(a.key,b.key));
+  const pinnedRoots = roots.filter(root => aggregates.get(root.key)?.pinned).map(root => root.key);
+  const manualOrder = reconcilePinnedOrder(pinnedOrder, pinnedRoots);
+  const pinnedRanks = new Map(manualOrder.map((key,index) => [key,index]));
   for (const root of roots) {
     const item = workspaceItems.get(root.key) ?? items.get(root.key)!;
     const value = aggregates.get(root.key)!;
@@ -201,6 +213,11 @@ export function workspaceOutline(directory: ReturnType<typeof chatDirectory>, fo
   const ordered = [...sections.values()];
   if (mode === "Activity") ordered.sort((a,b) => activities.indexOf(a.header.title as Activity) - activities.indexOf(b.header.title as Activity));
   if (mode === "Project" || mode === "Status") ordered.sort((a,b) => a.header.title.localeCompare(b.header.title) || a.header.key.localeCompare(b.header.key));
+  if (mode === "Activity") for (const section of ordered) {
+    section.roots.sort((a,b) => section.header.title === "Pinned"
+      ? pinnedRanks.get(a)! - pinnedRanks.get(b)!
+      : section.header.title === "Idle" ? alphabetical(a,b) : recent(a,b));
+  }
   const entries: Entry[] = [];
   for (const section of ordered) {
     if (section.header.title) {
@@ -222,5 +239,44 @@ export function workspaceOutline(directory: ReturnType<typeof chatDirectory>, fo
       if (open) for (let i=children.length-1;i>=0;i--) pending.push({key:children[i].key, depth:depth+1});
     }
   }
-  return {entries, firstMatch, attention};
+  return {entries, firstMatch, attention, pinnedRoots: manualOrder};
+}
+
+/** Ignore invalid dates from legacy hosts. Creation is a meaningful fallback. */
+function meaningfulTime(activity?: string, created?: string) {
+  for (const value of [activity, created]) {
+    if (value && Number.isFinite(Date.parse(value))) return new Date(value).toISOString();
+  }
+  return undefined;
+}
+
+/** Retire missing/duplicate refs and append newly pinned roots deterministically. */
+export function reconcilePinnedOrder(saved: readonly string[], available: readonly string[]) {
+  const remaining = new Set(available), result: string[] = [];
+  for (const key of saved) if (remaining.delete(key)) result.push(key);
+  return [...result, ...remaining];
+}
+
+/** A drop moves the source to the target's position; all input is revalidated. */
+export function movePinned(order: readonly string[], source: string, target: string) {
+  if (source === target || !order.includes(source) || !order.includes(target)) return [...order];
+  const next = order.filter(key => key !== source);
+  next.splice(order.indexOf(target), 0, source);
+  return next;
+}
+
+/** A disconnected host is not evidence that its pins were deleted. Preserve its
+ * slots while retiring missing refs from hosts whose collections are online. */
+export function persistPinnedOrder(saved: readonly string[], next: readonly string[], offlineHosts: readonly string[]) {
+  const result = [...next], offline = new Set(offlineHosts);
+  saved.forEach((key,index) => {
+    if (!key.startsWith("workspace:") || result.includes(key)) return;
+    try {
+      const ref: unknown = JSON.parse(key.slice("workspace:".length));
+      if (Array.isArray(ref) && ref.length === 2 && typeof ref[0] === "string" && typeof ref[1] === "string" && offline.has(ref[0])) {
+        result.splice(Math.min(index,result.length),0,key);
+      }
+    } catch { /* Retire malformed legacy refs. */ }
+  });
+  return result;
 }
