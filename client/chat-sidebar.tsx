@@ -32,7 +32,8 @@ const workspaceQuery: Parameters<typeof sidebarSdk.useWorkspaces>[0] = {
   orderBy: "name", where: w => !w.background && !w.archivingAt,
   groupBy: w => [{ key: rowKey(w.project), title: w.projectDisplayName || w.project.id },
     { key: "ws-name:" + w.ref.key, title: w.title || w.name }, ...(w.branch ? ["branch:" + w.branch] : []),
-    ...(w.pinnedAt ? ["pinned"] : [])],
+    ...(w.pinnedAt ? ["pinned"] : []), ...(w.parentWorkspace ? ["ws-parent:" + w.parentWorkspace.key] : []),
+    ...(w.parentAgent ? ["ws-agent:" + w.parentAgent.key] : [])],
 };
 const projectQuery: Parameters<typeof sidebarSdk.useProjects>[0] = {
   orderBy: "displayName", groupBy: p => [{ key: rowKey(p.ref), title: p.displayName }],
@@ -61,13 +62,13 @@ export function ChatList({ view, openTree }: { view: ViewProps; openTree(): void
   useEffect(() => {
     const path = new Set<string>();
     if (activeWorkspace) path.add("workspace:" + activeWorkspace);
-    let parent = activeAgent && directory.links.get(activeAgent)?.parent;
-    while (parent && !path.has(parent)) { path.add(parent); parent = directory.links.get(parent)?.parent; }
+    let parent = directory.outlineLinks.get(activeAgent ?? (activeWorkspace ? "workspace:" + activeWorkspace : ""))?.parent;
+    while (parent && !path.has(parent)) { path.add(parent); parent = directory.outlineLinks.get(parent)?.parent; }
     expand(previous => {
       const missing = [...path].filter(key => !previous.has(key));
       return missing.length ? new Map([...previous, ...missing.map(key => [key, true] as const)]) : previous;
     });
-  }, [activeWorkspace, activeAgent, directory.links]);
+  }, [activeWorkspace, activeAgent, directory.outlineLinks]);
   const folder = ["attention", "pinned", "unread"].includes(selected) || directory.projects.some(p => p.id === selected) ? selected : "all";
   const { entries, firstMatch, attention } = useMemo(() => workspaceOutline(directory, folder, query, group, expansions, folded,
     { workspace: view.active.workspace?.key, agent: view.active.agent?.key }), [directory, folder, query, group, expansions, folded, view.active.workspace?.key, view.active.agent?.key]);
@@ -97,8 +98,8 @@ export function ChatList({ view, openTree }: { view: ViewProps; openTree(): void
         <TextInput accessibilityLabel="Search chats" placeholder="Search chats" placeholderTextColor={colors.foregroundMuted} value={query} onChangeText={setQuery}
           returnKeyType="search" onSubmitEditing={() => { const item = firstMatch;
             if (item) {
-              view.navigation.openAgent(item.ref);
-              if (item.unread) void applyChatAction(item, "read").catch(e => reportError(String(e)));
+              if (item.ref) view.navigation.openAgent(item.ref); else view.navigation.openWorkspace(item.workspace);
+              if (item.ref && item.unread) void applyChatAction(item, "read").catch(e => reportError(String(e)));
             } }} onKeyPress={e => { if (e.nativeEvent.key === "Escape") setQuery(""); }}
           autoCapitalize="none" autoCorrect={false} style={{ flex: 1, minWidth: 0, minHeight: 44, paddingHorizontal: 8, fontSize: 14, color: colors.foreground }} />
         {!!query && <SidebarAction theme={theme} label="Clear search" icon="X" onPress={() => setQuery("")} />}
