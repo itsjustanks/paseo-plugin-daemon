@@ -19,7 +19,7 @@ export function chatDirectory(workspaces: readonly NamedGroup<"workspace">[], gr
   const workspaceProjects = new Map<string, { project: Folder; workspace: Ref<"workspace"> }>();
   const branches = new Map<string, string>();
   const pinned = new Set<string>(), unread = new Set<string>();
-  const workspaceNames = new Map<string, string>(), workspaceParents = new Map<string, string>();
+  const workspaceNames = new Map<string, string>();
   for (const group of workspaces) {
     if (group.key.startsWith("branch:")) {
       for (const workspace of group.items) branches.set(workspace.key, group.key.slice(7));
@@ -31,10 +31,6 @@ export function chatDirectory(workspaces: readonly NamedGroup<"workspace">[], gr
     }
     if (group.key.startsWith("ws-name:")) {
       for (const workspace of group.items) workspaceNames.set(workspace.key, group.title || workspace.id);
-      continue;
-    }
-    if (group.key.startsWith("ws-parent:")) {
-      for (const workspace of group.items) workspaceParents.set(workspace.key, group.key.slice(10));
       continue;
     }
     const folder = { id: group.key, name: group.title || "Project", host: group.items[0]?.hostId ?? "" };
@@ -59,78 +55,128 @@ export function chatDirectory(workspaces: readonly NamedGroup<"workspace">[], gr
     if (!location) return;
     const { project, workspace } = location;
     projects.set(project.id, project);
-    items.set(ref.key, { key: ref.key, ref, project, workspace, branch: branches.get(workspace.key), pinned: pinned.has(workspace.key), unread: unread.has(ref.key), workspaceName: workspaceNames.get(workspace.key) || workspace.id, title: titles.get(ref.key) || "Chat", parent: parents.get(ref.key) ?? workspaceParents.get(workspace.key) ?? null, rank, time: times.get(ref.key), status: statuses.get(ref.key) ?? "Idle" });
+    items.set(ref.key, { key: ref.key, ref, project, workspace, branch: branches.get(workspace.key), pinned: pinned.has(workspace.key), unread: unread.has(ref.key), workspaceName: workspaceNames.get(workspace.key) || workspace.id, title: titles.get(ref.key) || "Chat", parent: parents.get(ref.key) ?? null, rank, time: times.get(ref.key), status: statuses.get(ref.key) ?? "Idle" });
   });
-  return { projects: [...projects.values()], items };
+  const links = new Map<string, { key: string; parent: string | null }>();
+  const attentionWorkspaces = new Set<string>();
+  for (const item of items.values()) {
+    if (item.unread || item.status !== "Idle") attentionWorkspaces.add(item.workspace.key);
+    const parent = item.parent && items.get(item.parent);
+    links.set(item.key, { key: item.key, parent: parent && parent.workspace.key === item.workspace.key ? parent.key : null });
+  }
+  return { projects: [...projects.values()], items, links, tree: indexTree(links), attention: attentionWorkspaces.size };
 }
 
-export function chatRows(directory: ReturnType<typeof chatDirectory>, folder: string, query: string, expanded: ReadonlyMap<string, boolean>, active?: string) {
-  const terms = query.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
-  const items = new Map<string, ChatItem>();
+export type Activity = "Pinned" | "Needs attention" | "Working" | "Idle";
+const activities: Activity[] = ["Pinned", "Needs attention", "Working", "Idle"];
+function activityOf(item: ChatItem): Activity {
+  if (item.pinned) return "Pinned";
+  if (item.unread || item.status === "Error" || item.status === "Needs input" || item.status === "Finished") return "Needs attention";
+  return item.status === "Working" ? "Working" : "Idle";
+}
+export type ChatRowData = { kind: "chat"; key: string; item: ChatItem; depth: number; open: boolean; count: number };
+export type WorkspaceRowData = { kind: "workspace"; key: string; item: ChatItem; open: boolean; count: number; status: ChatStatus; activity: Activity; unread: boolean };
+export type Section = { kind: "section"; key: string; title: string; count: number };
+type Entry = Section | WorkspaceRowData | ChatRowData;
+type Branch = { header: WorkspaceRowData; chats: ChatItem[]; rank: number };
+
+function workspaceMatches(item: ChatItem, folder: string) {
+  if (folder === "all") return true;
+  if (folder === "pinned") return item.pinned;
+  if (folder === "unread") return item.unread;
+  if (folder === "attention") return item.unread || item.status !== "Idle";
+  return item.project.id === folder;
+}
+
+/** Partition by the real workspace reference before following agent-parent edges.
+ * A chat dispatched into a different workspace stays under its owning workspace. */
+export function workspaceOutline(directory: ReturnType<typeof chatDirectory>, folder: string, query: string,
+  mode: GroupMode, expanded: ReadonlyMap<string, boolean>, folded: ReadonlySet<string>,
+  active: { workspace?: string; agent?: string } = {}) {
+  const terms = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  const searching = terms.length > 0;
+  const workspaces = new Map<string, Branch>();
+  const included = new Set<string>(), ancestors = new Set<string>();
+  const { links, tree, attention } = directory;
+  let firstMatch: ChatItem | undefined;
+  const activeWorkspace = active.workspace ?? directory.items.get(active.agent ?? "")?.workspace.key;
   for (const item of directory.items.values()) {
-    if (folder !== "all" && folder !== "attention" && folder !== "pinned" && folder !== "unread" && item.project.id !== folder) continue;
-    if (!terms.every(term => (item.title + " " + item.project.name).toLocaleLowerCase().includes(term))) continue;
-    items.set(item.key, { ...item, parent: terms.length ? null : item.parent });
-  }
-  const tree = indexTree(items);
-  const roots = tree.get(null) ?? [];
-  const ordered = [...roots];
-  for (let i = 0; i < ordered.length; i++) {
-    for (const child of tree.get(ordered[i].key) ?? []) ordered.push(child);
-  }
-  const matches = (row: ChatItem) => folder === "unread" ? row.unread : folder === "pinned" ? row.pinned : folder === "attention" ? row.status !== "Idle" || row.unread : true;
-  const included = new Set<string>();
-  const pinnedBranches = new Set<string>(), attentionBranches = new Set<string>();
-  const activeAncestors = new Set<string>();
-  for (const row of ordered.reverse()) {
-    if (matches(row)) included.add(row.key);
-    if (row.pinned) pinnedBranches.add(row.key);
-    if (row.unread || row.status === "Error" || row.status === "Needs input" || row.status === "Finished") attentionBranches.add(row.key);
-    const parent = row.parent && items.get(row.parent);
-    if (!parent) continue;
-    if (included.has(row.key)) included.add(parent.key);
-    if (pinnedBranches.has(row.key)) pinnedBranches.add(parent.key);
-    if (attentionBranches.has(row.key)) attentionBranches.add(parent.key);
-    if (row.rank < parent.rank) { parent.rank = row.rank; parent.time = row.time; }
-    if (priority.indexOf(row.status) > priority.indexOf(parent.status)) parent.status = row.status;
-    if (row.key === active || activeAncestors.has(row.key)) activeAncestors.add(parent.key);
-  }
-  const rows = [];
-  const pending = roots.sort((a, b) => Number(pinnedBranches.has(a.key)) - Number(pinnedBranches.has(b.key)) || b.rank - a.rank).map(item => ({ item, depth: 0 }));
-  while (pending.length) {
-    const current = pending.pop()!;
-    if (!included.has(current.item.key)) continue;
-    const children = (tree.get(current.item.key) ?? []).filter(child => included.has(child.key));
-    const open = expanded.get(current.item.key) ?? activeAncestors.has(current.item.key);
-    const activity = pinnedBranches.has(current.item.key) ? "Pinned" : attentionBranches.has(current.item.key) ? "Needs attention" : current.item.status === "Working" ? "Working" : "Idle";
-    rows.push({ ...current, activity, count: children.length, open });
-    if (open) for (const child of children.sort((a, b) => b.rank - a.rank)) pending.push({ item: child, depth: current.depth + 1 });
-  }
-  return rows;
-}
-
-export type ListRow = ReturnType<typeof chatRows>[number];
-export type Section = { id: string; title: string; count: number };
-
-export function groupChats(rows: ListRow[], mode: GroupMode, folded: ReadonlySet<string>): (ListRow | Section)[] {
-  if (mode === "Recent") return rows;
-  const sections = new Map<string, { header: Section; rows: ListRow[] }>();
-  let section: { header: Section; rows: ListRow[] } | undefined;
-  for (const row of rows) {
-    const item = row.item;
-    if (!section || row.depth === 0) {
-      const id = mode + ":" + (mode === "Activity" ? row.activity : mode === "Project" ? item.project.id : mode === "Workspace" ? item.workspace.key : item.status);
-      const title = mode === "Activity" ? row.activity : mode === "Project" ? item.project.name : mode === "Workspace" ? item.project.name + " · " + item.workspaceName : item.status;
-      section = sections.get(id) ?? { header: { id, title, count: 0 }, rows: [] };
-      sections.set(id, section);
-      section.header.count++;
+    if (!workspaceMatches(item, folder)) continue;
+    if (searching) {
+      const label = [item.title, item.workspaceName, item.project.name, item.branch].join(" ").toLocaleLowerCase();
+      if (!terms.every(term => label.includes(term))) continue;
     }
-    section.rows.push(row);
+    firstMatch ??= item;
+    included.add(item.key);
+    const workspaceKey = rowKey(item.workspace);
+    const activity = activityOf(item);
+    let branch = workspaces.get(workspaceKey);
+    if (!branch) {
+      const focused = item.workspace.key === activeWorkspace;
+      branch = { rank: item.rank, chats: [], header: { kind: "workspace", key: workspaceKey, item, count: 0,
+        status: item.status, activity, unread: false, open: searching || (expanded.get(workspaceKey) ?? focused) } };
+      workspaces.set(workspaceKey, branch);
+    }
+    branch.header.count++;
+    branch.header.unread ||= item.unread;
+    if (priority.indexOf(item.status) > priority.indexOf(branch.header.status)) branch.header.status = item.status;
+    if (activities.indexOf(activity) < activities.indexOf(branch.header.activity)) branch.header.activity = activity;
+  }
+
+  // Walk only until a shared ancestor path has already been visited.
+  const revealParents = (key: string, reveal: boolean, visited: Set<string>) => {
+    let parent = links.get(key)?.parent;
+    while (parent && !visited.has(parent)) {
+      visited.add(parent);
+      included.add(parent);
+      if (reveal) ancestors.add(parent);
+      parent = links.get(parent)?.parent;
+    }
+  };
+  const visited = new Set<string>();
+  for (const key of [...included]) revealParents(key, searching, visited);
+  if (active.agent && included.has(active.agent)) revealParents(active.agent, true, new Set());
+  for (const root of tree.get(null) ?? []) {
+    if (!included.has(root.key)) continue;
+    const item = directory.items.get(root.key)!;
+    workspaces.get(rowKey(item.workspace))!.chats.push(item);
+  }
+
+  const branches = [...workspaces.values()];
+  if (mode === "Workspace") branches.sort((a,b) => a.header.item.workspaceName.localeCompare(b.header.item.workspaceName) || a.rank - b.rank);
+  const sections = new Map<string, { header: Section; branches: Branch[] }>();
+  for (const branch of branches) {
+    const { activity, item, status } = branch.header;
+    const title = mode === "Activity" ? activity : mode === "Project" ? item.project.name : mode === "Status" ? status : "";
+    const id = mode + ":" + (mode === "Project" ? item.project.id : title);
+    const section = sections.get(id) ?? { header: { kind: "section", key: id, title, count: 0 }, branches: [] };
+    section.header.count++;
+    section.branches.push(branch);
+    sections.set(id, section);
   }
   const ordered = [...sections.values()];
-  if (mode === "Activity") {
-    const order = ["Pinned", "Needs attention", "Working", "Idle"];
-    ordered.sort((a, b) => order.indexOf(a.header.title) - order.indexOf(b.header.title));
+  if (mode === "Activity") ordered.sort((a,b) => activities.indexOf(a.header.title as Activity) - activities.indexOf(b.header.title as Activity));
+  const entries: Entry[] = [];
+  for (const section of ordered) {
+    if (section.header.title) {
+      entries.push(section.header);
+      if (!searching && folded.has(section.header.key)) continue;
+    }
+    for (const {header, chats} of section.branches) {
+      entries.push(header);
+      if (!header.open) continue;
+      const stack = chats.map(item => ({item, depth: 1})).reverse();
+      while (stack.length) {
+        const current = stack.pop()!;
+        const key = current.item.key;
+        const children = (tree.get(key) ?? []).filter(child => included.has(child.key));
+        const open = (searching && ancestors.has(key)) || (expanded.get(key) ?? ancestors.has(key));
+        entries.push({kind: "chat", key, ...current, count: children.length, open});
+        if (open) for (let i = children.length - 1; i >= 0; i--) {
+          stack.push({item: directory.items.get(children[i].key)!, depth: current.depth + 1});
+        }
+      }
+    }
   }
-  return ordered.flatMap(({ header, rows }): (Section | ListRow)[] => folded.has(header.id) ? [header] : [header, ...rows]);
+  return { entries, firstMatch, attention };
 }

@@ -3,7 +3,7 @@ import { Image, PanResponder, Pressable, Text, TextInput, View } from "react-nat
 import { Icon } from "@getpaseo/plugin/client/react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { applyChatAction, horizontalSwipe, type ChatAction } from "./chat-sidebar-actions";
-import type { ListRow } from "./chat-sidebar-model";
+import type { ChatRowData, WorkspaceRowData } from "./chat-sidebar-model";
 import { validAvatar } from "../shared/chat-sidebar-preferences";
 import type { ViewProps } from "./sidebar-sdk";
 import { treeIndent } from "./design";
@@ -39,15 +39,21 @@ function Avatar({ value, size, initial, background }: { value?: string; size: nu
   </View>;
 }
 
-type Props = { row: ListRow; view: ViewProps; toggle(): void; editing: boolean; edit(open: boolean): void;
+type Props = { row: ChatRowData | WorkspaceRowData; view: ViewProps; toggle(): void; editing: boolean; edit(open: boolean): void;
   avatars: Record<string, string>; saveAvatar(id: string, value: string): Promise<void> };
 
 export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar }: Props) {
-  const { item, depth, open, count } = row, { colors } = view.theme;
+  const { item, open, count } = row, { colors } = view.theme;
+  const workspace = row.kind === "workspace";
+  const depth = workspace ? 0 : row.depth;
+  const title = workspace ? item.workspaceName : item.title;
+  const status = workspace ? row.status : item.status;
+  const unread = workspace ? row.unread : item.unread;
+  const targetLabel = workspace ? "workspace " + title : title;
   const [panel, setPanel] = useState<"actions" | "archive" | "project" | "workspace">("actions");
   const [draft, setDraft] = useState(""), [error, setError] = useState(""), [pending, setPending] = useState(false);
   const busy = useRef(false);
-  const active = view.active.agent?.key === item.key;
+  const active = workspace ? view.active.workspace?.key === item.workspace.key : view.active.agent?.key === item.key;
   const workspaceKey = "workspace:" + item.workspace.key, projectKey = item.project.id;
   const avatarKey = panel === "workspace" ? workspaceKey : projectKey;
   const toggleActions = (next: boolean) => { if (busy.current) return; setPanel("actions"); setError(""); edit(next); };
@@ -62,8 +68,8 @@ export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar 
     },
     onPanResponderRelease: () => reveal.current(direction.current),
   }), []);
-  const statusColor = item.status === "Error" ? colors.statusDanger : item.status === "Needs input" ? colors.statusWarning :
-    item.status === "Finished" ? colors.statusSuccess : item.status === "Idle" ? colors.foregroundMuted : colors.accent;
+  const statusColor = status === "Error" ? colors.statusDanger : status === "Needs input" ? colors.statusWarning :
+    item.status === "Finished" ? colors.statusSuccess : status === "Idle" ? colors.foregroundMuted : colors.accent;
   async function run(work: () => Promise<void>, after: () => void) {
     if (busy.current) return;
     busy.current = true; setPending(true); setError("");
@@ -73,36 +79,38 @@ export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar 
   }
   const act = (action: ChatAction) => run(() => applyChatAction(item, action), () => edit(false));
   const openChat = () => {
+    if (workspace) { view.navigation.openWorkspace(item.workspace); return; }
     view.navigation.openAgent(item.ref);
     if (item.unread) void run(() => applyChatAction(item, "read"), () => {});
   };
   const caption = [item.project.name, item.branch].filter(Boolean).join(" · ");
-  const avatarSize = depth ? 28 : 36;
   function avatarEditor(which: "project" | "workspace") {
     setDraft(avatars[which === "project" ? projectKey : workspaceKey] || ""); setPanel(which); setError("");
   }
   return <View style={{ marginHorizontal: 4, marginLeft: 4 + treeIndent(depth), borderLeftWidth: depth ? 2 : 0, borderLeftColor: colors.border }}>
     <View {...swipe.panHandlers} style={{ flexDirection: "row", alignItems: "center", borderRadius: 9, backgroundColor: active || editing ? colors.surface2 : "transparent" }}>
-      {count > 0 ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={(open ? "Collapse " : "Expand ") + item.title}
-        onPress={toggle} style={{ minWidth: 44, minHeight: 44, justifyContent: "center", alignItems: "center" }}>
-        <Icon name={open ? "ChevronDown" : "ChevronRight"} size={19} color={colors.foreground} />
-      </Pressable> : <View style={{ width: 44 }} />}
-      <Pressable accessibilityRole="button" accessibilityState={{ selected: active }} accessibilityLabel={[item.title, item.status, caption].join(", ")}
-        onPress={openChat} onLongPress={() => toggleActions(true)} style={({ pressed }) => ({ flex: 1, minWidth: 0, paddingHorizontal: 6, paddingVertical: 7,
-          minHeight: 54, flexDirection: "row", alignItems: "center", gap: 8, opacity: pressed ? 0.78 : 1 })}>
-        <View style={{ width: 36, alignItems: "center" }}><Avatar value={avatars[workspaceKey] || avatars[projectKey]} size={avatarSize} initial={Array.from(item.project.name.trim())[0]?.toLocaleUpperCase()} background={avatarColor(projectKey)} />
-          {item.unread && <View accessibilityLabel="Unread" style={{ position: "absolute", top: -1, right: -1, width: 11, height: 11, borderRadius: 6, borderWidth: 2, borderColor: colors.surface0, backgroundColor: colors.accent }} />}
+      {count > 0 ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }}
+        accessibilityLabel={(open ? "Collapse " : "Expand ") + targetLabel} onPress={toggle}
+        style={{ width: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}>
+        {workspace && <Avatar value={avatars[workspaceKey] || avatars[projectKey]} size={30} initial={Array.from(item.project.name.trim())[0]?.toLocaleUpperCase()} background={avatarColor(projectKey)} />}
+        <View style={workspace ? {position: "absolute", right: 0, bottom: 2, borderRadius: 9, backgroundColor: colors.surface1} : undefined}>
+          <Icon name={open ? "ChevronDown" : "ChevronRight"} size={workspace ? 15 : 18} color={colors.foreground} />
         </View>
-        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 3 }}>
-            {item.pinned && <Icon name="Pin" size={12} color={colors.foregroundMuted} />}
-            <Text numberOfLines={1} style={{ flex: 1, fontSize: 14, lineHeight: 20, fontWeight: item.unread ? "700" : "600", color: colors.foreground }}>{item.title}</Text>
-            <Text numberOfLines={1} style={{ fontSize: 11, color: colors.foregroundMuted }}>{activityTime(item.time)}</Text>
-          </View>
-          <Text numberOfLines={1} style={{ fontSize: 12, lineHeight: 17, color: colors.foregroundMuted }}><Text style={{ color: statusColor }}>{item.status}</Text> · {caption}</Text>
+      </Pressable> : <View style={{width: 44, alignItems: "center"}}><Icon name={item.parent ? "GitBranch" : "MessageSquare"} size={15} color={colors.foregroundMuted} /></View>}
+      <Pressable accessibilityRole="button" accessibilityState={{ selected: active }} accessibilityLabel={[targetLabel, status, caption].join(", ")}
+        onPress={openChat} onLongPress={() => toggleActions(true)} style={({ pressed }) => ({ flex: 1, minWidth: 0, paddingHorizontal: 4, paddingVertical: 7,
+          minHeight: 48, justifyContent: "center", gap: 2, opacity: pressed ? 0.78 : 1 })}>
+        <Text style={{ fontSize: workspace ? 15 : 14, lineHeight: 20, fontWeight: workspace || unread ? "600" : "500", color: colors.foreground }}>{title}</Text>
+        <View style={{flexDirection: "row", alignItems: "center", gap: 4}}>
+          {item.pinned && workspace && <Icon name="Pin" size={12} color={colors.foregroundMuted} />}
+          {unread && <View accessibilityLabel="Unread" style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.accent }} />}
+          <Text numberOfLines={1} style={{ flexShrink: 1, fontSize: 12, lineHeight: 17, color: colors.foregroundMuted }}>
+            <Text style={{ color: statusColor }}>{status}</Text> · {workspace ? item.project.name : item.parent ? "Subagent" : "Chat"}{workspace ? " · " + count + (count === 1 ? " chat" : " chats") : ""}
+          </Text>
+          {!!item.time && <Text numberOfLines={1} style={{ fontSize: 11, color: colors.foregroundMuted }}>{activityTime(item.time)}</Text>}
         </View>
       </Pressable>
-      <Pressable accessibilityLabel={"Actions for " + item.title} accessibilityRole="button" accessibilityState={{ expanded: editing }} onPress={() => toggleActions(!editing)}
+      <Pressable accessibilityLabel={"Actions for " + targetLabel} accessibilityRole="button" accessibilityState={{ expanded: editing }} onPress={() => toggleActions(!editing)}
         style={{ width: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}><Icon name="Ellipsis" size={17} color={colors.foregroundMuted} /></Pressable>
     </View>
     {editing && <View style={{ paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, backgroundColor: colors.surface1 }}>
@@ -118,7 +126,7 @@ export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar 
             press={() => void run(() => saveAvatar(avatarKey, draft.trim()), () => edit(false))} /></View>
       </> : <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
         <RowButton colors={colors} disabled={pending} label={item.pinned ? "Unpin workspace" : "Pin workspace"} press={() => void act(item.pinned ? "unpin" : "pin")} />
-        <RowButton colors={colors} disabled={pending} label={item.unread ? "Mark read" : "Mark unread"} press={() => void act(item.unread ? "read" : "unread")} />
+        {!workspace && <RowButton colors={colors} disabled={pending} label={item.unread ? "Mark read" : "Mark unread"} press={() => void act(item.unread ? "read" : "unread")} />}
         <RowButton colors={colors} disabled={pending} label="Project avatar" press={() => avatarEditor("project")} />
         <RowButton colors={colors} disabled={pending} label="Workspace avatar" press={() => avatarEditor("workspace")} />
         <RowButton colors={colors} disabled={pending} label="Archive workspace" danger press={() => setPanel("archive")} />

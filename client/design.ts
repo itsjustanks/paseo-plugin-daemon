@@ -37,5 +37,5 @@ export const actionLayout = {
 
 // Leave room for names in a narrow Paseo sidebar even on long subagent chains.
 export function treeIndent(depth: number) {
-  return Math.min(depth, 3) * 24 + Math.min(Math.max(depth - 3, 0), 3) * 6;
+  return Math.min(depth, 2) * 16 + Math.min(Math.max(depth - 2, 0), 2) * 4;
 }

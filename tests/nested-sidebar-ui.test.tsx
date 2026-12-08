@@ -134,6 +134,10 @@ it("opens a chat or the native project composer from the chat list and filters A
   try {
     await act(async () => { ui = create(<Component theme={{ colors: {} }} active={{}} navigation={navigation} />); });
     const press = (label: string) => ui.root.findByProps({ accessibilityLabel: label }).props.onPress();
+    expect(ui.root.findAllByProps({accessibilityLabel: "Chat, Idle, Project"})).toHaveLength(0);
+    await act(async () => press("workspace root, Idle, Project"));
+    expect(navigation.openWorkspace).toHaveBeenCalledWith(fixture.workspace);
+    await act(async () => press("Expand workspace root"));
     await act(async () => press("Chat, Idle, Project"));
     expect(navigation.openAgent).toHaveBeenCalledWith(fixture.chat);
     await act(async () => press("Attention"));
