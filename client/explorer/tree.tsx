@@ -43,7 +43,7 @@ export function ExplorerBranch(props: Props) {
       </View>;
     })}
     {list.isFetching && <View accessibilityLabel="Updating files" accessibilityState={{busy:true}} style={{position:"absolute",top:0,left:0,right:0,height:2,backgroundColor:theme.colors.accent}} />}
-    {(list.isError || list.data?.pages[0]?.partial) && <Text accessibilityLiveRegion="polite" style={{fontSize:11,paddingHorizontal:8,color:theme.colors.foregroundMuted}}>{list.isError ? "Refresh failed; showing previous files." : "Partial listing · refresh to retry"}</Text>}
+    {(list.isError || list.data?.pages[0]?.partial) && <Text accessibilityLiveRegion="polite" style={{fontSize:11,paddingHorizontal:8,color:theme.colors.foregroundMuted}}>{list.isError ? "Refresh failed; showing previous files." : "Metadata incomplete · all names remain browseable"}</Text>}
     {list.isFetchNextPageError && <Meta theme={theme}>Couldn’t load more files. Try again.</Meta>}
     {list.hasNextPage && <Button theme={theme} label={list.isFetchingNextPage ? "Loading…" : `Load more in ${path || "project"}`}
       disabled={list.isFetching || list.isPlaceholderData} onPress={() => void list.fetchNextPage()} />}

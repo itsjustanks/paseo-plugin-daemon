@@ -216,7 +216,7 @@ it("does not issue measurement RPCs on initial expansion and labels unknown fold
 it("labels measured folder allocations as partial lower bounds",async()=>{
  rpc.directory.mockResolvedValue({entries:[{name:"folder",kind:"folder",allocated:2048,sizePartial:true}],total:1,next:null,partial:true});
  await mount();expect(target("2048 allocated bytes, partial lower bound")).toBeDefined();
- expect(JSON.stringify(ui.toJSON())).toContain("Partial listing");
+ expect(JSON.stringify(ui.toJSON())).toContain("Metadata incomplete");
 });
 
 it("applies size sorting without closing draft tabs and only measures after an explicit action",async()=>{

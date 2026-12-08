@@ -115,6 +115,15 @@ export async function createProjectFile(root: string, parent: string, name: stri
   } catch (error) { creationError(error); }
   return {path: target.path};
 }
+async function readDirectoryMetadata(directory:string,row:DirectoryEntry) {
+  try {
+    const info=await lstat(join(directory,row.name));
+    row.kind=info.isSymbolicLink()?"link":info.isDirectory()?"folder":info.isFile()?"file":"other";
+    row.modified=info.mtimeMs;
+    if(info.isFile())row.bytes=info.size;
+    return true;
+  } catch { return false; }
+}
 export async function listDirectory(root: string, path: string, offset: number,
   options: { sort?: DirectorySort; descending?: boolean; snapshot?: string } = {}) {
   const directory = await resolveTarget(root, path);
@@ -124,22 +133,20 @@ export async function listDirectory(root: string, path: string, offset: number,
   let id = options.snapshot, data = id ? snapshots.get(id) : undefined;
   if (id && (!data || data.key !== key)) throw Error("Listing expired or sorting changed. Refresh this directory.");
   if (!data) {
-    const entries: DirectoryEntry[] = [], handle = await opendir(directory), deadline = now + 2000;
+    // Index every native dirent once. Metadata bounds must never truncate names.
+    const names = await readdir(directory, {withFileTypes:true});
+    const entries: DirectoryEntry[] = names.map(child=>({name:child.name,kind:child.isDirectory()?"folder":child.isFile()?"file":child.isSymbolicLink()?"link":"other"}));
     let partial = false;
-    try {
-      for (;;) {
-        if (Date.now() >= deadline || entries.length >= 10000) { partial = true; break; }
-        const child = await handle.read(); if (!child) break;
-        const row: DirectoryEntry = {name:child.name,kind:child.isDirectory()?"folder":child.isFile()?"file":child.isSymbolicLink()?"link":"other"};
-        try {
-          const info = await lstat(join(directory, child.name));
-          row.kind = info.isSymbolicLink()?"link":info.isDirectory()?"folder":info.isFile()?"file":"other";
-          row.modified = info.mtimeMs;
-          if (info.isFile() && row.kind === "file") row.bytes = info.size;
-        } catch { partial = true; }
-        entries.push(row);
+    if (options.sort && options.sort !== "name") {
+      const deadline = now+2000;
+      const metadataOrder = sortDirectory(entries,"name",false);
+      let inspected = 0;
+      for (const row of metadataOrder) {
+        if (inspected >= 1000 || Date.now() >= deadline) { partial = true; break; }
+        inspected++;
+        if (!await readDirectoryMetadata(directory,row)) partial=true;
       }
-    } finally { await handle.close(); }
+    }
     await resolveTarget(root, path);
     const browser = measurements.get(measurementKey(root,path));
     // A completed/partial measurement is applied only when explicitly refreshing.
@@ -149,10 +156,18 @@ export async function listDirectory(root: string, path: string, offset: number,
       if (row.kind === "folder" && measured) { row.allocated = measured.allocated; row.measuredAt = job.startedAt; row.sizePartial = measured.partial || !measured.measured || job.phase !== "complete"; }
     }
     data = {key,at:now,entries:sortDirectory(entries,options.sort??"name",!!options.descending),partial};
-    if (snapshots.size >= 20) snapshots.delete(snapshots.keys().next().value!);
+    // Evict whole expired snapshots, never tails of a directory/page sequence.
+    while (snapshots.size && (snapshots.size >= 20 || entries.length + [...snapshots.values()].reduce((sum,item)=>sum+item.entries.length,0)>200000))
+      snapshots.delete(snapshots.keys().next().value!);
     id = randomUUID(); snapshots.set(id,data);
   }
-  return {entries:data.entries.slice(offset,offset+PAGE),total:data.entries.length,next:offset+PAGE<data.entries.length?offset+PAGE:null,snapshot:id,partial:data.partial};
+  const page = data.entries.slice(offset,offset+PAGE);
+  if (!options.sort || options.sort === "name") {
+    const results=await Promise.all(page.map(row=>readDirectoryMetadata(directory,row)));
+    if(results.some(ok=>!ok))data.partial=true;
+    await resolveTarget(root,path);
+  }
+  return {entries:page,total:data.entries.length,next:offset+PAGE<data.entries.length?offset+PAGE:null,snapshot:id,partial:data.partial};
 }
 export async function previewFile(root: string, path: string) {
   const resolved = await resolveTarget(root, path);

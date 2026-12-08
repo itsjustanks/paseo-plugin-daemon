@@ -4,14 +4,14 @@ import { tmpdir } from "node:os";
 import { afterEach, expect, it, vi } from "vitest";
 import { listDirectory, measureProjectDirectory } from "../server/project-browser";
 import { sortDirectory } from "../shared/project-directory";
-const metadata = vi.hoisted(()=>({deny:false}));
+const metadata = vi.hoisted(()=>({deny:false,calls:0}));
 vi.mock("node:fs/promises", async importOriginal => {
  const actual = await importOriginal<typeof import("node:fs/promises")>();
- return {...actual,lstat:(...args:any[])=>metadata.deny && String(args[0]).endsWith("/denied") ? Promise.reject(Object.assign(new Error("unavailable"),{code:"EACCES"})) : (actual.lstat as any)(...args)};
+ return {...actual,lstat:(...args:any[])=>{metadata.calls++;return metadata.deny && String(args[0]).endsWith("/denied") ? Promise.reject(Object.assign(new Error("unavailable"),{code:"EACCES"})) : (actual.lstat as any)(...args);}};
 });
 let roots:string[]=[];
 async function root(){const path=await mkdtemp(join(tmpdir(),"project-wave-"));roots.push(path);return path;}
-afterEach(async()=>{metadata.deny=false;vi.restoreAllMocks();for(const path of roots)await rm(path,{recursive:true,force:true});roots=[];});
+afterEach(async()=>{metadata.deny=false;metadata.calls=0;vi.restoreAllMocks();for(const path of roots)await rm(path,{recursive:true,force:true});roots=[];});
 it("sorts folders first across stable pages, with global size order and snapshot scope",async()=>{
  const path=await root();await mkdir(join(path,"folder"));
  await Promise.all(Array.from({length:105},(_,i)=>writeFile(join(path,`f${String(i).padStart(3,"0")}`),Buffer.alloc(i))));
@@ -31,7 +31,7 @@ it("keeps unknown sizes last in both directions and metadata tie breaks determin
 it("reports a bounded partial directory snapshot without inventing a total",async()=>{
  const path=await root();await writeFile(join(path,"file"),"x");
  vi.spyOn(Date,"now").mockReturnValueOnce(0).mockReturnValue(2500);
- const listing=await listDirectory(path,"",0);expect(listing.partial).toBe(true);expect(listing.entries).toEqual([]);
+ const listing=await listDirectory(path,"",0,{sort:"size"});expect(listing.partial).toBe(true);expect(listing.entries.map(e=>e.name)).toEqual(["file"]);
 });
 it("measures only on request, never follows outside links, and enforces project/job ownership",async()=>{
  const path=await root(),outside=await root();await mkdir(join(path,"folder"));await writeFile(join(path,"folder","file"),Buffer.alloc(5000));
@@ -53,4 +53,17 @@ it("leaves unreadable metadata unknown and marks the page partial",async()=>{
  metadata.deny=true;
  const result=await listDirectory(path,"",0);expect(result.partial).toBe(true);
  expect(result.entries[0]).toMatchObject({name:"denied",kind:"file"});expect(result.entries[0].bytes).toBeUndefined();
+});
+
+it("keeps entries beyond the metadata budget reachable and stats only the name page",async()=>{
+ const path=await root();
+ for(let batch=0;batch<11;batch++)await Promise.all(Array.from({length:100},(_,i)=>writeFile(join(path,`file-${String(batch*100+i).padStart(4,"0")}`),"x")));
+ metadata.calls=0;
+ const first=await listDirectory(path,"",0);
+ expect(first.total).toBe(1100);expect(first.partial).toBe(false);expect(metadata.calls).toBe(100);
+ const tail=await listDirectory(path,"",1000,{snapshot:first.snapshot});
+ expect(tail.entries.some(row=>row.name==="file-1099")).toBe(true);expect(metadata.calls).toBe(200);
+ const sizes=await listDirectory(path,"",0,{sort:"size"});expect(sizes.total).toBe(1100);expect(sizes.partial).toBe(true);
+ const last=await listDirectory(path,"",1000,{sort:"size",snapshot:sizes.snapshot});
+ expect(last.entries.some(row=>row.name==="file-1099")).toBe(true);expect(last.entries.every(row=>row.bytes===undefined)).toBe(true);
 });
