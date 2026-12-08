@@ -21,6 +21,11 @@ export const projectCreateFolder = defineRpc({
   input: target.extend({ name: z.string().trim().min(1).max(255) }),
   output: z.object({ path: z.string() }),
 });
+export const projectCreateFile = defineRpc({
+  name: "daemon-link.projects.create-file",
+  input: projectCreateFolder.input,
+  output: z.object({ path: z.string() }),
+});
 const entry = z.object({
   name: z.string(),
   kind: z.enum(["folder", "file", "link", "other"]),

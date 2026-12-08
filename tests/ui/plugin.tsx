@@ -7,7 +7,10 @@ import { headlessFixture, fixtureHosts } from "./headless-fixtures";
 import React, { useCallback, useEffect, useState } from "react";
 import { Pressable, Switch, Text, TextInput, View } from "react-native";
 export { TextInput, ScrollView } from "react-native";
-const createdFolders = new Set<string>();
+const createdFolders = new Map<string, Set<string>>(), createdProjectFiles = new Map<string, Set<string>>();
+function projectPaths(store: Map<string, Set<string>>, projectId: string) {
+  const paths = store.get(projectId) ?? new Set<string>(); store.set(projectId, paths); return paths;
+}
 const editedFiles = new Map<string,string>(), removedFiles = new Set<string>();
 export const copyText = (text:string) => navigator.clipboard.writeText(text);
 export const Markdown = ({children}: any) => <Text>{children}</Text>;
@@ -173,25 +176,31 @@ const stub = async (name: string, input: any) => {
     totals: { uses: 0, claude: 0, codex: 0, typed: 0 }, state: { state: "off" },
   });
   if (name === "daemon-link.projects.index") return {projects:[{id:"design",name:"Design library",root:"/projects/library"},{id:"studio",name:"Studio",root:"/projects/studio"}]};
-  if (name === "daemon-link.projects.create-folder") {
-    const path=[input.path,input.name].filter(Boolean).join("/");
-    if (createdFolders.has(path)) throw Error("A folder already uses this name.");
-    createdFolders.add(path);
+  if (name === "daemon-link.projects.create-folder" || name === "daemon-link.projects.create-file") {
+    const leaf=String(input.name).trim(), parent=String(input.path);
+    if (!leaf || leaf === "." || leaf === ".." || /[/\\\x00-\x1f]/u.test(leaf)) throw Error("Enter one name without path separators.");
+    const path=[parent,leaf].filter(Boolean).join("/");
+    const folders=projectPaths(createdFolders,input.projectId), files=projectPaths(createdProjectFiles,input.projectId);
+    if (folders.has(path) || files.has(path) || ["src","README.md","src/tokens.ts"].includes(path)) throw Error("A file or folder already uses this name.");
+    (name.endsWith("create-file") ? files : folders).add(path);
     return {path};
   }
   if (name === "daemon-link.projects.directory") {
-    const entries=(createdFolders.has(String(input.path))?[]:input.path?[{name:"tokens.ts",kind:"file"}]:[{name:"src",kind:"folder"},{name:"README.md",kind:"file"}])
-      .concat([...createdFolders].filter(path=>path.split("/").slice(0,-1).join("/")===input.path).map(path=>({name:path.split("/").pop()!,kind:"folder"})))
+    const folders=projectPaths(createdFolders,input.projectId), files=projectPaths(createdProjectFiles,input.projectId);
+    const children=(paths:Set<string>,kind:string)=>[...paths].filter(path=>path.split("/").slice(0,-1).join("/")===input.path).map(path=>({name:path.split("/").pop()!,kind}));
+    const entries=(folders.has(String(input.path))?[]:input.path?[{name:"tokens.ts",kind:"file"}]:[{name:"src",kind:"folder"},{name:"README.md",kind:"file"}])
+      .concat(children(folders,"folder"),children(files,"file"))
       .filter(item=>!removedFiles.has([input.path,item.name].filter(Boolean).join("/")));
     return {entries,total:entries.length,next:null};
   }
-  if (name === "daemon-link.projects.search") return {paths: ["src/tokens.ts","README.md"].filter(path=>path.toLowerCase().includes(String(input.query).toLowerCase()) && !removedFiles.has(path)),partial:false};
+  if (name === "daemon-link.projects.search") return {paths: ["src/tokens.ts","README.md",...projectPaths(createdProjectFiles,input.projectId)].filter(path=>path.toLowerCase().includes(String(input.query).toLowerCase()) && !removedFiles.has(path)),partial:false};
   if (name === "daemon-link.projects.change") {
     const path=String(input.path), change=input.change as {kind:string;text?:string;confirmedPath?:string};
     if(change.kind==="remove" && change.confirmedPath===path) removedFiles.add(path);
     else if(change.kind==="save") editedFiles.set(path,change.text??"");
     return {backup:".memories-backup/fixture/copy.bak"};
   }
+  if (name === "daemon-link.projects.file" && projectPaths(createdProjectFiles,input.projectId).has(String(input.path)) && !editedFiles.has(String(input.path))) return {text:"",truncated:false,bytes:0,revision:"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"};
   if (name === "daemon-link.projects.file") return {text:editedFiles.get(String(input.path))??"export const spacing = 12;",truncated:false,bytes:26,revision:"a".repeat(64)};
   if (name === "daemon-link.projects.mcp") return {servers:[{name:"Design database",source:".mcp.json"}],unavailable:[]};
   if (name === "daemon-link.ai-plugins.list") return {plugins:[{id:"claude-layout",name:"Layout review",description:"layout-review@studio",status:"Claude Code · Installed"}],unavailable:[]};
