@@ -34,7 +34,7 @@ vi.mock("react-native", async () => {
   };
 });
 
-const { Confirm, SayProvider, SayRoot, copyToClipboard, useCopy, usePageSay, useSafeToast, useSay } = await import("../client/feedback");
+const { Sheet, Confirm, SayProvider, SayRoot, copyToClipboard, useCopy, usePageSay, useSafeToast, useSay } = await import("../client/feedback");
 const { ForceStopModal } = await import("../client/surface");
 const { ConfirmButton, TokensProvider, useUi } = await import("../client/ui");
 const { StopSheet, ProcessItem } = await import("../client/processes");
@@ -370,4 +370,23 @@ describe("process chat attribution and outside warning", () => {
     await act(async () => { renderer.unmount(); });
   });
 
+});
+
+it("lets the native modal own dismissal and keeps form actions outside its child list", async () => {
+  const close = vi.fn();
+  const content = vi.fn(({children}: {children: React.ReactNode}) => <>{children}</>);
+  host.Modal = Object.assign(Dialog, {Content:content});
+  let ui!: ReactTestRenderer;
+  const sheet = <Sheet open title="Chat settings" onClose={close} scrollable={false} fallbackCloseLabel="Close chat settings"
+    colors={{border:"gray",foreground:"white",surface:"black"}} footer={<b>Save folder</b>}><i>Workspace list</i></Sheet>;
+  await act(async()=>{ui=create(sheet);});
+  expect(content.mock.calls[0][0]).toMatchObject({scrollable:false});
+  expect(ui.root.findAllByProps({accessibilityLabel:"Close chat settings"})).toHaveLength(0);
+  expect(ui.root.findByType("b").children).toEqual(["Save folder"]);
+  host.Modal=undefined;
+  await act(async()=>{ui.unmount();ui=create(sheet);});
+  await press(ui,"Close chat settings");
+  expect(close).toHaveBeenCalledOnce();
+  expect(ui.root.findByType("b").children).toEqual(["Save folder"]);
+  await act(async()=>ui.unmount());
 });
