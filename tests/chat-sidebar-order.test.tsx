@@ -4,11 +4,11 @@ import { expect, it, vi } from "vitest";
 const state=vi.hoisted(()=>{
   const ref=(kind:string,id:string,hostId="a")=>({kind,id,hostId,key:JSON.stringify([hostId,id])});
   const workspaces=["Alpha","Beta"].map((name,i)=>({ref:ref("workspace","same",i?"b":"a"),project:ref("project","p",i?"b":"a"),name,title:name,pinnedAt:"2026-12-01",background:false,archivingAt:null}));
-  return {workspaces,values:{group:"Activity",avatars:{preserve:"🙂"},pinnedOrder:["workspace:missing"]} as any,save:vi.fn(),reject:false};
+  return {workspaces,values:{group:"Activity",avatars:{preserve:"🙂"},pinnedOrder:["workspace:missing"]} as any,save:vi.fn(),reject:false,status:"ready"};
 });
 vi.mock("@getpaseo/plugin/client",()=>({
   useHosts:()=>[{serverId:"a",status:"online"},{serverId:"b",status:"online"}],
-  useSettings:()=>({status:"ready",values:state.values,revision:"r1",saving:false,save:state.save}),
+  useSettings:(definition:any)=>({status:state.status,values:definition.id === "chats-sidebar-folders" ? {folders:[{id:"alpha",name:"Alpha only",workspaces:[state.workspaces[0]?.ref.key]}]} : state.values,revision:"r1",saving:false,save:state.save}),
   useAgents:()=>[],useWorkspaces:(query:any)=>{
     const result=new Map<string,any>();
     for(const w of state.workspaces) for(const value of query.groupBy(w)) {
@@ -24,6 +24,10 @@ vi.mock("react-native",()=>({Platform:{OS:"web"},PanResponder:{create:()=>({panH
 vi.mock("@getpaseo/plugin/client/react-native",()=>({Icon:()=>null}));
 vi.mock("../client/chat-row",()=>({ChatRow:({row}:any)=><span data-row={row.key}>{row.item.title}</span>}));
 vi.mock("../client/chat-grouping",()=>({ChatGroupingSheet:()=>null}));
+vi.mock("../client/chat-folders",async importOriginal=>({
+  ...await importOriginal<typeof import("../client/chat-folders")>(),
+  ChatFolderSheet:({show,close}:any)=><button aria-label="Choose Alpha folder" onClick={()=>{show("alpha");close();}} />,
+}));
 import { ChatList } from "../client/chat-sidebar";
 const view={theme:{colors:{}},active:{agent:null,workspace:null},navigation:{openAgent:vi.fn(),openWorkspace:vi.fn()}} as any;
 it("keeps normal rows compact, separates fold/edit actions, saves order by revision and restores it on reload",async()=>{
@@ -56,4 +60,43 @@ it("keeps normal rows compact, separates fold/edit actions, saves order by revis
   expect(ui.root.findAllByProps({accessibilityRole:"alert"})).toHaveLength(1);
   expect(state.values.pinnedOrder[0]).toBe('workspace:["b","same"]');
   await act(async()=>ui.unmount());
+});
+
+
+it("keeps one assistant before search and filters through loading, searches, pills and folder filtering",async()=>{
+  const original=state.workspaces;
+  state.status="loading";state.reject=false;
+  state.values={group:"Activity",avatars:{},pinnedOrder:[]};
+  const activate=vi.fn(),settings=vi.fn();
+  const bots=<aside data-assistant><button onClick={activate}>Assistant</button><button onClick={settings}>Settings</button></aside>;
+  let ui!:ReactTestRenderer;
+  const render=()=> <ChatList view={view} openTree={()=>{}} bots={bots}/>;
+  const check=()=>{
+    const markup=JSON.stringify(ui.toJSON());
+    expect(ui.root.findAllByType("aside")).toHaveLength(1);
+    expect(markup.indexOf('data-assistant')).toBeLessThan(markup.indexOf('Search chats'));
+    expect(markup.indexOf('data-assistant')).toBeLessThan(markup.indexOf('"accessibilityLabel":"All"'));
+  };
+  const rows=()=>ui.root.findAllByType("span").map(node=>node.children[0]);
+  const press=async(label:string)=>act(async()=>ui.root.findByProps({accessibilityLabel:label}).props.onPress());
+  try {
+    await act(async()=>{ui=create(render());});check();
+    state.status="ready";await act(async()=>ui.update(render()));check();
+    expect(rows()).toEqual(["Alpha","Beta"]);
+    await act(async()=>ui.root.findByType("TextInput" as never).props.onChangeText("Beta"));
+    check();expect(rows()).toEqual(["Beta"]);
+    await act(async()=>ui.root.findByType("TextInput" as never).props.onChangeText("missing"));
+    check();expect(rows()).toEqual([]);
+    await press("Clear search");await press("Attention");check();expect(rows()).toEqual([]);
+    await press("Unread");check();expect(rows()).toEqual([]);
+    await press("Pinned");check();expect(rows()).toEqual(["Alpha","Beta"]);
+    await press("All");await press("Manage chat folders");
+    await act(async()=>ui.root.findByProps({"aria-label":"Choose Alpha folder"}).props.onClick());
+    check();expect(rows()).toEqual(["Alpha"]);
+    await press("Clear folder filter");expect(rows()).toEqual(["Alpha","Beta"]);
+    const buttons=ui.root.findByType("aside").findAllByType("button");
+    await act(async()=>{buttons[0].props.onClick();buttons[1].props.onClick();});
+    expect(activate).toHaveBeenCalledOnce();expect(settings).toHaveBeenCalledOnce();
+    state.workspaces=[];await act(async()=>ui.update(render()));check();expect(rows()).toEqual([]);
+  } finally {state.workspaces=original;state.status="ready";await act(async()=>ui.unmount());}
 });

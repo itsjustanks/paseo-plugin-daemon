@@ -88,6 +88,7 @@ export function ChatList({ view, openTree, bots }: { view: ViewProps; openTree()
   const tabs = [{ id: "all", name: "All" }, { id: "attention", name: "Attention" }, { id: "pinned", name: "Pinned" }, { id: "unread", name: "Unread" }];
   const stickyHeaders = useMemo(() => entries.flatMap((entry, index) => entry.kind === "section" ? [index] : []), [entries]);
   return <View style={{ flex: 1, minHeight: 0 }}>
+    {bots}
     <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 8, paddingTop: 6, gap: 4 }}>
       <View style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", paddingLeft: 12, borderRadius: 22, borderWidth: 1, borderColor: searchFocused ? colors.accent : colors.border, backgroundColor: colors.surface1 }}>
         <Icon name="Search" size={15} color={colors.foregroundMuted} />
@@ -115,7 +116,6 @@ export function ChatList({ view, openTree, bots }: { view: ViewProps; openTree()
     {folderPicker && <ChatFolderSheet theme={theme} prefs={folders} directory={directory} activeWorkspace={activeWorkspace} selected={folderId} show={id=>{selectFolder(id);select("all");setQuery("");}} close={()=>pickFolder(false)}/>}
     {customFolder && <View style={{flexDirection:"row",alignItems:"center",paddingHorizontal:12}}><Text numberOfLines={1} style={{flex:1,color:colors.foregroundMuted,fontSize:12}}>Folder: {customFolder.name}</Text><SidebarAction theme={theme} label="Clear folder filter" icon="X" onPress={()=>selectFolder("")}/></View>}
     {reordering && <Text style={{paddingHorizontal:12,paddingVertical:6,fontSize:12,color:colors.foregroundMuted}}>{customFolder ? "Clear the folder filter to reorder all pinned workspaces." : "Drag the grip to reorder pinned workspaces, or use the up and down buttons."}</Text>}
-    {bots}
     <FlatList accessibilityLabel="Chats" keyboardShouldPersistTaps="handled" data={entries} stickyHeaderIndices={display.stickySections ? stickyHeaders : []} removeClippedSubviews={false} keyExtractor={entry => entry.key}
       ListEmptyComponent={<Text style={{ padding: 16, color: colors.foregroundMuted }}>{query.trim() ? "No matching chats." : folder === "attention" ? "You’re all caught up." : "No chats in this folder."}</Text>}
       renderItem={({ item: row }) => row.kind === "section" ? <View style={{flexDirection:"row",alignItems:"center",backgroundColor:colors.surface0}}><Pressable accessibilityRole="button" accessibilityLabel={"Group " + row.title}
