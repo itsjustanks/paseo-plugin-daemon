@@ -4,7 +4,7 @@ import { expect, it, vi } from "vitest";
 import { Pressable, Text } from "react-native";
 import { DetailChoices, DetailField, DetailRow } from "../client/detail-controls";
 
-vi.mock("react-native", () => ({ Text: "Text", TextInput: "TextInput", View: "View", Pressable: "Pressable" }));
+vi.mock("react-native", () => ({ Platform: { OS: "web" }, Text: "Text", TextInput: "TextInput", View: "View", Pressable: "Pressable" }));
 const color = { fg: "black", muted: "gray", accent: "blue", border: "gray", borderSubtle: "silver", surface0: "white",
   surface2: "silver", accentWash: "lightblue", disabled: "gray", placeholder: "gray" };
 
@@ -32,6 +32,13 @@ it("preserves selection and disabled choices at every width", async () => {
       value="a" onChange={change} />); });
     const [current, unavailable] = ui.root.findAllByType(Pressable);
     expect(current.props["aria-selected"]).toBe(true);
+    const preventDefault = vi.fn();
+    current.props.onKeyDown({ key: " ", preventDefault });
+    current.props.onKeyDown({ key: " ", repeat: true, preventDefault });
+    current.props.onKeyDown({ key: "Enter", preventDefault });
+    expect(change.mock.calls).toEqual([["a"]]);
+    expect(preventDefault).toHaveBeenCalledTimes(2);
+    expect(unavailable.props.onKeyDown).toBeUndefined();
     expect(unavailable.props.disabled).toBe(true);
     expect(unavailable.props.style({ pressed: false })).toMatchObject({ minHeight: 44, maxWidth: "100%" });
   } finally { await act(async () => ui?.unmount()); }
