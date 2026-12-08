@@ -1,3 +1,4 @@
+import { tabActivation } from "../tab-activation";
 /** Local tab selection. Each viewer picks a page without changing another viewer's attachment. */
 import type { PluginWorkspacePanelProps } from "@getpaseo/plugin/client";
 import type { ReactNode } from "react";
@@ -69,7 +70,8 @@ export function BrowserTabs({
                 accessibilityRole="tab"
                 accessibilityLabel={`${tab.title || tab.url || "New tab"}, ${presence}${selected ? `, ${statusLabel}` : ""}`}
                 accessibilityState={{ selected }}
-                onPress={() => onSelect(tab.id)}
+                aria-selected={selected}
+                {...tabActivation(() => onSelect(tab.id))}
                 style={styles.tabSelect}
               >
                 <Text

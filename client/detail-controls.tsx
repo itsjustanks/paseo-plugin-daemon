@@ -1,3 +1,4 @@
+import { tabActivation } from "./tab-activation";
 import React, { useRef, useState, type ReactNode } from "react";
 import { Pressable, Text, TextInput, View, type TextStyle } from "react-native";
 import { RADIUS, SPACE, TYPE } from "./design";
@@ -74,7 +75,7 @@ export function DetailChoices<T extends string>({ options, value, onChange, colo
     {options.map(option => {
       const selected = option.value === value;
       return <Pressable key={option.value} accessibilityRole="tab" accessibilityState={{ selected, disabled: !!option.disabled }}
-        aria-selected={selected} disabled={option.disabled} onPress={() => onChange(option.value)}
+        aria-selected={selected} disabled={option.disabled} {...(option.disabled ? {} : tabActivation(() => onChange(option.value)))}
         style={({ pressed }) => ({ maxWidth: "100%", minHeight: 44, paddingVertical: SPACE.xs, paddingHorizontal: SPACE.row, justifyContent: "center",
           borderWidth: 1, borderColor: selected ? color.border : "transparent", borderRadius: RADIUS.control,
           backgroundColor: selected || pressed ? color.surface0 : "transparent" })}>

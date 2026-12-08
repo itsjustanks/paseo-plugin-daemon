@@ -1,3 +1,4 @@
+import { tabActivation } from "./tab-activation";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { Icon } from "@getpaseo/plugin/client/react-native";
 import React, { createContext, useContext, useMemo, useState } from "react";
@@ -430,7 +431,7 @@ export function Segmented<Id extends string>({
             accessibilityLabel={`${option.label}${option.badge ? `, ${option.badge}` : ""}`}
             accessibilityState={{ selected }}
             aria-selected={selected}
-            onPress={() => onChange(option.id)}
+            {...tabActivation(() => onChange(option.id))}
             hitSlop={t.control.hit}
             style={({ pressed }) => ({
               flexGrow: t.compact ? 1 : 0, flexShrink: 1, maxWidth: "100%",

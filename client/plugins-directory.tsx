@@ -69,7 +69,7 @@ function AiPluginsContent({ host, theme, layout, open, search, setSearch, show }
   return <View testID="ai-plugins-content" onLayout={event => setContentWidth(event.nativeEvent.layout.width)} style={{ flex: 1, minHeight: 0, minWidth: 0, gap: SPACE.row }}>
     <PageHeading title="AI plugins" compact={layout.compact} colors={{fg:c.foreground,muted:c.foregroundMuted,border:c.border}}
       caption={`${host.label} · ${inventory}`} />
-    <Field theme={theme} placeholder="Search AI plugins" value={search} onChangeText={setSearch} />
+    <Field theme={theme} fullWidth clearLabel="Clear AI plugin search" placeholder="Search AI plugins" value={search} onChangeText={setSearch} />
     {(disabled > 0 || attention > 0) && <View style={{ flexDirection:"row", flexWrap:"wrap", gap:SPACE.sm, alignItems:"center" }}>
       {!!disabled && <Chip theme={theme} label={`${disabled} disabled`} />}
       {!!attention && <Chip theme={theme} label={`${attention} ${attention === 1 ? "needs" : "need"} attention`} tone="warning" />}

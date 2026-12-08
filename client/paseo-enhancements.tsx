@@ -53,7 +53,7 @@ export function RecommendedPlugins({ theme, compact, hostId, hostLabel }: Props)
   return <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: compact ? SPACE.md : SPACE.section, gap: SPACE.md, width: "100%" }}>
     <PageHeading title="Recommended plugins" compact={compact} caption={hostLabel}
       colors={{ fg: colors.foreground, muted: colors.foregroundMuted, border: colors.border }} />
-    <Field theme={theme} label="Find a plugin" placeholder="Search by name or purpose" value={search} onChangeText={setSearch} />
+    <Field theme={theme} fullWidth clearLabel="Clear recommended plugin search" label="Find a plugin" placeholder="Search by name or purpose" value={search} onChangeText={setSearch} />
     <View style={{ gap: SPACE.xs }}>
       {inventory.isError && <Button theme={theme} label="Retry plugin inventory" onPress={() => void inventory.refetch()} />}
       {notice ? <Text accessibilityLiveRegion="polite" style={body}>{notice}</Text> : null}

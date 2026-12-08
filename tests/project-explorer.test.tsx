@@ -61,7 +61,13 @@ describe("project-rooted inline Explorer", () => {
     await field("Edit src/a.ts", "draft a"); await press("src/b.ts");
     expect(ui.root.findAll(n => n.props.accessibilityRole === "tab")).toHaveLength(2);
     const tab = ui.root.findAll(n => n.props.accessibilityRole === "tab" && n.props.accessibilityLabel === "src/a.ts")[0];
-    await act(async () => tab.props.onPress());
+    expect(tab.props["aria-selected"]).toBe(false);
+    const preventDefault = vi.fn();
+    await act(async () => tab.props.onKeyDown({ key: "Enter", preventDefault }));
+    expect(preventDefault).not.toHaveBeenCalled();
+    await act(async () => tab.props.onKeyDown({ key: " ", preventDefault }));
+    expect(tab.props["aria-selected"]).toBe(true);
+    expect(tab.props.accessibilityHint).toBe("Unsaved changes");
     expect(target("Edit src/a.ts").props.value).toBe("draft a");
     await press("Save");
     expect(rpc.change).toHaveBeenCalledWith(expect.objectContaining({ path: "src/a.ts", expected: revision, change: { kind: "save", text: "draft a" } }));

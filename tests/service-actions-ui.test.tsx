@@ -11,7 +11,8 @@ vi.mock("@getpaseo/plugin/client/react-native", () => ({ Icon: () => null, Modal
 vi.mock("react-native", async () => {
   const React = await import("react");
   const make = (name: string) => (props: any) => React.createElement(name, props, props.children);
-  return Object.fromEntries(["Text", "View", "Pressable", "ScrollView", "TextInput", "ActivityIndicator"].map((name) => [name, make(name)]));
+  const components = Object.fromEntries(["Text", "View", "Pressable", "ScrollView", "TextInput", "ActivityIndicator"].map((name) => [name, make(name)]));
+  return { Platform: { OS: "web" }, ...components };
 });
 const { ServiceCard, ProcessRow, ForceStopModal, useProcessActions } = await import("../client/surface");
 const { ServiceTable } = await import("../client/service-table");
