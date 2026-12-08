@@ -5,7 +5,7 @@ import { resolve, sep } from 'node:path';
 const bin = process.platform === 'darwin' ? resolve(homedir(), '.local/bin/paseo') : 'paseo';
 const host = process.platform === 'darwin' ? [] : ['--host', '127.0.0.1:6767'];
 function rows(args) {
-  const value = JSON.parse(execFileSync(bin, [...host, ...args, '--json'], { encoding: 'utf8', timeout: 20_000, stdio: ['ignore', 'pipe', 'pipe'] }));
+  const value = JSON.parse(execFileSync(bin, [...host, ...args, '--json'], { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, timeout: 20_000, stdio: ['ignore', 'pipe', 'pipe'] }));
   if (!Array.isArray(value)) throw Error('Unexpected registry shape');
   return value;
 }
