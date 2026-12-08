@@ -150,7 +150,7 @@ function workspaceMatches(item: ChatItem | WorkspaceItem, folder: string, now: n
   return item.project.id === folder;
 }
 
-type ActivityPlacement = { status: ChatStatus; reported: ChatStatus; time?: string };
+type ActivityPlacement = { status: ChatStatus; reported: ChatStatus; unread: boolean; reportedTime?: string; time?: string };
 
 /** Acknowledging finished attention can change lastActivityAt without a new turn.
  * Keep the group and its sort time tied to observed work. Rows still show live status. */
@@ -160,9 +160,14 @@ export function chatPlacements(items: ReadonlyMap<string, ChatItem>, previous: R
     const prior = previous.get(key);
     const status = item.status === "Idle" && prior?.status === "Finished" ? "Finished" : item.status;
     const freshCompletion = item.status === "Finished" && prior?.reported !== "Finished";
-    const keepTime = prior?.status === status && !freshCompletion;
-    next.set(key, { status, reported: item.status,
-      time: (keepTime ? prior.time : undefined) ?? meaningfulTime(item.time, item.created) });
+    const reportedTime = meaningfulTime(item.time, item.created);
+    // A read flag write can advance the public timestamp. Remember that sampled
+    // timestamp so an unrelated rerender cannot reapply it to the sort order.
+    const keepTime = prior?.status === status && !freshCompletion && (
+      status === "Finished" || prior.unread !== item.unread || prior.reportedTime === reportedTime
+    );
+    next.set(key, { status, reported: item.status, unread: item.unread, reportedTime,
+      time: keepTime ? prior.time : reportedTime });
   }
   return next;
 }
@@ -212,7 +217,7 @@ export function workspaceOutline(directory: ReturnType<typeof chatDirectory>, fo
     const placement = placements?.get(key);
     const liveTime = meaningfulTime(item.time, item.created);
     const current = {status: placement?.status ?? item.status, unread: item.unread, pinned: item.pinned,
-      time: mode === "Recent" && item.status === "Working" ? liveTime : placement?.time ?? liveTime};
+      time: placement ? placement.time : liveTime};
     for (const child of tree.get(key) ?? []) {
       const value = aggregates.get(child.key)!;
       if (priority.indexOf(value.status) > priority.indexOf(current.status)) current.status = value.status;
