@@ -1,121 +1,103 @@
 import { useRpc } from "@getpaseo/plugin/client";
 import { useQuery } from "@tanstack/react-query";
-import React, { useState } from "react";
-import { Text, TextInput, View } from "react-native";
-import { envCatalogue, issueCredential, saveCredential, removeCredential, credentialHistory } from "../../shared/env-catalog";
-import { accessFields, kinds, type Credential, type Kind } from "../../shared/vault-record";
+import React, { useRef, useState } from "react";
+import { Pressable, Text, View } from "react-native";
+import { envCatalogue, issueCredential } from "../../shared/env-catalog";
+import { kinds, type Credential, type Kind } from "../../shared/vault-record";
 import type { VaultRequest } from "../../shared/vault-access";
 import { Button, Field, useTokens } from "./ui";
+import { SPACE, TYPE } from "../design";
+import { Sheet } from "../feedback";
+import { tabActivation } from "../tab-activation";
+import * as HostRN from "@getpaseo/plugin/client/react-native";
+import { blank, CredentialEditor } from "./credential-editor";
 
-const labels: Record<string,string> = { privateKey: "Private key", passphrase: "Key passphrase", fingerprint: "Host fingerprint", root: "Remote directory", url: "Site URL", value: "Secret value" };
-const sensitive = new Set(["value", "privateKey", "passphrase", "password"]);
-const blank = (kind: Kind): Credential => ({ name: "", kind, value: kind === "secret" ? "" : null,
-  access: kind === "secret" ? null : kind === "ssh" ? {port:22} : kind === "ftp" ? {protocol:"ftps", port:21} : {},
-  createdAt: "", updatedAt: "" });
+const hostModal = (HostRN as unknown as { Modal?: unknown }).Modal;
+const hasNativeModal = typeof hostModal === "function" || (typeof hostModal === "object" && hostModal !== null);
+const kindLabel: Record<Kind, string> = { secret: "API key", ssh: "SSH", ftp: "FTP / SFTP", login: "Login" };
 
-function Editor({ initial, done, hostId, requestedName }: { initial: Credential; done: () => void; hostId: string; requestedName?: string }) {
-  const t = useTokens(), save = useRpc(saveCredential);
-  const [item, setItem] = useState(() => requestedName ? { ...initial, name: requestedName } : initial), [show, setShow] = useState(false);
-  const [busy, setBusy] = useState(false), [error, setError] = useState("");
-  const existing = Boolean(initial.name);
-  const remove = useRpc(removeCredential), readHistory = useRpc(credentialHistory);
-  const [confirmRemoval, confirm] = useState(false), [showHistory, toggleHistory] = useState(false);
-  const [tags, setTags] = useState(initial.tags?.join(", ") ?? "");
-  const history = useQuery({queryKey:["daemon-link",hostId,"credential-history",initial.name],
-    queryFn:() => readHistory({name:initial.name}),enabled:existing && showHistory,staleTime:0,retry:false});
-  async function erase() {
-    setBusy(true); setError("");
-    try { await remove({name: initial.name, expectedRevision: initial.updatedAt}); done(); }
-    catch { setError("Could not remove this credential. Reopen it and try again."); }
-    finally { setBusy(false); }
-  }
-  async function submit() {
-    setBusy(true); setError("");
-    try { await save({ record: { ...item, tags: tags === (initial.tags?.join(", ") ?? "") ? initial.tags : tags.split(",").map(s => s.trim()).filter(Boolean) }, expectedRevision: existing ? initial.updatedAt : null }); done(); }
-    catch { setError("Could not save. Check the fields or reopen this credential if it changed."); }
-    finally { setBusy(false); }
-  }
-  function change(key: string, text: string) {
-    if (item.kind === "secret") return setItem({ ...item, value: text });
-    const access = { ...item.access };
-    if (text === "") delete access[key];
-    else access[key] = key === "port" ? Number(text) : text;
-    setItem({ ...item, access });
-  }
-  return <View style={{ gap: t.space.sm }}>
-    {existing ? <Text style={t.text.label}>{item.name} · {item.kind}</Text> : <>
-      <Field label="Credential name" value={item.name} onChangeText={name => setItem({...item, name})} />
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: t.space.xs }}>{kinds.map(kind => <Button key={kind} label={kind} variant={item.kind === kind ? "primary" : "secondary"} onPress={() => { setShow(false); setItem({...blank(kind), name:item.name}); }} />)}</View>
-    </>}
-    {accessFields[item.kind].map(key => {
-      const label = labels[key] ?? key[0].toUpperCase() + key.slice(1);
-      return <View key={key} style={{ gap: t.space.xs }}>
-        <Text style={t.text.label}>{label}</Text>
-        <TextInput accessibilityLabel={label} value={String(key === "value" ? item.value ?? "" : item.access?.[key] ?? "")}
-          autoCorrect={false} autoCapitalize="none" autoComplete="off"
-          secureTextEntry={sensitive.has(key) && !show} multiline={show && (key === "privateKey" || key === "value")}
-          style={{ ...t.text.body, borderColor:t.color.border, borderWidth:1, borderRadius:t.radius.sm, padding:t.space.sm }}
-          onChangeText={text => change(key, text)} />
-      </View>;
-    })}
-    <Button label={show ? "Hide secret fields" : "Show secret fields"} onPress={() => setShow(!show)} />
-    <Field label="Service" value={item.service ?? ""} onChangeText={service => setItem({...item, service})} />
-    <Field label="Description" value={item.description ?? ""} onChangeText={description => setItem({...item, description})} />
-    <Field label="Tags" placeholder="Comma-separated tags" value={tags} onChangeText={setTags} />
-    {existing && <Button label={showHistory ? "Hide activity" : "Recent activity"} onPress={() => toggleHistory(!showHistory)} />}
-    {showHistory && (history.isError ? <Text style={t.text.body}>Activity is unavailable.</Text> :
-      history.isPending ? <Text style={t.text.body}>Loading activity…</Text> :
-      history.data.map((event, i) => <Text key={i} style={t.text.caption}>{new Date(event.at).toLocaleString()} · {event.action}{event.purpose ? ` · ${event.purpose}` : ""}</Text>))}
-    {!!error && <Text accessibilityRole="alert" style={t.text.body}>{error}</Text>}
-    {confirmRemoval && <View style={{ gap:t.space.xs }}>
-      <Text style={t.text.body}>Remove {initial.name} from this host’s vault?</Text>
-      <Button label="Confirm removal" variant="danger" disabled={busy} onPress={() => { void erase(); }} />
-      <Button label="Keep credential" disabled={busy} onPress={() => confirm(false)} />
-    </View>}
-    <View style={{ flexDirection:"row", flexWrap:"wrap", gap:t.space.sm }}>
-      <Button label="Save credential" loading={busy} disabled={!item.name.trim()} onPress={() => { void submit(); }} />
-      <Button label="Close" disabled={busy} onPress={done} />
-      {existing && !confirmRemoval && <Button label="Remove credential" variant="ghost" disabled={busy} onPress={() => confirm(true)} />}
-    </View>
-  </View>;
+type Props = { hostId: string; hostLabel?: string; showHeading?: boolean; request?: VaultRequest };
+export function EnvCatalogue(props: Props) {
+  return <HostCatalogue key={JSON.stringify([props.hostId, props.request?.name, props.request?.kind, props.request?.purpose])} {...props} />;
 }
-
-export function EnvCatalogue({ hostId, request }: { hostId: string; request?: VaultRequest }) {
-  return <HostCatalogue key={JSON.stringify([hostId, request?.name, request?.kind, request?.purpose])} hostId={hostId} request={request} />;
-}
-function HostCatalogue({ hostId, request }: { hostId: string; request?: VaultRequest }) {
+function HostCatalogue({ hostId, hostLabel, showHeading = false, request }: Props) {
   const t = useTokens(), read = useRpc(envCatalogue), issue = useRpc(issueCredential);
-  const [query, setQuery] = useState(""), [limit, setLimit] = useState(10);
+  const [query, setQuery] = useState(""), [kind, setKind] = useState<Kind | "all">("all"), [limit, setLimit] = useState(20);
+  const openingRef = useRef(false);
+  const [width, setWidth] = useState<number | null>(null);
+  const compactRows = t.compact || (width !== null && width < 720);
+  const [editingBusy, setEditingBusy] = useState(false);
   const [pendingName, setPendingName] = useState<string | null>(null), [purpose, setPurpose] = useState("");
-  const [entry, setEntry] = useState<Credential | null>(() => request ? { ...blank(request.kind), name: "" } : null), [opening, setOpening] = useState(false), [error,setError] = useState("");
+  const [entry, setEntry] = useState<Credential | null>(() => request ? blank(request.kind) : null), [opening, setOpening] = useState(false), [error,setError] = useState("");
   const list = useQuery({ queryKey: ["daemon-link", hostId, "vault-labels"], queryFn: () => read({}), staleTime: 60_000, retry: false });
-  const rows = list.data?.entries.filter(row => (row.name + " " + row.kind).toLowerCase().includes(query.trim().toLowerCase())) ?? [];
+  const rows = list.data?.entries.filter(row => (kind === "all" || row.kind === kind) && (row.name + " " + row.kind + " " + kindLabel[row.kind]).toLowerCase().includes(query.trim().toLowerCase())) ?? [];
+  const close = () => { if (!openingRef.current && !editingBusy) { setEntry(null); setPendingName(null); setPurpose(""); setError(""); } };
   async function open(name: string) {
-    if (!purpose.trim() || opening) return;
+    if (!purpose.trim() || openingRef.current) return;
+    openingRef.current = true;
     setOpening(true); setError("");
     try { setEntry(await issue({ name, purpose: purpose.trim() })); setPendingName(null); }
-    catch { setError("Could not open this credential."); } finally { setOpening(false); }
+    catch { setError("Could not open this credential. Try again."); } finally { openingRef.current = false; setOpening(false); }
   }
-  if (pendingName) return <View style={{ gap: t.space.sm }}>
-    <Text style={t.text.label}>Open {pendingName}</Text>
-    <Field label="Purpose" value={purpose} onChangeText={setPurpose} placeholder="What will you use this credential for?" />
-    <Text style={t.text.caption}>Only this named credential is issued. The purpose is recorded in the owner’s activity history.</Text>
-    {!!error && <Text accessibilityRole="alert" style={t.text.body}>{error}</Text>}
-    <Button label="Open credential" disabled={opening || !purpose.trim()} onPress={() => { void open(pendingName); }} />
-    <Button label="Cancel" disabled={opening} onPress={() => setPendingName(null)} />
+  const available = list.data?.available === true;
+  return <View onLayout={event => setWidth(event.nativeEvent.layout.width)} style={{ gap: SPACE.card }}>
+    <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: SPACE.md, flexWrap: "wrap" }}>
+      <View style={{ flex: 1, minWidth: 180, gap: SPACE.sm }}>
+        {showHeading && <View style={{ flexDirection: "row", gap: SPACE.sm, alignItems: "center" }}>
+          <Text accessibilityRole="header" style={{ ...t.text.heading, fontSize: TYPE.figure.fontSize }}>Env Catalog</Text>
+          {available && <Text style={{ ...t.text.caption, backgroundColor: t.color.surface2, paddingHorizontal: SPACE.sm, paddingVertical: SPACE.xs, borderRadius: 20 }}>{list.data?.entries.length}</Text>}
+        </View>}
+        <Text style={t.text.caption}>{hostLabel ? `Owner: ${hostLabel} · ` : ""}Encrypted credentials on this host.</Text>
+      </View>
+      <Button label="Add credential" variant="primary" disabled={!available} onPress={() => setEntry(blank("secret"))} />
+    </View>
+    <View style={{ gap: SPACE.sm }}>
+      <Field fullWidth label="Search credentials" value={query} onChangeText={value => { setQuery(value); setLimit(20); }} placeholder="Search by name or type…" />
+      <View accessibilityRole="tablist" style={{ flexDirection: "row", flexWrap: "wrap", gap: SPACE.sm }}>
+        {(["all", ...kinds] as const).map(value => <Pressable key={value} accessibilityRole="tab" accessibilityLabel={value === "all" ? "All credentials" : kindLabel[value]} accessibilityState={{ selected: kind === value }} aria-selected={kind === value} {...tabActivation(() => { setKind(value); setLimit(20); })}
+          style={{minHeight:44,justifyContent:"center"}}>
+          <View style={{ minHeight: 36, paddingHorizontal: SPACE.row, justifyContent: "center", borderRadius: 6, backgroundColor: kind === value ? t.color.fg : t.color.surface1, borderWidth: 1, borderColor: kind === value ? t.color.fg : t.color.border }}>
+          <Text style={{ ...t.text.caption, color: kind === value ? t.color.surface0 : t.color.fg }}>{value === "all" ? "All" : kindLabel[value]}</Text></View>
+        </Pressable>)}
+      </View>
+    </View>
+    {list.isPending ? <CatalogueState text="Loading this host’s credentials…" /> : list.isError || !available ? <CatalogueState error text="This host’s encrypted vault is unavailable." /> : !rows.length ? <CatalogueState text={list.data.entries.length ? "No credentials match your search." : "No credentials yet. Add your first API key or account."} /> :
+      <View style={{ borderWidth: 1, borderColor: t.color.border, borderRadius: 8, overflow: "hidden", backgroundColor: t.color.surface1 }}>
+        {!compactRows && <View style={{ flexDirection: "row", paddingHorizontal: SPACE.md, paddingVertical: SPACE.row, backgroundColor: t.color.surface2, gap: SPACE.section }}>
+          <Text style={{ ...t.text.caption, flex: 1 }}>NAME</Text><Text style={{ ...t.text.caption, width: 120 }}>TYPE</Text><Text style={{ ...t.text.caption, width: 140 }}>VALUE</Text><Text style={{ ...t.text.caption, width: 64, textAlign: "right" }}>ACTIONS</Text>
+        </View>}
+        {rows.slice(0,limit).map((row,index) => <Pressable key={row.name} accessibilityRole="button" accessibilityLabel={row.name + " · " + row.kind} onPress={() => { setPurpose(""); setError(""); setPendingName(row.name); }}
+          style={({pressed}) => ({ paddingHorizontal: SPACE.md, paddingVertical: compactRows ? SPACE.md : SPACE.row, borderTopWidth: index > 0 || !compactRows ? 1 : 0, borderColor: t.color.border, gap: compactRows ? SPACE.sm : SPACE.section, flexDirection: compactRows ? "column" : "row", alignItems: compactRows ? "stretch" : "center", backgroundColor: pressed ? t.color.surface2 : t.color.surface1 })}>
+          <Text numberOfLines={2} style={{ ...t.text.mono, fontSize: TYPE.body.fontSize, fontWeight: "600", flex: compactRows ? undefined : 1 }}>{row.name}</Text>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: SPACE.section }}>
+            <Text style={{ ...t.text.caption, width: compactRows ? undefined : 120 }}>{kindLabel[row.kind]}</Text>
+            <Text accessibilityLabel="Credential hidden" style={{ ...t.text.mono, color: t.color.muted, width: compactRows ? undefined : 140 }}>••••••••</Text>
+            <Text style={{ ...t.text.caption, width: 64, textAlign: "right" }}>Open</Text>
+          </View>
+        </Pressable>)}
+      </View>}
+    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: SPACE.row }}>
+      <Text style={t.text.caption}>{available ? `${Math.min(rows.length,limit)} of ${rows.length} ${rows.length === 1 ? "credential" : "credentials"}` : ""}</Text>
+      <View style={{ flexDirection: "row", gap: SPACE.sm }}>
+        {rows.length > limit && <Button label="Show more" variant="ghost" onPress={() => setLimit(limit + 20)} />}
+        <Button label="Refresh catalogue" variant="ghost" loading={list.isFetching} onPress={() => { void list.refetch(); }} />
+      </View>
+    </View>
+    <Sheet title={pendingName ? "Open credential" : entry?.name ? "Edit credential" : "Add credential"}
+      open={Boolean(pendingName || entry)} busy={opening || editingBusy} onClose={close}
+      colors={{ surface: t.color.surface1, border: t.color.border, foreground: t.color.fg }} contentContainerStyle={{ padding: compactRows ? SPACE.card : SPACE.section, gap: SPACE.card }}>
+            {pendingName ? <>
+              <Text style={t.text.mono}>{pendingName}</Text>
+              <Field label="Purpose" autoFocus maxLength={240} value={purpose} onChangeText={setPurpose} placeholder="What will you use this credential for?" />
+              <Text style={t.text.caption}>Only this credential is issued. Your purpose is recorded in the owner’s activity history.</Text>
+              {!!error && <Text accessibilityRole="alert" style={{ ...t.text.body, color: t.color.danger }}>{error}</Text>}
+              <Button label="Open credential" disabled={opening || !purpose.trim()} loading={opening} onPress={() => { void open(pendingName); }} />
+              {!hasNativeModal && <Button label="Cancel" variant="ghost" disabled={opening} onPress={close} />}
+            </> : entry ? <CredentialEditor hideClose={hasNativeModal} onBusyChange={setEditingBusy} requestedName={!entry.name ? request?.name : undefined} hostId={hostId} initial={entry} done={() => { setEntry(null); setPendingName(null); setPurpose(""); setError(""); setEditingBusy(false); void list.refetch(); }} /> : null}
+    </Sheet>
   </View>;
-  if (entry) return <Editor requestedName={!entry.name ? request?.name : undefined} hostId={hostId} initial={entry} done={() => { setEntry(null); void list.refetch(); }} />;
-  return <View style={{ gap: t.space.sm }}>
-    <Text style={t.text.caption}>This catalogue belongs to the selected host. To use another owner, open the dedicated Env Catalog screen and use Paseo’s header host picker.</Text>
-    {list.isPending ? <Text style={t.text.body}>Opening this host’s vault…</Text> : list.data?.available ? <>
-      <Text style={t.text.body}>Encrypted on this Paseo host · {list.data.entries.length} {list.data.entries.length === 1 ? "credential" : "credentials"}</Text>
-      <Field value={query} onChangeText={v => { setQuery(v); setLimit(10); }} placeholder="Find a credential by name or type" />
-      {rows.slice(0, limit).map(row => <Button key={row.name} label={row.name + " · " + row.kind} disabled={opening} onPress={() => { setPurpose(""); setPendingName(row.name); }} />)}
-      {!rows.length && <Text style={t.text.body}>{list.data.entries.length ? "No matching credentials." : "No credentials saved on this host."}</Text>}
-      {rows.length > limit && <Button label="Show more" onPress={() => setLimit(limit + 10)} />}
-      <Button label="Add credential" disabled={opening} onPress={() => setEntry(blank("secret"))} />
-    </> : <Text style={t.text.body}>This host could not open its encrypted vault.</Text>}
-    {!!error && <Text style={t.text.body}>{error}</Text>}
-    <Button label="Refresh catalogue" loading={list.isFetching} onPress={() => { void list.refetch(); }} />
-  </View>;
+}
+function CatalogueState({ text, error = false }: { text: string; error?: boolean }) {
+  const t = useTokens();
+  return <View style={{ padding: SPACE.section, borderWidth: 1, borderStyle: "dashed", borderColor: t.color.border, borderRadius: 8 }}><Text accessibilityRole={error ? "alert" : "text"} style={{ ...t.text.body, textAlign: "center", color: error ? t.color.danger : t.color.muted }}>{text}</Text></View>;
 }

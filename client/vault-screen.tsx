@@ -9,11 +9,9 @@ export function EnvCatalogueScreen({ host, theme, layout, params }: PluginScreen
   const palette = useUi(theme, layout.compact);
   const parsed = vaultRequest.strict().safeParse(params);
   return <TokensProvider value={palette}>
-    <ScrollView contentContainerStyle={{ padding: layout.compact ? 16 : 24, gap: 12 }}>
-      <Text style={palette.text.body}>Vault owner: {host.label}. Choose another owner using the host picker in this screen’s header.</Text>
-      <Text style={palette.text.caption}>Paired devices view this owner’s catalogue. Credentials are never copied to the viewing device’s vault.</Text>
+    <ScrollView contentContainerStyle={{ padding: layout.compact ? 16 : 24, gap: 12, width: "100%", maxWidth: 1080, alignSelf: "center" }}>
       {parsed.success && <Text style={palette.text.caption}>Request purpose: {parsed.data.purpose}</Text>}
-      <EnvCatalogue key={host.id} hostId={host.id} request={parsed.success ? parsed.data : undefined} />
+      <EnvCatalogue key={host.id} hostId={host.id} hostLabel={host.label} showHeading request={parsed.success ? parsed.data : undefined} />
     </ScrollView>
   </TokensProvider>;
 }

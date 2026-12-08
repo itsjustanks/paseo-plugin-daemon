@@ -1,24 +1,25 @@
 import { useRef, useState } from "react";
-import { Platform, Pressable, Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { useSettings, type SettingsState } from "@getpaseo/plugin/client";
 import { SettingsCard, SettingsSection } from "@getpaseo/plugin/client/ui";
 import { Icon } from "@getpaseo/plugin/client/react-native";
 import { chatPreferences, groupModes, type GroupMode } from "../shared/chat-sidebar-preferences";
-import { SPACE, TYPE } from "./design";
+import { RADIUS, SPACE, TYPE } from "./design";
+import { tabActivation } from "./tab-activation";
 import { Sheet } from "./feedback";
 import { Button } from "./kit";
 
 type Preferences = SettingsState<typeof chatPreferences.schema>;
 const descriptions: Record<GroupMode, string> = {
-  Activity: "Pinned in your order, then unread, attention, working and done by recent activity; idle A–Z.",
+  Activity: "Keep pinned workspaces first and sort the rest by activity.",
   Recent: "Put the workspace with the latest chat activity first.",
   Project: "Keep workspaces from the same project together.",
   Workspace: "List workspaces alphabetically.",
   Status: "Group workspaces by the highest-priority chat status.",
 };
 
-function Choices({ theme, prefs, done }: { theme: PluginTheme; prefs: Preferences; done?(): void }) {
+function Choices({ theme, prefs, done, compact = false }: { theme: PluginTheme; prefs: Preferences; done?(): void; compact?: boolean }) {
   const c = theme.colors;
   const inFlight = useRef(false);
   const [saving, setSaving] = useState(false), [error, setError] = useState("");
@@ -42,14 +43,14 @@ function Choices({ theme, prefs, done }: { theme: PluginTheme; prefs: Preference
     {groupModes.map((mode, i) => {
       const checked = ready.values.group === mode, disabled = ready.saving || saving;
       return <Pressable key={mode} accessibilityRole="radio" accessibilityLabel={mode} accessibilityHint={descriptions[mode]}
-        {...(Platform.OS === "web" ? {onKeyDown:(event:{key:string;repeat?:boolean;preventDefault():void})=>{if(event.key === " " || event.key === "Spacebar"){event.preventDefault();if(!event.repeat && !disabled) void select(mode);}}} : {})}
-        aria-checked={checked} aria-disabled={disabled} accessibilityState={{ checked, disabled }} disabled={disabled} onPress={() => { void select(mode); }}
-        style={({ pressed }) => ({ minHeight: 48, paddingVertical: SPACE.sm, paddingHorizontal: SPACE.md, gap: SPACE.row,
+        {...tabActivation(() => { if (!disabled) void select(mode); })}
+        aria-checked={checked} aria-disabled={disabled} accessibilityState={{ checked, disabled }} disabled={disabled}
+        style={({ pressed }) => ({ minHeight: compact ? 44 : 48, paddingVertical: SPACE.sm, paddingHorizontal: SPACE.md, gap: SPACE.row,
           flexDirection: "row", alignItems: "center", borderTopWidth: i ? 1 : 0, borderColor: c.border,
-          backgroundColor: pressed ? c.surface2 : "transparent" })}>
+          backgroundColor: pressed || (compact && checked) ? c.surface2 : "transparent" })}>
         <View style={{ flex: 1, minWidth: 0, gap: SPACE.xs }}>
           <Text style={{ ...TYPE.control, color: c.foreground }}>{mode}</Text>
-          <Text style={{ ...TYPE.small, color: c.foregroundMuted }}>{descriptions[mode]}</Text>
+          {!compact && <Text style={{ ...TYPE.small, color: c.foregroundMuted }}>{descriptions[mode]}</Text>}
         </View>
         <View style={{ width: 22, alignItems: "center" }}>{checked && <Icon name="Check" size={18} color={c.accent} />}</View>
       </Pressable>;
@@ -58,14 +59,34 @@ function Choices({ theme, prefs, done }: { theme: PluginTheme; prefs: Preference
   </View>;
 }
 
-export function ChatGroupingSheet({ theme, prefs, close, openTree, manageFolders }: { theme: PluginTheme; prefs: Preferences; close(): void; openTree(): void; manageFolders?(): void }) {
-  return <Sheet open title="Chat settings" onClose={close} busy={prefs.saving} contentContainerStyle={{padding:0,gap:0}}
-    colors={{ surface: theme.colors.surface1, border: theme.colors.border, foreground: theme.colors.foreground }}>
-    <Choices theme={theme} prefs={prefs} done={close} />
-    {manageFolders && <Button theme={theme} label="Manage chat folders" icon="Folders" onPress={manageFolders}/>}
-    <Text style={{paddingHorizontal:16,color:theme.colors.foregroundMuted,fontSize:12}}>Working now includes running chats and active background work. Failed today requires a current error and that chat’s activity since local midnight; missing dates are excluded.</Text>
-    <View style={{padding:16,gap:8}}><Button theme={theme} label="Browse project hierarchy" icon="FolderTree" onPress={openTree} disabled={prefs.saving} />
-    <Button theme={theme} label="Close" onPress={close} disabled={prefs.saving} /></View>
+export function ChatGroupingSheet({ theme, prefs, close, openTree, manageFolders, reorderPinned }: { theme: PluginTheme; prefs: Preferences; close(): void; openTree(): void; manageFolders?(): void; reorderPinned?(): void }) {
+  const c = theme.colors;
+  const sectionTitle = { ...TYPE.control, color: c.foregroundMuted };
+  const card = { borderWidth: 1, borderColor: c.border, borderRadius: RADIUS.control, overflow: "hidden" as const, backgroundColor: c.surface0 };
+  const links = [
+    ...(reorderPinned ? [{ label: "Reorder pinned chats", icon: "ArrowDownUp", open: reorderPinned }] : []),
+    ...(manageFolders ? [{ label: "Manage chat folders", icon: "Folders", open: manageFolders }] : []),
+    { label: "Browse project hierarchy", icon: "FolderTree", open: openTree },
+  ];
+  return <Sheet open title="Chat settings" onClose={close} busy={prefs.saving} fallbackCloseLabel="Close chat settings"
+    contentContainerStyle={{padding: SPACE.md, gap: SPACE.md}} colors={{ surface: c.surface1, border: c.border, foreground: c.foreground }}>
+    <View style={{gap: SPACE.sm}}>
+      <Text accessibilityRole="header" style={sectionTitle}>Group chats by</Text>
+      <View style={card}><Choices theme={theme} prefs={prefs} done={close} compact /></View>
+      {prefs.status === "ready" && <Text style={{ ...TYPE.small, color: c.foregroundMuted }}>{descriptions[prefs.values.group]}</Text>}
+    </View>
+    <View style={{gap: SPACE.sm}}>
+      <Text accessibilityRole="header" style={sectionTitle}>Sidebar actions</Text>
+      <View style={card}>{links.map((link, i) =>
+        <Pressable key={link.label} accessibilityRole="button" accessibilityLabel={link.label} disabled={prefs.saving} onPress={link.open}
+          style={({pressed}) => ({minHeight: 44, flexDirection: "row", alignItems: "center", gap: SPACE.row, paddingHorizontal: SPACE.md,
+            paddingVertical: SPACE.sm, borderTopWidth: i ? 1 : 0, borderColor: c.border, backgroundColor: pressed ? c.surface2 : "transparent"})}>
+          <Icon name={link.icon} size={16} color={c.foregroundMuted} />
+          <Text style={{...TYPE.body, flex: 1, color: c.foreground}}>{link.label}</Text>
+          <Icon name="ChevronRight" size={14} color={c.foregroundMuted} />
+        </Pressable>
+      )}</View>
+    </View>
   </Sheet>;
 }
 
