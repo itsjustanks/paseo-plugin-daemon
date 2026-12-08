@@ -1,6 +1,7 @@
 # Plugins and skills
 
-Plugins opens the AI plugin inventory for the selected host. Connectors and Skills have their own tabs.
+Plugins opens the AI plugin inventory for the selected host. Use the left navigation to open Connectors or Skills.
+On a narrow screen, open the destination picker at the top of the page.
 Provider inventory errors stay visible. Disabled entries are labelled Disabled. A reported error, crash or
 incompatibility receives a Needs attention badge.
 

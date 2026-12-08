@@ -1,3 +1,4 @@
+import { tabActivation } from "./tab-activation";
 import React, { useEffect, useRef, useState } from "react";
 import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
@@ -32,7 +33,7 @@ export function DestinationNavigation<Id extends string>({
     {groups.map(group => <View key={group.title} style={{ gap: SPACE.xs }}>
       <Text style={{ color: theme.colors.foregroundMuted, ...TYPE.small, fontWeight: "600", paddingHorizontal: SPACE.row }}>{group.title}</Text>
       {renderRail ? renderRail(group.items) : <View accessibilityRole="tablist" accessibilityLabel={`${title} navigation`}>
-        {group.items.map(item => <Pressable key={item.id} accessibilityRole="tab" accessibilityLabel={item.label} accessibilityState={{ selected: item.id === active }} onPress={() => onSelect(item.id)}
+        {group.items.map(item => <Pressable key={item.id} accessibilityRole="tab" accessibilityLabel={item.label} accessibilityState={{ selected: item.id === active }} aria-selected={item.id === active} {...tabActivation(() => onSelect(item.id))}
           style={({ pressed }) => ({
             minHeight: 44, paddingHorizontal: SPACE.row, flexDirection: "row", alignItems: "center",
             gap: 10, borderRadius: 8,
