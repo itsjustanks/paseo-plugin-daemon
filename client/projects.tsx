@@ -5,6 +5,7 @@ import { useRpc, type PluginSurfaceProps } from "@getpaseo/plugin/client";
 import { projectIndex, projectMcp, type BrowserProject } from "../shared/project-browser";
 import { mcpMatrix } from "../shared/connectors/contracts";
 import { Button, Field, HostIcon, Meta, SPACE } from "./kit";
+import { ProjectIndexRow } from "./project-index-row";
 import { NewProject } from "./new-project";
 import { ProjectFiles } from "./project-files";
 import { ProjectRow as Row, ProjectRetry as Retry } from "./project-row";
@@ -198,13 +199,8 @@ export function Projects(props: Props) {
               </Meta>
             }
             renderItem={({ item }) => (
-              <Row
-                theme={theme}
-                title={item.name}
-                detail={item.root}
-                icon="Folder"
-                press={() => chooseProject(item.id)}
-              />
+              <ProjectIndexRow theme={theme} project={item} refresh={() => index.refetch()}
+                open={section => { if (section && props.navigateProject) props.navigateProject(item.id, section); else { chooseProject(item.id); if (section) setTab(section as "Skills" | "Connectors"); } }} />
             )}
           />
         </>
