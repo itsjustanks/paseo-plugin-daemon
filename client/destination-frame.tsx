@@ -4,7 +4,7 @@ import type { PluginTheme } from "@getpaseo/plugin";
 import { PAGE_CONTENT_WIDTH, SPACE } from "./kit";
 type Mode = "rail" | "bar";
 // Native screen pushes can remount the component at the same pane width.
-const lastScreens = new Map<string,{hostId:string;mode:Mode}>();
+const lastScreens = new Map<string, { hostId: string; mode: Mode }>();
 
 export function navigationMode(width: number, previous: Mode | null): Mode | null {
   if (width <= 0) return previous;
@@ -13,13 +13,25 @@ export function navigationMode(width: number, previous: Mode | null): Mode | nul
   return width >= 920 ? "rail" : "bar";
 }
 
-export function DestinationFrame({id,title,theme,compact,hostId="",workspacePanel=false,navigation,children}:{
- id:string;title:string;theme:PluginTheme;compact:boolean;hostId?:string;workspacePanel?:boolean;navigation(rail:boolean):ReactNode;children:ReactNode;
-}) {
- const lastScreen=lastScreens.get(id);
- const [mode,setMode]=useState<Mode|null>(()=>!workspacePanel&&lastScreen?.hostId===hostId?lastScreen.mode:null);
- const rail=!compact&&mode!=="bar";
- const nav=navigation(rail);
+type DestinationFrameProps = {
+  id: string;
+  title: string;
+  theme: PluginTheme;
+  compact: boolean;
+  hostId?: string;
+  workspacePanel?: boolean;
+  navigation(rail: boolean): ReactNode;
+  children: ReactNode;
+};
+
+export function DestinationFrame({
+  id, title, theme, compact, hostId = "", workspacePanel = false, navigation, children,
+}: DestinationFrameProps) {
+  const lastScreen = lastScreens.get(id);
+  const [mode, setMode] = useState<Mode | null>(() =>
+    !workspacePanel && lastScreen?.hostId === hostId ? lastScreen.mode : null);
+  const rail = !compact && mode !== "bar";
+  const nav = navigation(rail);
   return <View testID={`${id}-frame`} onLayout={event => {
     const width = event.nativeEvent.layout.width;
     const next = navigationMode(width, mode);

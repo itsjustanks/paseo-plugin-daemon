@@ -2,13 +2,22 @@ import React, { useEffect, useRef, useState } from "react";
 import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { HostIcon, TYPE, SPACE, RADIUS } from "./kit";
-export type Destination<Id extends string> = {id:Id;label:string;icon:string};
-export function DestinationNavigation<Id extends string>({ theme, rail, active, onSelect, title, groups, renderRail }: {
- theme:PluginTheme;rail:boolean;active:Id;onSelect(id:Id):void;title:string;
- groups:readonly {title:string;items:readonly Destination<Id>[]}[];
- renderRail?(items:readonly Destination<Id>[]):React.ReactNode;
-}) {
- const label = groups.flatMap(g=>g.items).find(item=>item.id===active)?.label ?? active;
+export type Destination<Id extends string> = { id: Id; label: string; icon: string };
+type DestinationGroup<Id extends string> = { title: string; items: readonly Destination<Id>[] };
+type NavigationProps<Id extends string> = {
+  theme: PluginTheme;
+  rail: boolean;
+  active: Id;
+  onSelect(id: Id): void;
+  title: string;
+  groups: readonly DestinationGroup<Id>[];
+  renderRail?(items: readonly Destination<Id>[]): React.ReactNode;
+};
+
+export function DestinationNavigation<Id extends string>({
+  theme, rail, active, onSelect, title, groups, renderRail,
+}: NavigationProps<Id>) {
+  const label = groups.flatMap(group => group.items).find(item => item.id === active)?.label ?? active;
   const [open, setOpen] = useState(false);
   const trigger = useRef<View>(null), first = useRef<View>(null), wasOpen = useRef(false);
   useEffect(() => {
@@ -23,10 +32,14 @@ export function DestinationNavigation<Id extends string>({ theme, rail, active, 
     {groups.map(group => <View key={group.title} style={{ gap: SPACE.xs }}>
       <Text style={{ color: theme.colors.foregroundMuted, ...TYPE.small, fontWeight: "600", paddingHorizontal: SPACE.row }}>{group.title}</Text>
       {renderRail ? renderRail(group.items) : <View accessibilityRole="tablist" accessibilityLabel={`${title} navigation`}>
-        {group.items.map(item=><Pressable key={item.id} accessibilityRole="tab" accessibilityLabel={item.label} accessibilityState={{selected:item.id===active}} onPress={()=>onSelect(item.id)}
-          style={({pressed})=>({minHeight:44,paddingHorizontal:SPACE.row,flexDirection:"row",alignItems:"center",gap:10,borderRadius:8,backgroundColor:item.id===active||pressed?theme.colors.surface2:"transparent"})}>
-          {HostIcon && <HostIcon name={item.icon} size={16} color={item.id===active?theme.colors.accent:theme.colors.foregroundMuted} />}
-          <Text style={{...TYPE.secondary,color:item.id===active?theme.colors.accent:theme.colors.foreground,fontWeight:item.id===active?"600":"400"}}>{item.label}</Text>
+        {group.items.map(item => <Pressable key={item.id} accessibilityRole="tab" accessibilityLabel={item.label} accessibilityState={{ selected: item.id === active }} onPress={() => onSelect(item.id)}
+          style={({ pressed }) => ({
+            minHeight: 44, paddingHorizontal: SPACE.row, flexDirection: "row", alignItems: "center",
+            gap: 10, borderRadius: 8,
+            backgroundColor: item.id === active || pressed ? theme.colors.surface2 : "transparent",
+          })}>
+          {HostIcon && <HostIcon name={item.icon} size={16} color={item.id === active ? theme.colors.accent : theme.colors.foregroundMuted} />}
+          <Text style={{...TYPE.secondary, color:item.id === active ? theme.colors.accent : theme.colors.foreground, fontWeight:item.id === active ? "600" : "400"}}>{item.label}</Text>
         </Pressable>)}
       </View>}
     </View>)}
@@ -44,8 +57,27 @@ export function DestinationNavigation<Id extends string>({ theme, rail, active, 
         <Pressable onPress={event => event.stopPropagation()} style={{ width: "100%", maxWidth: 440, maxHeight: "85%", backgroundColor: theme.colors.surface1, borderRadius: RADIUS.card, padding: SPACE.md }}>
           <Text accessibilityRole="header" style={{ color: theme.colors.foreground, ...TYPE.tabTitle, paddingBottom: SPACE.md }}>Choose a {title} destination</Text>
           <ScrollView>{groups.map(group => <View key={group.title} style={{ marginBottom: 16 }}>
-            <Text style={{ color: theme.colors.foregroundMuted, ...TYPE.small, padding: SPACE.sm }}>{group.title}</Text>
-            {group.items.map(({id,label,icon}) => <Pressable key={id} ref={id === groups[0].items[0]?.id ? first : undefined} accessibilityRole="button" accessibilityLabel={label} {...({ "aria-current": id === active ? "page" : undefined } as object)} onPress={() => { setOpen(false); onSelect(id); }} style={{ minHeight: 44, paddingHorizontal: SPACE.row, flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 8, backgroundColor: id === active ? theme.colors.surface2 : "transparent" }}>{HostIcon && <View style={{ width: 20, alignItems: "center" }}><HostIcon name={icon} size={16} color={theme.colors.foregroundMuted} /></View>}<Text style={{ ...TYPE.secondary, color: id === active ? theme.colors.accent : theme.colors.foreground, fontWeight: id === active ? "600" : "400" }}>{label}{id === active ? " ✓" : ""}</Text></Pressable>)}
+            {groups.length > 1 && <Text style={{ color: theme.colors.foregroundMuted, ...TYPE.small, padding: SPACE.sm }}>{group.title}</Text>}
+            {group.items.map(({ id, label, icon }) => (
+              <Pressable key={id}
+                ref={id === groups[0].items[0]?.id ? first : undefined}
+                accessibilityRole="button" accessibilityLabel={label}
+                {...({ "aria-current": id === active ? "page" : undefined } as object)}
+                onPress={() => { setOpen(false); onSelect(id); }}
+                style={{
+                  minHeight: 44, paddingHorizontal: SPACE.row, flexDirection: "row",
+                  alignItems: "center", gap: 10, borderRadius: 8,
+                  backgroundColor: id === active ? theme.colors.surface2 : "transparent",
+                }}>
+                {HostIcon && <View style={{ width: 20, alignItems: "center" }}>
+                  <HostIcon name={icon} size={16} color={theme.colors.foregroundMuted} />
+                </View>}
+                <Text style={{
+                  ...TYPE.secondary, color: id === active ? theme.colors.accent : theme.colors.foreground,
+                  fontWeight: id === active ? "600" : "400",
+                }}>{label}{id === active ? " ✓" : ""}</Text>
+              </Pressable>
+            ))}
           </View>)}</ScrollView>
           <Pressable accessibilityRole="button" onPress={() => setOpen(false)} style={{ minHeight: 44, padding: 12 }}><Text style={{ color: theme.colors.accent }}>Cancel</Text></Pressable>
         </Pressable>

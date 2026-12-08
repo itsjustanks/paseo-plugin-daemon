@@ -48,13 +48,15 @@ export function PluginsDirectory(props: DirectoryProps) {
 function AiPluginsContent({ host, theme, layout, open, search, setSearch }: DirectoryProps & { search:string; setSearch(value:string):void }) {
   const readPlugins = useRpc(aiPlugins);
   const plugins = useQuery({ queryKey: ["plugin-directory", host.id, "ai-plugins"], queryFn: async () => aiPlugins.output.parse(await readPlugins({})), staleTime: 15000 });
+  const [contentWidth, setContentWidth] = useState<number | null>(null);
+  const stacked = layout.compact || contentWidth === null || contentWidth < 640;
   const [expanded, setExpanded] = useState<string | null>(null);
   const items = useMemo(() => directoryItems(plugins.data?.plugins ?? [], [], [], []), [plugins.data]);
   const shown = useMemo(() => filterDirectory(items, "Plugin", search), [items, search]);
   const c = theme.colors, type = typeForLayout(layout.compact);
   const attention = items.filter(item => pluginAttention(item.scope) === "Needs attention").length;
   const disabled = items.filter(item => pluginAttention(item.scope) === "Disabled").length;
-  return <View style={{ flex: 1, minHeight: 0, minWidth: 0, gap: SPACE.row }}>
+  return <View testID="ai-plugins-content" onLayout={event => setContentWidth(event.nativeEvent.layout.width)} style={{ flex: 1, minHeight: 0, minWidth: 0, gap: SPACE.row }}>
     <PageHeading title="AI plugins" compact={layout.compact} colors={{fg:c.foreground,muted:c.foregroundMuted,border:c.border}} caption={host.label} />
     <Text style={{...type.secondary,color:c.foregroundMuted}}>Extensions installed in this host’s AI provider accounts. Paseo host plugins are managed separately in Tools.</Text>
     <Link theme={theme} label="Tools → Recommended Paseo plugins" onPress={()=>open("daemon-link",{tab:"recommended"})} />
@@ -67,7 +69,7 @@ function AiPluginsContent({ host, theme, layout, open, search, setSearch }: Dire
     {!!plugins.data?.unavailable.length && <Text accessibilityRole="alert" style={{...type.secondary,color:c.statusWarning}}>Couldn’t read plugins for {plugins.data.unavailable.join(", ")}. Inventory may be incomplete.</Text>}
     {plugins.isError && <View style={{ gap:SPACE.sm }}><Text accessibilityRole="alert" style={{...type.secondary,color:c.foregroundMuted}}>Couldn’t load AI plugins.</Text><Button theme={theme} label="Retry AI plugins" onPress={() => {void plugins.refetch();}} /></View>}
     <FlatList keyboardShouldPersistTaps="handled" data={shown} keyExtractor={item => item.key}
-      ListHeaderComponent={!layout.compact && shown.length ? <View style={{flexDirection:"row",padding:SPACE.sm,backgroundColor:c.surface1,borderBottomWidth:1,borderColor:c.border}}><Text style={{...type.secondary,color:c.foregroundMuted,flex:1}}>Plugin</Text><Text style={{...type.secondary,color:c.foregroundMuted,width:220}}>Provider state</Text></View> : null}
+      ListHeaderComponent={!stacked && shown.length ? <View style={{flexDirection:"row",padding:SPACE.sm,backgroundColor:c.surface1,borderBottomWidth:1,borderColor:c.border}}><Text style={{...type.secondary,color:c.foregroundMuted,flex:1}}>Plugin</Text><Text style={{...type.secondary,color:c.foregroundMuted,width:220}}>Provider state</Text></View> : null}
       ListEmptyComponent={<Text style={{...type.body,color:c.foregroundMuted}}>{plugins.isPending ? "Loading AI plugins…" : plugins.isError ? "Inventory unavailable." : search.trim() ? "No matching AI plugins." : "No AI plugins found in this host’s provider accounts."}</Text>}
       renderItem={({item}) => {
         const isOpen = expanded === item.key, badge = pluginAttention(item.scope);
@@ -77,11 +79,11 @@ function AiPluginsContent({ host, theme, layout, open, search, setSearch }: Dire
           {HostIcon && <HostIcon name="Puzzle" size={18} color={badge ? c.statusWarning : c.foregroundMuted} />}
           <View style={{flex:1,minWidth:0,gap:SPACE.xs}}>
             <View style={{flexDirection:"row",flexWrap:"wrap",alignItems:"center",gap:SPACE.sm}}><Text style={{...type.item,color:c.foreground}}>{item.name}</Text>{badge && <Chip theme={theme} label={badge} tone={badge === "Disabled" ? "neutral" : "warning"} />}</View>
-            {layout.compact && <Text style={{...type.secondary,color:c.foregroundMuted}}>{item.scope}</Text>}
+            {stacked && <Text style={{...type.secondary,color:c.foregroundMuted}}>{item.scope}</Text>}
             {!!item.detail && <Text numberOfLines={isOpen ? undefined : 1} style={{...type.secondary,color:c.foregroundMuted}}>{item.detail}</Text>}
             {isOpen && <Text style={{...type.secondary,color:c.foregroundMuted}}>Manage this plugin in its agent provider. Installed and configured states do not confirm runtime health.</Text>}
           </View>
-          {!layout.compact && <Text style={{...type.secondary,color:c.foregroundMuted,width:220}}>{item.scope}</Text>}
+          {!stacked && <Text style={{...type.secondary,color:c.foregroundMuted,width:220}}>{item.scope}</Text>}
           {HostIcon && <HostIcon name={isOpen ? "ChevronUp" : "ChevronDown"} size={16} color={c.foregroundMuted} />}
         </Pressable>;
       }} />
