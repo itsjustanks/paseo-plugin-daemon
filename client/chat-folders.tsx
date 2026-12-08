@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentType, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Platform, ScrollView, useWindowDimensions, Pressable, Text, View, TextInput as NativeTextInput } from "react-native";
 import * as HostUI from "@getpaseo/plugin/client/ui";
 import {Icon} from "@getpaseo/plugin/client/react-native";
@@ -31,9 +31,6 @@ export function folderDirectory(directory: Directory, folder?: ChatFolder): Dire
 
 type FolderMode = "create" | "manage";
 type Draft = { id?: string; name: string; members: readonly string[]; revision?: string };
-// Parent adds these public Modal.Content options to the shared Sheet during integration.
-const FolderSheet = Sheet as ComponentType<ComponentProps<typeof Sheet> & { scrollable?: boolean; footer?: ReactNode }>;
-
 export function ChatFolderSheet({theme,prefs,directory,activeWorkspace,selected,show,close,mode="manage"}: {
   theme:PluginTheme; prefs:SettingsState<typeof chatFolders.schema>; directory:Directory; activeWorkspace?:string;
   selected:string; show(id:string):void; close():void; mode?:FolderMode;
@@ -83,7 +80,7 @@ export function ChatFolderSheet({theme,prefs,directory,activeWorkspace,selected,
     {!!(message || stale) && <Button theme={theme} label="Reload folders" disabled={saving} onPress={()=>{void prefs.reload();}}/>}
     <ReviewActions theme={theme}><Button theme={theme} label="Cancel" disabled={saving} onPress={cancel}/><Button theme={theme} label={draft.id?"Save folder":"Create folder"} primary busy={pending} disabled={saving || stale || !draft.name.trim()} onPress={()=>{void save();}}/></ReviewActions>
   </View> : undefined;
-  return <FolderSheet open title={form ? draft.id ? "Edit folder" : "New folder" : "Chat folders"} busy={saving} onClose={close}
+  return <Sheet fallbackCloseLabel="Close chat folders" open title={form ? draft.id ? "Edit folder" : "New folder" : "Chat folders"} busy={saving} onClose={close}
     icon={<Icon name={form ? "Folder" : "Folders"} size={18} color={c.foregroundMuted}/>}
     scrollable={!form} footer={footer} contentContainerStyle={{padding:0,gap:0}}
     colors={{surface:c.surface1,border:c.border,foreground:c.foreground}}>
@@ -130,7 +127,7 @@ export function ChatFolderSheet({theme,prefs,directory,activeWorkspace,selected,
         {!!offline && <Text style={{...TYPE.small,color:c.foregroundMuted}}>{offline} saved {offline === 1 ? "workspace is" : "workspaces are"} currently unavailable. Membership is preserved.</Text>}
       </ScrollView>
     </View>}
-  </FolderSheet>;
+  </Sheet>;
   function setMembers(key:string){if(saving)return;setDraft(previous=>({...previous,members:previous.members.includes(key)?previous.members.filter(member=>member!==key):[...previous.members,key]}));}
 }
 function spaceKey(activate:()=>void,disabled:boolean){

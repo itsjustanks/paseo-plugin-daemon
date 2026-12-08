@@ -200,7 +200,7 @@ export function ChatList({ view, openTree }: { view: ViewProps; openTree(): void
       <SidebarAction theme={theme} label="New folder" icon="Plus" onPress={()=>pickFolder("create")}/>
       <SidebarAction theme={theme} label="Chat settings" icon="Settings" onPress={()=>pickGroup(true)}/>
     </View>
-    {folderPicker && <ChatFolderSheet theme={theme} prefs={folders} directory={directory} activeWorkspace={activeWorkspace} selected={folderPicker === "create" ? "" : folderId} show={id=>{selectFolder(id);select("all");setQuery("");}} close={()=>pickFolder(false)}/>}
+    {folderPicker && <ChatFolderSheet mode={folderPicker} theme={theme} prefs={folders} directory={directory} activeWorkspace={activeWorkspace} selected={folderPicker === "create" ? "" : folderId} show={id=>{selectFolder(id);select("all");setQuery("");}} close={()=>pickFolder(false)}/>}
     {folder === "failed-today" && <Text style={{paddingHorizontal:12,paddingVertical:4,fontSize:12,color:colors.foregroundMuted}}>Current error chats active since local midnight. Chats without dated activity are excluded.</Text>}
     {customFolder && <View style={{flexDirection:"row",alignItems:"center",paddingHorizontal:12}}><Text numberOfLines={1} style={{flex:1,color:colors.foregroundMuted,fontSize:12}}>Folder: {customFolder.name}</Text><SidebarAction theme={theme} label="Clear folder filter" icon="X" onPress={()=>selectFolder("")}/></View>}
     {reordering && group === "Activity" && <Text style={{paddingHorizontal:12,paddingVertical:6,fontSize:12,color:colors.foregroundMuted}}>{fullPinList ? "Drag a grip or use the arrows to change the order." : "Clear the filter to change the pinned order."}</Text>}
