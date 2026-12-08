@@ -1,5 +1,5 @@
 import { chatIndent } from "./design";
-import { ProviderChildren, renameNativeChat, useProviderNavigation } from "./provider-subagents";
+import { ProviderChildren, renameNativeChat, useProviderNavigation, useNativeSession, SessionFields } from "./provider-subagents";
 import { useMemo, useRef, useState } from "react";
 import { Image, PanResponder, Platform, Pressable, Text, View, TextInput as NativeTextInput } from "react-native";
 import { Icon } from "@getpaseo/plugin/client/react-native";
@@ -11,7 +11,8 @@ import { ChatDisplayDetails, sidebarRowDetails, sidebarRowHeight } from "./chat-
 import { defaultSidebarDisplay, type SidebarDisplay, validAvatar } from "../shared/chat-sidebar-preferences";
 import type { ViewProps } from "./sidebar-sdk";
 import { Button } from "./kit";
-import { Sheet } from "./feedback";
+import { sessionDetails, paseoCommands } from "../shared/provider-subagents";
+import { Sheet, copyToClipboard } from "./feedback";
 import { ChatContextMenu, type FocusTarget, type MenuAnchor, type MenuAction } from "./chat-context-menu";
 
 // The host added this wrapper after the oldest supported SDK.
@@ -56,6 +57,10 @@ type Props = { row: ChatRowData | WorkspaceRowData; view: ViewProps; toggle(): v
 export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar, display = defaultSidebarDisplay }: Props) {
   const { item, open, count } = row, { colors } = view.theme;
   const workspace = row.kind === "workspace";
+  const nativeSession=useNativeSession(row.kind === "chat" ? row.item : undefined,editing);
+  const identity=nativeSession?.info;
+  const supplied=item as typeof item & {provider?:string;model?:string|null};
+  const providerModel=workspace ? "" : [display?.showProvider !== false && (identity?.provider ?? supplied.provider),display?.showModel !== false && (identity?.model ?? supplied.model)].filter(Boolean).join(" · ");
   const hostSupportsProvider = useProviderNavigation(item.workspace.hostId);
   const providerBranch = row.kind === "chat" && hostSupportsProvider;
   const [providerCount, setProviderCount] = useState<number>();
@@ -69,7 +74,7 @@ export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar,
   const status = workspace ? row.status : item.status;
   const unread = workspace ? row.unread : item.unread;
   const targetLabel = workspace ? "workspace " + title : title;
-  const [panel, setPanel] = useState<"actions" | "archive" | "project" | "workspace" | "rename">("actions");
+  const [panel, setPanel] = useState<"actions" | "archive" | "project" | "workspace" | "rename" | "session">("actions");
   const [draft, setDraft] = useState(""), [error, setError] = useState(""), [pending, setPending] = useState(false);
   const busy = useRef(false);
   const active = workspace ? view.active.workspace?.key === item.workspace.key : view.active.agent?.key === item.key;
@@ -121,7 +126,7 @@ export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar,
     view.navigation.openAgent(item.ref);
     if (item.unread) void run(() => applyChatAction(item, "read"), () => {});
   };
-  const caption = sidebarRowDetails(item, display, workspace);
+  const caption = sidebarRowDetails(item, { ...display, showProvider: false, showModel: false }, workspace);
   function avatarEditor(which: "project" | "workspace") {
     setDraft(avatars[which === "project" ? projectKey : workspaceKey] || ""); setPanel(which); setError("");
   }
@@ -131,12 +136,25 @@ export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar,
     if (!name || name === title || busy.current) return;
     await run(() => row.kind === "workspace" ? renameWorkspace(row.item, name) : renameNativeChat(row.item, name), close);
   }
+  const copySession=(value:string)=>run(async()=>{if(!await copyToClipboard(value))throw Error("Could not copy session details.");},close);
+  const contextDetails=[`Title: ${title}`,`Project: ${item.project.name}`,`Project ref: ${item.project.id}`,`Host: ${item.workspace.hostId}`,`Workspace ID: ${item.workspace.id}`];
   const actions: MenuAction[] = [
     {label:item.pinned ? "Unpin workspace" : "Pin workspace",icon:item.pinned ? "PinOff" : "Pin",run:() => void act(item.pinned ? "unpin" : "pin")},
     ...(!workspace ? [{label:item.unread ? "Mark read" : "Mark unread",icon:item.unread ? "MailOpen" : "Mail",run:() => void act(item.unread ? "read" : "unread")}] : []),
     {label:renameLabel,icon:"Pencil",run:() => { setDraft(title); setError(""); setPanel("rename"); }},
     {label:"Project avatar",icon:"Image",run:() => avatarEditor("project")},
     {label:"Workspace avatar",icon:"Image",run:() => avatarEditor("workspace")},
+    ...(!workspace ? [
+      {label:"Session details",icon:"Fingerprint",run:()=>setPanel("session")},
+      {label:"Copy Paseo ID",icon:"Copy",run:()=>void copySession(row.item.ref!.id)},
+      ...(identity ? [
+        {label:"Copy all session details",icon:"Copy",run:()=>void copySession(sessionDetails(identity,contextDetails))},
+        ...(identity.sessionId ? [{label:"Copy provider session ID",icon:"Copy",run:()=>void copySession(identity.sessionId!)}] : []),
+        ...(identity.resumeCommand ? [{label:"Copy provider resume command",icon:"Terminal",run:()=>void copySession(identity.resumeCommand!)}] : []),
+        {label:"Copy Paseo attach command (on owning host)",icon:"Terminal",run:()=>void copySession(paseoCommands(identity).attach)},
+        ...(paseoCommands(identity).import ? [{label:"Copy Paseo import command (on owning host)",icon:"Terminal",run:()=>void copySession(paseoCommands(identity).import!)}] : []),
+      ] : []),
+    ] : []),
     {label:"Archive workspace",icon:"Archive",danger:true,divider:true,run:() => setPanel("archive")},
   ].map(action => ({...action,disabled:pending}));
   const workspaceCaption = workspace ? [row.chatCount + (row.chatCount === 1 ? " chat" : " chats"),
@@ -144,12 +162,13 @@ export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar,
   return <View style={{ minWidth: 0, marginHorizontal: 4, marginTop: workspace && !depth ? 8 : 0, marginLeft: 4 + chatIndent(depth), borderLeftWidth: depth ? 1 : 0, borderLeftColor: colors.border }}>
     <View {...swipe.panHandlers} {...(Platform.OS === "web" ? { onMouseEnter: () => hover(true), onMouseLeave: () => hover(false), onContextMenu: (event: { preventDefault(): void; clientX: number; clientY: number }) => { event.preventDefault(); toggleActions(true,{x:event.clientX,y:event.clientY},main.current); } } : {})} style={{ flexDirection: "row", alignItems: "center", paddingLeft: 8, borderRadius: 9, backgroundColor: active || editing ? colors.surface2 : hovered || focused ? colors.surface1 : "transparent" }}>
       {workspace && display.showAvatar && <Avatar value={avatars[workspaceKey] || avatars[projectKey]} size={depth ? 28 : 32} initial={Array.from(item.project.name.trim())[0]?.toLocaleUpperCase()} background={avatarColor(projectKey)} />}
-      <Pressable ref={node => {main.current = node;}} {...(Platform.OS === "web" ? {onKeyDown:(e:Parameters<typeof contextKey>[0]) => contextKey(e,main.current)} : {})} accessibilityRole="button" accessibilityState={{ selected: active }} {...(Platform.OS === "web" ? {"aria-current":active ? "page" as const : undefined} : {})} accessibilityLabel={[targetLabel, ...(workspace ? [] : [role]), status, caption, ...(unread ? ["Unread"] : [])].join(", ")}
+      <Pressable ref={node => {main.current = node;}} {...(Platform.OS === "web" ? {onKeyDown:(e:Parameters<typeof contextKey>[0]) => contextKey(e,main.current)} : {})} accessibilityRole="button" accessibilityState={{ selected: active }} {...(Platform.OS === "web" ? {"aria-current":active ? "page" as const : undefined} : {})} accessibilityLabel={[targetLabel, ...(workspace ? [] : [role]), status, caption, ...(providerModel ? [providerModel] : []), ...(unread ? ["Unread"] : [])].join(", ")}
         onFocus={() => focus(true)} onBlur={() => focus(false)} onPress={openChat} onLongPress={event => toggleActions(true,{x:event.nativeEvent.pageX,y:event.nativeEvent.pageY},main.current)} style={({ pressed }) => ({ flex: 1, minWidth: 0, paddingHorizontal: 8, paddingVertical: 6,
           minHeight: sidebarRowHeight(display, compact), flexDirection: compact ? "row" : "column",
           alignItems: compact ? "center" : "stretch", justifyContent: "center", gap: compact ? 6 : 4, opacity: pressed ? 0.78 : 1 })}>
         <Text numberOfLines={1} ellipsizeMode="tail" style={{ flex: compact ? 1 : undefined, minWidth: 0, fontSize: !depth && (workspace || row.kind === "chat" && row.primary) ? 14 : 13, lineHeight: 20, fontWeight: workspace || row.kind === "chat" && row.primary || unread ? "600" : "500", color: colors.foreground }}>{title}</Text>
         {compact ? <View style={{flexDirection: "row", alignItems: "center", gap: 6, maxWidth: "55%", flexShrink: 1, minWidth: 0}}>
+          {!!providerModel && <Text numberOfLines={1} ellipsizeMode="tail" style={{ minWidth: 0, flexShrink: 1, fontSize: 11, color: colors.foregroundMuted }}>{providerModel}</Text>}
           <ChatDisplayDetails text={caption} theme={view.theme} />
           {display.showTime && !!item.time && <Text numberOfLines={1} style={{fontSize: 11, color: colors.foregroundMuted}}>{activityTime(item.time)}</Text>}
           {row.kind === "chat" && row.primary && <Text numberOfLines={1} style={{fontSize: 11, color: colors.foregroundMuted}}>Primary</Text>}
@@ -159,7 +178,7 @@ export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar,
           {item.pinned && workspace && <Icon name="Pin" size={12} color={colors.foregroundMuted} />}
           {unread && <View accessibilityLabel="Unread" style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.accent }} />}
           <Text numberOfLines={1} ellipsizeMode="tail" style={{ flexShrink: 1, fontSize: depth ? 11 : 12, lineHeight: 17, color: colors.foregroundMuted }}>
-            {workspaceCaption} · <Text style={{ color: statusColor }}>{status}</Text>
+            {workspaceCaption}{providerModel ? " · "+providerModel : ""} · <Text style={{ color: statusColor }}>{status}</Text>
           </Text>
           {display.showTime && !!item.time && <Text numberOfLines={1} style={{ flexShrink: 0, fontSize: 11, color: colors.foregroundMuted }}>{activityTime(item.time)}</Text>}
         </View>}
@@ -174,12 +193,16 @@ export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar,
         style={{ width: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}><Icon name="Ellipsis" size={17} color={colors.foregroundMuted} /></Pressable>
     </View>
     {row.kind === "chat" && providerBranch && open &&
-      <ProviderChildren item={row.item} view={view} depth={depth} onCount={setProviderCount} />}
+      <ProviderChildren display={display} item={row.item} view={view} depth={depth} onCount={setProviderCount} />}
     {editing && panel === "actions" && <ChatContextMenu title={title} colors={colors} anchor={anchor} actions={actions} error={error} close={close} />}
-    {editing && panel !== "actions" && <Sheet open title={panel === "rename" ? renameLabel : panel === "archive" ? "Archive workspace" : panel === "project" ? "Project avatar" : "Workspace avatar"} busy={pending} onClose={close}
+    {editing && panel !== "actions" && <Sheet open title={panel === "session" ? "Session details" : panel === "rename" ? renameLabel : panel === "archive" ? "Archive workspace" : panel === "project" ? "Project avatar" : "Workspace avatar"} busy={pending} onClose={close}
       colors={{ surface: colors.surface1, border: colors.border, foreground: colors.foreground }}>
       <View style={{ gap: 16, paddingVertical: 4 }}>
-      {panel === "rename" ? <>
+      {panel === "session" ? <>
+        {contextDetails.map(text=><Text key={text} selectable style={{color:colors.foreground}}>{text}</Text>)}
+        {identity ? <SessionFields info={identity} colors={colors} error={error} copy={value=>void run(async()=>{if(!await copyToClipboard(value))throw Error("Could not copy session details.");},()=>{})} />
+          : <Text accessibilityRole="alert" style={{color:colors.foregroundMuted}}>{nativeSession?.error || "Loading session details…"}</Text>}
+      </> : panel === "rename" ? <>
         <TextInput accessibilityLabel={workspace ? "Workspace name" : "Chat name"} autoFocus selectTextOnFocus
           value={draft} onChangeText={setDraft} editable={!pending} returnKeyType="done" onSubmitEditing={() => void saveTitle()}
           style={{ minHeight: 44, fontSize: 14, paddingHorizontal: 10, color: colors.foreground, borderWidth: 1, borderColor: colors.border, borderRadius: 8 }} />
