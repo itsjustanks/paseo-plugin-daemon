@@ -59,7 +59,7 @@ it("starts compact, searches folded names without hidden row lookups, and preser
     fixture.readWorkspace.mockClear(); fixture.readAgent.mockClear();
     await act(async () => { ui = create(<view.Component {...props} />); });
     fixture.readWorkspace.mockClear(); fixture.readAgent.mockClear();
-    await act(async () => press("Group chats"));
+    await act(async () => press("Chat settings"));
     await act(async () => press("Browse project hierarchy"));
     expect(fixture.legacyGrouping).toHaveBeenCalledWith(expect.arrayContaining(['agent:["host","older"]']));
     expect(fixture.readWorkspace).not.toHaveBeenCalled();
@@ -115,7 +115,7 @@ it("keeps initial/empty and no-result states actionable while collection data ar
   let ui!: ReactTestRenderer;
   try {
     await act(async () => { ui = create(<Component {...props} />); });
-    await act(async () => ui.root.findByProps({ accessibilityLabel: "Group chats" }).props.onPress());
+    await act(async () => ui.root.findByProps({ accessibilityLabel: "Chat settings" }).props.onPress());
     await act(async () => ui.root.findByProps({ accessibilityLabel: "Browse project hierarchy" }).props.onPress());
     expect(JSON.stringify(ui.toJSON())).toContain("Connected hosts appear as they load");
     fixture.projects.push(...originals.projects); fixture.workspaces.push(...originals.workspaces); fixture.agents.push(...originals.agents);
@@ -152,8 +152,8 @@ it("opens a chat or its native workspace from the chat list and filters Attentio
     await act(async () => press("All"));
     await act(async () => ui.update(<Component theme={{colors:{}}} active={{}} navigation={navigation}/>));
     navigation.openWorkspace.mockClear();
-    await act(async () => press("Manage chat folders"));
-    expect(ui.root.findByProps({ accessibilityLabel: "New folder" })).toBeDefined();
+    await act(async () => press("New folder"));
+    expect(ui.root.findByProps({ accessibilityLabel: "Start new folder" })).toBeDefined();
     await act(async () => press("Show all chats"));
     expect(navigation.openWorkspace).not.toHaveBeenCalled();
     expect(navigation.openProject).not.toHaveBeenCalled();

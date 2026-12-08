@@ -59,7 +59,7 @@ export function ChatFolderSheet({theme,prefs,directory,activeWorkspace,selected,
         <View style={{flex:1,minWidth:0}}><Button theme={theme} label={`Open folder ${folder.name}`} onPress={()=>{show(folder.id);close();}} disabled={saving}/></View>
         <Button theme={theme} label={`Edit folder ${folder.name}`} icon="Pencil" onPress={()=>{edit(folder.id);setName(folder.name);setMembers(folder.workspaces);setError("");}} disabled={saving}/>
       </View>)}
-      <Button theme={theme} label="New folder" icon="FolderPlus" onPress={()=>{edit(undefined);setName("");setMembers(activeWorkspace?[activeWorkspace]:[]);setError("");}} disabled={saving}/>
+      <Button theme={theme} label="Start new folder" icon="FolderPlus" onPress={()=>{edit(undefined);setName("");setMembers(activeWorkspace?[activeWorkspace]:[]);setError("");}} disabled={saving}/>
       <Text style={{color:c.foreground,fontWeight:"600"}}>{editing ? "Edit folder" : "Create folder"}</Text>
       <TextInput accessibilityLabel="Folder name" placeholder="Folder name" placeholderTextColor={c.foregroundMuted} value={name} onChangeText={setName} editable={!saving} maxLength={60} style={input} returnKeyType="done" onSubmitEditing={()=>{void save();}}/>
       <Text style={{color:c.foregroundMuted,fontSize:12}}>Choose workspaces ({members.length} selected)</Text>
