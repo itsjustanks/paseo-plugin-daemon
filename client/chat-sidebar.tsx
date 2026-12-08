@@ -123,10 +123,11 @@ export function ChatList({ view, openTree, bots }: { view: ViewProps; openTree()
         accessibilityState={{ expanded: !!query.trim() || !folded.has(row.key) }} disabled={!!query.trim()}
         onPress={() => fold(previous => { const next = new Set(previous); if (next.has(row.key)) next.delete(row.key); else next.add(row.key); return next; })}
         style={{ flexDirection: "row", gap: 8, alignItems: "center", minHeight: 48, paddingHorizontal: 12, backgroundColor: colors.surface0, borderBottomWidth: 1, borderColor: colors.border }}>
-        <Icon name={!query.trim() && folded.has(row.key) ? "ChevronRight" : "ChevronDown"} size={15} color={colors.foregroundMuted} />
         {group === "Activity" && <Icon name={row.title === "Pinned" ? "Pin" : row.title === "Working" ? "Activity" : row.title === "Needs attention" ? "Bell" : "Circle"} size={14}
           color={row.title === "Needs attention" ? colors.statusWarning : row.title === "Working" ? colors.accent : colors.foregroundMuted} />}
-        <Text style={{ color: colors.foreground, fontSize: 13, lineHeight: 18, fontWeight: "600", flex: 1 }}>{row.title}</Text><Text style={{ color: colors.foregroundMuted }}>{row.count}</Text></Pressable> :
+        <Text style={{ color: colors.foreground, fontSize: 13, lineHeight: 18, fontWeight: "600", flex: 1 }}>{row.title}</Text><Text style={{ color: colors.foregroundMuted }}>{row.count}</Text>
+        <Icon name={!query.trim() && folded.has(row.key) ? "ChevronRight" : "ChevronDown"} size={15} color={colors.foregroundMuted} />
+      </Pressable> :
         <ChatRow row={row} view={view} avatars={avatars} saveAvatar={saveAvatar} editing={editing === row.key} edit={open => edit(open ? row.key : null)} toggle={() => expand(previous => new Map(previous).set(row.key, !row.open))} />} />
   </View>;
 }

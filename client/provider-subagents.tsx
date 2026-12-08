@@ -107,17 +107,6 @@ export function ProviderChildren({ item, view, depth, onCount }: { item: ChatIte
       e.preventDefault(); showActions(child, {x: e.clientX, y: e.clientY});
     }} : {})} style={{ flexDirection: "row", alignItems: "center", borderLeftWidth: 1,
       borderColor: colors.border, marginLeft: chatIndent(depth + level + 1) - chatIndent(depth) }}>
-      {count > 0 ? <Pressable accessibilityRole="button" accessibilityState={{expanded: !collapsed}}
-        accessibilityLabel={(collapsed ? "Expand " : "Collapse ") + child.title + " subagents"}
-        onPress={() => setFolded(previous => {
-          const next = new Set(previous);
-          if (next.has(child.id)) next.delete(child.id); else next.add(child.id);
-          return next;
-        })}
-        style={{width: 44, minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 2}}>
-        <Icon name={collapsed ? "ChevronRight" : "ChevronDown"} size={12} color={colors.foregroundMuted} />
-        <Text style={{fontSize: 10, color: colors.foregroundMuted}}>{count}</Text>
-      </Pressable> : <View style={{width: 44}} />}
       <Pressable ref={node => remember(child.id + ":row", node)} accessibilityRole="button" accessibilityLabel={child.title + ", subagent, " + child.status}
         {...(Platform.OS === "web" ? {onKeyDown: (e: {key: string; shiftKey?: boolean; preventDefault(): void}) => {
           if (e.key === "ContextMenu" || e.key === "F10" && e.shiftKey) { e.preventDefault(); showActions(child); }
@@ -129,6 +118,17 @@ export function ProviderChildren({ item, view, depth, onCount }: { item: ChatIte
         <Text numberOfLines={1} ellipsizeMode="tail" style={{color: colors.foreground, fontSize: 13, lineHeight: 20, fontWeight: "500"}}>{child.title}</Text>
         <Text style={{color: colors.foregroundMuted, fontSize: 12, lineHeight: 17}}>Subagent · {child.status}</Text>
       </Pressable>
+      {count > 0 ? <Pressable accessibilityRole="button" accessibilityState={{expanded: !collapsed}}
+        accessibilityLabel={(collapsed ? "Expand " : "Collapse ") + child.title + " subagents"}
+        onPress={() => setFolded(previous => {
+          const next = new Set(previous);
+          if (next.has(child.id)) next.delete(child.id); else next.add(child.id);
+          return next;
+        })}
+        style={{width: 44, minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 2}}>
+        <Icon name={collapsed ? "ChevronRight" : "ChevronDown"} size={12} color={colors.foregroundMuted} />
+        <Text style={{fontSize: 10, color: colors.foregroundMuted}}>{count}</Text>
+      </Pressable> : null}
       <Pressable ref={node => remember(child.id + ":actions", node)} accessibilityRole="button"
         accessibilityLabel={"Actions for subagent " + child.title}
         accessibilityState={{expanded: menu?.child.id === child.id}}

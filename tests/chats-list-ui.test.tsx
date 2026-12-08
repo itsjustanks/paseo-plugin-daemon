@@ -77,6 +77,10 @@ it("offers only four filters, uses actual sticky indices and opens a real worksp
     const controls=()=>ui.root.findAllByType("Pressable" as never);
     expect(controls().filter(n=>n.props.accessibilityRole==="tab").map(n=>n.props.accessibilityLabel)).toEqual(["All","Attention","Pinned","Unread"]);
     expect(controls().some(n=>["New chat","Browse workspace tree"].includes(n.props.accessibilityLabel))).toBe(false);
+    const labels=controls().map(n=>n.props.accessibilityLabel);
+    const titleIndex=labels.findIndex(label=>label?.startsWith("workspace Root,"));
+    expect(titleIndex).toBeGreaterThanOrEqual(0);
+    expect(labels.slice(titleIndex+1,titleIndex+3)).toEqual(["Expand workspace Root","Actions for workspace Root"]);
     const list=f.list.mock.lastCall![0];
     expect(list.stickyHeaderIndices).toEqual(list.data.flatMap((row:any,i:number)=>row.kind==="section"?[i]:[]));
     expect(list.stickyHeaderIndices).toEqual([0]);

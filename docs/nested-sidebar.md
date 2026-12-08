@@ -1,8 +1,8 @@
 # Chats sidebar
 
 Choose **Chats** in Settings → Sidebar → Sidebar view. Each available workspace gets one row,
-including workspaces with no visible chats. Tap its name to open the workspace, or its chevron
-to show its chats. Expand a chat to reveal its children. Real child workspaces nest under their
+including workspaces with no visible chats. Tap its name to open the workspace. The chevron beside the actions menu
+shows its chats. Expand a chat to reveal its children. Real child workspaces nest under their
 creating chat, otherwise under their recorded parent workspace, using public parent refs. Their
 chats remain inside the owning workspace; sibling chats and independent roots stay reachable.
 Missing, archived or cross-host parent refs leave a workspace at the root. Names and directory

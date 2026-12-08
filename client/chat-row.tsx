@@ -124,13 +124,7 @@ export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar 
   const workspaceCaption = workspace ? [row.chatCount + (row.chatCount === 1 ? " chat" : " chats"),
     ...(row.workspaceCount ? [row.workspaceCount + " workspaces"] : []), depth ? "Child workspace" : item.project.name, item.workspace.hostId].join(" · ") : role;
   return <View style={{ marginHorizontal: 4, marginTop: workspace && !depth ? 8 : 0, marginLeft: 4 + chatIndent(depth), borderLeftWidth: depth ? 1 : 0, borderLeftColor: colors.border }}>
-    <View {...swipe.panHandlers} {...(Platform.OS === "web" ? { onContextMenu: (event: { preventDefault(): void; clientX: number; clientY: number }) => { event.preventDefault(); toggleActions(true,{x:event.clientX,y:event.clientY},main.current); } } : {})} style={{ flexDirection: "row", alignItems: "center", borderRadius: 9, backgroundColor: active || editing ? colors.surface2 : "transparent" }}>
-      {count > 0 || providerBranch ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open}
-        accessibilityLabel={(open ? "Collapse " : "Expand ") + targetLabel} onPress={toggle}
-        style={{ width: 44, minHeight: 44, flexDirection:"row", gap:4, alignItems: "center", justifyContent: "center" }}>
-        <Icon name={open ? "ChevronDown" : "ChevronRight"} size={14} color={colors.foregroundMuted} />
-        {(visibleCount > 0 || providerBranch && providerCount === 0) && <Text style={{fontSize:12,color:colors.foregroundMuted}}>{visibleCount}</Text>}
-      </Pressable> : <View style={{width:44}} />}
+    <View {...swipe.panHandlers} {...(Platform.OS === "web" ? { onContextMenu: (event: { preventDefault(): void; clientX: number; clientY: number }) => { event.preventDefault(); toggleActions(true,{x:event.clientX,y:event.clientY},main.current); } } : {})} style={{ flexDirection: "row", alignItems: "center", paddingLeft: 6, borderRadius: 9, backgroundColor: active || editing ? colors.surface2 : "transparent" }}>
       {workspace && <Avatar value={avatars[workspaceKey] || avatars[projectKey]} size={32} initial={Array.from(item.project.name.trim())[0]?.toLocaleUpperCase()} background={avatarColor(projectKey)} />}
       <Pressable ref={node => {main.current = node;}} {...(Platform.OS === "web" ? {onKeyDown:(e:Parameters<typeof contextKey>[0]) => contextKey(e,main.current)} : {})} accessibilityRole="button" accessibilityState={{ selected: active }} {...(Platform.OS === "web" ? {"aria-current":active ? "page" as const : undefined} : {})} accessibilityLabel={[targetLabel, ...(workspace ? [] : [role]), status, caption].join(", ")}
         onPress={openChat} onLongPress={event => toggleActions(true,{x:event.nativeEvent.pageX,y:event.nativeEvent.pageY},main.current)} style={({ pressed }) => ({ flex: 1, minWidth: 0, paddingHorizontal: 4, paddingVertical: 6,
@@ -145,6 +139,12 @@ export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar 
           {!!item.time && <Text numberOfLines={1} style={{ fontSize: 11, color: colors.foregroundMuted }}>{activityTime(item.time)}</Text>}
         </View>
       </Pressable>
+      {count > 0 || providerBranch ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open}
+        accessibilityLabel={(open ? "Collapse " : "Expand ") + targetLabel} onPress={toggle}
+        style={{ width: 44, minHeight: 44, flexDirection:"row", gap:4, alignItems: "center", justifyContent: "center" }}>
+        <Icon name={open ? "ChevronDown" : "ChevronRight"} size={14} color={colors.foregroundMuted} />
+        {(visibleCount > 0 || providerBranch && providerCount === 0) && <Text style={{fontSize:12,color:colors.foregroundMuted}}>{visibleCount}</Text>}
+      </Pressable> : null}
       <Pressable ref={node => {trigger.current = node;}} {...(Platform.OS === "web" ? {onKeyDown:(e:Parameters<typeof contextKey>[0]) => { contextKey(e,trigger.current); if (e.key === "ArrowDown") { e.preventDefault(); toggleActions(true); } }, "aria-haspopup":"menu" as const} : {})} accessibilityLabel={"Actions for " + targetLabel} accessibilityRole="button" accessibilityState={{ expanded: editing }} aria-expanded={editing} onPress={() => toggleActions(!editing)}
         style={{ width: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}><Icon name="Ellipsis" size={17} color={colors.foregroundMuted} /></Pressable>
     </View>

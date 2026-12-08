@@ -247,8 +247,8 @@ export function AssistantSidebar({ theme, host, layout, openScreen, reviewScopes
         {shelf ? <>
           <Pressable accessibilityRole="button" accessibilityLabel="Bots" accessibilityState={{ expanded }}
             onPress={() => setExpanded(value => !value)} style={{ ...row, flex: 1, minHeight: 44 }}>
+            <Text style={{ flex: 1, fontFamily, fontSize, color: theme.colors.foreground, fontWeight: "600" }}>{t("assistants")}</Text>
             <Icon name={expanded ? "ChevronDown" : "ChevronRight"} size={14} color={theme.colors.foregroundMuted} />
-            <Text style={{ fontFamily, fontSize, color: theme.colors.foreground, fontWeight: "600" }}>{t("assistants")}</Text>
           </Pressable>
           <SidebarAction fullTarget theme={theme} label="Manage bots" icon="Settings2" onPress={() => openScreen({ screenId: "bots" })} />
         </> : <Text style={{ flex: 1, color: theme.colors.foregroundMuted, fontFamily, fontSize }}>{t("assistants")}</Text>}
