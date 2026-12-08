@@ -5,6 +5,7 @@ import { MemoriesSurface } from "./memories/surface";
 import { AgentInstructions } from "./instructions";
 import { SkillsSurface } from "./memories/skills-surface";
 import { ToolsSettings } from "./tools-settings";
+import { ContextSettings } from "./context-settings";
 import { ToolsFrame } from "./tools-frame";
 import { ConnectorWorkspaces, type OpenConnectors } from "./connectors";
 import { RecoverySection } from "./recovery";
@@ -178,6 +179,7 @@ function DaemonBody(props: DaemonProps) {
     <ScrollView style={{ flex: 1, minWidth: 0 }} contentContainerStyle={{ padding: pad, paddingBottom: SPACE.section * 2, width: "100%", alignSelf: "center" }}>
       <PageHeader title={TAB_LABELS[tab]} host={props.host.label} tone={showHealth ? headerTone : undefined} line={showHealth ? headerLine : undefined} onRefresh={refreshAll} refreshing={check.isPending} />
       <View style={{ height: SPACE.md }} />
+      {(tab === "host" || tab === "processes" || tab === "usage") && <ContextSettings {...props} surface={tab} go={go} />}
       {message ? <MessageBar theme={theme} tone={message.tone} text={message.text} /> : null}
       <View style={{ gap: t.space.xl }}>
         {links.isError && tab !== "processes" && tab !== "help" && <Notice icon="WifiOff" tone="danger" action={<Button label="Retry connection" onPress={refresh} />}>{errorMessage(links.error)}</Notice>}

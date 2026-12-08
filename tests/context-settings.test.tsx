@@ -1,0 +1,52 @@
+import React from "react";
+import {act, create, type ReactTestRenderer} from "react-test-renderer";
+import {afterEach, expect, it, vi} from "vitest";
+const fixture=vi.hoisted(()=>({host:"alpha",docs:new Map<string,any>(),reads:vi.fn(),writes:vi.fn()}));
+vi.mock("react-native",()=>({View:"View",Text:"Text",Pressable:"Pressable",TextInput:"TextInput",ActivityIndicator:"ActivityIndicator",Platform:{OS:"web"}}));
+vi.mock("@getpaseo/plugin/client/react-native",()=>({Icon:()=>null}));
+vi.mock("@getpaseo/plugin/client/ui",()=>({SettingsSection:"SettingsSection",SettingsCard:"SettingsCard",SettingsSwitch:"SettingsSwitch",SettingsSelect:"SettingsSelect",SettingsInput:"SettingsInput",SettingsAction:"SettingsAction",ExternalLink:"ExternalLink"}));
+vi.mock("@tanstack/react-query",()=>({useQuery:()=>({data:undefined})}));
+vi.mock("../client/housekeeping",()=>({HousekeepingSettingsSection:()=>null}));
+vi.mock("../client/chat-grouping",()=>({ChatsSettings:()=>null}));
+vi.mock("@getpaseo/plugin/client",()=>({useComposers:undefined,useRpc:()=>vi.fn(),useSettings:(def:any)=>{
+ const key=fixture.host+":"+def.id; fixture.reads(key);
+ if(!fixture.docs.has(key)) fixture.docs.set(key,{values:def.schema.parse({}),revision:1});
+ const doc=fixture.docs.get(key);
+ return {status:"ready",...doc,saving:false,save:async(values:any,revision:number)=>{
+  fixture.writes(key,values,revision);
+  if(revision!==fixture.docs.get(key).revision) return false;
+  fixture.docs.set(key,{values:def.schema.parse(values),revision:revision+1});return true;
+ }};
+}}));
+import {ContextSettings} from "../client/context-settings";
+const go=vi.fn();let ui:ReactTestRenderer;
+const props=()=>({theme:{colors:{}},host:{id:fixture.host,label:"Synthetic "+fixture.host},layout:{compact:true,platform:"web"},go} as any);
+const press=async(label:string)=>{await act(async()=>ui.root.findByProps({accessibilityLabel:label}).props.onPress());};
+afterEach(async()=>{if(ui)await act(async()=>ui.unmount());fixture.docs.clear();fixture.host="alpha";vi.clearAllMocks();});
+it("loads actual monitoring controls only on expand, saves with revision and retains them on reopen",async()=>{
+ await act(async()=>{ui=create(<ContextSettings {...props()} surface="processes"/>);});
+ expect(fixture.reads).not.toHaveBeenCalled();
+ await press("Monitoring settings");
+ const toggle=ui.root.findByProps({label:"Check host health in the background"});
+ await act(async()=>toggle.props.onValueChange(false));
+ expect(fixture.writes).toHaveBeenCalledWith("alpha:hosts",expect.objectContaining({backgroundHealthChecks:false}),1);
+ await press("Monitoring settings");await press("Monitoring settings");
+ expect(ui.root.findByProps({label:"Check host health in the background"}).props.value).toBe(false);
+ await press("Open monitoring settings");expect(go).toHaveBeenCalledWith("settings","host-processes");
+});
+it("saves real prediction controls, navigates to existing editors and resets disclosure on host change",async()=>{
+ await act(async()=>{ui=create(<ContextSettings {...props()} surface="usage"/>);});
+ await press("Reply draft settings");
+ await act(async()=>ui.root.findByProps({label:"Reply drafts"}).props.onValueChange("manual"));
+ expect(fixture.writes).toHaveBeenCalledWith("alpha:composer-predictions",{mode:"manual"},1);
+ await press("Reply draft settings");await press("Reply draft settings");
+ expect(ui.root.findByProps({label:"Reply drafts"}).props.value).toBe("manual");
+ await press("Open prediction settings");expect(go).toHaveBeenCalledWith("settings","composer-predictions");
+ await press("Chat list settings");await press("Open chat list settings");expect(go).toHaveBeenCalledWith("settings","chat-sidebar");
+ fixture.host="beta";await act(async()=>ui.update(<ContextSettings {...props()} surface="usage"/>));
+ expect(ui.root.findByProps({accessibilityLabel:"Reply draft settings"}).props['aria-expanded']).toBe(false);
+ await press("Reply draft settings");
+ expect(ui.root.findByProps({label:"Reply drafts"}).props.value).toBe("automatic");
+ expect(fixture.docs.get("alpha:composer-predictions").values.mode).toBe("manual");
+ expect(fixture.writes).toHaveBeenCalledTimes(1);
+});
