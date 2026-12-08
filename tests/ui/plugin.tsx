@@ -154,6 +154,7 @@ const stub = async (name: string, input: any) => {
     days: input.days, firstDay: "2026-11-07", lastDay: "2026-12-06", rows: [],
     totals: { uses: 0, claude: 0, codex: 0, typed: 0 }, state: { state: "off" },
   });
+  if (name === "daemon-link.plugins.installed") return [{ id: "daemon-link", name: "Superpowers", description: "Host tools", status: "running" }];
   if (name === skillsInventory.name || name === skillDetail.name) {
     const path = "/projects/library/.agents/skills/layout-review";
     const skill = { id: "sk_0123456789abcdef01234567", name: "layout-review", folder: "layout-review", path,
@@ -174,11 +175,12 @@ const stub = async (name: string, input: any) => {
   });
   if (name.startsWith("paseo-mcp.")) {
     switch (name) {
+
       case "paseo-mcp.matrix": return params.has("populated") ? {
         servers: ["Design library", "Project tracker", "Release notes"].map(name => ({ name, transport: "http", detail: "https://example.test/mcp", authStyle: "oauth-or-none", inlineCredentialsIn: [], presentIn: ["example"] })),
         destinations: [{ id: "example", provider: "claude", label: "Claude", account: "", providerId: "claude", configPath: "/example/config", format: "json-mcp" }],
       } : { servers: [], destinations: [] };
-      case "paseo-mcp.auth": return { accounts: [], projectServers: [] };
+      case "paseo-mcp.auth": return { accounts: [], projectServers: params.get("view") === "plugins" ? [{ name: "Mobile library", project: "Studio" }] : [] };
       case "paseo-mcp.login-status": return { sessions: [], daemonIsLocal: true, hostname: "fixture" };
       case "paseo-mcp.health-cached": return { report: { results: [], checkedAt }, checking: false };
       case "paseo-mcp.tools-cached": return { report: { servers: [], checkedAt }, checking: false };

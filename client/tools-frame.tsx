@@ -26,7 +26,7 @@ export function ToolsFrame({ theme, compact, hostId = "", hostLabel, workspacePa
   const rail = !compact && mode !== "bar";
   const nav = <ToolsNavigation theme={theme} rail={rail} active={tab} onSelect={go} />;
   const pageProps = { theme, compact, hostId, hostLabel };
-  const page = tab === "enhancements" ? <PaseoEnhancements {...pageProps} />
+  const page = tab === "enhancements" ? <PaseoEnhancements {...pageProps} browse={() => go("recommended")} />
     : tab === "recommended" ? <RecommendedPlugins key={hostId} {...pageProps} />
     : tab === "zerosub" ? <ZeroSub key={hostId} {...pageProps} browse={() => go("recommended")} />
     : children;

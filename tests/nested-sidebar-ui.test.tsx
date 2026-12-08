@@ -37,6 +37,7 @@ vi.mock("@getpaseo/plugin/client", () => {
   };
 });
 vi.mock("react-native", () => ({
+  Platform: { OS: "ios" },
   PanResponder: {create: () => ({panHandlers:{}})}, Image: "Image", ScrollView: "ScrollView", Text: "Text", View: "View", Pressable: "Pressable", TextInput: "TextInput",
   FlatList: ({ data, renderItem, keyExtractor, ListEmptyComponent }: any) => data.length ? data.map((item: any) => <React.Fragment key={keyExtractor(item)}>{renderItem({item})}</React.Fragment>) : ListEmptyComponent,
 }));
@@ -134,11 +135,11 @@ it("opens a chat or the native project composer from the chat list and filters A
   try {
     await act(async () => { ui = create(<Component theme={{ colors: {} }} active={{}} navigation={navigation} />); });
     const press = (label: string) => ui.root.findByProps({ accessibilityLabel: label }).props.onPress();
-    expect(ui.root.findAllByProps({accessibilityLabel: "Chat, Idle, Project"})).toHaveLength(0);
+    expect(ui.root.findAllByProps({accessibilityLabel: "Chat, Primary chat, Idle, Project"})).toHaveLength(0);
     await act(async () => press("workspace root, Idle, Project"));
     expect(navigation.openWorkspace).toHaveBeenCalledWith(fixture.workspace);
     await act(async () => press("Expand workspace root"));
-    await act(async () => press("Chat, Idle, Project"));
+    await act(async () => press("Chat, Primary chat, Idle, Project"));
     expect(navigation.openAgent).toHaveBeenCalledWith(fixture.chat);
     await act(async () => press("Attention"));
     expect(JSON.stringify(ui.toJSON())).toContain("You’re all caught up.");

@@ -1,4 +1,9 @@
-# Paseo Tools
+# Superpowers for Paseo
+
+Use **Plugins** in the Paseo sidebar to search installed plugins, connectors and skills on the selected host.
+**Discover** opens their catalogs.
+In **Chats**, the oldest independent chat in each workspace is labeled **Primary chat**. Open the row menu
+with the ellipsis, a long press or a left swipe.
 
 Open **Tools → Machines** to see each connected computer’s CPU, memory, free disk space and agent-access settings.
 Under **Tools → Workspaces → Workspace tree**, open a project, follow a chat’s subthreads across worktrees, or start
@@ -8,7 +13,7 @@ The Tools sidebar stays visible on wide screens. Narrow panels keep labeled tabs
 **Tools → Connectors** opens the MCP manager. Manage accounts and sign-ins, browse the gallery with **Add a connector**,
 or open a workspace’s connector panel under **Projects**. Use `/connectors` to open the panel for the current chat.
 Use **Skills** for recently updated skills and **Memories** for project notes.
-**Knowledge → Agent instructions** edits this host’s new-chat default and appended
+**Customizer → Agent instructions** edits this host’s new-chat default and appended
 instructions, and opens native agent profiles. A profile’s explicit prompt
 takes precedence over the host default. Provider support varies.
 **Usage → Scheduled follow-ups** shows the host’s account switching, reset

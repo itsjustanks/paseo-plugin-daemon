@@ -1,15 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
-import { TAB_IDS, TAB_LABELS, type TabId } from "../shared/tabs";
+import { TAB_LABELS, type TabId } from "../shared/tabs";
 import { HostIcon, TYPE, SPACE, RADIUS } from "./kit";
 import { TAB_ICONS, TabBar } from "./navigation";
 export const DESTINATION_GROUPS = [
-  { title: "Monitor", ids: ["overview", "host", "processes", "usage"] },
-  { title: "Manage", ids: ["workspaces", "connections", "connectors", "zerosub"] },
-  { title: "Knowledge", ids: ["skills", "memories", "instructions"] },
-  { title: "Customize", ids: ["enhancements", "recommended"] },
-  { title: "Support", ids: ["help"] },
+  { title: "Tools", ids: ["host", "processes", "usage", "skills", "enhancements", "help"] },
+  { title: "Customizer", ids: ["zerosub", "recommended", "instructions"] },
+  { title: "Workspace", ids: ["overview", "workspaces", "connections", "connectors", "memories"] },
 ] as const;
 
 /** One destination model, with grouped rows on desktop and a labelled picker on mobile. */
@@ -24,8 +22,7 @@ export function ToolsNavigation({ theme, rail, active, onSelect }: { theme: Plug
     }
   }, [open]);
   useEffect(() => { setOpen(false); }, [rail]);
-  if (rail) return <View style={{ gap: SPACE.md }}>
-    <Text style={{ color: theme.colors.foreground, ...TYPE.tabTitle, paddingHorizontal: SPACE.row }}>Tools</Text>
+  if (rail) return <View style={{ gap: SPACE.section }}>
     {DESTINATION_GROUPS.map(group => <View key={group.title} style={{ gap: SPACE.xs }}>
       <Text style={{ color: theme.colors.foregroundMuted, ...TYPE.small, fontWeight: "600", paddingHorizontal: SPACE.row }}>{group.title}</Text>
       <TabBar theme={theme} compact={false} vertical tabs={group.ids} active={active} onSelect={onSelect} />
@@ -45,7 +42,7 @@ export function ToolsNavigation({ theme, rail, active, onSelect }: { theme: Plug
           <Text accessibilityRole="header" style={{ color: theme.colors.foreground, ...TYPE.tabTitle, paddingBottom: SPACE.md }}>Choose a Tools destination</Text>
           <ScrollView>{DESTINATION_GROUPS.map(group => <View key={group.title} style={{ marginBottom: 16 }}>
             <Text style={{ color: theme.colors.foregroundMuted, ...TYPE.small, padding: SPACE.sm }}>{group.title}</Text>
-            {group.ids.map(id => <Pressable key={id} ref={id === TAB_IDS[0] ? first : undefined} accessibilityRole="button" accessibilityLabel={TAB_LABELS[id]} {...({ "aria-current": id === active ? "page" : undefined } as object)} onPress={() => { setOpen(false); onSelect(id); }} style={{ minHeight: 44, paddingHorizontal: SPACE.row, flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 8, backgroundColor: id === active ? theme.colors.surface2 : "transparent" }}>{HostIcon && <View style={{ width: 20, alignItems: "center" }}><HostIcon name={TAB_ICONS[id]} size={16} color={theme.colors.foregroundMuted} /></View>}<Text style={{ ...TYPE.secondary, color: id === active ? theme.colors.accent : theme.colors.foreground, fontWeight: id === active ? "600" : "400" }}>{TAB_LABELS[id]}{id === active ? " ✓" : ""}</Text></Pressable>)}
+            {group.ids.map(id => <Pressable key={id} ref={id === DESTINATION_GROUPS[0].ids[0] ? first : undefined} accessibilityRole="button" accessibilityLabel={TAB_LABELS[id]} {...({ "aria-current": id === active ? "page" : undefined } as object)} onPress={() => { setOpen(false); onSelect(id); }} style={{ minHeight: 44, paddingHorizontal: SPACE.row, flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 8, backgroundColor: id === active ? theme.colors.surface2 : "transparent" }}>{HostIcon && <View style={{ width: 20, alignItems: "center" }}><HostIcon name={TAB_ICONS[id]} size={16} color={theme.colors.foregroundMuted} /></View>}<Text style={{ ...TYPE.secondary, color: id === active ? theme.colors.accent : theme.colors.foreground, fontWeight: id === active ? "600" : "400" }}>{TAB_LABELS[id]}{id === active ? " ✓" : ""}</Text></Pressable>)}
           </View>)}</ScrollView>
           <Pressable accessibilityRole="button" onPress={() => setOpen(false)} style={{ minHeight: 44, padding: 12 }}><Text style={{ color: theme.colors.accent }}>Cancel</Text></Pressable>
         </Pressable>
