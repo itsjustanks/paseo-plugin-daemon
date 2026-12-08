@@ -5,11 +5,12 @@ import { useRpc, type PluginSurfaceProps } from "@getpaseo/plugin/client";
 import { SkillsSurface } from "./memories/skills-surface";
 import { McpSurface } from "./connectors/mcp";
 import { aiPlugins } from "../shared/project-browser";
-import { Button, Field, HostIcon, Chip, SPACE } from "./kit";
+import { Button, Field, HostIcon, Chip, Link, SPACE } from "./kit";
 import { typeForLayout } from "./design";
-import { PageLayout, PageSubview } from "./page-layout";
+import { PageLayout } from "./page-layout";
 import { PageHeading } from "./page-heading";
-import { SectionTabs } from "./section-tabs";
+import { DestinationFrame } from "./destination-frame";
+import { DestinationNavigation } from "./destination-navigation";
 import { directoryItems, filterDirectory, pluginAttention } from "./plugins-entries";
 
 const filters = [
@@ -35,40 +36,52 @@ export function PluginsDirectory(props: DirectoryProps) {
     if (props.navigate) props.navigate(value);
     else setLocal(value);
   }
-  return <PageLayout compact={layout.compact}>
-    <PageHeading title="Plugins" compact={layout.compact} colors={{fg:c.foreground,muted:c.foregroundMuted,border:c.border}}
-      caption={"AI plugins, connectors and skills · " + props.host.label}
-      action={area === "Plugin" ? <Button theme={theme} label="Recommended plugins" icon="PackagePlus" onPress={() => props.open("daemon-link", {tab:"recommended"})} /> : undefined} />
-    <SectionTabs<Area> tabs={filters} name="Plugin sections" active={area} onSelect={tab=>{if(tab!==area) select(tab);}}
-      compact={layout.compact} colors={{fg:c.foreground,muted:c.foregroundMuted,accent:c.accent,surface2:c.surface2}} />
-    <PageSubview>
-      {area === "Skill" ? <SkillsSurface {...props} params={detail} onRoute={params=>select("Skill",params)}/> :
+  return <DestinationFrame id="plugins" title="Plugins" theme={theme} compact={layout.compact} hostId={props.host.id}
+    navigation={rail=><DestinationNavigation title="Plugins" theme={theme} rail={rail} active={area} onSelect={next=>{if(next!==area)select(next);}}
+      groups={[{title:"Plugins",items:filters}]} />}>
+    {area === "Skill" ? <SkillsSurface {...props} params={detail} onRoute={params=>select("Skill",params)}/> :
       area === "Connector" ? <McpSurface {...props} params={detail} onTabChange={tab=>select("Connector",{tab})}/> :
-      <AiPluginsContent {...props} search={search} setSearch={setSearch}/>}
-    </PageSubview>
-  </PageLayout>;
+      <PageLayout compact={layout.compact}><AiPluginsContent {...props} search={search} setSearch={setSearch}/></PageLayout>}
+  </DestinationFrame>;
 }
 
-function AiPluginsContent({ host, theme, layout, search, setSearch }: DirectoryProps & { search:string; setSearch(value:string):void }) {
+function AiPluginsContent({ host, theme, layout, open, search, setSearch }: DirectoryProps & { search:string; setSearch(value:string):void }) {
   const readPlugins = useRpc(aiPlugins);
   const plugins = useQuery({ queryKey: ["plugin-directory", host.id, "ai-plugins"], queryFn: async () => aiPlugins.output.parse(await readPlugins({})), staleTime: 15000 });
+  const [contentWidth, setContentWidth] = useState<number | null>(null);
+  const stacked = layout.compact || contentWidth === null || contentWidth < 640;
   const [expanded, setExpanded] = useState<string | null>(null);
   const items = useMemo(() => directoryItems(plugins.data?.plugins ?? [], [], [], []), [plugins.data]);
   const shown = useMemo(() => filterDirectory(items, "Plugin", search), [items, search]);
   const c = theme.colors, type = typeForLayout(layout.compact);
   const attention = items.filter(item => pluginAttention(item.scope) === "Needs attention").length;
   const disabled = items.filter(item => pluginAttention(item.scope) === "Disabled").length;
-  return <View style={{ flex: 1, minHeight: 0, minWidth: 0, gap: SPACE.row }}>
-    <View style={{ flexDirection:"row", flexWrap:"wrap", gap:SPACE.sm, alignItems:"center" }}>
-      <Text style={{ ...type.secondary, color:c.foregroundMuted }}>{items.length} AI plugins on {host.label}</Text>
-      {!!disabled && <Chip theme={theme} label={`${disabled} disabled`} />}
-      {!!attention && <Chip theme={theme} label={`${attention} need attention`} tone="warning" />}
-    </View>
+  const count = `${items.length} ${items.length === 1 ? "plugin" : "plugins"}`;
+  const incomplete = Boolean(plugins.data?.unavailable.length);
+  const inventory = plugins.isPending ? "Checking accounts…" : plugins.isError
+    ? plugins.data ? `${items.length} last reported · refresh unavailable` : "Inventory unavailable"
+    : incomplete ? items.length ? `${items.length} reported · incomplete` : "Inventory incomplete" : count;
+  return <View testID="ai-plugins-content" onLayout={event => setContentWidth(event.nativeEvent.layout.width)} style={{ flex: 1, minHeight: 0, minWidth: 0, gap: SPACE.row }}>
+    <PageHeading title="AI plugins" compact={layout.compact} colors={{fg:c.foreground,muted:c.foregroundMuted,border:c.border}}
+      caption={`${host.label} · ${inventory}`} />
     <Field theme={theme} placeholder="Search AI plugins" value={search} onChangeText={setSearch} />
+    {(disabled > 0 || attention > 0) && <View style={{ flexDirection:"row", flexWrap:"wrap", gap:SPACE.sm, alignItems:"center" }}>
+      {!!disabled && <Chip theme={theme} label={`${disabled} disabled`} />}
+      {!!attention && <Chip theme={theme} label={`${attention} ${attention === 1 ? "needs" : "need"} attention`} tone="warning" />}
+    </View>}
     {!!plugins.data?.unavailable.length && <Text accessibilityRole="alert" style={{...type.secondary,color:c.statusWarning}}>Couldn’t read plugins for {plugins.data.unavailable.join(", ")}. Inventory may be incomplete.</Text>}
     {plugins.isError && <View style={{ gap:SPACE.sm }}><Text accessibilityRole="alert" style={{...type.secondary,color:c.foregroundMuted}}>Couldn’t load AI plugins.</Text><Button theme={theme} label="Retry AI plugins" onPress={() => {void plugins.refetch();}} /></View>}
     <FlatList keyboardShouldPersistTaps="handled" data={shown} keyExtractor={item => item.key}
-      ListEmptyComponent={<Text style={{...type.body,color:c.foregroundMuted}}>{plugins.isPending ? "Loading AI plugins…" : plugins.isError ? "Inventory unavailable." : search.trim() ? "No matching AI plugins." : "No AI plugins found in this host’s provider accounts."}</Text>}
+      ListHeaderComponent={!stacked && shown.length ? <View style={{flexDirection:"row",alignItems:"center",gap:SPACE.row,paddingVertical:SPACE.sm,backgroundColor:c.surface1,borderBottomWidth:1,borderColor:c.border}}>
+        {HostIcon && <View style={{width:18}} />}
+        <Text style={{...type.secondary,color:c.foregroundMuted,flex:1}}>Plugin</Text>
+        <Text style={{...type.secondary,color:c.foregroundMuted,width:220}}>Provider state</Text>
+        {HostIcon && <View style={{width:16}} />}
+      </View> : null}
+      ListFooterComponent={<View style={{paddingVertical:SPACE.md}}>
+        <Link theme={theme} label="Tools → Recommended Paseo plugins" onPress={()=>open("daemon-link",{tab:"recommended"})} />
+      </View>}
+      ListEmptyComponent={<Text style={{...type.body,color:c.foregroundMuted}}>{plugins.isPending ? "Loading AI plugins…" : plugins.isError ? "Inventory unavailable." : incomplete ? "Some provider accounts could not be read." : search.trim() ? "No matching AI plugins." : "No AI plugins found in this host’s provider accounts."}</Text>}
       renderItem={({item}) => {
         const isOpen = expanded === item.key, badge = pluginAttention(item.scope);
         return <Pressable accessibilityRole="button" accessibilityLabel={item.name + (badge ? ", " + badge : "")}
@@ -77,10 +90,11 @@ function AiPluginsContent({ host, theme, layout, search, setSearch }: DirectoryP
           {HostIcon && <HostIcon name="Puzzle" size={18} color={badge ? c.statusWarning : c.foregroundMuted} />}
           <View style={{flex:1,minWidth:0,gap:SPACE.xs}}>
             <View style={{flexDirection:"row",flexWrap:"wrap",alignItems:"center",gap:SPACE.sm}}><Text style={{...type.item,color:c.foreground}}>{item.name}</Text>{badge && <Chip theme={theme} label={badge} tone={badge === "Disabled" ? "neutral" : "warning"} />}</View>
-            <Text style={{...type.secondary,color:c.foregroundMuted}}>{item.scope}</Text>
+            {stacked && <Text style={{...type.secondary,color:c.foregroundMuted}}>{item.scope}</Text>}
             {!!item.detail && <Text numberOfLines={isOpen ? undefined : 1} style={{...type.secondary,color:c.foregroundMuted}}>{item.detail}</Text>}
             {isOpen && <Text style={{...type.secondary,color:c.foregroundMuted}}>Manage this plugin in its agent provider. Installed and configured states do not confirm runtime health.</Text>}
           </View>
+          {!stacked && <Text style={{...type.secondary,color:c.foregroundMuted,width:220}}>{item.scope}</Text>}
           {HostIcon && <HostIcon name={isOpen ? "ChevronUp" : "ChevronDown"} size={16} color={c.foregroundMuted} />}
         </Pressable>;
       }} />

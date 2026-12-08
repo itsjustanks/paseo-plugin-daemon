@@ -1,3 +1,4 @@
+import { tabActivation } from "./tab-activation";
 import React, { useState } from "react";
 import { Pressable, ScrollView, Text, View, type LayoutChangeEvent } from "react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
@@ -37,7 +38,7 @@ export function TabBar({ theme, compact, tabs, active, onSelect, vertical = fals
         accessibilityLabel={label}
         accessibilityState={{ selected }}
         {...({ "aria-selected": selected } as object)}
-        onPress={() => onSelect(id)}
+        {...tabActivation(() => onSelect(id))}
         style={{
           flexDirection: "row",
           alignItems: "center",
