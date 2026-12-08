@@ -52,14 +52,15 @@ export function connectAssistantHost(client: PluginClientContext) {
   let hostId: string | undefined;
   let disposed = false;
   const invoke: Invoke = (input) => client.rpc(assistantRpc, input);
-  void client.paseo?.hosts.list().then(({ self }) => {
+  const ready = client.paseo?.hosts.list().then(({ self }) => {
     if (disposed) return;
     hostId = self.serverId;
     sources.set(hostId, invoke);
     void refresh(sharedCache, "list");
-  }).catch(() => {});
+    return { id: hostId, label: self.label || hostId };
+  }).catch(() => undefined);
   return {
-    cache: sharedCache,
+    ready, cache: sharedCache,
     disconnect() {
       disposed = true;
       if (hostId && sources.get(hostId) === invoke) sources.delete(hostId);

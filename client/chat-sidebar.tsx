@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { FlatList, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { Icon } from "@getpaseo/plugin/client/react-native";
@@ -37,7 +37,7 @@ const workspaceQuery: Parameters<typeof sidebarSdk.useWorkspaces>[0] = {
 };
 
 
-export function ChatList({ view, openTree }: { view: ViewProps; openTree(): void }) {
+export function ChatList({ view, openTree, bots }: { view: ViewProps; openTree(): void; bots?: ReactNode }) {
   const { theme } = view, { colors } = theme;
   const [query, setQuery] = useState(""), [selected, select] = useState("all"), [choosing, choose] = useState(false);
   const [expansions, expand] = useState<ReadonlyMap<string, boolean>>(() => new Map());
@@ -102,7 +102,7 @@ export function ChatList({ view, openTree }: { view: ViewProps; openTree(): void
               if (item.ref && item.unread) void applyChatAction(item, "read").catch(e => reportError(String(e)));
             } }} onKeyPress={e => { if (e.nativeEvent.key === "Escape") setQuery(""); }}
           onFocus={() => focusSearch(true)} onBlur={() => focusSearch(false)}
-          autoCapitalize="none" autoCorrect={false} style={{ ...(Platform.OS === "web" ? { outlineStyle: "none" as never } : {}), flex: 1, minWidth: 0, minHeight: 44, paddingHorizontal: 8, fontSize: 14, color: colors.foreground }} />
+          autoCapitalize="none" autoCorrect={false} style={{ ...(Platform.OS === "web" ? { outlineStyle: "none" as never } : {}), flex: 1, minWidth: 0, minHeight: 44, paddingHorizontal: 8, fontSize: 13, color: colors.foreground }} />
         {!!query && <SidebarAction theme={theme} label="Clear search" icon="X" onPress={() => setQuery("")} />}
       </View>
       <SidebarAction theme={theme} label="Group chats" icon="ListFilter" onPress={() => pickGroup(true)} />
@@ -116,6 +116,7 @@ export function ChatList({ view, openTree }: { view: ViewProps; openTree(): void
         <Text style={{ fontSize: 13, fontWeight: "600", color: t.id === folder ? colors.surface0 : colors.foregroundMuted }}>{t.name}{t.id === "attention" && attention ? "  " + attention : ""}</Text>
       </View></Pressable>)}
     </ScrollView></View>
+    {bots}
     <FlatList accessibilityLabel="Chats" keyboardShouldPersistTaps="handled" data={entries} stickyHeaderIndices={stickyHeaders} removeClippedSubviews={false} keyExtractor={entry => entry.key}
       ListEmptyComponent={<Text style={{ padding: 16, color: colors.foregroundMuted }}>{query.trim() ? "No matching chats." : folder === "attention" ? "You’re all caught up." : "No chats in this folder."}</Text>}
       renderItem={({ item: row }) => row.kind === "section" ? <Pressable accessibilityRole="button" accessibilityLabel={"Group " + row.title}
@@ -125,7 +126,7 @@ export function ChatList({ view, openTree }: { view: ViewProps; openTree(): void
         <Icon name={!query.trim() && folded.has(row.key) ? "ChevronRight" : "ChevronDown"} size={15} color={colors.foregroundMuted} />
         {group === "Activity" && <Icon name={row.title === "Pinned" ? "Pin" : row.title === "Working" ? "Activity" : row.title === "Needs attention" ? "Bell" : "Circle"} size={14}
           color={row.title === "Needs attention" ? colors.statusWarning : row.title === "Working" ? colors.accent : colors.foregroundMuted} />}
-        <Text style={{ color: colors.foreground, fontWeight: "600", flex: 1 }}>{row.title}</Text><Text style={{ color: colors.foregroundMuted }}>{row.count}</Text></Pressable> :
+        <Text style={{ color: colors.foreground, fontSize: 13, lineHeight: 18, fontWeight: "600", flex: 1 }}>{row.title}</Text><Text style={{ color: colors.foregroundMuted }}>{row.count}</Text></Pressable> :
         <ChatRow row={row} view={view} avatars={avatars} saveAvatar={saveAvatar} editing={editing === row.key} edit={open => edit(open ? row.key : null)} toggle={() => expand(previous => new Map(previous).set(row.key, !row.open))} />} />
   </View>;
 }

@@ -43,7 +43,8 @@ export default function contribute(client: PluginClientContext) {
   client.addCommandCenterItem({ id: "machine-setup", title: "Review machine setup", icon: "Monitor", context: "agent",
     keywords: ["checkout", "repository", "branch", "files", "machine", "worker"], onSelect({ openPanel }) { openPanel("machine-setup"); } });
   const removeMachinePicker = registerMachinePicker(client, () => openMainScreen(client, MAIN_SCREEN, { tab: "connections", open: "add-machine" }), openCopy);
-  const removeNestedSidebar = registerNestedSidebar(client);
+  const closeBots = registerBots(client);
+  const removeNestedSidebar = registerNestedSidebar(client, closeBots.shelf);
   registerChatThemes(client);
   const stopCrossDaemonSync = contributeCrossDaemonClient(client);
   const browserNavigation = createBrowserChatNavigation(client);
@@ -226,7 +227,6 @@ export default function contribute(client: PluginClientContext) {
   // A chip only when a chat needs attention (0.11.0). Host health at a glance is the sidebar row's dot and
   // popover; no sidebar footer item, since on every app that has one the row already shows the same thing.
   const removePills = registerHealthPills(client);
-  const closeBots = registerBots(client);
   const closeProviderNavigation = registerProviderNavigation(client);
   const frame = frameScreens(tab => openMainScreen(client, MAIN_SCREEN, tab === "overview" ? {} : { tab }));
   const closeMemories = contributeMemories(client, frame);

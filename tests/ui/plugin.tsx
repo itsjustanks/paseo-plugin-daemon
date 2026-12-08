@@ -6,7 +6,14 @@ import type { Ref } from "../../client/sidebar-hierarchy";
 import { headlessFixture, fixtureHosts } from "./headless-fixtures";
 import React, { useCallback, useEffect, useState } from "react";
 import { Pressable, Switch, Text, TextInput, View } from "react-native";
-export { TextInput };
+export { TextInput, ScrollView } from "react-native";
+export const copyText = (text:string) => navigator.clipboard.writeText(text);
+export const Markdown = ({children}: any) => <Text>{children}</Text>;
+export const defineSubscription = <T,>(value:T) => value;
+export const defineTranslations = (value:any) => ({...value, message:(key:string)=>value.resources.en[key] || key});
+export const useTranslation = (messages:any) => ({t:messages.message, locale:"en"});
+export const useComposers = () => [];
+export const useSubscription = () => ({status:"live"});
 export function defineRpc<T>(contract: T) { return contract; }
 export function defineSettings<T>(definition: T) { return definition; }
 export function settingsRpc(id: string) { return { read: { name: `settings.${id}.read` }, write: { name: `settings.${id}.write` }, reset: { name: `settings.${id}.reset` } }; }
@@ -108,6 +115,10 @@ let revision = 1;
 let instructionRevision = 1, defaultPrompt = "", inventoryReads = 0;
 let modalPrefs = modalDefaults, modalRevision: string | null = null;
 const stub = async (name: string, input: any) => {
+  if (name === "assistants") {
+    if (input.op === "list") return {bots:[{id:"primary",name:"Ally",primary:true,role:"Assistant",memoryEnabled:true,portrait:"riverStone",color:"#80B9E8",hostId:"preview",agentId:"review"}],registeredHostIds:["preview"],reachableHostIds:["preview"]};
+    if (input.op === "open") return {agent:{kind:"agent",id:"review",hostId:"preview",key:JSON.stringify(["preview","review"])}};
+  }
   (window as any).__fixtureCalls.push({ name, input: name === "daemon-link.modal.account" ? "[masked]" : input });
   if (name === "daemon-link.chat-checkout" || name === "daemon-link.peer-checkout") {
     const remote = name === "daemon-link.peer-checkout";

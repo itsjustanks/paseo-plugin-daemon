@@ -8,6 +8,8 @@ chats remain inside the owning workspace; sibling chats and independent roots st
 Missing, archived or cross-host parent refs leave a workspace at the root. Names and directory
 paths never manufacture lineage. Background helpers stay hidden.
 
+**Bots** stays above the scrolling groups. Tap a portrait to open its native chat or the chevron to fold the row.
+
 Use **All**, **Attention**, **Pinned** or **Unread** to filter the list. Activity headings stick as you scroll.
 The active workspace opens automatically.
 Search by workspace, project, branch or chat name to reveal matching chats

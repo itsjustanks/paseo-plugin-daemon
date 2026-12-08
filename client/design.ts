@@ -16,10 +16,7 @@ export const TYPE = {
 
 const compactType = {
   ...TYPE,
-  section: { ...TYPE.section, fontSize: 17, lineHeight: 23 },
-  body: { fontSize: 14, lineHeight: 20 },
-  secondary: { fontSize: 14, lineHeight: 20 },
-  control: { ...TYPE.control, fontSize: 14, lineHeight: 20 },
+  page: TYPE.tabTitle,
 } as const;
 
 export const typeForLayout = (compact: boolean) => compact ? compactType : TYPE;
