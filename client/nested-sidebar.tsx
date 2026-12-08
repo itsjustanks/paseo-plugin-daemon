@@ -114,10 +114,12 @@ function ChatsSidebar({ view, shelf }: { view: ViewProps; shelf?: Promise<import
     return () => { mounted = false; };
   }, [shelf]);
   const [tree, setTree] = useState(false);
-  if (!tree) return <ChatList view={view} bots={Bots && view.layout ? <Bots theme={view.theme} layout={view.layout} openAgent={ref => view.navigation.openAgent(ref)} /> : null} openTree={() => setTree(true)} />;
   return <View style={{ flex: 1, minHeight: 0 }}>
-    <SidebarAction theme={view.theme} label="Back to chats" icon="ArrowLeft" onPress={() => setTree(false)} showLabel />
-    <NestedSidebar {...view} />
+    {tree ? <View style={{ flex: 1, minHeight: 0 }}>
+      <SidebarAction theme={view.theme} label="Back to chats" icon="ArrowLeft" onPress={() => setTree(false)} showLabel />
+      <NestedSidebar {...view} />
+    </View> : <ChatList view={view} openTree={() => setTree(true)} />}
+    {Bots && view.layout && <Bots theme={view.theme} layout={view.layout} openAgent={ref => view.navigation.openAgent(ref)} />}
   </View>;
 }
 

@@ -47,10 +47,10 @@ const { registerNestedSidebar } = await import("../client/nested-sidebar");
 it("starts compact, searches folded names without hidden row lookups, and preserves browsing and refs", async () => {
   expect(registerNestedSidebar({})).toBeUndefined();
   const cleanup = vi.fn(), addSidebarView = vi.fn(() => cleanup);
-  expect(registerNestedSidebar({ addSidebarView })).toBe(cleanup);
+  expect(registerNestedSidebar({ addSidebarView }, Promise.resolve(() => <aside>Assistant</aside>))).toBe(cleanup);
   const [view] = addSidebarView.mock.calls[0] as unknown as [{ Component: React.ComponentType<any> }];
   const navigation = { openWorkspace: vi.fn(), openAgent: vi.fn() };
-  const props = { theme: { colors: {} }, active: { workspace: null, agent: null }, navigation };
+  const props = { layout: {}, theme: { colors: {} }, active: { workspace: null, agent: null }, navigation };
   let ui!: ReactTestRenderer;
   const texts = () => ui.root.findAllByType("Text" as never).flatMap(node => node.children).join(" ");
   const press = (label: string) => ui.root.findByProps({ accessibilityLabel: label }).props.onPress();
@@ -59,8 +59,10 @@ it("starts compact, searches folded names without hidden row lookups, and preser
     fixture.readWorkspace.mockClear(); fixture.readAgent.mockClear();
     await act(async () => { ui = create(<view.Component {...props} />); });
     fixture.readWorkspace.mockClear(); fixture.readAgent.mockClear();
+    const assistant = ui.root.findByType("aside");
     await act(async () => press("Chat settings"));
     await act(async () => press("Browse project hierarchy"));
+    expect(ui.root.findByType("aside")).toBe(assistant);
     expect(fixture.legacyGrouping).toHaveBeenCalledWith(expect.arrayContaining(['agent:["host","older"]']));
     expect(fixture.readWorkspace).not.toHaveBeenCalled();
     expect(fixture.readAgent).not.toHaveBeenCalled();
