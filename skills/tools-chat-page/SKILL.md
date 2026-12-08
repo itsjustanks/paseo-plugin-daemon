@@ -5,12 +5,12 @@ description: Author a persistent Paseo chat page with inline Generative UI decis
 
 Use Chat page when the reader needs to revisit a report, prototype or decision. Keep ordinary answers in chat.
 
-1. Use the exact page path supplied by the current chat's Tools panel. If the path is missing, ask the reader
-   to open /pages and choose Ask agent to create page. A different chat, even in the same project, has a
-   different path.
-2. Read the existing document. Preserve the user's content, then write one self-contained index.html of at
-   most 512 KiB. Embed styles, small images and scripts. Use accessible controls, a responsive layout, and
-   meaningful content with scripts off. Save via a temporary sibling and rename when possible.
+1. When asked to create or update a page, call tools_chat_page with action read. It selects the current
+   conversation and returns its HTML and revision. Preserve existing content when editing.
+2. Call tools_chat_page with action save, the revision from the read (null for a new page), and a
+   self-contained HTML document of at most 512 KiB. Embed styles and small images. Use accessible
+   controls and a responsive layout. If the revision changed, reread and reconcile the edits. Older
+   clients can provide the exact file path through /pages → Ask agent to create page.
 3. For charts, tables and choices in the conversation, use the installed Generative UI extension's render_ui
    tool or a fenced ui block. Use a fenced app block for a self-contained HTML interaction. Use the
    extension's component examples and validate the actual data. Keep private paths, credentials and personal

@@ -47,5 +47,7 @@ test("Node22 plugin bridge bundles without private runtime implementation depend
   const inputs = Object.keys(result.metafile.inputs);
   const prohibited = /(?:server\/managed-browser\/(?:agent-browser-runtime|runtime-owner|supervisor\.ts|cdp\.ts|native-video)|node_modules\/(?:agent-browser|@modelcontextprotocol))/;
   assert.deepEqual(inputs.filter((name) => prohibited.test(name)), []);
-  assert(inputs.some((name) => name.endsWith("supervisor-paths.ts")));
+  assert.deepEqual(inputs.filter(name=>name.includes("server/managed-browser/")), []);
+  const manifest = JSON.parse(await readFile(resolve("paseo-plugin.json"), "utf8"));
+  assert(!JSON.stringify(manifest.build).includes("scripts/browser"));
 });

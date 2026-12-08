@@ -17,6 +17,8 @@ export function createHostCache(root: string) {
       entries[hostId] = { bots: preview, at: Date.now() };
       await writeJson(file, entries, { indent: 2 });
     }),
+    hasUnlistedOwner: (registered: string[]) => serialized(async () =>
+      Object.entries(await read()).some(([id, entry]) => !registered.includes(id) && entry.bots.length > 0)),
     get: (hostId: string) => serialized(async () => (await read())[hostId]),
   };
 }

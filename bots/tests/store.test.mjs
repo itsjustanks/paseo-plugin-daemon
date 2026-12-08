@@ -4,13 +4,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-test("initializes Ally once and keeps it deleted after the store reopens", async (t) => {
+test("initializes Assistant once and keeps it deleted after the store reopens", async (t) => {
   const root = await mkdtemp(join(tmpdir(), "paseo-bots-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const { createStore } = await import("../server/store.ts");
   const store = createStore(root);
   const [primary] = await store.list();
-  assert.equal(primary.name, "Ally");
+  assert.equal(primary.name, "Assistant");
   assert.equal(primary.portrait, "square");
   assert.equal(primary.color, "#83CBAC");
   assert.equal(primary.primary, true);

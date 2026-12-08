@@ -14,7 +14,7 @@ with the ellipsis, a long press or a left swipe.
 
 Open **Tools → Machines** to see each connected computer’s CPU, memory, free disk space and agent-access settings.
 Under **Tools → Storage → Workspace tree**, open a project, follow a chat’s subthreads across worktrees, or start
-an empty child chat with its parent’s provider and model. Open **Tools Browser** inside a workspace for its shared tabs.
+an empty child chat with its parent’s provider and model.
 
 The Tools sidebar stays visible on wide screens. Narrow panels keep labeled tabs.
 **Tools → Connectors** opens the MCP manager. Manage accounts and sign-ins, browse the gallery with **Add a connector**,
@@ -76,6 +76,7 @@ their checkout.
 
 ## Chat pages
 
+Ask “Make a page for this chat” to create a persistent artifact. Ask for changes in the same conversation.
 Open **Chat page** in a chat panel, search Command Center, or type `/pages`. Choose **Ask agent to create
 page** to request a self-contained HTML artifact and an inline Generative UI companion. Use **Refresh page**
 after a save. Each chat owns a separate file on its daemon, even when two chats share a project folder. You
@@ -88,23 +89,7 @@ the page and disk review skills.
 
 ## Workspace browser
 
-Select the always-on remote host and open the workspace **Tools Browser** panel. Press **Open browser**
-to start a private browser at `about:blank`. Its address bar, tabs, mouse and keyboard operate the same
-browser exposed to newly created supported workspace agents through `hosts-browser` MCP.
-Human control takes priority in this managed runtime. The browser stays on its host when you disconnect;
-a sleeping laptop cannot keep a browser running on that laptop.
-
-Supported web clients decode streamed video, with JPEG fallback. Display controls offer resolution,
-quality, bitrate and frame-rate ceilings; actual speed depends on the host, page and connection.
-An open managed browser adds a **Browser** shortcut to its workspace chats. Browser tool steps show
-compact status cards and an **Open Browser** action; screenshots remain in Paseo's native timeline.
-These cards describe what happened at that step, not the browser's current availability.
-
-**Watch external browser** in the Browser menu retains the existing read-only observer for independently
-started Agent Browser sessions. Tools cannot enforce a control lease against an independent CLI.
-The managed browser uses the native plugin panel and authenticated Paseo RPC, not the desktop-only
-`navigation.openBrowser` API. See [managed setup and boundaries](docs/managed-browser.md),
-[external observation](docs/browser-viewing.md), and [source attribution](docs/managed-browser-source.md).
+Use Paseo’s browser or the Remote Browser plugin on the host you select.
 
 **Machines** guides setup for agents across computers. Agent access stays off until confirmed and shares full
 daemon authority between opted-in hosts, independently of restricted private app/file grants. Turning off
@@ -781,5 +766,5 @@ Open **Group chats → Browse project hierarchy** for the full tree.
 Expand a project, workspace or chat to see its children. Selecting a chat or workspace opens it in Paseo.
 A workspace created by a subagent appears under the creating chat when the host supplies that relationship.
 
-Bots appear above pinned workspaces in Chats. Open a portrait for its native chat, use **+** to create a bot,
-or choose **Manage bots** for profiles and schedules. **Open Bots** is also available in Command Center.
+Your Assistant appears above pinned workspaces in Chats. Open its portrait to resume its native conversation,
+or choose **Manage bots** to edit its profile, skills and schedules. **Open Bots** is also available in Command Center.

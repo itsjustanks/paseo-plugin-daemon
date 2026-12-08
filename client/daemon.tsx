@@ -9,7 +9,6 @@ import { RecoverySection } from "./recovery";
 import { WorkspaceTree } from "./workspace-tree";
 import { ServiceTable } from "./service-table";
 import { CrossDaemonSection, refreshMachines } from "./cross-daemon/section";
-import { BrowserSessions } from "./browser-sessions";
 import { type PluginSurfaceProps, useRpc, useSettings } from "@getpaseo/plugin/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -187,7 +186,7 @@ function DaemonBody(props: DaemonProps) {
       {tab === "host" ? <HostTab theme={theme} compact={layout.compact} hostId={props.host.id} verdict={verdict} report={summary.data} physicalMemory={local.data?.system.memory}
         openDiskBrowser={fold.id === "disk-browser"} devServers={apps.length} liveLinks={liveLinks} setupDone={ready && !links.isError} go={toHelp} say={setMessage} /> : null}
       {tab === "usage" ? <HostUsage {...props} go={go} /> : null}
-      {tab === "processes" ? <ProcessesTab theme={theme} compact={layout.compact} hostId={props.host.id} say={setMessage} issues={verdict?.issues ?? []} onChanged={() => void health.refetch()} browserPanel={<BrowserSessions {...props} workspaceId={props.workspaceId} visible={props.visible} />} /> : null}
+      {tab === "processes" ? <ProcessesTab theme={theme} compact={layout.compact} hostId={props.host.id} say={setMessage} issues={verdict?.issues ?? []} onChanged={() => void health.refetch()} /> : null}
       {tab === "help" ? <HelpTab theme={theme} compact={layout.compact} go={toHelp} minutes={formatMinutes(minutes)} shortcuts={!!props.shortcuts} /> : null}
       {tab === "connections" ? <View style={{ gap: SPACE.section }}>
         <SectionTabs name="Machine inventory" compact={layout.compact} colors={t.color}

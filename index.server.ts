@@ -20,13 +20,9 @@ import contributeMemories from "./server/memories/entry";
 import contributeConnectors from "./server/connectors/register";
 import { connectorSummary } from "./shared/connectors";
 import { readConnectorSummary } from "./server/connector-summary";
-import { contributeManagedBrowser } from "./server/managed-browser/register";
 import { contributeRecovery } from "./server/recovery";
 import { stopActiveWork } from "./server/shutdown";
 import { contributeCrossDaemon } from "./server/cross-daemon/register";
-import { BrowserSessions } from "./server/browser-sessions";
-import { BrowserDiscovery } from "./server/browser-discovery";
-import { browserSessions, browserViewOpen, browserViewFrame, browserViewClose } from "./shared/browser";
 import * as sync from "./shared/sync";
 import type { PluginServerContext } from "@getpaseo/plugin/server";
 import { monitorForceStop, monitorSnapshot, monitorStop } from "./shared/contracts";
@@ -103,7 +99,6 @@ export default function contribute(server: PluginServerContext) {
   server.handle(connectorSummary, () => readConnectorSummary());
   const removeDefaultInstructions = registerDefaultInstructions(server);
   const removeResourceGuidance = registerResourceGuidance(server);
-  const closeManagedBrowser = contributeManagedBrowser(server);
   server.registerSettings(chatBudgets);
   server.registerSettings(chatPreferences);
   const handle = server.registerSettings(hostsSettings) as SettingsHandle;
@@ -112,11 +107,6 @@ export default function contribute(server: PluginServerContext) {
   const readSettings = settingsReader(handle);
   const runtime = createRuntime({ readSettings, readHousekeeping: housekeepingReader(handle) });
   const removeHooks = registerHooks(server, runtime, readSettings);
-  const browsers = new BrowserSessions(new BrowserDiscovery({ adapter: runtime.monitor.internals?.adapter ?? null, uid: runtime.monitor.internals?.uid ?? -1, scope: runtime.scope, daemonPid: runtime.monitor.internals?.parentPid }));
-  server.handle(browserSessions, (input, context) => runtime.withContext(context, () => browsers.list(input)));
-  server.handle(browserViewOpen, (input) => browsers.open(input));
-  server.handle(browserViewFrame, (input) => browsers.frame(input));
-  server.handle(browserViewClose, (input) => browsers.closeView(input));
   // One cached verdict per host; pills and panels read it instead of probing.
   // 0.15.0: Paseo's workspace.archived hook (newer servers; looked up at runtime). Recording is instant and never throws.
   const archived = new ArchivedWorkspaces(homedir());
@@ -203,9 +193,9 @@ export default function contribute(server: PluginServerContext) {
   const closeConnectors = contributeConnectors(server);
   return () => stopActiveWork({
     cross: stopCrossDaemon, recovery: closeRecovery,
-    housekeeping: () => runtime.housekeeper.close(), browsers: () => browsers.close(),
+    housekeeping: () => runtime.housekeeper.close(),
     cancel: [closeBots, () => closeOperations?.(), () => diskBrowser.close(), closeGuests, closeMemories, closeConnectors, removeHooks, removeDefaultInstructions, removeResourceGuidance, () => { if (typeof offArchived === "function") offArchived(); }, unsubscribe,
       () => health.close(), () => runtime.guard?.close(), () => runtime.processes.close()],
-    close: [closeManagedBrowser, () => runtime.disk.close(), () => runtime.links.close(), () => runtime.peers.close(), () => runtime.transfers.close()],
+    close: [ () => runtime.disk.close(), () => runtime.links.close(), () => runtime.peers.close(), () => runtime.transfers.close()],
   }).then(() => undefined);
 }

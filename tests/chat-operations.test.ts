@@ -20,7 +20,8 @@ it("attaches without scanning or allocating, preserves existing tools, and restr
   expect(boxes.account).not.toHaveBeenCalled();
   const metadata: Record<string, unknown> = {};
   const ctx = { paseo: { agents: { ref: () => ({ refresh: async () => ({ agent: { metadata } }) }) } }, agent: { id: "chat-a" }, signal: new AbortController().signal };
-  const [, memory, status, start, remove] = result.tools;
+  const [, page, memory, status, start, remove] = result.tools;
+  await expect(page.execute({ action: "read" }, { ...ctx, agent: { id: "other" } })).rejects.toThrow("another chat");
   expect(JSON.parse((await memory.execute({}, ctx)).text).largestProcesses[0]).toEqual({ name: "builder", pid: 123, rssBytes: 500, treeRssBytes: 600, owner: "Design", protected: false });
   expect(JSON.parse((await status.execute({}, ctx)).text)).toMatchObject({ connected: true, worker: null, defaultSize: "Small", defaultImage: "Base" });
   await expect(start.execute({ size: "Build" }, { ...ctx, agent: { id: "b" } })).rejects.toThrow("another chat");

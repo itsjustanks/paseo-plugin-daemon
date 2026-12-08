@@ -33,7 +33,7 @@ test("Bot proposals write only the revision the user approved and are consumed o
     reviews.resolve("primary", "agent-one", newer.id, "confirm"),
   ]);
   assert.equal(attempts.filter(({ status }) => status === "fulfilled").length, 1);
-  assert.deepEqual((await store.list()).map(({ name }) => name), ["Ally", "Launch desk"]);
+  assert.deepEqual((await store.list()).map(({ name }) => name), ["Assistant", "Launch desk"]);
 });
 
 test("updating a Bot checks changes to its profile and lets the user review again", async (t) => {

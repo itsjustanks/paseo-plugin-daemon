@@ -1,14 +1,18 @@
 {
   "id": "daemon-link",
   "name": "Superpowers",
-  "description": "Manage machines, workspaces, connectors, skills and memories. See running processes, review disk use and open workspace browsers.",
+  "description": "Manage projects, machines, connectors, skills and memories. Inspect host processes and storage.",
   "requirements": {
     "paseo": ">=0.11.1"
   },
   "build": [
     [
-      "node",
-      "scripts/browser/bootstrap.mjs"
+      "npm",
+      "ci",
+      "--omit=dev",
+      "--ignore-scripts",
+      "--no-audit",
+      "--no-fund"
     ]
   ]
 }
