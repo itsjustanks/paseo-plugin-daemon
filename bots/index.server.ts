@@ -899,7 +899,7 @@ export default function contribute(server: PluginServerContext) {
         return { drafts };
       }
       if (input.op !== "discard" && store.list(botId, agentId).some(draft => draft.id === input.id && draft.kind === "bot.create")) {
-        return { error: "SINGLE_ASSISTANT" };
+        return { drafts: store.list(botId, agentId), error: "SINGLE_ASSISTANT" };
       }
       const profile = input.op === "confirm" ? input.profile : undefined;
       if (input.op === "confirm") {
@@ -1173,8 +1173,9 @@ export default function contribute(server: PluginServerContext) {
     } };
   }
 
-  server.handle(assistantRpc, async (input, { paseo }) => {
-    if (input.op === "create" || input.op === "delete") return { error: "SINGLE_ASSISTANT" };
+  server.handle(assistantRpc, async (request, { paseo }) => {
+    if (request.op === "create" || request.op === "delete") return { error: "SINGLE_ASSISTANT" };
+    const input = request;
     try {
       if (input.op !== "list" && input.hostId && input.hostId !== await currentSelfId(paseo)) {
         const result = await forwardToHost(input.hostId, input) as Awaited<ReturnType<typeof execute>>;
