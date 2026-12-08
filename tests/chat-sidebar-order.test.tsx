@@ -95,7 +95,9 @@ it("keeps one assistant before search and filters through loading, searches, pil
     expect(strip.findAllByProps({accessibilityLabel:"Chat settings"})).toHaveLength(0);
     state.status="ready";await act(async()=>ui.update(render()));check();
     expect(ui.root.findAllByProps({accessibilityLabel:"Alpha only"})).toHaveLength(1);
-    await press("Working now");check();expect(rows()).toEqual([]);
+    await act(async()=>ui.root.findByProps({accessibilityLabel:"Working now"}).props.onKeyDown({key:" ",preventDefault:vi.fn()}));
+    check();expect(rows()).toEqual([]);
+    expect(ui.root.findByProps({accessibilityLabel:"Working now"}).props["aria-selected"]).toBe(true);
     await press("Failed today");check();expect(rows()).toEqual([]);
     await press("All");
     expect(rows()).toEqual(["Alpha","Beta"]);

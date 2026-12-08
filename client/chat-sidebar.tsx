@@ -88,6 +88,10 @@ export function ChatList({ view, openTree, bots }: { view: ViewProps; openTree()
     finally { reorderInFlight.current = false; }
   }
   const tabs = [{ id: "all", name: "All" }, { id: "pinned", name: "Pinned" }, { id: "attention", name: "Attention" }, { id: "unread", name: "Unread" }, {id:"working-now",name:"Working now"}, {id:"failed-today",name:"Failed today"}, ...(folders.status === "ready" ? (folders.values.folders ?? []).map(f=>({id:"folder:"+f.id,name:f.name})) : [])];
+  function chooseTab(id: string) {
+    if(id.startsWith("folder:")){selectFolder(id.slice(7));select("all");}
+    else {selectFolder("");select(id);}
+  }
   const activeTab = customFolder ? "folder:"+folderId : folder;
   const strip = useRef<ScrollView>(null), stripOffset = useRef(0), stripWidth = useRef(0);
   const tabLayouts = useRef(new Map<string,{x:number;width:number}>());
@@ -118,8 +122,8 @@ export function ChatList({ view, openTree, bots }: { view: ViewProps; openTree()
     </View>
     {!!actionError && <Text accessibilityRole="alert" style={{color:colors.statusDanger}}>{actionError}</Text>}
     {groupPicker && <ChatGroupingSheet theme={theme} prefs={prefs} openTree={() => { pickGroup(false); openTree(); }} close={() => pickGroup(false)} manageFolders={()=>{pickGroup(false);pickFolder("manage");}} />}
-    <View style={{flexDirection:"row",alignItems:"center",justifyContent:"flex-end",minWidth:0}}>{display.showFolders && <ScrollView ref={strip} onLayout={event=>{stripWidth.current=event.nativeEvent.layout.width;revealTab(activeTab);}} onScroll={event=>{stripOffset.current=event.nativeEvent.contentOffset.x;}} scrollEventThrottle={16} testID="chat-folder-strip" style={{flex:1,minWidth:0}} horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: "center", gap: 5, paddingHorizontal: 8 }}>
-      {tabs.map(t => <Pressable key={t.id} onLayout={event=>{tabLayouts.current.set(t.id,event.nativeEvent.layout);if(t.id === activeTab)revealTab(t.id);}} onFocus={()=>revealTab(t.id)} accessibilityRole="tab" accessibilityState={{ selected: t.id === activeTab }} accessibilityLabel={t.name} onPress={() => {if(t.id.startsWith("folder:")){selectFolder(t.id.slice(7));select("all");}else{selectFolder("");select(t.id);}}}
+    <View style={{flexDirection:"row",alignItems:"center",justifyContent:"flex-end",minWidth:0}}>{display.showFolders && <ScrollView ref={strip} onLayout={event=>{stripWidth.current=event.nativeEvent.layout.width;revealTab(activeTab);}} onScroll={event=>{stripOffset.current=event.nativeEvent.contentOffset.x;}} scrollEventThrottle={16} accessibilityRole="tablist" accessibilityLabel="Chat folders" testID="chat-folder-strip" style={{flex:1,minWidth:0}} horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: "center", gap: 5, paddingHorizontal: 8 }}>
+      {tabs.map(t => <Pressable key={t.id} onLayout={event=>{tabLayouts.current.set(t.id,event.nativeEvent.layout);if(t.id === activeTab)revealTab(t.id);}} onFocus={()=>revealTab(t.id)} accessibilityRole="tab" {...(Platform.OS === "web" ? {"aria-selected":t.id === activeTab,onKeyDown:(event:{key:string;repeat?:boolean;preventDefault():void})=>{if([" ","Spacebar","Enter"].includes(event.key)){event.preventDefault();if(!event.repeat)chooseTab(t.id);}}} : {})} accessibilityState={{ selected: t.id === activeTab }} accessibilityLabel={t.name} onPress={() => chooseTab(t.id)}
         style={{ minHeight: 44, minWidth:44, flexShrink:0, justifyContent: "center" }}><View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 11, paddingVertical: 4, borderRadius: 20, backgroundColor: t.id === activeTab ? colors.foreground : colors.surface1 }}>
         <Text numberOfLines={1} ellipsizeMode="tail" style={{ maxWidth:160, fontSize: 13, fontWeight: "600", color: t.id === activeTab ? colors.surface0 : colors.foregroundMuted }}>{t.name}{t.id === "attention" && attention ? "  " + attention : ""}</Text>
       </View></Pressable>)}
