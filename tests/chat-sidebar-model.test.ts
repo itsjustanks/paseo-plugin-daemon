@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { chatDirectory, workspaceOutline, chatStatus } from "../client/chat-sidebar-model";
+import { chatDirectory, chatPlacements, workspaceOutline, chatStatus } from "../client/chat-sidebar-model";
 import { rowKey, type Ref } from "../client/sidebar-hierarchy";
 import { treeIndent } from "../client/design";
 
@@ -128,4 +128,19 @@ it("uses workspace-only lineage, rejects cross-host/conflicting agent edges, and
   const rows=workspaceOutline(d,"all","","Workspace",new Map([...d.outlineLinks.keys()].map(k=>[k,true])),new Set()).entries;
   expect(rows.filter(r=>r.kind==="workspace")).toHaveLength(5);
   expect(new Set(rows.map(r=>r.key)).size).toBe(rows.length);
+});
+
+it.each(["Idle", "Working"] as const)("keeps read writes out of %s recency and admits later activity", status => {
+  const item = directory.items.get(parent.key)!;
+  const at = (day: number) => new Date(Date.UTC(2026, 11, day)).toISOString();
+  let placements: ReturnType<typeof chatPlacements> = new Map();
+  function observe(unread: boolean, day: number) {
+    const items = new Map([[item.key, {...item, status, unread, time: at(day)}]]);
+    placements = chatPlacements(items, placements);
+    return placements.get(item.key)?.time;
+  }
+  expect(observe(true, 1)).toBe(at(1));
+  expect(observe(false, 3)).toBe(at(1));
+  expect(observe(false, 3)).toBe(at(1));
+  expect(observe(false, 4)).toBe(at(4));
 });

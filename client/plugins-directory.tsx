@@ -1,10 +1,10 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { FlatList, Pressable, Text, View } from "react-native";
-import { useQuery } from "@tanstack/react-query";
-import { useRpc, type PluginSurfaceProps } from "@getpaseo/plugin/client";
+import { type PluginSurfaceProps } from "@getpaseo/plugin/client";
 import { SkillsSurface } from "./memories/skills-surface";
 import { McpSurface } from "./connectors/mcp";
-import { aiPlugins } from "../shared/project-browser";
+import { AiPluginDetail, PluginsOverview, useAiPlugins } from "./plugins-pages";
+import { pluginArea, pluginRoute } from "./plugins-model";
 import { Button, Field, HostIcon, Chip, Link, SPACE } from "./kit";
 import { typeForLayout } from "./design";
 import { PageLayout } from "./page-layout";
@@ -14,6 +14,7 @@ import { DestinationNavigation } from "./destination-navigation";
 import { directoryItems, filterDirectory, pluginAttention } from "./plugins-entries";
 
 const filters = [
+  { id: "Overview", label: "Overview", icon: "LayoutDashboard" },
   { id: "Plugin", label: "AI plugins", icon: "Puzzle" },
   { id: "Connector", label: "Connectors", icon: "Plug" }, { id: "Skill", label: "Skills", icon: "Sparkles" },
 ] as const;
@@ -25,32 +26,36 @@ type DirectoryProps = PluginSurfaceProps & { open(id: string, params?: Routes): 
 
 export function PluginsDirectory(props: DirectoryProps) {
   const { theme, layout } = props;
-  const [local, setLocal] = useState<Routes>({});
-  const [search, setSearch] = useState("");
+  const [local, setLocal] = useState<Routes>(props.params ?? {});
+  const paramsKey = JSON.stringify(props.params ?? {});
+  useEffect(() => {
+    if (!props.navigate) setLocal(props.params ?? {});
+  }, [paramsKey, Boolean(props.navigate)]);
+  const [search, setSearch] = useState(props.params?.search ?? "");
+  useEffect(()=>{if(props.params?.search !== undefined)setSearch(props.params.search);},[props.params?.search]);
   const route = props.navigate ? props.params ?? {} : local;
   const { area: section, ...detail } = route;
-  const area = filters.find(tab => tab.id === section)?.id ?? "Plugin";
+  const area = pluginArea(route);
   const c = theme.colors;
   function select(next: Area, params: Routes = {}) {
-    const value = { area: next, ...params };
+    const value = pluginRoute(route, next, {search,...params});
     if (props.navigate) props.navigate(value);
     else setLocal(value);
   }
   return <DestinationFrame id="plugins" title="Plugins" theme={theme} compact={layout.compact} hostId={props.host.id}
     navigation={rail=><DestinationNavigation title="Plugins" theme={theme} rail={rail} active={area} onSelect={next=>{if(next!==area)select(next);}}
       groups={[{title:"Plugins",items:filters}]} />}>
-    {area === "Skill" ? <SkillsSurface {...props} params={detail} onRoute={params=>select("Skill",params)}/> :
+    {area === "Overview" ? <PluginsOverview {...props} select={select} /> : area === "Skill" ? <SkillsSurface {...props} params={detail} onRoute={params=>select("Skill",params)}/> :
       area === "Connector" ? <McpSurface {...props} params={detail} onTabChange={tab=>select("Connector",{tab})}/> :
-      <PageLayout compact={layout.compact}><AiPluginsContent {...props} search={search} setSearch={setSearch}/></PageLayout>}
+      route.plugin ? <AiPluginDetail {...props} id={route.plugin} back={()=>select("Plugin")} /> :
+      <PageLayout compact={layout.compact}><AiPluginsContent {...props} search={search} setSearch={setSearch} show={id=>select("Plugin",{plugin:id})}/></PageLayout>}
   </DestinationFrame>;
 }
 
-function AiPluginsContent({ host, theme, layout, open, search, setSearch }: DirectoryProps & { search:string; setSearch(value:string):void }) {
-  const readPlugins = useRpc(aiPlugins);
-  const plugins = useQuery({ queryKey: ["plugin-directory", host.id, "ai-plugins"], queryFn: async () => aiPlugins.output.parse(await readPlugins({})), staleTime: 15000 });
+function AiPluginsContent({ host, theme, layout, open, search, setSearch, show }: DirectoryProps & { search:string; setSearch(value:string):void; show(id:string):void }) {
+  const plugins = useAiPlugins(host.id);
   const [contentWidth, setContentWidth] = useState<number | null>(null);
   const stacked = layout.compact || contentWidth === null || contentWidth < 640;
-  const [expanded, setExpanded] = useState<string | null>(null);
   const items = useMemo(() => directoryItems(plugins.data?.plugins ?? [], [], [], []), [plugins.data]);
   const shown = useMemo(() => filterDirectory(items, "Plugin", search), [items, search]);
   const c = theme.colors, type = typeForLayout(layout.compact);
@@ -83,19 +88,18 @@ function AiPluginsContent({ host, theme, layout, open, search, setSearch }: Dire
       </View>}
       ListEmptyComponent={<Text style={{...type.body,color:c.foregroundMuted}}>{plugins.isPending ? "Loading AI plugins…" : plugins.isError ? "Inventory unavailable." : incomplete ? "Some provider accounts could not be read." : search.trim() ? "No matching AI plugins." : "No AI plugins found in this host’s provider accounts."}</Text>}
       renderItem={({item}) => {
-        const isOpen = expanded === item.key, badge = pluginAttention(item.scope);
+        const badge = pluginAttention(item.scope);
         return <Pressable accessibilityRole="button" accessibilityLabel={item.name + (badge ? ", " + badge : "")}
-          accessibilityState={{expanded:isOpen}} onPress={() => setExpanded(isOpen ? null : item.key)}
+          onPress={() => show(item.key.slice("plugin:".length))}
           style={({pressed}) => ({minHeight:64,flexDirection:"row",alignItems:"center",gap:SPACE.row,paddingVertical:SPACE.row,borderBottomWidth:1,borderColor:c.border,backgroundColor:pressed?c.surface2:c.surface0})}>
           {HostIcon && <HostIcon name="Puzzle" size={18} color={badge ? c.statusWarning : c.foregroundMuted} />}
           <View style={{flex:1,minWidth:0,gap:SPACE.xs}}>
             <View style={{flexDirection:"row",flexWrap:"wrap",alignItems:"center",gap:SPACE.sm}}><Text style={{...type.item,color:c.foreground}}>{item.name}</Text>{badge && <Chip theme={theme} label={badge} tone={badge === "Disabled" ? "neutral" : "warning"} />}</View>
             {stacked && <Text style={{...type.secondary,color:c.foregroundMuted}}>{item.scope}</Text>}
-            {!!item.detail && <Text numberOfLines={isOpen ? undefined : 1} style={{...type.secondary,color:c.foregroundMuted}}>{item.detail}</Text>}
-            {isOpen && <Text style={{...type.secondary,color:c.foregroundMuted}}>Manage this plugin in its agent provider. Installed and configured states do not confirm runtime health.</Text>}
+            {!!item.detail && <Text numberOfLines={1} style={{...type.secondary,color:c.foregroundMuted}}>{item.detail}</Text>}
           </View>
           {!stacked && <Text style={{...type.secondary,color:c.foregroundMuted,width:220}}>{item.scope}</Text>}
-          {HostIcon && <HostIcon name={isOpen ? "ChevronUp" : "ChevronDown"} size={16} color={c.foregroundMuted} />}
+          {HostIcon && <HostIcon name="ChevronRight" size={16} color={c.foregroundMuted} />}
         </Pressable>;
       }} />
   </View>;

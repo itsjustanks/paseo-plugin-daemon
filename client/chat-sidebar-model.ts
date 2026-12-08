@@ -1,4 +1,4 @@
-import { failedToday } from "./chat-smart-folders";
+import { failedToday, hasActiveWork } from "./chat-smart-folders";
 import { rowKey, type Ref, type Group } from "./sidebar-hierarchy";
 import type { GroupMode } from "../shared/chat-sidebar-preferences";
 import { indexTree } from "./workspace-tree-model";
@@ -9,7 +9,7 @@ const priority: ChatStatus[] = ["Idle", "Finished", "Working", "Needs input", "E
 export function chatStatus(agent: { status?: string; requiresAttention?: boolean; attentionReason?: string | null; backgroundWork?: { count: number } }): ChatStatus {
   if (agent.status === "error" || agent.attentionReason === "error") return "Error";
   if (agent.attentionReason === "permission") return "Needs input";
-  if (agent.status === "running" || agent.status === "initializing" || (agent.backgroundWork?.count ?? 0) > 0) return "Working";
+  if (hasActiveWork(agent)) return "Working";
   if (agent.status === "closed" || agent.attentionReason === "finished") return "Finished";
   if (agent.requiresAttention) return "Needs input";
   return "Idle";
@@ -150,10 +150,32 @@ function workspaceMatches(item: ChatItem | WorkspaceItem, folder: string, now: n
   return item.project.id === folder;
 }
 
+type ActivityPlacement = { status: ChatStatus; reported: ChatStatus; unread: boolean; reportedTime?: string; time?: string };
+
+/** Acknowledging finished attention can change lastActivityAt without a new turn.
+ * Keep the group and its sort time tied to observed work. Rows still show live status. */
+export function chatPlacements(items: ReadonlyMap<string, ChatItem>, previous: ReadonlyMap<string, ActivityPlacement>) {
+  const next = new Map<string, ActivityPlacement>();
+  for (const [key, item] of items) {
+    const prior = previous.get(key);
+    const status = item.status === "Idle" && prior?.status === "Finished" ? "Finished" : item.status;
+    const freshCompletion = item.status === "Finished" && prior?.reported !== "Finished";
+    const reportedTime = meaningfulTime(item.time, item.created);
+    // A read flag write can advance the public timestamp. Remember that sampled
+    // timestamp so an unrelated rerender cannot reapply it to the sort order.
+    const keepTime = prior?.status === status && !freshCompletion && (
+      status === "Finished" || prior.unread !== item.unread || prior.reportedTime === reportedTime
+    );
+    next.set(key, { status, reported: item.status, unread: item.unread, reportedTime,
+      time: keepTime ? prior.time : reportedTime });
+  }
+  return next;
+}
+
 /** A single tree of real workspaces and chats. Ancestors provide search/filter context;
  * independent roots remain independent, and empty workspaces have no invented agent ref. */
 export function workspaceOutline(directory: ReturnType<typeof chatDirectory>, folder: string, query: string,
-  mode: GroupMode, expanded: ReadonlyMap<string, boolean>, folded: ReadonlySet<string>, pinnedOrder: readonly string[] = [], now = Date.now()) {
+  mode: GroupMode, expanded: ReadonlyMap<string, boolean>, folded: ReadonlySet<string>, pinnedOrder: readonly string[] = [], now = Date.now(), placements?: ReadonlyMap<string, ActivityPlacement>) {
   const terms = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean), searching = terms.length > 0;
   const {outlineLinks: links, outlineTree: tree, items, workspaceItems, attention} = directory;
   const included = new Set<string>(), ancestors = new Set<string>();
@@ -192,7 +214,10 @@ export function workspaceOutline(directory: ReturnType<typeof chatDirectory>, fo
   }
   for (const key of traversal.reverse()) {
     const item = items.get(key) ?? workspaceItems.get(key)!;
-    const current = {status: item.status, unread: item.unread, pinned: item.pinned, time: meaningfulTime(item.time, item.created)};
+    const placement = placements?.get(key);
+    const liveTime = meaningfulTime(item.time, item.created);
+    const current = {status: placement?.status ?? item.status, unread: item.unread, pinned: item.pinned,
+      time: placement ? placement.time : liveTime};
     for (const child of tree.get(key) ?? []) {
       const value = aggregates.get(child.key)!;
       if (priority.indexOf(value.status) > priority.indexOf(current.status)) current.status = value.status;

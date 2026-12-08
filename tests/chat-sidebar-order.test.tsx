@@ -94,6 +94,7 @@ it("keeps one assistant docked after the chat list through loading, searches, pi
   const press=async(label:string)=>act(async()=>ui.root.findByProps({accessibilityLabel:label}).props.onPress());
   try {
     await act(async()=>{ui=create(render());});check();
+    expect(rows()).toEqual([]); // A cold preference load must not paint a temporary Activity ordering.
     expect(ui.root.findAll(node=>node.props.accessibilityRole === "tab").map(node=>node.props.accessibilityLabel)).toEqual(["All","Pinned","Attention","Unread","Working now","Failed today"]);
     const strip=ui.root.findByProps({testID:"chat-folder-strip"});
     expect(strip.props.horizontal).toBe(true);
@@ -137,4 +138,89 @@ it("includes a genuine failure received after the sidebar mounted without waitin
     await act(async()=>ui.update(render()));
     expect(ui.root.findAllByType("span").map(node=>node.children[0])).toEqual(["Alpha"]);
   }finally{state.agents=[];await act(async()=>ui.unmount());vi.useRealTimers();}
+});
+
+it("keeps read-time initialization and acknowledgment from moving workspace groups", async () => {
+  const original = state.workspaces, priorValues = state.values;
+  state.workspaces = original.map(workspace => ({ ...workspace, pinnedAt: "" }));
+  state.status = "ready";
+  state.values = {group:"Activity", avatars:{}, pinnedOrder:[]};
+  const agents = state.workspaces.map((ws,i) => ({
+    ref: {kind:"agent",id:"chat",key:JSON.stringify([ws.ref.hostId,"chat"]),hostId:ws.ref.hostId},
+    hostId:ws.ref.hostId, workspace:ws.ref, title:ws.name, provider:"codex", status:"idle",
+    attentionReason:"finished", lastActivityAt:`2026-12-0${i+1}T12:00:00Z`,
+  }));
+  state.agents = agents;
+  let ui!: ReactTestRenderer;
+  const render = () => <ChatList view={{...view,active:{agent:agents[0].ref,workspace:original[0].ref}}} openTree={()=>{}}/>;
+  const labels = () => ui.root.findAllByType("span").map(node => node.children[0]);
+  const group = (name:string) => ui.root.findAllByProps({accessibilityLabel:"Group "+name}).length > 0;
+  const refresh = async (change:Record<string,unknown>) => {
+    state.agents = [{...state.agents[0],...change},agents[1]];
+    await act(async()=>ui.update(render()));
+  };
+  try {
+    await act(async()=>{ui=create(render());});
+    expect(labels()).toEqual(["Beta","Alpha"]);
+    await refresh({status:"initializing",attentionReason:null,lastActivityAt:"2026-12-08T12:00:00Z"});
+    expect(group("Done")).toBe(true);
+    expect(group("Working")).toBe(false);
+    expect(group("Idle")).toBe(false);
+    expect(labels()).toEqual(["Beta","Alpha"]);
+    await refresh({status:"idle"});
+    expect(labels()).toEqual(["Beta","Alpha"]);
+    await refresh({status:"running"});
+    expect(group("Working")).toBe(true);
+    await refresh({status:"idle",attentionReason:"permission"});
+    expect(group("Attention")).toBe(true);
+    await refresh({attentionReason:null,backgroundWork:{count:1}});
+    expect(group("Working")).toBe(true);
+    await refresh({backgroundWork:{count:0},attentionReason:"finished"});
+    expect(labels()).toEqual(["Alpha","Beta"]);
+    state.values.group="Project";
+    await refresh({});
+    state.status="loading";
+    await refresh({});
+    expect(group("Done")).toBe(false);
+    state.status="ready";state.values.group="Activity";
+    await refresh({});
+    expect(group("Done")).toBe(true);
+  } finally {
+    state.workspaces=original; state.values=priorValues; state.agents=[]; state.status="ready";
+    if(ui) await act(async()=>ui.unmount());
+  }
+});
+
+it.each(["workspace", "agent"])("bridges a brief gap with a selected %s and clears a genuinely empty list", async selection => {
+  const original = state.workspaces;
+  state.status = "ready";
+  const workspace = original[0].ref;
+  const agent = {kind:"agent",id:"chat",hostId:workspace.hostId,key:JSON.stringify([workspace.hostId,"chat"])};
+  state.agents = [{ref:agent,workspace,hostId:workspace.hostId,title:"Alpha chat",status:"idle"}];
+  const selectedView = {...view, active:selection === "workspace" ? {workspace,agent:null} : {workspace:null,agent}};
+  let ui!:ReactTestRenderer;
+  const render = () => <ChatList view={selectedView} openTree={()=>{}}/>;
+  const titles = () => ui.root.findAllByType("span").map(node=>node.children[0]);
+  vi.useFakeTimers();
+  try {
+    await act(async()=>{ui=create(render());});
+    const before = titles();
+    expect(before).toHaveLength(2);
+    state.workspaces=[];
+    await act(async()=>ui.update(render()));
+    expect(titles()).toEqual(before);
+    await act(async()=>{vi.advanceTimersByTime(150);});
+    state.workspaces=original;
+    await act(async()=>ui.update(render()));
+    await act(async()=>{vi.advanceTimersByTime(350);});
+    expect(titles()).toEqual(before);
+    state.workspaces=[];
+    await act(async()=>ui.update(render()));
+    await act(async()=>{vi.advanceTimersByTime(350);});
+    expect(titles()).toEqual([]);
+  } finally {
+    if(ui) await act(async()=>ui.unmount());
+    state.workspaces=original; state.agents=[];
+    vi.useRealTimers();
+  }
 });

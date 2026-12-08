@@ -1,7 +1,13 @@
 import { useEffect, useState } from "react";
 
+type AgentWork = { status?: string; backgroundWork?: { count: number } };
+
+export function hasActiveWork(agent: AgentWork) {
+  return agent.status === "running" || (agent.backgroundWork?.count ?? 0) > 0;
+}
+
 export function smartFolderGroups(agent: { status?: string; lastActivityAt?: string; backgroundWork?: {count:number} }) {
-  return [...(agent.status === "running" || agent.status === "initializing" || (agent.backgroundWork?.count ?? 0)>0 ? ["working-now"] : []),
+  return [...(hasActiveWork(agent) ? ["working-now"] : []),
     ...(agent.status === "error" && agent.lastActivityAt ? ["failed-activity:"+agent.lastActivityAt] : [])];
 }
 
