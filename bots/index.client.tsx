@@ -27,7 +27,7 @@ export default function contribute(client: PluginClientContext, publishShelf?: (
   const { cache, ready, disconnect } = connectAssistantHost(client);
   let disposed = false;
   const reviews = installReviews(client, cache);
-  const header = typeof client.addSidebarHeaderItem === "function" && client.addSidebarHeaderItem({
+  const header = !publishShelf && typeof client.addSidebarHeaderItem === "function" && client.addSidebarHeaderItem({
     id: "paseo-bot", title: "Paseo bot", Component: function BotHeader(props) {
       const reviewScopes = reviews.useScopes() ?? undefined;
       return <QueryClientProvider client={cache}><UiMetrics compact={props.layout.compact}>
@@ -36,8 +36,7 @@ export default function contribute(client: PluginClientContext, publishShelf?: (
       </UiMetrics></QueryClientProvider>;
     },
   });
-  if (header) publishShelf?.(null);
-  if (publishShelf && !header) {
+  if (publishShelf) {
     void ready?.then(host => {
       if (!host || disposed) return;
       publishShelf(function BotsInChats({ theme, layout, openAgent }) {

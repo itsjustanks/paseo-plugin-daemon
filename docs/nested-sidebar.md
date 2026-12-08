@@ -11,7 +11,7 @@ paths never manufacture lineage. Background helpers stay hidden.
 Right-click or long-press a chat to **Rename chat**, or open the three-dot menu. **Rename workspace** edits
 the workspace title independently. Paseo saves these names on the owning host.
 
-**Paseo bot** opens your existing assistant conversation. The adjacent settings button opens its profile.
+**Here’s your bot** opens your existing assistant conversation. The adjacent settings button opens its profile.
 You can also choose **Open Paseo bot** in Command Center.
 
 Use **All**, **Attention**, **Pinned** or **Unread** to filter the list. Activity headings stick as you scroll.
