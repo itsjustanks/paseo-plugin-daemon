@@ -10,7 +10,7 @@ import { useHosts, useSettings } from "@getpaseo/plugin/client";
 import { ChatRow } from "./chat-row";
 import { applyChatAction, unreadField } from "./chat-sidebar-actions";
 import { ChatGroupingSheet } from "./chat-grouping";
-import { chatPreferences } from "../shared/chat-sidebar-preferences";
+import { chatPreferences, defaultSidebarDisplay } from "../shared/chat-sidebar-preferences";
 
 
 export function SidebarAction({ theme, label, icon, onPress, showLabel }: { theme: PluginTheme; label: string; icon: string; onPress(): void; showLabel?: boolean }) {
@@ -52,6 +52,7 @@ export function ChatList({ view, openTree, bots }: { view: ViewProps; openTree()
   const measurements = useRef<PinnedMeasurements>(new Map());
   const pinnedOrder = prefs.status === "ready" ? prefs.values.pinnedOrder ?? [] : [];
   const group = prefs.status === "ready" ? prefs.values.group : "Activity";
+  const display = prefs.status === "ready" ? prefs.values.display ?? defaultSidebarDisplay : defaultSidebarDisplay;
   const avatars = prefs.status === "ready" ? prefs.values.avatars : {};
   async function saveAvatar(id: string, value: string) {
     if (prefs.status !== "ready" || prefs.saving) throw Error("Avatar settings are unavailable.");
@@ -64,7 +65,7 @@ export function ChatList({ view, openTree, bots }: { view: ViewProps; openTree()
   const directory = useMemo(() => chatDirectory(workspaces, agents), [workspaces, agents]);
   const activeAgent = view.active.agent?.key;
   const activeWorkspace = view.active.workspace?.key ?? directory.items.get(activeAgent ?? "")?.workspace.key;
-  const folder = selected;
+  const folder = display.showFolders ? selected : "all";
   const { entries, firstMatch, attention, pinnedRoots } = useMemo(() => workspaceOutline(directory, folder, query, group, expansions, folded, pinnedOrder),
     [directory, folder, query, group, expansions, folded, pinnedOrder]);
   async function reorder(source: string, target: string) {
@@ -117,14 +118,14 @@ export function ChatList({ view, openTree, bots }: { view: ViewProps; openTree()
     </View>
     {!!actionError && <Text accessibilityRole="alert" style={{color:colors.statusDanger}}>{actionError}</Text>}
     {groupPicker && <ChatGroupingSheet theme={theme} prefs={prefs} openTree={() => { pickGroup(false); openTree(); }} close={() => pickGroup(false)} />}
-    <View><ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: "center", gap: 5, paddingHorizontal: 8 }}>
+    {display.showFolders && <View><ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: "center", gap: 5, paddingHorizontal: 8 }}>
       {tabs.map(t => <Pressable key={t.id} accessibilityRole="tab" accessibilityState={{ selected: t.id === folder }} accessibilityLabel={t.name} onPress={() => select(t.id)}
         style={{ minHeight: 44, justifyContent: "center" }}><View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 11, paddingVertical: 4, borderRadius: 20, backgroundColor: t.id === folder ? colors.foreground : colors.surface1 }}>
         <Text style={{ fontSize: 13, fontWeight: "600", color: t.id === folder ? colors.surface0 : colors.foregroundMuted }}>{t.name}{t.id === "attention" && attention ? "  " + attention : ""}</Text>
       </View></Pressable>)}
-    </ScrollView></View>
+    </ScrollView></View>}
     {bots}
-    <FlatList accessibilityLabel="Chats" keyboardShouldPersistTaps="handled" data={entries} stickyHeaderIndices={stickyHeaders} removeClippedSubviews={false} keyExtractor={entry => entry.key}
+    <FlatList accessibilityLabel="Chats" keyboardShouldPersistTaps="handled" data={entries} stickyHeaderIndices={display.stickySections ? stickyHeaders : []} removeClippedSubviews={false} keyExtractor={entry => entry.key}
       ListEmptyComponent={<Text style={{ padding: 16, color: colors.foregroundMuted }}>{query.trim() ? "No matching chats." : folder === "attention" ? "You’re all caught up." : "No chats in this folder."}</Text>}
       renderItem={({ item: row }) => row.kind === "section" ? <View style={{flexDirection:"row",alignItems:"center",backgroundColor:colors.surface0}}><Pressable accessibilityRole="button" accessibilityLabel={"Group " + row.title}
         aria-expanded={!!query.trim() || !folded.has(row.key)}
@@ -133,7 +134,7 @@ export function ChatList({ view, openTree, bots }: { view: ViewProps; openTree()
         style={{ flex: 1, flexDirection: "row", gap: 8, alignItems: "center", minHeight: 48, paddingHorizontal: 12, backgroundColor: colors.surface0, borderBottomWidth: 1, borderColor: colors.border }}>
         {group === "Activity" && <Icon name={row.title === "Pinned" ? "Pin" : row.title === "Unread" ? "Mail" : row.title === "Done" ? "Check" : row.title === "Working" ? "Activity" : row.title === "Attention" ? "Bell" : "Circle"} size={14}
           color={row.title === "Attention" ? colors.statusWarning : row.title === "Working" ? colors.accent : colors.foregroundMuted} />}
-        <Text style={{ color: colors.foreground, fontSize: 13, lineHeight: 18, fontWeight: "600", flex: 1 }}>{row.title}</Text><Text style={{ color: colors.foregroundMuted }}>{row.count}</Text>
+        <Text style={{ color: colors.foreground, fontSize: 13, lineHeight: 18, fontWeight: "600", flex: 1 }}>{row.title}</Text>{display.showSectionCounts && <Text style={{ color: colors.foregroundMuted }}>{row.count}</Text>}
         <Icon name={!query.trim() && folded.has(row.key) ? "ChevronRight" : "ChevronDown"} size={15} color={colors.foregroundMuted} />
       </Pressable>
         {group === "Activity" && row.title === "Pinned" && <SidebarAction theme={theme}
@@ -141,7 +142,7 @@ export function ChatList({ view, openTree, bots }: { view: ViewProps; openTree()
           onPress={() => { setReordering(value => !value); fold(previous => { const next = new Set(previous); next.delete(row.key); return next; }); }} />}
       </View> :
         (() => {
-          const content = <ChatRow row={row} view={view} avatars={avatars} saveAvatar={saveAvatar} editing={editing === row.key} edit={open => edit(open ? row.key : null)} toggle={() => expand(previous => new Map(previous).set(row.key, !row.open))} />;
+          const content = <ChatRow display={display} row={row} view={view} avatars={avatars} saveAvatar={saveAvatar} editing={editing === row.key} edit={open => edit(open ? row.key : null)} toggle={() => expand(previous => new Map(previous).set(row.key, !row.open))} />;
           return reordering && group === "Activity" && row.depth === 0 && pinnedRoots.includes(row.key)
             ? <PinnedReorder id={row.key} label={row.item.title} order={pinnedRoots} theme={theme} disabled={prefs.status !== "ready" || prefs.saving || !!query.trim() || (folder !== "all" && folder !== "pinned")}
                 measurements={measurements.current} move={(source,target) => { void reorder(source,target); }}>{content}</PinnedReorder>

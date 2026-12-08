@@ -7,7 +7,8 @@ import * as HostUI from "@getpaseo/plugin/client/ui";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { applyChatAction, renameWorkspace, horizontalSwipe, type ChatAction } from "./chat-sidebar-actions";
 import type { ChatRowData, WorkspaceRowData } from "./chat-sidebar-model";
-import { validAvatar } from "../shared/chat-sidebar-preferences";
+import { ChatDisplayDetails, sidebarRowDetails, sidebarRowHeight } from "./chat-display";
+import { defaultSidebarDisplay, type SidebarDisplay, validAvatar } from "../shared/chat-sidebar-preferences";
 import type { ViewProps } from "./sidebar-sdk";
 import { Sheet } from "./feedback";
 import { ChatContextMenu, type FocusTarget, type MenuAnchor, type MenuAction } from "./chat-context-menu";
@@ -49,9 +50,9 @@ function Avatar({ value, size, initial, background }: { value?: string; size: nu
 }
 
 type Props = { row: ChatRowData | WorkspaceRowData; view: ViewProps; toggle(): void; editing: boolean; edit(open: boolean): void;
-  avatars: Record<string, string>; saveAvatar(id: string, value: string): Promise<void> };
+  display?: SidebarDisplay; avatars: Record<string, string>; saveAvatar(id: string, value: string): Promise<void> };
 
-export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar }: Props) {
+export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar, display = defaultSidebarDisplay }: Props) {
   const { item, open, count } = row, { colors } = view.theme;
   const workspace = row.kind === "workspace";
   const hostSupportsProvider = useProviderNavigation(item.workspace.hostId);
@@ -119,7 +120,7 @@ export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar 
     view.navigation.openAgent(item.ref);
     if (item.unread) void run(() => applyChatAction(item, "read"), () => {});
   };
-  const caption = [item.project.name, item.branch, item.workspace.hostId].filter(Boolean).join(" · ");
+  const caption = sidebarRowDetails(item, display, workspace);
   function avatarEditor(which: "project" | "workspace") {
     setDraft(avatars[which === "project" ? projectKey : workspaceKey] || ""); setPanel(which); setError("");
   }
@@ -138,26 +139,28 @@ export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar 
     {label:"Archive workspace",icon:"Archive",danger:true,divider:true,run:() => setPanel("archive")},
   ].map(action => ({...action,disabled:pending}));
   const workspaceCaption = workspace ? [row.chatCount + (row.chatCount === 1 ? " chat" : " chats"),
-    ...(row.workspaceCount ? [row.workspaceCount + " workspaces"] : []), depth ? "Child workspace" : item.project.name, item.workspace.hostId].join(" · ") : role;
+    ...(row.workspaceCount ? [row.workspaceCount + " workspaces"] : []), depth ? "Child workspace" : "", caption].filter(Boolean).join(" · ") : [role, caption].filter(Boolean).join(" · ");
   return <View style={{ minWidth: 0, marginHorizontal: 4, marginTop: workspace && !depth ? 8 : 0, marginLeft: 4 + chatIndent(depth), borderLeftWidth: depth ? 1 : 0, borderLeftColor: colors.border }}>
     <View {...swipe.panHandlers} {...(Platform.OS === "web" ? { onMouseEnter: () => hover(true), onMouseLeave: () => hover(false), onContextMenu: (event: { preventDefault(): void; clientX: number; clientY: number }) => { event.preventDefault(); toggleActions(true,{x:event.clientX,y:event.clientY},main.current); } } : {})} style={{ flexDirection: "row", alignItems: "center", paddingLeft: 8, borderRadius: 9, backgroundColor: active || editing ? colors.surface2 : hovered || focused ? colors.surface1 : "transparent" }}>
-      {workspace && <Avatar value={avatars[workspaceKey] || avatars[projectKey]} size={depth ? 28 : 32} initial={Array.from(item.project.name.trim())[0]?.toLocaleUpperCase()} background={avatarColor(projectKey)} />}
+      {workspace && display.showAvatar && <Avatar value={avatars[workspaceKey] || avatars[projectKey]} size={depth ? 28 : 32} initial={Array.from(item.project.name.trim())[0]?.toLocaleUpperCase()} background={avatarColor(projectKey)} />}
       <Pressable ref={node => {main.current = node;}} {...(Platform.OS === "web" ? {onKeyDown:(e:Parameters<typeof contextKey>[0]) => contextKey(e,main.current)} : {})} accessibilityRole="button" accessibilityState={{ selected: active }} {...(Platform.OS === "web" ? {"aria-current":active ? "page" as const : undefined} : {})} accessibilityLabel={[targetLabel, ...(workspace ? [] : [role]), status, caption, ...(unread ? ["Unread"] : [])].join(", ")}
         onFocus={() => focus(true)} onBlur={() => focus(false)} onPress={openChat} onLongPress={event => toggleActions(true,{x:event.nativeEvent.pageX,y:event.nativeEvent.pageY},main.current)} style={({ pressed }) => ({ flex: 1, minWidth: 0, paddingHorizontal: 8, paddingVertical: 6,
-          minHeight: compact ? 44 : 52, flexDirection: compact ? "row" : "column",
+          minHeight: sidebarRowHeight(display, compact), flexDirection: compact ? "row" : "column",
           alignItems: compact ? "center" : "stretch", justifyContent: "center", gap: compact ? 6 : 4, opacity: pressed ? 0.78 : 1 })}>
         <Text numberOfLines={1} ellipsizeMode="tail" style={{ flex: compact ? 1 : undefined, minWidth: 0, fontSize: !depth && (workspace || row.kind === "chat" && row.primary) ? 14 : 13, lineHeight: 20, fontWeight: workspace || row.kind === "chat" && row.primary || unread ? "600" : "500", color: colors.foreground }}>{title}</Text>
-        {compact ? <>
+        {compact ? <View style={{flexDirection: "row", alignItems: "center", gap: 6, maxWidth: "55%", flexShrink: 1, minWidth: 0}}>
+          <ChatDisplayDetails text={caption} theme={view.theme} />
+          {display.showTime && !!item.time && <Text numberOfLines={1} style={{fontSize: 11, color: colors.foregroundMuted}}>{activityTime(item.time)}</Text>}
           {row.kind === "chat" && row.primary && <Text numberOfLines={1} style={{fontSize: 11, color: colors.foregroundMuted}}>Primary</Text>}
           {unread && <Icon name="Mail" size={12} color={colors.accent} />}
           {status !== "Idle" && <Text numberOfLines={1} style={{maxWidth: "35%", fontSize: 11, color: statusColor}}>{status}</Text>}
-        </> : <View style={{flexDirection: "row", alignItems: "center", gap: 4}}>
+        </View> : <View style={{flexDirection: "row", alignItems: "center", gap: 4}}>
           {item.pinned && workspace && <Icon name="Pin" size={12} color={colors.foregroundMuted} />}
           {unread && <View accessibilityLabel="Unread" style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.accent }} />}
           <Text numberOfLines={1} ellipsizeMode="tail" style={{ flexShrink: 1, fontSize: depth ? 11 : 12, lineHeight: 17, color: colors.foregroundMuted }}>
             {workspaceCaption} · <Text style={{ color: statusColor }}>{status}</Text>
           </Text>
-          {!!item.time && <Text numberOfLines={1} style={{ flexShrink: 0, fontSize: 11, color: colors.foregroundMuted }}>{activityTime(item.time)}</Text>}
+          {display.showTime && !!item.time && <Text numberOfLines={1} style={{ flexShrink: 0, fontSize: 11, color: colors.foregroundMuted }}>{activityTime(item.time)}</Text>}
         </View>}
       </Pressable>
       {count > 0 || providerBranch ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open}
