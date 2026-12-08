@@ -20,6 +20,7 @@ function ChatMentions({client,theme,isActive}:Props & {client:Client;isActive:()
   const composer=hooks.useComposer!(), [focused]=hooks.useComposers!({focused:true});
   const search=sdk.useRpc(chatMentionSearch), resolve=sdk.useRpc(chatMentionResolve);
   const [picker,setPicker]=useState<Picker|null>(null),[rows,setRows]=useState<Row[]>([]),[loading,setLoading]=useState(false),[error,setError]=useState("");
+  const [incomplete,setIncomplete]=useState(false);
   const [message,setMessage]=useState("");
   const latest=useRef(composer), current=useRef(picker), alive=useRef(true), busy=useRef(false), dismissed=useRef<string|null>(null), request=useRef(0);
   latest.current=composer;current.current=picker;
@@ -37,12 +38,15 @@ function ChatMentions({client,theme,isActive}:Props & {client:Client;isActive:()
   },[composer,focused]);
   useEffect(()=>{
     const ticket=++request.current;
-    setRows([]);setError("");
+    setRows([]);setIncomplete(false);setError("");
     if(!picker){setLoading(false);return;}
     setLoading(true);
     const timer=setTimeout(()=>{
       void search({query:picker.query}).then(result=>{
-        if(alive.current&&ticket===request.current&&read()===picker.origin)setRows(result.items);
+        if(alive.current&&ticket===request.current&&read()===picker.origin){
+          setRows(result.items);
+          setIncomplete("incomplete" in result && result.incomplete === true);
+        }
       }).catch(()=>{if(alive.current&&ticket===request.current)setError("Couldn’t search chats. Close and try again.");})
         .finally(()=>{if(alive.current&&ticket===request.current)setLoading(false);});
     },180);
@@ -69,6 +73,9 @@ function ChatMentions({client,theme,isActive}:Props & {client:Client;isActive:()
     {loading&&<Text accessibilityLiveRegion="polite" style={{...TYPE.secondary,color:theme.colors.foregroundMuted}}>Searching chats…</Text>}
     {!!error&&<Text accessibilityRole="alert" style={{...TYPE.secondary,color:theme.colors.statusDanger}}>{error}</Text>}
     {!loading&&!error&&!rows.length&&<Text style={{...TYPE.secondary,color:theme.colors.foregroundMuted}}>No matching chats.</Text>}
+    {incomplete && !loading && !error && <Text style={{...TYPE.secondary,color:theme.colors.foregroundMuted}}>
+      Search shows recent chats. Enter the exact chat ID to find an older chat.
+    </Text>}
     <ScrollView keyboardShouldPersistTaps="handled" style={{maxHeight:240}}>
       {rows.map(row=><Pressable key={row.id} accessibilityRole="button" accessibilityLabel={`Attach chat: ${row.title}`} onPress={()=>void choose(row,picker)} {...{onKeyDown:(event:any)=>{if(event.key===" "){event.preventDefault();void choose(row,picker);}if(event.key==="Escape"){event.preventDefault();close();}}}} style={({pressed})=>({minHeight:44,padding:SPACE.sm,backgroundColor:pressed?theme.colors.surface2:"transparent"})}>
         <Text style={{...TYPE.body,color:theme.colors.foreground}}>{row.title}</Text>{row.workspace&&<Text style={{...TYPE.secondary,color:theme.colors.foregroundMuted}}>{row.workspace}</Text>}
