@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { FlatList, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { Icon } from "@getpaseo/plugin/client/react-native";
-import { chatDirectory, chatStatus, workspaceOutline, movePinned, persistPinnedOrder } from "./chat-sidebar-model";
+import { chatDirectory, chatPlacements, chatStatus, workspaceOutline, movePinned, persistPinnedOrder } from "./chat-sidebar-model";
 import { PinnedReorder, type PinnedMeasurements } from "./pinned-reorder";
 import { rowKey } from "./sidebar-hierarchy";
 import { sidebarSdk, type ViewProps } from "./sidebar-sdk";
@@ -47,6 +47,38 @@ export const sidebarListStyle = {
   ...(Platform.OS === "web" ? { overscrollBehaviorY: "contain" as const } : {}),
 };
 
+// This sidebar instance belongs to one plugin installation. A settings refetch
+// can temporarily report loading; keep its last rendered layout until it resolves.
+function useDisplayValues<T>(settings: { status: "ready"; values: T } | { status: "loading" | "invalid" | "error" }) {
+  const previous = useRef<T | undefined>(undefined);
+  const values = settings.status === "ready" ? settings.values : settings.status === "loading" ? previous.current : undefined;
+  useLayoutEffect(() => { previous.current = values; }, [values]);
+  return values;
+}
+
+type Directory = ReturnType<typeof chatDirectory>;
+
+// The SDK publishes collections separately and has no loading flag. Bridge only
+// a completely empty snapshot for a still-connected, previously visible selection.
+function useNavigationDirectory(current: Directory, activeWorkspace: string | undefined, hosts: ReturnType<typeof useHosts>) {
+  const scope = JSON.stringify(hosts.map(host => [host.serverId, host.status]).sort(([a], [b]) => a.localeCompare(b)));
+  const previous = useRef<{ scope: string; directory: Directory } | null>(null);
+  const [, redraw] = useState(0);
+  const cached = previous.current;
+  const active = activeWorkspace && cached?.directory.workspaceItems.get("workspace:" + activeWorkspace);
+  const bridge = !!active && !current.workspaceItems.size && !current.items.size && cached?.scope === scope
+    && hosts.some(host => host.serverId === active.workspace.hostId && host.status === "online");
+  useLayoutEffect(() => {
+    if (!bridge) previous.current = { scope, directory: current };
+  }, [current, scope, bridge]);
+  useEffect(() => {
+    if (!bridge) return;
+    const timer = setTimeout(() => { previous.current = null; redraw(value => value + 1); }, 300);
+    return () => clearTimeout(timer);
+  }, [bridge, scope]);
+  return bridge && cached ? cached.directory : current;
+}
+
 export function ChatList({ view, openTree }: { view: ViewProps; openTree(): void }) {
   const { theme } = view, { colors } = theme;
   const [query, setQuery] = useState(""), [selected, select] = useState("all");
@@ -61,10 +93,12 @@ export function ChatList({ view, openTree }: { view: ViewProps; openTree(): void
   const [folded, fold] = useState<ReadonlySet<string>>(() => new Set());
   const reorderInFlight = useRef(false);
   const measurements = useRef<PinnedMeasurements>(new Map());
-  const pinnedOrder = prefs.status === "ready" ? prefs.values.pinnedOrder ?? [] : [];
-  const group = prefs.status === "ready" ? prefs.values.group : "Activity";
-  const display = prefs.status === "ready" ? prefs.values.display ?? defaultSidebarDisplay : defaultSidebarDisplay;
-  const avatars = prefs.status === "ready" ? prefs.values.avatars : {};
+  const layoutValues = useDisplayValues(prefs);
+  const folderValues = useDisplayValues(folders);
+  const pinnedOrder = layoutValues?.pinnedOrder ?? [];
+  const group = layoutValues?.group ?? "Activity";
+  const display = layoutValues?.display ?? defaultSidebarDisplay;
+  const avatars = layoutValues?.avatars ?? {};
   async function saveAvatar(id: string, value: string) {
     if (prefs.status !== "ready" || prefs.saving) throw Error("Avatar settings are unavailable.");
     const next = { ...avatars };
@@ -73,15 +107,19 @@ export function ChatList({ view, openTree }: { view: ViewProps; openTree(): void
   }
   const [actionError, reportError] = useState("");
   const [searchFocused, focusSearch] = useState(false);
-  const directory = useMemo(() => chatDirectory(workspaces, agents, hosts), [workspaces, agents, hosts]);
+  const snapshot = useMemo(() => chatDirectory(workspaces, agents, hosts), [workspaces, agents, hosts]);
+  const directory = useNavigationDirectory(snapshot, view.active.workspace?.key, hosts);
+  const committedPlacements = useRef<ReturnType<typeof chatPlacements>>(new Map());
+  const placements = useMemo(() => chatPlacements(directory.items, committedPlacements.current), [directory]);
+  useLayoutEffect(() => { committedPlacements.current = placements; }, [placements]);
   const activeAgent = view.active.agent?.key;
   const activeWorkspace = view.active.workspace?.key ?? directory.items.get(activeAgent ?? "")?.workspace.key;
   const folder = display.showFolders ? selected : "all";
-  const customFolder = folders.status === "ready" ? folders.values.folders?.find(f => f.id === folderId) : undefined;
+  const customFolder = folderValues?.folders?.find(f => f.id === folderId);
   const visibleDirectory = useMemo(() => folderDirectory(directory, customFolder), [directory, customFolder]);
   const now = useFolderClock();
-  const { entries, firstMatch, attention, pinnedRoots } = useMemo(() => workspaceOutline(visibleDirectory, folder, query, group, expansions, folded, pinnedOrder, Date.now()),
-    [visibleDirectory, folder, query, group, expansions, folded, pinnedOrder, now]);
+  const { entries, firstMatch, attention, pinnedRoots } = useMemo(() => workspaceOutline(visibleDirectory, folder, query, group, expansions, folded, pinnedOrder, Date.now(), placements),
+    [visibleDirectory, folder, query, group, expansions, folded, pinnedOrder, now, placements]);
   async function reorder(source: string, target: string) {
     if (prefs.status !== "ready" || prefs.saving || reorderInFlight.current || customFolder) return;
     const next = movePinned(pinnedRoots, source, target);
@@ -93,7 +131,7 @@ export function ChatList({ view, openTree }: { view: ViewProps; openTree(): void
     } catch { reportError("Couldn’t save pinned order. Reload preferences and try again."); }
     finally { reorderInFlight.current = false; }
   }
-  const tabs = [{ id: "all", name: "All" }, { id: "pinned", name: "Pinned" }, { id: "attention", name: "Attention" }, { id: "unread", name: "Unread" }, {id:"working-now",name:"Working now"}, {id:"failed-today",name:"Failed today"}, ...(folders.status === "ready" ? (folders.values.folders ?? []).map(f=>({id:"folder:"+f.id,name:f.name})) : [])];
+  const tabs = [{ id: "all", name: "All" }, { id: "pinned", name: "Pinned" }, { id: "attention", name: "Attention" }, { id: "unread", name: "Unread" }, {id:"working-now",name:"Working now"}, {id:"failed-today",name:"Failed today"}, ...(folderValues?.folders ?? []).map(f=>({id:"folder:"+f.id,name:f.name}))];
   function chooseTab(id: string) {
     if(id.startsWith("folder:")){selectFolder(id.slice(7));select("all");}
     else {selectFolder("");select(id);}
