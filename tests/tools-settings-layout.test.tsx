@@ -1,0 +1,24 @@
+import React from "react";
+import {act,create,type ReactTestRenderer} from "react-test-renderer";
+import {expect,it,vi} from "vitest";
+vi.mock("react-native",()=>({View:"View",Text:"Text",ScrollView:"ScrollView"}));
+vi.mock("@getpaseo/plugin/client",()=>({useRpc:()=>vi.fn()}));
+vi.mock("@getpaseo/plugin/client/ui",()=>({SettingsCard:({children}:any)=><div>{children}</div>,SettingsSection:({children}:any)=><section>{children}</section>}));
+vi.mock("../client/agent-controls",()=>({AgentControlsSettings:"AgentControls"}));
+vi.mock("../client/composer-predictions-settings",()=>({ComposerPredictionsSettings:"Predictions"}));
+vi.mock("../client/connectors/settings",()=>({HealthSettingsScreen:"Health",InjectionSettingsScreen:"Injection"}));
+vi.mock("../client/memories/settings",()=>({MemoriesSettingsScreen:"Memories"}));
+vi.mock("../client/settings",()=>({HostsSettings:"HostSettings"}));
+vi.mock("../client/project-row",()=>({ProjectRow:"Row"}));
+vi.mock("../client/page-heading",()=>({PageHeading:"Heading"}));
+vi.mock("../client/kit",()=>({SPACE:{md:16,section:24,row:12},Button:"Button"}));
+import {ToolsSettings} from "../client/tools-settings";
+it.each([true,false])("owns one page gutter and one card inset; actions and nested routes stay intact (compact=%s)",async compact=>{
+ const go=vi.fn();const props={theme:{colors:{}},host:{id:"fixture",label:"Fixture"},layout:{compact},go} as any;let view!:ReactTestRenderer;
+ await act(async()=>{view=create(<ToolsSettings {...props} selected={null}/>);});
+ const lists=view.root.findAllByProps({testID:"settings-navigation-list"});expect(lists).toHaveLength(3);for(const list of lists)expect(list.props.style.paddingHorizontal).toBe(12);
+ const root=view.root.findAllByType("View" as any).find(n=>n.props.style?.maxWidth);expect(root?.props.style.paddingHorizontal).toBe(compact?16:24);
+ const rows=view.root.findAllByType("Row" as any);expect(rows.length).toBe(13);rows[0].props.press();expect(go).toHaveBeenCalledWith("settings","composer-predictions");
+ await act(async()=>view.update(<ToolsSettings {...props} selected="host-workspace"/>));expect(view.root.findAllByProps({testID:"settings-navigation-list"})).toHaveLength(0);expect(view.root.findByType("HostSettings" as any).props.category).toBe("workspace");expect(view.root.findAllByType("View" as any).filter(n=>n.props.style?.maxWidth)).toHaveLength(1);
+ await act(async()=>view.unmount());
+});

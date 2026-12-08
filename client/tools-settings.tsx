@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRpc, type PluginSurfaceProps } from "@getpaseo/plugin/client";
 import { SettingsCard, SettingsSection } from "@getpaseo/plugin/client/ui";
-import { ScrollView, Text } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 import { botOwnership } from "../shared/bot-ownership";
 import { SETTINGS_ROUTES, isSettingsRoute, type SettingsRoute } from "../shared/settings-routes";
 import type { Fold, TabId } from "../shared/tabs";
@@ -53,13 +53,13 @@ export function ToolsSettings({ selected, go, ...props }: Props) {
       colors={{ fg: theme.colors.foreground, muted: theme.colors.foregroundMuted, border: theme.colors.border }}
       caption={props.host.label} action={route && <Button theme={theme} label="All settings" icon="ArrowLeft" onPress={() => go("settings")} />} />
     <ScrollView key={route ?? "index"} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: SPACE.md, paddingBottom: SPACE.section }}>
-      {!route && sections.map(section => <SettingsSection key={section.label} title={section.label}><SettingsCard>
+      {!route && sections.map(section => <SettingsSection key={section.label} title={section.label}><SettingsCard><View testID="settings-navigation-list" style={{ paddingHorizontal: SPACE.row }}>
         {section.routes.map(id => <ProjectRow key={id} title={SETTINGS_ROUTES[id]} icon={settingIcons[id]} theme={theme} press={() => go("settings", id)} />)}
         {section.label === "Knowledge and connections" && <>
           <ProjectRow title="Agent instructions" icon="NotebookPen" theme={theme} press={() => go("instructions")} />
           <ProjectRow title="ZeroSub provider accounts" icon="Users" theme={theme} press={() => go("zerosub")} />
         </>}
-      </SettingsCard></SettingsSection>)}
+      </View></SettingsCard></SettingsSection>)}
       {hostEditor && <HostsSettings {...props} category={hostEditor} openModal={() => go("connections", "sandboxes")} />}
       {route === "agent-controls" && <AgentControlsSettings {...props} />}
       {route === "composer-predictions" && <ComposerPredictionsSettings {...props} />}

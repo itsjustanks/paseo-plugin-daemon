@@ -633,12 +633,16 @@ Other plugins can read this host's health without depending on the plugin’s in
 Both carry the status, plain issue sentences, memory and heavy-job figures and watched services; never
 paths, commands, URLs or tokens.
 
-### Environment catalogue
+### Secrets
 
-On a paired host, open **Tools → Env Catalog** to find, open, add or edit a
+On a paired host, open **Secrets** to find, open, add or edit a
 credential. Secret fields start masked. Select the host that owns the vault from any paired device. The
 vault supports API secrets, SSH keys, FTP accounts and site logins. A guest link only exposes the guest
 page.
+
+Enable **Secrets → Manage access** to make credential names searchable in new Claude, Codex and
+OpenCode chats on this host. Review each named field request in **Secrets → Review requests**.
+The originating chat can collect the approved value once. See the [owner and agent guide](docs/vault/access.md).
 
 Tools encrypts each record with AES-256-GCM. Back up the encrypted database in
 `$PASEO_HOME/plugin-data/daemon-link/vault` and its separate key in `~/.paseo-tools/vault-keys` using
@@ -688,7 +692,7 @@ framework handling, pressure thresholds, and known limitations.
 
 ## Paseo compatibility
 
-Superpowers 0.24.10 requires Paseo **0.11.1 or newer**. Both entries compile and register with the real
+Superpowers 0.25.0 requires Paseo **0.11.1 or newer**. Both entries compile and register with the real
 0.11.1 and 0.11.2 SDK/compiler under Node 22.23.2. There is no upper version bound. This release does
 not claim Paseo 0.9 compatibility. Existing core Node engine metadata remains `>=20.19.4`; the new
 browser bridge/bootstrap was exercised on Node 22.23.2. Its supervisor, MCP server and CLI wrapper

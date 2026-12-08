@@ -1,12 +1,13 @@
 import { useRpc } from "@getpaseo/plugin/client";
 import { useQuery } from "@tanstack/react-query";
-import React, { useRef, useState } from "react";
+import React, { useRef, useState, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import { envCatalogue, issueCredential } from "../../shared/env-catalog";
 import { kinds, type Credential, type Kind } from "../../shared/vault-record";
 import type { VaultRequest } from "../../shared/vault-access";
 import { Button, Field, useTokens } from "./ui";
 import { SPACE, TYPE } from "../design";
+import { PageHeading } from "../page-heading";
 import { Sheet } from "../feedback";
 import { tabActivation } from "../tab-activation";
 import * as HostRN from "@getpaseo/plugin/client/react-native";
@@ -16,11 +17,11 @@ const hostModal = (HostRN as unknown as { Modal?: unknown }).Modal;
 const hasNativeModal = typeof hostModal === "function" || (typeof hostModal === "object" && hostModal !== null);
 const kindLabel: Record<Kind, string> = { secret: "API key", ssh: "SSH", ftp: "FTP / SFTP", login: "Login" };
 
-type Props = { hostId: string; hostLabel?: string; showHeading?: boolean; request?: VaultRequest };
+type Props = { agentAccess?: ReactNode; hostId: string; hostLabel?: string; showHeading?: boolean; request?: VaultRequest };
 export function EnvCatalogue(props: Props) {
   return <HostCatalogue key={JSON.stringify([props.hostId, props.request?.name, props.request?.kind, props.request?.purpose])} {...props} />;
 }
-function HostCatalogue({ hostId, hostLabel, showHeading = false, request }: Props) {
+function HostCatalogue({ agentAccess, hostId, hostLabel, showHeading = false, request }: Props) {
   const t = useTokens(), read = useRpc(envCatalogue), issue = useRpc(issueCredential);
   const [query, setQuery] = useState(""), [kind, setKind] = useState<Kind | "all">("all"), [limit, setLimit] = useState(20);
   const openingRef = useRef(false);
@@ -41,16 +42,14 @@ function HostCatalogue({ hostId, hostLabel, showHeading = false, request }: Prop
   }
   const available = list.data?.available === true;
   return <View onLayout={event => setWidth(event.nativeEvent.layout.width)} style={{ gap: SPACE.card }}>
-    <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: SPACE.md, flexWrap: "wrap" }}>
-      <View style={{ flex: 1, minWidth: 180, gap: SPACE.sm }}>
-        {showHeading && <View style={{ flexDirection: "row", gap: SPACE.sm, alignItems: "center" }}>
-          <Text accessibilityRole="header" style={{ ...t.text.heading, fontSize: TYPE.figure.fontSize }}>Env Catalog</Text>
-          {available && <Text style={{ ...t.text.caption, backgroundColor: t.color.surface2, paddingHorizontal: SPACE.sm, paddingVertical: SPACE.xs, borderRadius: 20 }}>{list.data?.entries.length}</Text>}
-        </View>}
-        <Text style={t.text.caption}>{hostLabel ? `Owner: ${hostLabel} · ` : ""}Encrypted credentials on this host.</Text>
-      </View>
-      <Button label="Add credential" variant="primary" disabled={!available} onPress={() => setEntry(blank("secret"))} />
-    </View>
+    {showHeading ? <PageHeading title="Secrets" compact={t.compact}
+      colors={{ fg: t.color.fg, muted: t.color.muted, border: t.color.border }}
+      caption={[hostLabel, available && list.data ? `${list.data.entries.length} ${list.data.entries.length === 1 ? "credential" : "credentials"}` : undefined].filter(Boolean).join(" · ")}
+      action={<Button label="Add credential" variant="primary" disabled={!available} onPress={() => setEntry(blank("secret"))} />} /> :
+      <View style={{ alignItems: "flex-start" }}>
+        <Button label="Add credential" variant="primary" disabled={!available} onPress={() => setEntry(blank("secret"))} />
+      </View>}
+    {agentAccess}
     <View style={{ gap: SPACE.sm }}>
       <Field fullWidth label="Search credentials" value={query} onChangeText={value => { setQuery(value); setLimit(20); }} placeholder="Search by name or type…" />
       <View accessibilityRole="tablist" style={{ flexDirection: "row", flexWrap: "wrap", gap: SPACE.sm }}>

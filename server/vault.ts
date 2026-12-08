@@ -4,7 +4,7 @@ import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { isDeepStrictEqual } from "node:util";
-import { checkedRecord, type Credential } from "../shared/vault-record";
+import { accessFields, checkedRecord, type Credential } from "../shared/vault-record";
 import { redactSecrets } from "../shared/redaction";
 import { paseoHome } from "./memories/env";
 
@@ -108,6 +108,11 @@ export class Vault {
       return { name, kind };
     }).sort((a,b) => a.name.localeCompare(b.name));
   }
+  /** Opaque ciphertext identity; does not decode any credential fields. */
+  ciphertextRevision(name: string) {
+    const row = this.db.prepare("SELECT box FROM credentials WHERE id=?").get(this.id(name));
+    return row ? createHash("sha256").update(row.box as Uint8Array).digest("hex") : null;
+  }
   revision(name: string) { return this.lookup(name)?.updatedAt ?? null; }
   remove(name: string, revision: string | null) {
     this.transaction(() => {
@@ -116,10 +121,18 @@ export class Vault {
       this.audit("remove", name);
     });
   }
-  issue(name: string, purpose?: string) {
+  issue(name: string, purpose?: string, expectedCiphertextRevision?: string, requestedField?: string) {
     return this.transaction(() => {
+      if (expectedCiphertextRevision !== undefined && this.ciphertextRevision(name) !== expectedCiphertextRevision)
+        throw Error("Credential changed before issuance.");
       const record = this.lookup(name);
       if (!record) throw Error("Credential unavailable.");
+      if (requestedField !== undefined) {
+        const value = requestedField === "value" ? record.value : record.access?.[requestedField];
+        if (!accessFields[record.kind].includes(requestedField) || (typeof value !== "string" && typeof value !== "number")
+          || (typeof value === "string" && Buffer.byteLength(value, "utf8") > 65536))
+          throw Error("Credential field unavailable.");
+      }
       let safePurpose = purpose ? redactSecrets(purpose.trim()).slice(0, 240) : null;
       // Also remove this record's known secrets, regardless of their token shape.
       for (const value of [record.value, ...["password", "privateKey", "passphrase"].map(key => record.access?.[key])])

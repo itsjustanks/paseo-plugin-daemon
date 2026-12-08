@@ -108,8 +108,7 @@ export function errorText(error: unknown, fallback = "Something went wrong. Try 
  * setString answered false (the browser refused). Redacted first.
  */
 export async function copyToClipboard(text: string, options: { verbatim?: boolean } = {}): Promise<boolean> {
-  // `verbatim` is for one thing only: a pairing code the person just created and pressed "Copy code" for.
-  // Carrying it to the other computer is the point, and it's on screen beside the button anyway.
+  // Use verbatim for an explicit copy action on an already displayed identifier or path.
   const safe = options.verbatim ? text : redactSecrets(text);
   try {
     if (typeof host.copyText === "function") { await host.copyText(safe); return true; }

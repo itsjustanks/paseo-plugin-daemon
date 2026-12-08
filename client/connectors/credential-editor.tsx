@@ -7,6 +7,9 @@ import { accessFields, kinds, type Credential, type Kind } from "../../shared/va
 import { Button, Field, useTokens } from "./ui";
 
 const labels: Record<string,string> = { privateKey: "Private key", passphrase: "Key passphrase", fingerprint: "Host fingerprint", root: "Remote directory", url: "Site URL", value: "Secret value" };
+export function credentialFieldLabel(field: string) {
+  return labels[field] ?? field.charAt(0).toUpperCase() + field.slice(1);
+}
 const sensitive = new Set(["value", "privateKey", "passphrase", "password"]);
 export const blank = (kind: Kind): Credential => ({ name: "", kind, value: kind === "secret" ? "" : null,
   access: kind === "secret" ? null : kind === "ssh" ? {port:22} : kind === "ftp" ? {protocol:"ftps", port:21} : {},
@@ -48,7 +51,7 @@ export function CredentialEditor({ initial, done, hostId, requestedName, onBusyC
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: t.space.xs }}>{kinds.map(kind => <Button key={kind} label={kind} variant={item.kind === kind ? "primary" : "secondary"} onPress={() => { setShow(false); setItem({...blank(kind), name:item.name}); }} />)}</View>
     </>}
     {accessFields[item.kind].map(key => {
-      const label = labels[key] ?? key[0].toUpperCase() + key.slice(1);
+      const label = credentialFieldLabel(key);
       return <View key={key} style={{ gap: t.space.xs }}>
         <Text style={t.text.label}>{label}</Text>
         <TextInput accessibilityLabel={label} value={String(key === "value" ? item.value ?? "" : item.access?.[key] ?? "")}

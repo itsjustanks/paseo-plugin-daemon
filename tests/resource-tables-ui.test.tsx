@@ -216,7 +216,7 @@ describe("readable host navigation", () => {
     expect(text(renderer.toJSON())).toContain("Could not read projects.");
     expect(buttons(renderer, "Copy a project")).toHaveLength(1);
     for (const [label, id] of [["Host", "host"], ["Processes", "processes"], ["Storage", "workspaces"], ["Machines", "connections"],
-      ["Connectors", "connectors"], ["Recommended plugins", "recommended"], ["Env Catalog", "env-catalog"], ["Memories", "memories"], ["Help", "help"]] as const) {
+      ["Connectors", "connectors"], ["Recommended plugins", "recommended"], ["Secrets", "env-catalog"], ["Memories", "memories"], ["Help", "help"]] as const) {
       await press(renderer, label);
       expect(go.mock.lastCall).toEqual(id === "workspaces" ? [id, "tree"] : [id]);
     }
@@ -267,7 +267,7 @@ describe("readable host navigation", () => {
     const frame = (tab: typeof TAB_IDS[number]) => <ToolsFrame theme={theme} compact={false} tab={tab} go={select}>{null}</ToolsFrame>;
     const { renderer, client } = await mount(frame("env-catalog"));
     const resize = (width: number) => act(async () => renderer.root.findAllByProps({ testID: "tools-frame" })[0]!.props.onLayout({ nativeEvent: { layout: { width } } }));
-    expect(buttons(renderer, "Env Catalog")).toHaveLength(1);
+    expect(buttons(renderer, "Secrets")).toHaveLength(1);
     expect(buttons(renderer, "Recommended plugins")).toHaveLength(1);
     expect(buttons(renderer, "Skills")).toHaveLength(0);
     const initialPage = renderer.root.findByProps({ testID: "tools-page" });

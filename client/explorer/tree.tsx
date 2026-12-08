@@ -4,24 +4,25 @@ import { Pressable, Text, View } from "react-native";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useRpc } from "@getpaseo/plugin/client";
 import type { PluginTheme } from "@getpaseo/plugin";
-import type { DirectorySort } from "../../shared/project-directory";
+import type { DirectoryEntry, DirectorySort } from "../../shared/project-directory";
 import { projectDirectory } from "../../shared/project-browser";
 import { Button, HostIcon, Meta } from "../kit";
 import { ProjectRetry } from "../project-row";
 import { childPath, fileIcon, formatFileSize } from "./state";
 
-type Props = { actions?: FileActionControls; theme: PluginTheme; projectId: string; base: string[]; path: string; depth: number; compact?: boolean; sort?: DirectorySort; descending?: boolean;
+type Props = { properties?: (path: string, entry: DirectoryEntry) => void; showHidden?: boolean; actions?: FileActionControls; theme: PluginTheme; projectId: string; base: string[]; path: string; depth: number; compact?: boolean; sort?: DirectorySort; descending?: boolean;
   expanded: string[]; selected: string; active: string | null; reveal: string | null;
   toggle(path: string): void; select(path: string): void; open(path: string): void };
 /** Flat, compact rows with an inline group per branch, like Folder's Explorer. */
 export function ExplorerBranch(props: Props) {
-  const { sort = "name", descending = false, compact = false, theme, projectId, base, path, depth, expanded, selected, active, reveal, toggle, select, open } = props;
+  const { showHidden = true, sort = "name", descending = false, compact = false, theme, projectId, base, path, depth, expanded, selected, active, reveal, toggle, select, open } = props;
   const readDir = useRpc(projectDirectory);
   const list = useInfiniteQuery({ queryKey: [...base, "tree", path, sort, descending], initialPageParam: {offset:0,snapshot:undefined as string|undefined},
     queryFn: ({ pageParam }) => readDir({ projectId, path, offset: pageParam.offset, ...(pageParam.snapshot ? {snapshot:pageParam.snapshot}:{}), ...(sort!=="name"?{sort}:{}), ...(descending?{descending}: {}) }),
     placeholderData: previous => previous, refetchOnWindowFocus:false,
     getNextPageParam: page => page.next == null ? undefined : {offset:page.next,snapshot:page.snapshot} });
   const entries = [...new Map((list.data?.pages.flatMap(page => page.entries) ?? []).map(row => [row.name,row])).values()];
+  const visibleEntries = entries.filter(entry=>showHidden||!entry.name.startsWith("."));
   const nextName = reveal && (path === "" || reveal.startsWith(path + "/"))
     ? reveal.slice(path ? path.length + 1 : 0).split("/")[0] : null;
   // A search result may be on any page. Fetch only the revealed ancestor chain.
@@ -32,11 +33,11 @@ export function ExplorerBranch(props: Props) {
   if (list.isError && !list.data) return <ProjectRetry theme={theme} label={`Couldn’t load ${path || "project files"}.`} retry={() => void list.refetch()} />;
   return <View accessibilityRole="none" style={{position:"relative"}}>
     {list.isPending && <View accessibilityLabel="Loading files" accessibilityState={{busy:true}}>{[0,1,2,3].map(i=><View key={i} style={{height:compact?36:26,paddingLeft:8+depth*16,justifyContent:"center"}}><View style={{height:10,width:100+i*12,backgroundColor:theme.colors.surface2}} /></View>)}</View>}
-    {!list.isPending && entries.length === 0 && <Meta theme={theme}>Empty directory</Meta>}
-    {entries.map(entry => {
+    {!list.isPending && visibleEntries.length === 0 && <Meta theme={theme}>Empty directory</Meta>}
+    {visibleEntries.map(entry => {
       const fullPath = childPath(path, entry.name), folder = entry.kind === "folder", isOpen = expanded.includes(fullPath);
       return <View key={fullPath}>
-        <FileActionRow compact={compact} controls={entry.kind === "file" || folder ? props.actions : undefined} path={fullPath} folder={folder} theme={theme}><TreeItem compact={compact} theme={theme} path={fullPath} name={entry.name} depth={depth} folder={folder} expanded={isOpen}
+        <FileActionRow properties={props.properties ? ()=>props.properties!(fullPath,entry) : undefined} compact={compact} controls={entry.kind === "file" || folder ? props.actions : undefined} path={fullPath} folder={folder} theme={theme}><TreeItem compact={compact} theme={theme} path={fullPath} name={entry.name} depth={depth} folder={folder} expanded={isOpen}
           selected={folder ? selected === fullPath : active === fullPath} reveal={reveal === fullPath}
           kind={entry.kind} bytes={entry.bytes} measuredAt={entry.measuredAt} allocated={entry.allocated} sizePartial={entry.sizePartial} activate={() => { if (folder) { select(fullPath); toggle(fullPath); } else if (entry.kind === "file") open(fullPath); }}
           expand={() => { select(fullPath); if (!isOpen) toggle(fullPath); }} collapse={() => { select(fullPath); if (isOpen) toggle(fullPath); }} /></FileActionRow>

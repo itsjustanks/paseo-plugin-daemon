@@ -1,6 +1,8 @@
 import React from 'react';
 import * as Lucide from 'lucide-react';
 export const defineRpc = (value:any) => value;
+export const defineSettings = (value:any) => value;
+export function useSettings() { const [enabled,setEnabled]=React.useState(true); return {status:"ready", values:{enabled}, revision:0, saving:false, save:async (values:{enabled:boolean})=>{setEnabled(values.enabled);return true;}}; }
 export const Icon = ({name,...props}:any) => { const Component=(Lucide as any)[name]; return Component ? <Component {...props}/> : null; };
 export const calls: unknown[] = [];
 (window as any).__catalogueCalls = calls;
@@ -9,6 +11,8 @@ export function useRpc(contract: {name: string}) {
  return async (input: any) => {
   calls.push({method:contract.name,...(contract.name.endsWith('.issue') ? {name:input.name,purpose:input.purpose} : {})});
   const state = new URLSearchParams(location.search).get('state');
+  if (contract.name === 'daemon-link.secrets.readiness') return { enabled: true, ready: state !== 'mcp-offline' };
+  if (contract.name === 'daemon-link.secrets.requests') return { requests: [] };
   if (contract.name.endsWith('.list')) {
    if(state==='loading') await new Promise(()=>{});
    if(state==='error') throw Error('Synthetic offline state');

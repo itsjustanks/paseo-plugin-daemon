@@ -24,7 +24,10 @@ export function useRpc(contract: { name: string }) {
         return {entries:sortDirectory(rows as any,input.sort??"name",!!input.descending),total:rows.length,next:null,snapshot:"synthetic-snapshot"};
       }
       case "daemon-link.projects.measure-directory": return {id:"synthetic-job",path:"/fictional/superpowers",startedAt:"2026-12-08T00:00:00Z",phase:input.action==="cancel"?"cancelled":"partial",entries:[],visited:10000,note:"Synthetic partial result; lower bounds"};
-      case "daemon-link.projects.action-inspect": return {revision:"fixture",kind:"file"};
+      case "daemon-link.projects.action-inspect": {
+        if (!entries[path] && !Object.entries(entries).some(([dir,rows])=>rows.some(row=>(dir?dir+"/":"")+row.name===path))) throw Error("Fixture path does not exist");
+        return {revision:"fixture",kind:entries[path] ? "folder" : "file"};
+      }
       case "daemon-link.projects.relocate": {
         const parent=path.split("/").slice(0,-1).join("/"),name=path.split("/").pop(),destination=input.destination;
         const to=destination.split("/").slice(0,-1).join("/"),leaf=destination.split("/").pop();
