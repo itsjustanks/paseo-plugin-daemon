@@ -22,7 +22,7 @@ vi.mock("@getpaseo/plugin/client",()=>{
     return [...result.values()];
   };
   return {useProjects:(q:any)=>group(f.projects,q),useWorkspaces:(q:any)=>group(f.workspaces,q),useAgents:(q:any)=>group(f.agents,q),
-    useProject:f.lookup,useWorkspace:f.lookup,useAgent:f.lookup,
+    useHosts:()=>[{serverId:"host",status:"online"}],useProject:f.lookup,useWorkspace:f.lookup,useAgent:f.lookup,
     useSettings:()=>({status:"ready",values:{group:f.group,avatars:{}},revision:"1",saving:false}),
   };
 });

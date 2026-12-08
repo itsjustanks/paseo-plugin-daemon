@@ -1,8 +1,9 @@
 import { chatIndent } from "./design";
 import { ProviderChildren, renameNativeChat, useProviderNavigation } from "./provider-subagents";
 import { useMemo, useRef, useState } from "react";
-import { Image, PanResponder, Platform, Pressable, Text, View } from "react-native";
-import { Icon, TextInput } from "@getpaseo/plugin/client/ui";
+import { Image, PanResponder, Platform, Pressable, Text, View, TextInput as NativeTextInput } from "react-native";
+import { Icon } from "@getpaseo/plugin/client/react-native";
+import * as HostUI from "@getpaseo/plugin/client/ui";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { applyChatAction, renameWorkspace, horizontalSwipe, type ChatAction } from "./chat-sidebar-actions";
 import type { ChatRowData, WorkspaceRowData } from "./chat-sidebar-model";
@@ -10,6 +11,11 @@ import { validAvatar } from "../shared/chat-sidebar-preferences";
 import type { ViewProps } from "./sidebar-sdk";
 import { Sheet } from "./feedback";
 import { ChatContextMenu, type FocusTarget, type MenuAnchor, type MenuAction } from "./chat-context-menu";
+
+// The host added this wrapper after the oldest supported SDK.
+const TextInput = "TextInput" in HostUI
+  ? (HostUI as { TextInput: typeof NativeTextInput }).TextInput
+  : NativeTextInput;
 
 type Colors = PluginTheme["colors"];
 export function avatarColor(id: string) {

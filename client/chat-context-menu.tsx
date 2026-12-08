@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { Modal, Platform, Pressable, Text, View, useWindowDimensions } from "react-native";
-import { Icon, ScrollView } from "@getpaseo/plugin/client/ui";
+import { Modal, Platform, Pressable, Text, View, useWindowDimensions, ScrollView as NativeScrollView } from "react-native";
+import { Icon } from "@getpaseo/plugin/client/react-native";
+import * as HostUI from "@getpaseo/plugin/client/ui";
 import type { PluginTheme } from "@getpaseo/plugin";
+
+// The host added this wrapper after the oldest supported SDK.
+const ScrollView = "ScrollView" in HostUI
+  ? (HostUI as { ScrollView: typeof NativeScrollView }).ScrollView
+  : NativeScrollView;
 
 export type MenuAnchor = { x: number; y: number; width?: number; height?: number };
 export type MenuAction = { label: string; icon: string; danger?: boolean; divider?: boolean; disabled?: boolean; run(): void };
