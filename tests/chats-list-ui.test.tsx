@@ -22,7 +22,7 @@ vi.mock("@getpaseo/plugin/client",()=>{
     return [...result.values()];
   };
   return {useProjects:(q:any)=>group(f.projects,q),useWorkspaces:(q:any)=>group(f.workspaces,q),useAgents:(q:any)=>group(f.agents,q),
-    useProject:f.lookup,useWorkspace:f.lookup,useAgent:f.lookup,
+    useHosts:()=>[{serverId:"host",status:"online"}],useProject:f.lookup,useWorkspace:f.lookup,useAgent:f.lookup,
     useSettings:()=>({status:"ready",values:{group:f.group,avatars:{}},revision:"1",saving:false}),
   };
 });
@@ -30,6 +30,7 @@ vi.mock("react-native",()=>({
   Platform:{OS:"ios"},PanResponder:{create:()=>({panHandlers:{}})},Image:"Image",ScrollView:"ScrollView",Text:"Text",View:"View",Pressable:"Pressable",TextInput:"TextInput",
   FlatList:(props:any)=>{f.list(props); const {data,renderItem,keyExtractor,ListEmptyComponent}=props;return data.length?data.map((item:any)=><React.Fragment key={keyExtractor(item)}>{renderItem({item})}</React.Fragment>):ListEmptyComponent;},
 }));
+vi.mock("@getpaseo/plugin/client/ui",()=>({Icon:()=>null, ScrollView:"ScrollView",TextInput:"TextInput"}));
 vi.mock("@getpaseo/plugin/client/react-native",()=>({Icon:()=>null}));
 vi.mock("../client/chat-sidebar-actions",()=>({applyChatAction:vi.fn(),unreadField:"test.unread"}));
 import {ChatList} from "../client/chat-sidebar";

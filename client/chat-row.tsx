@@ -1,8 +1,9 @@
 import { chatIndent } from "./design";
 import { ProviderChildren, renameNativeChat, useProviderNavigation } from "./provider-subagents";
 import { useMemo, useRef, useState } from "react";
-import { Image, PanResponder, Platform, Pressable, Text, TextInput, View } from "react-native";
+import { Image, PanResponder, Platform, Pressable, Text, View, TextInput as NativeTextInput } from "react-native";
 import { Icon } from "@getpaseo/plugin/client/react-native";
+import * as HostUI from "@getpaseo/plugin/client/ui";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { applyChatAction, renameWorkspace, horizontalSwipe, type ChatAction } from "./chat-sidebar-actions";
 import type { ChatRowData, WorkspaceRowData } from "./chat-sidebar-model";
@@ -10,6 +11,11 @@ import { validAvatar } from "../shared/chat-sidebar-preferences";
 import type { ViewProps } from "./sidebar-sdk";
 import { Sheet } from "./feedback";
 import { ChatContextMenu, type FocusTarget, type MenuAnchor, type MenuAction } from "./chat-context-menu";
+
+// The host added this wrapper after the oldest supported SDK.
+const TextInput = "TextInput" in HostUI
+  ? (HostUI as { TextInput: typeof NativeTextInput }).TextInput
+  : NativeTextInput;
 
 type Colors = PluginTheme["colors"];
 export function avatarColor(id: string) {
@@ -53,6 +59,8 @@ export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar 
   const [providerCount, setProviderCount] = useState<number>();
   const visibleCount = count + (providerBranch ? providerCount ?? 0 : 0);
   const depth = row.depth;
+  const [hovered, hover] = useState(false);
+  const [focused, focus] = useState(false);
   const role = workspace ? "Workspace" : item.parent ? "Subagent" : row.primary ? "Primary chat" : "Chat";
   const title = workspace ? item.workspaceName : item.title;
   const status = workspace ? row.status : item.status;
@@ -130,20 +138,20 @@ export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar 
   ].map(action => ({...action,disabled:pending}));
   const workspaceCaption = workspace ? [row.chatCount + (row.chatCount === 1 ? " chat" : " chats"),
     ...(row.workspaceCount ? [row.workspaceCount + " workspaces"] : []), depth ? "Child workspace" : item.project.name, item.workspace.hostId].join(" · ") : role;
-  return <View style={{ marginHorizontal: 4, marginTop: workspace && !depth ? 8 : 0, marginLeft: 4 + chatIndent(depth), borderLeftWidth: depth ? 1 : 0, borderLeftColor: colors.border }}>
-    <View {...swipe.panHandlers} {...(Platform.OS === "web" ? { onContextMenu: (event: { preventDefault(): void; clientX: number; clientY: number }) => { event.preventDefault(); toggleActions(true,{x:event.clientX,y:event.clientY},main.current); } } : {})} style={{ flexDirection: "row", alignItems: "center", paddingLeft: 6, borderRadius: 9, backgroundColor: active || editing ? colors.surface2 : "transparent" }}>
-      {workspace && <Avatar value={avatars[workspaceKey] || avatars[projectKey]} size={32} initial={Array.from(item.project.name.trim())[0]?.toLocaleUpperCase()} background={avatarColor(projectKey)} />}
+  return <View style={{ minWidth: 0, marginHorizontal: 4, marginTop: workspace && !depth ? 8 : 0, marginLeft: 4 + chatIndent(depth), borderLeftWidth: depth ? 1 : 0, borderLeftColor: colors.border }}>
+    <View {...swipe.panHandlers} {...(Platform.OS === "web" ? { onMouseEnter: () => hover(true), onMouseLeave: () => hover(false), onContextMenu: (event: { preventDefault(): void; clientX: number; clientY: number }) => { event.preventDefault(); toggleActions(true,{x:event.clientX,y:event.clientY},main.current); } } : {})} style={{ flexDirection: "row", alignItems: "center", paddingLeft: 8, borderRadius: 9, backgroundColor: active || editing ? colors.surface2 : hovered || focused ? colors.surface1 : "transparent" }}>
+      {workspace && <Avatar value={avatars[workspaceKey] || avatars[projectKey]} size={depth ? 28 : 32} initial={Array.from(item.project.name.trim())[0]?.toLocaleUpperCase()} background={avatarColor(projectKey)} />}
       <Pressable ref={node => {main.current = node;}} {...(Platform.OS === "web" ? {onKeyDown:(e:Parameters<typeof contextKey>[0]) => contextKey(e,main.current)} : {})} accessibilityRole="button" accessibilityState={{ selected: active }} {...(Platform.OS === "web" ? {"aria-current":active ? "page" as const : undefined} : {})} accessibilityLabel={[targetLabel, ...(workspace ? [] : [role]), status, caption].join(", ")}
-        onPress={openChat} onLongPress={event => toggleActions(true,{x:event.nativeEvent.pageX,y:event.nativeEvent.pageY},main.current)} style={({ pressed }) => ({ flex: 1, minWidth: 0, paddingHorizontal: 4, paddingVertical: 6,
+        onFocus={() => focus(true)} onBlur={() => focus(false)} onPress={openChat} onLongPress={event => toggleActions(true,{x:event.nativeEvent.pageX,y:event.nativeEvent.pageY},main.current)} style={({ pressed }) => ({ flex: 1, minWidth: 0, paddingHorizontal: 8, paddingVertical: 6,
           minHeight: workspace || row.kind === "chat" && row.primary ? 52 : 44, justifyContent: "center", gap: 4, opacity: pressed ? 0.78 : 1 })}>
-        <Text numberOfLines={1} ellipsizeMode="tail" style={{ fontSize: workspace || row.kind === "chat" && row.primary ? 14 : 13, lineHeight: 20, fontWeight: workspace || row.kind === "chat" && row.primary || unread ? "600" : "500", color: colors.foreground }}>{title}</Text>
+        <Text numberOfLines={1} ellipsizeMode="tail" style={{ fontSize: !depth && (workspace || row.kind === "chat" && row.primary) ? 14 : 13, lineHeight: 20, fontWeight: workspace || row.kind === "chat" && row.primary || unread ? "600" : "500", color: colors.foreground }}>{title}</Text>
         <View style={{flexDirection: "row", alignItems: "center", gap: 4}}>
           {item.pinned && workspace && <Icon name="Pin" size={12} color={colors.foregroundMuted} />}
           {unread && <View accessibilityLabel="Unread" style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.accent }} />}
-          <Text numberOfLines={1} ellipsizeMode="tail" style={{ flexShrink: 1, fontSize: 12, lineHeight: 17, color: colors.foregroundMuted }}>
+          <Text numberOfLines={1} ellipsizeMode="tail" style={{ flexShrink: 1, fontSize: depth ? 11 : 12, lineHeight: 17, color: colors.foregroundMuted }}>
             {workspaceCaption} · <Text style={{ color: statusColor }}>{status}</Text>
           </Text>
-          {!!item.time && <Text numberOfLines={1} style={{ fontSize: 11, color: colors.foregroundMuted }}>{activityTime(item.time)}</Text>}
+          {!!item.time && <Text numberOfLines={1} style={{ flexShrink: 0, fontSize: 11, color: colors.foregroundMuted }}>{activityTime(item.time)}</Text>}
         </View>
       </Pressable>
       {count > 0 || providerBranch ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open}
