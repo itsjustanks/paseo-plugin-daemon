@@ -1,3 +1,4 @@
+import { useNestedPage } from "../page-layout";
 import { DetailChoices, DetailField, DetailRow, type ChoiceProps, type DetailFieldProps, type DetailRowProps } from "../detail-controls";
 import { PageHeading } from "../page-heading";
 import type { PluginTheme } from "@getpaseo/plugin";
@@ -228,7 +229,8 @@ export function Screen({
   /** A header rendered above the scroll area already carries the top padding. */
   paddingTop?: number;
 }) {
-  const pad = t.compact ? SPACE.md : SPACE.section;
+  const nested = useNestedPage();
+  const pad = nested ? 0 : t.compact ? SPACE.md : SPACE.section;
   const body = (
     <View style={{ maxWidth: t.maxWidth, width: "100%", alignSelf: "center", gap: t.space.section }}>{children}</View>
   );

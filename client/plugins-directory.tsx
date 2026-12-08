@@ -8,11 +8,12 @@ import { SkillsSurface } from "./memories/skills-surface";
 import { McpSurface } from "./connectors/mcp";
 import { aiPlugins } from "../shared/project-browser";
 import { useSkillsInventory } from "./memories/skills-data";
-import { Button, Field, HostIcon, PAGE_CONTENT_WIDTH, SPACE } from "./kit";
+import { Button, Field, HostIcon, SPACE } from "./kit";
 import { typeForLayout } from "./design";
+import { PageLayout, PageSubview } from "./page-layout";
 import { PageHeading } from "./page-heading";
 import { SectionTabs } from "./section-tabs";
-import { directoryItems, filterDirectory, type DirectoryKind } from "./plugins-entries";
+import { directoryItems, filterDirectory } from "./plugins-entries";
 
 const filters = [
   { id: "All", label: "Library", icon: "LayoutGrid" }, { id: "Plugin", label: "AI plugins", icon: "Puzzle" },
@@ -31,6 +32,7 @@ export function PluginsDirectory(props: DirectoryProps) {
   const route = props.navigate ? props.params ?? {} : local;
   const { area: section, ...detail } = route;
   const area = filters.find(tab => tab.id === section)?.id ?? "All";
+  const [discover, setDiscover] = useState(false);
   const c = theme.colors;
   function select(next: Area, params: Routes = {}) {
     const value = { area: next, ...params };
@@ -41,24 +43,26 @@ export function PluginsDirectory(props: DirectoryProps) {
     if (id === "skills" || id === "mcp") select(id === "skills" ? "Skill" : "Connector", params);
     else props.open(id, params);
   }
-  return <View style={{flex:1,minHeight:0}}>
-    <View style={{width:"100%",alignSelf:"center",maxWidth:PAGE_CONTENT_WIDTH,paddingHorizontal:layout.compact?SPACE.md:SPACE.section}}>
-      <SectionTabs<Area> tabs={filters} name="Plugin sections" active={area} onSelect={tab=>{if(tab!==area) select(tab);}}
-        compact={layout.compact} colors={{fg:c.foreground,muted:c.foregroundMuted,accent:c.accent,surface2:c.surface2}} />
-    </View>
-    {area === "Skill" ? <SkillsSurface {...props} params={detail} onRoute={params=>select("Skill",params)}/> :
+  return <PageLayout compact={layout.compact}>
+    <PageHeading title="Plugins" compact={layout.compact} colors={{fg:c.foreground,muted:c.foregroundMuted,border:c.border}}
+      caption={"AI plugins, connectors and skills · " + props.host.label}
+      action={area === "All" || area === "Plugin" ? <Button theme={theme} label={discover ? "Your library" : "Discover"} onPress={() => setDiscover(!discover)} /> : undefined} />
+    <SectionTabs<Area> tabs={filters} name="Plugin sections" active={area} onSelect={tab=>{if(tab!==area) select(tab);}}
+      compact={layout.compact} colors={{fg:c.foreground,muted:c.foregroundMuted,accent:c.accent,surface2:c.surface2}} />
+    <PageSubview>
+      {area === "Skill" ? <SkillsSurface {...props} params={detail} onRoute={params=>select("Skill",params)}/> :
       area === "Connector" ? <McpSurface {...props} params={detail} onTabChange={tab=>select("Connector",{tab})}/> :
-      <LibraryContent {...props} kind={area} open={open} search={search} setSearch={setSearch}/>}
-  </View>;
+      <LibraryContent {...props} kind={area} open={open} search={search} setSearch={setSearch} discover={discover}/>}
+    </PageSubview>
+  </PageLayout>;
 }
 
-function LibraryContent({ host, theme, layout, open, kind, search, setSearch }: DirectoryProps & { kind: "Plugin"|"All"; search:string; setSearch(value:string):void }) {
+function LibraryContent({ host, theme, layout, open, kind, search, setSearch, discover }: DirectoryProps & { kind: "Plugin"|"All"; search:string; setSearch(value:string):void; discover:boolean }) {
   const readPlugins = useRpc(aiPlugins), readMatrix = useRpc(mcpMatrix), readProjects = useRpc(mcpAuth);
   const plugins = useQuery({ queryKey: ["plugin-directory", host.id, "ai-plugins"], queryFn: async () => aiPlugins.output.parse(await readPlugins({})), staleTime: 15000 });
   const connectors = useQuery({ queryKey: ["plugin-directory", host.id, "connectors"], queryFn: () => readMatrix({}), select: data => data.servers, staleTime: 15000 });
   const projects = useQuery({ queryKey: ["plugin-directory", host.id, "projects"], queryFn: () => readProjects({}), select: data => data.projectServers, staleTime: 15000 });
   const skills = useSkillsInventory(host.id);
-  const [discover, setDiscover] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
   const items = useMemo(() => directoryItems(plugins.data?.plugins ?? [], skills.data?.skills ?? [], connectors.data ?? [], projects.data ?? []),
     [plugins.data, skills.data?.skills, connectors.data, projects.data]);
@@ -70,11 +74,7 @@ function LibraryContent({ host, theme, layout, open, kind, search, setSearch }: 
   const loading = sources.some(source => source.query.isPending);
   const failed = sources.filter(source => source.query.isError);
   const c = theme.colors, type = typeForLayout(layout.compact);
-  const colors = { fg: c.foreground, muted: c.foregroundMuted, border: c.border, accent: c.accent, surface2: c.surface2 };
-  return <View style={{ flex: 1, minHeight: 0, width: "100%", alignSelf: "center", maxWidth: PAGE_CONTENT_WIDTH,
-    paddingHorizontal: layout.compact ? SPACE.md : SPACE.section, paddingTop: SPACE.md, gap: SPACE.sm }}>
-    <PageHeading title="Plugins" compact={layout.compact} colors={colors} caption={"AI plugins, connectors and skills · " + host.label}
-      action={<Button theme={theme} label={discover ? "Your library" : "Discover"} onPress={() => setDiscover(!discover)} />} />
+  return <View style={{ flex: 1, minHeight: 0, minWidth: 0, gap: SPACE.row }}>
     {discover ? <View style={{ gap: SPACE.row }}>
       <Text accessibilityRole="header" style={{ ...type.section, color: c.foreground }}>Discover</Text>
       <Button theme={theme} label="Browse connectors" icon="Plug" onPress={() => open("mcp", addServerParams())} />
@@ -88,7 +88,7 @@ function LibraryContent({ host, theme, layout, open, kind, search, setSearch }: 
         <Button theme={theme} label="Retry" accessibilityLabel={"Retry " + source.label.toLowerCase()} onPress={() => { void source.query.refetch(); }} />
       </View>)}
       <FlatList keyboardShouldPersistTaps="handled" data={shown} keyExtractor={item => item.key}
-        ListHeaderComponent={<Text accessibilityRole="header" style={{ ...type.section, color: c.foreground, paddingVertical: SPACE.sm }}>Your library</Text>}
+        ListHeaderComponent={<Text accessibilityRole="header" style={{ ...type.section, color: c.foreground, paddingVertical: SPACE.sm }}>{kind === "Plugin" ? "AI plugins" : "Your library"}</Text>}
         ListEmptyComponent={<Text style={{ ...type.body, color: c.foregroundMuted }}>{loading ? "Loading library…" : failed.length ? "Some sources are unavailable." : search.trim() ? "No matches." : "No installed items in this view."}</Text>}
         renderItem={({ item }) => {
           const isOpen = expanded === item.key;

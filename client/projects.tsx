@@ -4,9 +4,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useRpc, type PluginSurfaceProps } from "@getpaseo/plugin/client";
 import { projectIndex, projectMcp, type BrowserProject } from "../shared/project-browser";
 import { mcpMatrix } from "../shared/connectors/contracts";
-import { Button, Field, Meta, PAGE_CONTENT_WIDTH, SPACE } from "./kit";
+import { Button, Field, Meta, SPACE } from "./kit";
 import { ProjectFiles } from "./project-files";
 import { ProjectRow as Row, ProjectRetry as Retry } from "./project-row";
+import { PageLayout } from "./page-layout";
 import { PageHeading } from "./page-heading";
 import { SectionTabs } from "./section-tabs";
 import { useSkillsInventory } from "./memories/skills-data";
@@ -140,18 +141,7 @@ export function Projects(props: Props) {
     .filter((p) => terms.every((word) => (p.name + " " + p.root).toLowerCase().includes(word)))
     .sort((a, b) => a.name.localeCompare(b.name) || a.root.localeCompare(b.root));
   return (
-    <View
-      style={{
-        flex: 1,
-        minHeight: 0,
-        width: "100%",
-        alignSelf: "center",
-        maxWidth: PAGE_CONTENT_WIDTH,
-        paddingHorizontal: layout.compact ? SPACE.md : SPACE.section,
-        paddingTop: SPACE.md,
-        gap: SPACE.sm,
-      }}
-    >
+    <PageLayout compact={layout.compact}>
       <PageHeading
         title={project?.name || "Projects"}
         caption={host.label}
@@ -214,6 +204,6 @@ export function Projects(props: Props) {
           />
         </>
       )}
-    </View>
+    </PageLayout>
   );
 }
