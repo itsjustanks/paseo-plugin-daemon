@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useAgent, useComposers, useHosts, type AgentRef, type PluginComposer, type PluginSidebarItemProps } from "@getpaseo/plugin/client";
 import { Icon, Modal } from "@getpaseo/plugin/client/ui";
 import { AccessibilityInfo, ActivityIndicator, Animated, Easing, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
@@ -189,7 +189,7 @@ export function AssistantSidebar({ theme, host, layout, openScreen, reviewScopes
   const activeHostId = focusedComposer?.agent.metadata[BOT_HOST_METADATA_KEY] ?? host.id;
   const latestOpen = useRef(0);
   const childDismiss = useRef<(() => void) | null>(null);
-  const [settings, setSettings] = useState<{ id?: string; hostId?: string; title: string } | null>(null);
+  const [settings, setSettings] = useState<{ id: string; hostId?: string; title: string } | null>(null);
   const [expanded, setExpanded] = useState(true);
   const [gridWidth, setGridWidth] = useState(0);
   const browser = globalThis as { matchMedia?: (query: string) => { matches: boolean } };
@@ -209,10 +209,13 @@ export function AssistantSidebar({ theme, host, layout, openScreen, reviewScopes
     lastHostStatuses.current = hostStatuses;
     void refetch();
   }, [hostStatuses, refetch]);
-  const bots = botList.data?.bots ?? [];
-  const { tiles, removeTile } = useBotTiles(botList.data?.bots, host.id);
-  const reachable = new Set(botList.data?.reachableHostIds ?? [host.id]);
-  const registered = new Set(botList.data?.registeredHostIds ?? [host.id]);
+  const bots = useMemo(() => {
+    const rank = (bot: Bot) => (bot.primary || bot.id === "primary" ? 2 : 0) + (bot.agentId ? 1 : 0);
+    const all = [...(botList.data?.bots ?? [])];
+    all.sort((a, b) => rank(b) - rank(a) || (a.hostId ?? host.id).localeCompare(b.hostId ?? host.id) || a.id.localeCompare(b.id));
+    return all.slice(0, 1);
+  }, [botList.data?.bots, host.id]);
+  const { tiles, removeTile } = useBotTiles(bots, host.id);
   const settingsBot = settings?.id ? bots.find((bot) => bot.id === settings.id && bot.hostId === settings.hostId) : undefined;
   const settingsHostLabel = settingsBot && (hosts.find(({ serverId }) => serverId === settingsBot.hostId)?.label || settingsBot.hostLabel);
   const { width } = useWindowDimensions();
@@ -252,8 +255,6 @@ export function AssistantSidebar({ theme, host, layout, openScreen, reviewScopes
           </Pressable>
           <SidebarAction fullTarget theme={theme} label="Manage bots" icon="Settings2" onPress={() => openScreen({ screenId: "bots" })} />
         </> : <Text style={{ flex: 1, color: theme.colors.foregroundMuted, fontFamily, fontSize }}>{t("assistants")}</Text>}
-        <SidebarAction fullTarget={shelf} {...{ theme }} label={t("add")} icon="Plus"
-          onPress={() => setSettings({ title: t("add") })} />
       </View>
       {!!data.error && <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
         <Status {...{ theme }} text={data.error} />
@@ -302,9 +303,8 @@ export function AssistantSidebar({ theme, host, layout, openScreen, reviewScopes
       }}>
       <Modal.Content contentContainerStyle={{ paddingHorizontal: inset, paddingVertical: 20 }}>
         <ModalDismiss.Provider value={childDismiss}>
-          <AssistantSettings key={settings.id ?? "new"} id={settings.id} live={live} theme={theme}
-            hostId={settings.hostId} hosts={hosts} reachableHostIds={reachable} registeredHostIds={registered}
-            currentHostId={host.id} currentHostLabel={host.label}
+          <AssistantSettings key={settings.id} id={settings.id} live={live} theme={theme}
+            hostId={settings.hostId}
             onClose={() => setSettings(null)} />
         </ModalDismiss.Provider>
       </Modal.Content>

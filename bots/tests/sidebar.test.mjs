@@ -179,7 +179,7 @@ test("a fresh sidebar cache restores the last successful list from local storage
 test("uses the selected Bot's host alias when two hosts share a machine name and Bot ID", () => {
   const key = ["assistants", "list"];
   sidebarSettings = { value: null };
-  const remote = { ...fixture, name: "Remote Ally", portrait: "pudding", hostId: "remote" };
+  const remote = { ...fixture, name: "Remote Ally", agentId: "existing-chat", portrait: "pudding", hostId: "remote" };
   const details = ["assistants", remote.id, "details", remote.hostId];
   hostSummaries.push({ serverId: "remote", label: "公司", status: "online" });
   try {
@@ -251,7 +251,7 @@ test("the pinned Bots group opens the existing native ref and keeps management a
   const openedRefs = [], screens = [];
   const markup = renderSidebar({shelf:true, navigateAgent: ref => openedRefs.push(ref), openScreen: screen => screens.push(screen)});
   assert.match(markup, /Ally/);
-  assert.ok(pressHandlers.has("Bots") && pressHandlers.has("add"));
+  assert.ok(pressHandlers.has("Bots") && !pressHandlers.has("add"));
   pressHandlers.get("Ally")();
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(openedRefs,[opened]);
@@ -264,7 +264,7 @@ test("wide desktop reveals settings on interaction and compact or touch clients 
   const settings = "Ally · settings";
   renderSidebar();
   assert.equal(pressStyles.get(settings).opacity, 0);
-  assert.equal(pressStyles.get("add").opacity, 1);
+  assert.equal(pressStyles.has("add"), false);
   try {
     focusedComposers = [{ agent: { metadata: { "personal-assistants.bot-id": fixture.id } } }];
     renderSidebar();
@@ -289,7 +289,7 @@ test("wide desktop reveals settings on interaction and compact or touch clients 
   }
 });
 
-test("the grid renders every Bot without expansion controls", () => {
+test("the shelf shows one primary assistant and preserves legacy records", () => {
   const key = ["assistants", "list"];
   const extra = Array.from({ length: 11 }, (_, index) => ({
     ...fixture, id: "bot-" + index, name: "Bot " + (index + 2),
@@ -298,7 +298,8 @@ test("the grid renders every Bot without expansion controls", () => {
     cache.setQueryData(key, { bots: [fixture, ...extra] });
     const markup = renderSidebar();
     assert.match(markup, /aria-label="Ally"/);
-    for (const bot of extra) assert.ok(markup.includes(`aria-label="${bot.name}"`), bot.name);
+    assert.equal(cache.getQueryData(key).bots.length, 12);
+    for (const bot of extra) assert.ok(!markup.includes(`aria-label="${bot.name}"`), bot.name);
     assert.doesNotMatch(markup, /aria-label="(?:expandBots|collapseBots)"/);
   } finally {
     cache.setQueryData(key, { bots: [fixture] });
@@ -307,14 +308,14 @@ test("the grid renders every Bot without expansion controls", () => {
 
 test("a focused remote assistant selects only its own row when host-local IDs match", () => {
   const key = ["assistants", "list"];
-  cache.setQueryData(key, { bots: [fixture, { ...fixture, hostId: "remote", name: "Remote Ally" }] });
+  cache.setQueryData(key, { bots: [fixture, { ...fixture, hostId: "remote", name: "Remote Ally", agentId: "existing-chat" }] });
   try {
     focusedComposers = [{ agent: { metadata: {
       "personal-assistants.bot-id": "primary", "personal-assistants.bot-host-id": "remote",
     } } }];
     const markup = renderSidebar();
     assert.match(markup, /aria-label="Remote Ally" aria-selected="true"/);
-    assert.match(markup, /aria-label="Ally" aria-selected="false"/);
+    assert.doesNotMatch(markup, /aria-label="Ally"/);
   } finally {
     focusedComposers = [];
     cache.setQueryData(key, { bots: [fixture] });
@@ -324,8 +325,9 @@ test("a focused remote assistant selects only its own row when host-local IDs ma
 test("settings expose eight avatar presets and highlight the selected one", () => {
   const { AssistantSettings } = loadModule(resolve(import.meta.dirname, "../client/settings"));
   const { profile } = loadModule(resolve(import.meta.dirname, "../shared/bots"));
+  cache.setQueryData(["assistants", fixture.id, "details", fixture.hostId], { bot: { ...fixture, portrait: "bean" } });
   const markup = renderToStaticMarkup(createElement(QueryClientProvider, { client: cache },
-    createElement(AssistantSettings, { theme, onClose() {}, hosts: hostSummaries, currentHostId: "host", currentHostLabel: "Host" }),
+    createElement(AssistantSettings, { theme, onClose() {}, id: fixture.id, hostId: fixture.hostId }),
   ));
   for (const portrait of ["bean", "square", "cushion", "bun", "diamond", "arch", "riverStone", "pudding"]) {
     assert.ok(markup.includes(`aria-label="${portrait}"`), portrait);
@@ -394,7 +396,7 @@ test("the sidebar previews a pending Bot edit and keeps only confirmed changes",
       client.setQueryData(key, { bots: [fixture, peer] });
       const pending = renderSidebar({}, client);
       assert.match(pending, /aria-label="Draft Bot"/);
-      assert.match(pending, /aria-label="Remote Ally"/);
+      assert.doesNotMatch(pending, /aria-label="Remote Ally"/);
       assert.equal(client.getQueryData(key).bots[0].name, "Ally");
       request.resolve(result);
       await saved;
@@ -420,7 +422,7 @@ test("the sidebar selects the bot whose native chat is focused", () => {
 
     focusedComposers = [{ agent: { metadata: { "personal-assistants.bot-id": second.id } } }];
     const otherBot = renderSidebar();
-    assert.match(otherBot, /aria-label="Launch Desk" aria-selected="true"/);
+    assert.doesNotMatch(otherBot, /aria-label="Launch Desk"/);
     assert.match(otherBot, /aria-label="Ally" aria-selected="false"/);
 
     focusedComposers = [{ agent: { metadata: {} } }];

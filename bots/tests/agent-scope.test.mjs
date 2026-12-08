@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { extname, join } from "node:path";
 import { test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
+import { createStore } from "../server/store.ts";
 import { createEventTasks, EVENT_RUN_KEY } from "../server/event-tasks.ts";
 import { DELEGATION_BOT_KEY, DELEGATION_TASK_KEY } from "../shared/delegation.ts";
 
@@ -103,6 +104,8 @@ test("only the Bot's bound or pending Agent receives its prompt and tools", asyn
   };
 
   const rpc = handlers.get("assistants");
+  // Older installations can contain multiple bot records. Exercise those histories without enabling creation.
+  const legacy = createStore(join(home, "plugin-data", "personal-assistants"), false);
   await t.test("defers the default Bot while an app-known host cannot be checked", async () => {
     assert.deepEqual((await rpc({ op: "list", knownHostIds: ["self", "home"] }, { paseo })).bots, []);
     assert.deepEqual(await rpc({ op: "list", local: true }, { paseo }), { bots: [], initialized: false });
@@ -120,11 +123,12 @@ test("only the Bot's bound or pending Agent receives its prompt and tools", asyn
     await unlink(join(home, "plugin-data", "personal-assistants", "assistants.json"));
   });
   await rpc({ op: "list" }, { paseo });
-  await t.test("deletes the built-in Bot with the standard RPC", async () => {
-    const deletionPaseo = { ...paseo, agents: { ...paseo.agents, list: async () => ({ entries: [] }) } };
-    assert.deepEqual(await rpc({ op: "delete", id: "primary" }, { paseo: deletionPaseo }), {});
-    assert.deepEqual((await rpc({ op: "list", local: true }, { paseo: deletionPaseo })).bots, []);
-    await unlink(join(home, "plugin-data", "personal-assistants", "assistants.json"));
+  await t.test("the existing assistant survives old create and delete routes, including remote requests", async () => {
+    for (const hostId of [undefined, "remote"]) {
+      assert.deepEqual(await rpc({ op: "create", profile: { name: "Another" }, hostId }, { paseo }), { error: "SINGLE_ASSISTANT" });
+      assert.deepEqual(await rpc({ op: "delete", id: "primary", hostId }, { paseo }), { error: "SINGLE_ASSISTANT" });
+    }
+    assert.deepEqual((await rpc({ op: "list", local: true }, { paseo })).bots.map(bot => bot.id), ["primary"]);
   });
   await rpc({ op: "list" }, { paseo });
   assert.equal(typeof createBefore, "function", "agent.create.before hook must be registered");
@@ -255,7 +259,7 @@ test("only the Bot's bound or pending Agent receives its prompt and tools", asyn
   assert.ok(newTab.appendSystemPrompt?.length);
 
   await t.test("ordinary and Bot chats can delegate through their own Agent identity", async () => {
-    const { bot: target } = await rpc({ op: "create", profile: { name: "审阅助手", role: "Private role", delegationNote: "Check references." } }, { paseo });
+    const target = await legacy.create({ name: "审阅助手", role: "Private role", delegationNote: "Check references." });
     const server = { name: "Review sources", enabled: true, connection: { type: "http", url: "http://127.0.0.1:8402/mcp" } };
     const configured = await rpc({ op: "mcp", id: target.id, change: { action: "create", server } }, { paseo });
     assert.equal(configured.mcpServers.length, 1);
@@ -296,7 +300,7 @@ test("only the Bot's bound or pending Agent receives its prompt and tools", asyn
     assert.deepEqual(candidates.find(({ name }) => name === "审阅助手"), {
       name: "审阅助手", target: "@审阅助手.bot", delegationNote: "Check references.",
     });
-    assert.ok(candidates.some(({ name }) => name === "Ally"));
+    assert.ok(candidates.some(({ name }) => name === "Assistant"));
     for (const input of [{ target: "@审阅助手", task: "review" }, { target: "＠审阅助手.bot", task: "review" },
       { target: "@审阅助手.BOT", task: "review" }, { target: "@审阅助手.bot", task: " " }]) {
       assert.equal((await delegate.execute(input, context)).isError, true);
@@ -329,14 +333,14 @@ test("only the Bot's bound or pending Agent receives its prompt and tools", asyn
     assert.deepEqual(retry.structuredContent, result.structuredContent);
     assert.equal(launched.length, 1);
     const botDelegate = newTab.tools.find(({ name }) => name === "bot_delegate");
-    assert.equal((await botDelegate.execute({ target: "@Ally.bot", task: "review" }, { ...context, agent })).text, "BOT_DELEGATION_SELF");
-    await rpc({ op: "create", profile: { name: "审阅助手" } }, { paseo });
+    assert.equal((await botDelegate.execute({ target: "@Assistant.bot", task: "review" }, { ...context, agent })).text, "BOT_DELEGATION_SELF");
+    await legacy.create({ name: "审阅助手" });
     assert.equal((await delegate.execute({ target: "@审阅助手.bot", task: "review" }, context)).text, "BOT_DELEGATION_AMBIGUOUS_TARGET");
     assert.deepEqual((await search({ query: "审阅助手" }, { paseo })).items, []);
-    const { bot: stale } = await rpc({ op: "create", profile: { name: "可能重名" } }, { paseo });
+    const stale = await legacy.create({ name: "可能重名" });
     ordinary.metadata["personal-assistants.delegation-selection"] = { id: stale.id, name: stale.name };
     await rpc({ op: "update", id: stale.id, profile: { name: "已经更名" } }, { paseo });
-    await rpc({ op: "create", profile: { name: "可能重名" } }, { paseo });
+    await legacy.create({ name: "可能重名" });
     assert.equal((await delegate.execute({ target: "@可能重名.bot", task: "review" }, context)).text, "BOT_DELEGATION_TARGET_CHANGED");
     assert.equal(launched.length, 1);
     assert.deepEqual(await readdir(launched[0].identity.cwd), []);
@@ -344,8 +348,8 @@ test("only the Bot's bound or pending Agent receives its prompt and tools", asyn
   });
 
   await t.test("ordinary children discover public tools and delegate without escaping the Bot ancestry", async (t) => {
-    const { bot: next } = await rpc({ op: "create", profile: { name: "Delegation bridge receiver", role: "Private instructions." } }, { paseo });
-    const { bot: last } = await rpc({ op: "create", profile: { name: "Delegation bridge next hop" } }, { paseo });
+    const next = await legacy.create({ name: "Delegation bridge receiver", role: "Private instructions." });
+    const last = await legacy.create({ name: "Delegation bridge next hop" });
     const server = { name: "Parent only", enabled: true, connection: { type: "http", url: "http://127.0.0.1:8403/mcp" } };
     const { mcpServers } = await rpc({ op: "mcp", id: "primary", change: { action: "create", server } }, { paseo });
     const added = mcpServers.find(({ name }) => name === server.name);
@@ -417,7 +421,7 @@ test("only the Bot's bound or pending Agent receives its prompt and tools", asyn
       name: next.name, target: "@" + next.name + ".bot", delegationNote: "",
     });
     const delegate = (req, agent, target) => use(req, agent, "bot_delegate", { target, task: "Test" });
-    assert.equal((await delegate(crossTools, cross, "Ally")).text, "BOT_DELEGATION_CYCLE");
+    assert.equal((await delegate(crossTools, cross, "Assistant")).text, "BOT_DELEGATION_CYCLE");
     assert.equal((await delegate(crossTools, { ...cross, parentAgentId: "outdated-parent" }, next.name)).text,
       "BOT_DELEGATION_SOURCE_UNAVAILABLE");
     const remoteParent = child("remote-parent-child", cross, {
@@ -426,17 +430,17 @@ test("only the Bot's bound or pending Agent receives its prompt and tools", asyn
     assert.equal((await delegate(await catalog(remoteParent), remoteParent, next.name)).text, "BOT_DELEGATION_SOURCE_UNAVAILABLE");
     const mainTools = await catalog(main);
     assert.deepEqual(Object.values(mainTools.mcpServers), [server.connection]);
-    assert.equal((await delegate(mainTools, main, "Ally")).text, "BOT_DELEGATION_SELF");
+    assert.equal((await delegate(mainTools, main, "Assistant")).text, "BOT_DELEGATION_SELF");
     assert.equal(launches.size, 0);
     const started = (await delegate(crossTools, cross, next.name)).structuredContent;
     assert.equal(started.status, "started");
     assert.equal(launches.get(started.agentId).parent.agentId, cross.id);
     const receiver = agents.get(started.agentId);
     const receiverTools = await catalog(receiver);
-    assert.equal((await delegate(receiverTools, receiver, "Ally")).text, "BOT_DELEGATION_CYCLE");
+    assert.equal((await delegate(receiverTools, receiver, "Assistant")).text, "BOT_DELEGATION_CYCLE");
     const grandchild = child("receiver-ordinary-child", receiver, { cwd: cross.cwd, workspaceId: cross.workspaceId });
     const grandchildTools = await catalog(grandchild);
-    assert.equal((await delegate(grandchildTools, grandchild, "Ally")).text, "BOT_DELEGATION_CYCLE");
+    assert.equal((await delegate(grandchildTools, grandchild, "Assistant")).text, "BOT_DELEGATION_CYCLE");
     assert.equal((await delegate(grandchildTools, grandchild, next.name)).text, "BOT_DELEGATION_CYCLE");
     assert.equal(launches.size, 1);
     assert.equal((await delegate(grandchildTools, grandchild, last.name)).structuredContent.status, "started");
@@ -457,7 +461,7 @@ test("only the Bot's bound or pending Agent receives its prompt and tools", asyn
   });
 
   await t.test("reopening a registered Bot chat retires its detached delegation identity and refreshes its tools", async () => {
-    const { bot: target } = await rpc({ op: "create", profile: { name: "Handoff verifier" } }, { paseo });
+    const target = await legacy.create({ name: "Handoff verifier" });
     const taskId = "a30a9632-b387-431e-90a4-3f778e7897f4";
     const source = { agentId: "archived-origin", serverId: "self" };
     const main = { id: opened.agentId, cwd, workspaceId: workspace.id, background: false, parentAgentId: null,
@@ -527,7 +531,7 @@ test("only the Bot's bound or pending Agent receives its prompt and tools", asyn
     const child = agents.get(result.structuredContent.agentId);
     const childOpen = request(child.id, child.metadata, { cwd: child.cwd, workspaceId: child.workspaceId, labels: child.labels });
     await open({ request: childOpen }, { paseo: scoped });
-    assert.equal((await call("bot_delegate", { target: "Ally", task: "Send back." }, child, childOpen)).text, "BOT_DELEGATION_CYCLE");
+    assert.equal((await call("bot_delegate", { target: "Assistant", task: "Send back." }, child, childOpen)).text, "BOT_DELEGATION_CYCLE");
     const foreign = { ...main, id: "unregistered-detached-child", metadata: {
       ...metadata, [DELEGATION_TASK_KEY]: taskId, [DELEGATION_BOT_KEY]: "primary",
     } };
@@ -548,18 +552,18 @@ test("only the Bot's bound or pending Agent receives its prompt and tools", asyn
   });
   assert.equal(memoryResult.isError, undefined);
 
-  const botCreateTool = newTab.tools.find(({ name }) => name === "bot_create");
-  const draftResult = await botCreateTool.execute({ name: "Tab Child" }, {
+  assert.ok(!newTab.tools.some(tool => ["bot_create", "bot_import"].includes(tool.name)));
+  const updateTool = newTab.tools.find(tool => tool.name === "bot_update");
+  const draft = await updateTool.execute({ profile: { role: "Revised role" } }, {
     agent: { id: "new-tab-agent", workspaceId: "wks-1", parentAgentId: null, provider: "codex", cwd, title: null, background: false, metadata },
     paseo,
   });
-  assert.equal(draftResult.isError, undefined);
+  assert.equal(draft.isError, undefined);
   const reviewHandler = handlers.get("assistant-reviews");
-  const reviewList = await reviewHandler({ botId: "primary", agentId: "new-tab-agent", op: "list" }, { paseo });
-  assert.equal(reviewList.error, undefined);
-  assert.equal(reviewList.drafts.length, 1);
-  const discardResult = await reviewHandler({ botId: "primary", agentId: "new-tab-agent", op: "discard", id: reviewList.drafts[0].id }, { paseo });
-  assert.equal(discardResult.error, undefined);
+  const reviews = await reviewHandler({ botId: "primary", agentId: "new-tab-agent", op: "list" }, { paseo });
+  assert.equal(reviews.drafts.length, 1);
+  const discard = await reviewHandler({ botId: "primary", agentId: "new-tab-agent", op: "discard", id: reviews.drafts[0].id }, { paseo });
+  assert.equal(discard.error, undefined);
 
   const legacyNewTab = request("legacy-new-tab", {});
   await open({ request: legacyNewTab }, { paseo });
@@ -670,7 +674,7 @@ test("only the Bot's bound or pending Agent receives its prompt and tools", asyn
   });
 
   await t.test("reuses an active session inside the Bot background workspace instead of creating a new one", async () => {
-    const { bot: tabBot } = await rpc({ op: "create", profile: { name: "Tab Bot" } }, { paseo });
+    const tabBot = await legacy.create({ name: "Tab Bot" });
     const tabCwd = join(root, tabBot.id, "workspace");
     const existingTab = {
       id: "user-tab",

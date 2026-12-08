@@ -19,10 +19,10 @@ export type Assistant = Omit<Bot, "running" | "waiting"> & {
 type StoredAssistant = Assistant & { privateMcp?: McpConfig };
 
 function publicAssistant({ privateMcp: _privateMcp, ...bot }: StoredAssistant): Assistant {
-  return bot;
+  return bot.primary && bot.id === "primary" && bot.name === "Ally" ? { ...bot, name: "Assistant" } : bot;
 }
 
-const initial: Profile = { name: "Ally", role: "", portrait: "square", color: defaultBotColor };
+const initial: Profile = { name: "Assistant", role: "", portrait: "square", color: defaultBotColor };
 type StoredPortrait = Profile["portrait"] | "sprout" | "pebble" | "capsule";
 
 function currentPortrait(portrait: StoredPortrait): Profile["portrait"] {
@@ -74,7 +74,8 @@ export function createStore(root: string, seedOnRead = true) {
   return {
     snapshot: () => serialized(async () => (await readSaved())?.map(publicAssistant) ?? null),
     initialize: (seedDefault: boolean) => serialized(async () => {
-      if (await readSaved()) return;
+      const saved = await readSaved();
+      if (saved && (!seedDefault || saved.length)) return;
       await save(seedDefault ? defaultBots() : []);
     }),
     list: () => serialized(async () => (await read()).map(publicAssistant)),

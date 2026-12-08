@@ -76,6 +76,7 @@ their checkout.
 
 ## Chat pages
 
+Ask “Make a page for this chat” to create a persistent artifact. Ask for changes in the same conversation.
 Open **Chat page** in a chat panel, search Command Center, or type `/pages`. Choose **Ask agent to create
 page** to request a self-contained HTML artifact and an inline Generative UI companion. Use **Refresh page**
 after a save. Each chat owns a separate file on its daemon, even when two chats share a project folder. You
@@ -765,5 +766,5 @@ Open **Group chats → Browse project hierarchy** for the full tree.
 Expand a project, workspace or chat to see its children. Selecting a chat or workspace opens it in Paseo.
 A workspace created by a subagent appears under the creating chat when the host supplies that relationship.
 
-Bots appear above pinned workspaces in Chats. Open a portrait for its native chat, use **+** to create a bot,
-or choose **Manage bots** for profiles and schedules. **Open Bots** is also available in Command Center.
+Your Assistant appears above pinned workspaces in Chats. Open its portrait to resume its native conversation,
+or choose **Manage bots** to edit its profile, skills and schedules. **Open Bots** is also available in Command Center.

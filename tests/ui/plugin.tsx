@@ -116,8 +116,12 @@ let revision = 1;
 let instructionRevision = 1, defaultPrompt = "", inventoryReads = 0;
 let modalPrefs = modalDefaults, modalRevision: string | null = null;
 const stub = async (name: string, input: any) => {
+  if (name === "daemon-link.pages.read") {
+    const html = sessionStorage.getItem("fixture-chat-page-" + input.agentId);
+    return { html, revision: html ? "fixture-saved" : null, path: "/fixture/pages/index.html" };
+  }
   if (name === "assistants") {
-    if (input.op === "list") return {bots:[{id:"primary",name:"Ally",primary:true,role:"Assistant",memoryEnabled:true,portrait:"riverStone",color:"#80B9E8",hostId:"preview",agentId:"review"}],registeredHostIds:["preview"],reachableHostIds:["preview"]};
+    if (input.op === "list") return {bots:[{id:"primary",name:"Assistant",primary:true,role:"Assistant",memoryEnabled:true,portrait:"riverStone",color:"#80B9E8",hostId:"preview",agentId:"review"}],registeredHostIds:["preview"],reachableHostIds:["preview"]};
     if (input.op === "open") return {agent:{kind:"agent",id:"review",hostId:"preview",key:JSON.stringify(["preview","review"])}};
   }
   (window as any).__fixtureCalls.push({ name, input: name === "daemon-link.modal.account" ? "[masked]" : input });

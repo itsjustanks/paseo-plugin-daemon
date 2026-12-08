@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { randomUUID, createHash } from "node:crypto";
 import { constants } from "node:fs";
 import fs from "node:fs/promises";
 import { join } from "node:path";
@@ -41,6 +41,23 @@ export async function chatPage(home: string, agentId: string, prepare = false) {
     if (after.size !== stat.size || after.ctimeMs !== stat.ctimeMs) throw Error("The page changed during the read. Refresh to try again.");
     return { path, html: bytes.toString("utf8"), revision: digest(bytes) };
   } finally { await file.close(); }
+}
+
+// Serialize the revision check and replacement across all agent-tool calls in this daemon.
+let lastSave: Promise<unknown> = Promise.resolve();
+export function saveChatPage(home: string, agentId: string, html: string, expectedRevision: string | null) {
+  const save = lastSave.then(async () => {
+    if (!html.trim() || Buffer.byteLength(html) > PAGE_BYTES) throw Error("Supply a non-empty HTML page of at most 512 KiB.");
+    const current = await chatPage(home, agentId);
+    if (current.revision !== expectedRevision) throw Error("The page changed. Read its latest revision before editing.");
+    const { path } = await chatPage(home, agentId, true);
+    const tmp = path + "." + randomUUID();
+    await fs.writeFile(tmp, html, { mode: 0o600, flag: "wx" });
+    try { await fs.rename(tmp, path); } finally { await fs.rm(tmp, { force: true }); }
+    return { revision: digest(html), open: "/pages" };
+  });
+  lastSave = save.catch(() => undefined);
+  return save;
 }
 
 export function registerChatPages(server: PluginServerContext) {
