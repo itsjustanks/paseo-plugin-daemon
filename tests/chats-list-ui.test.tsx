@@ -68,7 +68,7 @@ it("indexes public parent refs once, preserves sibling navigation, selects empty
   }finally{await act(async()=>ui.unmount());}
 });
 
-it("offers only four filters, uses actual sticky indices and opens a folder manager without creating agents",async()=>{
+it("shows the six built-in filters, keeps sticky groups and creates folders without starting chats",async()=>{
   const navigation={openAgent:vi.fn(),openWorkspace:vi.fn(),openProject:vi.fn()};
   const base={theme:{colors:{}},active:{agent:null,workspace:null},navigation} as any;
   let ui!:ReactTestRenderer;
@@ -76,7 +76,7 @@ it("offers only four filters, uses actual sticky indices and opens a folder mana
   try {
     await act(async()=>{ui=create(<ChatList view={base} openTree={()=>{}}/>);});
     const controls=()=>ui.root.findAllByType("Pressable" as never);
-    expect(controls().filter(n=>n.props.accessibilityRole==="tab").map(n=>n.props.accessibilityLabel)).toEqual(["All","Attention","Pinned","Unread"]);
+    expect(controls().filter(n=>n.props.accessibilityRole==="tab").map(n=>n.props.accessibilityLabel)).toEqual(["All","Pinned","Attention","Unread","Working now","Failed today"]);
     expect(controls().some(n=>["New chat","Browse workspace tree"].includes(n.props.accessibilityLabel))).toBe(false);
     const labels=controls().map(n=>n.props.accessibilityLabel);
     const titleIndex=labels.findIndex(label=>label?.startsWith("workspace Root,"));
@@ -86,7 +86,7 @@ it("offers only four filters, uses actual sticky indices and opens a folder mana
     expect(list.stickyHeaderIndices).toEqual(list.data.flatMap((row:any,i:number)=>row.kind==="section"?[i]:[]));
     expect(list.stickyHeaderIndices).toEqual([0]);
     const press=(label:string)=>ui.root.findByProps({accessibilityLabel:label}).props.onPress();
-    await act(async()=>press("Manage chat folders"));
+    await act(async()=>press("New folder"));
     expect(ui.root.findByProps({accessibilityLabel:"Folder name"})).toBeTruthy();
     expect(navigation.openProject).not.toHaveBeenCalled();
     expect(navigation.openWorkspace).not.toHaveBeenCalled();
