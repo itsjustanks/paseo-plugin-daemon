@@ -33,7 +33,7 @@ export function RecommendedPlugins({ theme, compact, hostId, hostLabel }: Props)
   const inventory = useQuery({
     queryKey: ["daemon-link", hostId, "recommended-plugins-with-later"], queryFn: async () => recommendedPlugins.output.parse(await list({ includeLater: true })), retry: false, staleTime: 15000,
   });
-  const matches = recommendations.filter(item => item.id !== "beautiful-chat" && item.id !== "personal-assistants" && (item.name + " " + item.detail).toLowerCase().includes(search.trim().toLowerCase()));
+  const matches = recommendations.filter(item => item.id !== "beautiful-chat" && (item.name + " " + item.detail).toLowerCase().includes(search.trim().toLowerCase()));
   const action = useMutation({
     mutationFn: (id: RecommendationId) => install({ id }),
     onSuccess: async result => {

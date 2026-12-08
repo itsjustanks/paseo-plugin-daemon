@@ -121,7 +121,7 @@ const stub = async (name: string, input: any) => {
     const result = await response.json(); if (!response.ok) throw new Error(result.error); return result;
   }
   if (name === "daemon-link.recommendations.list" && params.has("inventoryRetry") && inventoryReads++ === 0) throw new Error("Host unavailable");
-  if (name === "daemon-link.recommendations.list") return ["tree-sidebar", "zerosub", "personal-assistants"].map(id => ({
+  if (name === "daemon-link.recommendations.list") return ["tree-sidebar", "zerosub", "genui"].map(id => ({
     id, state: demoPlugins.has(id) ? "running" : id === "zerosub" ? "disabled" : "available",
   }));
   if (name === "daemon-link.recommendations.install") {
