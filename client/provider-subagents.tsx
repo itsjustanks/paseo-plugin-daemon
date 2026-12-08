@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
 import type { PluginClientContext } from "@getpaseo/plugin/client";
@@ -46,7 +46,7 @@ export function providerRows(children: readonly ProviderChild[]) {
   return rows;
 }
 
-export function ProviderChildren({ item, view, depth }: { item: ChatItem; view: ViewProps; depth: number }) {
+export function ProviderChildren({ item, view, depth, onCount }: { item: ChatItem; view: ViewProps; depth: number; onCount?(direct: number): void }) {
   const api = clients.get(item.ref.hostId);
   const [problem, setProblem] = useState("");
   const result = useQuery({ queryKey: ["superpowers-provider-subagents", item.ref.hostId, item.workspace.id, item.ref.id],
@@ -54,12 +54,16 @@ export function ProviderChildren({ item, view, depth }: { item: ChatItem; view: 
       if (!api) throw new Error("Host unavailable.");
       return (await api.rpc(providerChildren, { hostId: item.ref.hostId, agentId: item.ref.id, workspaceId: item.workspace.id })).children;
     }, staleTime: 30_000, retry: false });
+  const rows = useMemo(() => result.data && providerRows(result.data), [result.data]);
+  useEffect(() => {
+    if (rows) onCount?.(rows.filter(row => row.depth === 0).length);
+  }, [rows, onCount]);
   const { colors } = view.theme;
   if (result.isError) return <Pressable accessibilityRole="button" onPress={() => void result.refetch()} style={{ padding: 12 }}>
     <Text style={{ color: colors.foregroundMuted }}>Retry loading subagents</Text></Pressable>;
-  if (!result.data?.length) return <Text style={{ fontSize: 12, color: colors.foregroundMuted, padding: 8 }}>
+  if (!rows?.length) return <Text style={{ fontSize: 12, color: colors.foregroundMuted, padding: 8 }}>
     {result.isPending ? "Loading subagents…" : "No provider subagents"}</Text>;
-  return <View>{providerRows(result.data).map(({ child, depth: level }) =>
+  return <View>{rows.map(({ child, depth: level }) =>
     <Pressable key={child.id} accessibilityRole="button" accessibilityLabel={child.title + ", subagent, " + child.status}
       onPress={() => {
         try {
