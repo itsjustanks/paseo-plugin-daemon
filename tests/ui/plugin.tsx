@@ -400,6 +400,16 @@ const toasts: string[] = [];
 (window as any).__fixtureToasts = toasts;
 const toast = { show: (message: string) => { toasts.push(message); console.info(message); }, error: (message: string) => { toasts.push(`error: ${message}`); console.info(message); } };
 export function useToast() { return toast; }
+export function SidebarRow({ label, icon, active, onPress, trailing }: {
+  label: string; icon: string; active?: boolean; onPress(): void; trailing?: React.ReactNode;
+}) {
+  return <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 8 }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{selected:active}}
+      onPress={onPress} style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, paddingHorizontal: 8 }}>
+      <Icon name={icon} color="#a2adbc" size={18} /><Text style={{ color: "#eef1f6" }}>{label}</Text>
+    </Pressable>{trailing}
+  </View>;
+}
 export function Icon({ color, name, size = 24 }: { color: string; name: string; size?: number }) {
   const Glyph = (Lucide as unknown as Record<string, Lucide.LucideIcon>)[name];
   return Glyph ? <Glyph color={color} size={size} aria-hidden /> : null;

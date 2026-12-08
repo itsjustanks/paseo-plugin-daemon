@@ -107,7 +107,7 @@ test("registers Bots management and chat contributions", () => {
     }),
   });
   contribute(client);
-  assert.deepEqual(registered, [["addScreen", "bots"], ["addCommandCenterItem", "open-bots"], ["addSettingsScreen", "approvals"],
+  assert.deepEqual(registered, [["addSidebarHeaderItem", "paseo-bot"], ["addScreen", "bots"], ["addCommandCenterItem", "open-bots"], ["addSettingsScreen", "approvals"],
     ["addScreen", "open-chat"], ["addTimelineRenderer", "bot-schedule-result"], ["addTimelineRenderer", "bot-change-review"], ["addAttachmentSource", "bot-delegation"], ["addComposerItem", "bot-delegation"], ["addTimelineRenderer", "bot-delegation-started"], ["addTimelineTransformer", "bot-delegation-receipt"]]);
 });
 
@@ -120,18 +120,18 @@ function renderSidebar(options = {}, client = cache) {
   ));
 }
 
-test("renders bot portraits in the management screen", () => {
+test("renders the named bot row and its separate settings action", () => {
   assert.match(renderSidebar(), /Ally/);
 });
 
-test("a sidebar without a snapshot keeps loading after the first list request fails", async () => {
+test("the bot row offers a retry after a cold list failure", async () => {
   const client = new QueryClient({ defaultOptions: { queries: { retryOnMount: false } } });
   await assert.rejects(client.fetchQuery({ queryKey: ["assistants", "list"], queryFn: async () => {
     throw new Error("connection closed");
   } }), /connection closed/);
   const markup = renderSidebar({}, client);
-  assert.match(markup, /aria-label="loading"/);
-  assert.doesNotMatch(markup, /failed|retry/);
+  assert.match(markup, /Tap Paseo bot to retry/);
+  assert.match(markup, /aria-label="Paseo bot"/);
 });
 
 test("a background host failure leaves cached assistants visible without a list error", () => {
@@ -140,7 +140,8 @@ test("a background host failure leaves cached assistants visible without a list 
     bots: [{ ...fixture, offline: true }], failedHosts: [{ id: "host", label: "Host" }],
   });
   const markup = renderSidebar({}, client);
-  assert.match(markup, /Ally/);
+  assert.match(markup, /aria-label="Paseo bot"/);
+  assert.match(markup, /offline/);
   assert.doesNotMatch(markup, /hostListFailed|retry|aria-label="loading"/);
 });
 
@@ -160,7 +161,7 @@ test("a fresh sidebar cache restores the last successful list from local storage
       registeredHostIds: ["host"],
     });
     const markup = renderSidebar({}, new QueryClient());
-    assert.match(markup, /aria-label="Ally"/);
+    assert.match(markup, /aria-label="Ally · settings"/);
     assert.doesNotMatch(markup, /aria-label="loading"|paseo-bot-status-running/);
     assert.doesNotMatch([...stored.values()].join(), /Private instructions/);
     assert.doesNotMatch(renderSidebar({ host: { id: "another-host", label: "Other" } }, new QueryClient()), /Ally/);
@@ -240,35 +241,34 @@ test("a Bot row requests native chat navigation by agent reference", async () =>
   const events = [];
   const previousRequests = requests.length;
   renderSidebar({ openScreen: (request) => events.push(request) });
-  pressHandlers.get("Ally")();
+  pressHandlers.get("Paseo bot")();
   await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(requests.slice(previousRequests), [{ op: "open", id: fixture.id, hostId: "host" }, { op: "list", knownHostIds: ["host"] }]);
   assert.deepEqual(events, [{ screenId: "open-chat", params: { agentId: "agent", serverId: "host" } }]);
 });
 
 
-test("the pinned Bots group opens the existing native ref and keeps management and creation reachable", async () => {
+test("the permanent Paseo bot row opens the existing native ref directly", async () => {
   const openedRefs = [], screens = [];
-  const markup = renderSidebar({shelf:true, navigateAgent: ref => openedRefs.push(ref), openScreen: screen => screens.push(screen)});
+  const markup = renderSidebar({navigateAgent: ref => openedRefs.push(ref), openScreen: screen => screens.push(screen)});
   assert.match(markup, /Ally/);
-  assert.ok(pressHandlers.has("Bots") && !pressHandlers.has("add"));
-  pressHandlers.get("Ally")();
+  assert.ok(pressHandlers.has("Paseo bot") && !pressHandlers.has("Bots") && !pressHandlers.has("add"));
+  pressHandlers.get("Paseo bot")();
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(openedRefs,[opened]);
   assert.deepEqual(screens,[]);
-  pressHandlers.get("Manage bots")();
-  assert.deepEqual(screens,[{screenId:"bots"}]);
+  assert.equal(pressHandlers.has("Manage bots"),false);
 });
 
-test("wide desktop reveals settings on interaction and compact or touch clients keep settings visible", () => {
+test("the separate settings action stays available on desktop, phone and touch", () => {
   const settings = "Ally · settings";
   renderSidebar();
-  assert.equal(pressStyles.get(settings).opacity, 0);
+  assert.equal(pressStyles.get(settings).opacity, 1);
   assert.equal(pressStyles.has("add"), false);
   try {
     focusedComposers = [{ agent: { metadata: { "personal-assistants.bot-id": fixture.id } } }];
     renderSidebar();
-    assert.equal(pressStyles.get(settings).opacity, 0);
+    assert.equal(pressStyles.get(settings).opacity, 1);
   } finally {
     focusedComposers = [];
   }
@@ -297,7 +297,7 @@ test("the shelf shows one primary assistant and preserves legacy records", () =>
   try {
     cache.setQueryData(key, { bots: [fixture, ...extra] });
     const markup = renderSidebar();
-    assert.match(markup, /aria-label="Ally"/);
+    assert.match(markup, /aria-label="Ally · settings"/);
     assert.equal(cache.getQueryData(key).bots.length, 12);
     for (const bot of extra) assert.ok(!markup.includes(`aria-label="${bot.name}"`), bot.name);
     assert.doesNotMatch(markup, /aria-label="(?:expandBots|collapseBots)"/);
@@ -314,8 +314,8 @@ test("a focused remote assistant selects only its own row when host-local IDs ma
       "personal-assistants.bot-id": "primary", "personal-assistants.bot-host-id": "remote",
     } } }];
     const markup = renderSidebar();
-    assert.match(markup, /aria-label="Remote Ally" aria-selected="true"/);
-    assert.doesNotMatch(markup, /aria-label="Ally"/);
+    assert.match(markup, /aria-label="Paseo bot" aria-selected="true"/);
+    assert.doesNotMatch(markup, /aria-label="Ally · settings"/);
   } finally {
     focusedComposers = [];
     cache.setQueryData(key, { bots: [fixture] });
@@ -395,14 +395,14 @@ test("the sidebar previews a pending Bot edit and keeps only confirmed changes",
       await started.promise;
       client.setQueryData(key, { bots: [fixture, peer] });
       const pending = renderSidebar({}, client);
-      assert.match(pending, /aria-label="Draft Bot"/);
-      assert.doesNotMatch(pending, /aria-label="Remote Ally"/);
+      assert.match(pending, /aria-label="Draft Bot · settings"/);
+      assert.doesNotMatch(pending, /aria-label="Remote Ally · settings"/);
       assert.equal(client.getQueryData(key).bots[0].name, "Ally");
       request.resolve(result);
       await saved;
       const settled = renderSidebar({}, client);
-      assert.doesNotMatch(settled, /aria-label="Draft Bot"/);
-      assert.ok(settled.includes(`aria-label="${result.bot?.name ?? "Ally"}"`));
+      assert.doesNotMatch(settled, /aria-label="Draft Bot · settings"/);
+      assert.ok(settled.includes(`aria-label="${result.bot?.name ?? "Ally"} · settings"`));
     } finally {
       request.resolve(result);
       await saved;
@@ -418,12 +418,12 @@ test("the sidebar selects the bot whose native chat is focused", () => {
   cache.setQueryData(key, { bots: [{ ...fixture, agentId: "main-agent" }, second] });
   try {
     focusedComposers = [{ agent: { metadata: { "personal-assistants.bot-id": fixture.id } } }];
-    assert.match(renderSidebar(), /aria-label="Ally" aria-selected="true"/);
+    assert.match(renderSidebar(), /aria-label="Paseo bot" aria-selected="true"/);
 
     focusedComposers = [{ agent: { metadata: { "personal-assistants.bot-id": second.id } } }];
     const otherBot = renderSidebar();
     assert.doesNotMatch(otherBot, /aria-label="Launch Desk"/);
-    assert.match(otherBot, /aria-label="Ally" aria-selected="false"/);
+    assert.match(otherBot, /aria-label="Paseo bot" aria-selected="false"/);
 
     focusedComposers = [{ agent: { metadata: {} } }];
     assert.doesNotMatch(renderSidebar(), /aria-selected="true"/);
