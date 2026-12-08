@@ -6,7 +6,7 @@ const {guestReader}=await import(source);
 function client(){
   const agents:Record<string,any>={root:{id:"root",title:"Root",labels:{}},child:{id:"child",title:"Child",labels:{"paseo.parent-agent-id":"root"}},foreign:{id:"foreign",title:"Foreign",labels:{}},cross:{id:"cross",labels:{"paseo.parent-agent-id":"root","paseo.parent-server-id":"other"}}};
   fixture.client={fetchAgent:vi.fn(async(id:string)=>({agent:agents[id]})),fetchAgents:vi.fn(async()=>({entries:Object.values(agents).map(agent=>({agent}))})),
-    fetchAgentTimeline:vi.fn(async(agentId:string)=>({agentId,rows:[{item:{type:"user_message",text:"Fixture prompt"}},{item:{type:"reasoning",text:"HIDDEN"}},{item:{type:"tool_call",output:"AUTH DATA"}},{item:{type:"assistant_message",text:"Fixture reply"}}]})),
+    fetchAgentTimeline:vi.fn(async(agentId:string)=>({agentId,entries:[{item:{type:"user_message",text:"Fixture prompt"}},{item:{type:"reasoning",text:"HIDDEN"}},{item:{type:"tool_call",output:"AUTH DATA"}},{item:{type:"assistant_message",text:"Fixture reply"}}]})),
     listProviderSubagents:vi.fn(async(parent:string)=>({parentAgentId:parent,error:null,subagents:[{id:"p1",parentAgentId:parent,parentSubagentId:null,title:"Explore",description:"Check fixture",status:"completed"},{id:"p2",parentAgentId:parent,parentSubagentId:"p1",title:"Nested",status:"running"}]})),
     fetchProviderSubagentTimeline:vi.fn(async(parentAgentId:string,subagentId:string)=>({parentAgentId,subagentId,error:null,rows:[{item:{type:"assistant_message",text:"Provider fixture"}},{item:{type:"tool_call",output:"SECRET"}}]}))};return agents;
 }
@@ -35,6 +35,6 @@ it("discovers only real descendants and provider subchats in an owner-bounded ca
 it("rejects native snapshot and timeline response identity mismatches",async()=>{
   client();fixture.client.fetchAgent.mockImplementation(async()=>({agent:{id:"different",labels:{}}}));
   await expect(guestReader("fixture")("root",[],"host")).rejects.toThrow();
-  client();fixture.client.fetchAgentTimeline.mockImplementation(async()=>({agentId:"different",rows:[]}));
+  client();fixture.client.fetchAgentTimeline.mockImplementation(async()=>({agentId:"different",entries:[]}));
   await expect(guestReader("fixture")("root",[],"host")).rejects.toThrow();
 });

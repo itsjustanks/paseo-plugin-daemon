@@ -72,7 +72,8 @@ export function guestReader(home: string) {
         await descendant(target.id);const value=await agent(target.id);
         title=value.title || "Chat";status=value.status;
         const reply=await client.fetchAgentTimeline(target.id,{direction:"tail",limit:60});
-        if(reply.agentId!==target.id)throw Error("Timeline does not belong to this share.");rows=reply.rows;
+        if (reply.agentId !== target.id) throw Error("Timeline does not belong to this share.");
+        rows = reply.entries;
       }else{
         const children=await providers(target.parentAgentId),byId=new Map(children.map(c=>[c.id,c]));
         const child=byId.get(target.id);if(!child)throw Error("Provider subchat is not in this share.");
