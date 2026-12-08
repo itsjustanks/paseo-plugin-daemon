@@ -168,3 +168,21 @@ it("uses consecutive Folder-density rows and flush panes while retaining phone t
   expect(target("src").props.style({pressed:false}).marginVertical).toBeUndefined();
   expect(target("New file").props.style({pressed:false}).minHeight).toBe(28);
 });
+it("defaults desktop to README but leaves narrow tree first and preserves a manual tab", async () => {
+  await mount(); expect(rpc.file).not.toHaveBeenCalled();
+  const root=ui.root.findAll(n=>typeof n.type==="string"&&n.props.testID==="project-files")[0];
+  await act(async()=>root.props.onLayout({nativeEvent:{layout:{width:1100}}})); await tick();
+  expect(rpc.file).toHaveBeenCalledWith(expect.objectContaining({path:"README.md"}));
+  await press("Close README.md"); await tick();
+  expect(ui.root.findAll(n=>n.props.accessibilityRole==="tab")).toHaveLength(0);
+});
+it("does not default when README is missing",async()=>{
+ rpc.directory.mockResolvedValue({entries:[{name:"src",kind:"folder"}],total:1,next:null});
+ await mount(); const root=ui.root.findAll(n=>typeof n.type==="string"&&n.props.testID==="project-files")[0];
+ await act(async()=>root.props.onLayout({nativeEvent:{layout:{width:1100}}})); await tick();
+ expect(rpc.file).not.toHaveBeenCalled();
+});
+it("a large README remains read only and source mode is available",async()=>{
+ rpc.file.mockResolvedValue({text:"# Large file",bytes:100000,truncated:true,revision});
+ await mount(); await press("README.md"); expect(target("Source")).toBeDefined(); expect(target("Edit")).toBeUndefined();
+});

@@ -1,3 +1,4 @@
+import { useDefaultReadme } from "./explorer/default-readme";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -47,6 +48,7 @@ function ProjectExplorer({ theme, project, hostId, openPanel, navigateWorkspace 
     try { openPanel(workspace.id, "paseo/file", `${project.root.replace(/\/$/, "")}/${path}`); }
     catch (e) { setNotice(e instanceof Error ? e.message : "This panel is unavailable on the current host."); }
   }
+  useDefaultReadme(wide, project.id, base, state, setState);
   const editorVisible = wide || (showEditor && !!state.active);
   return <View onLayout={event => setWide(event.nativeEvent.layout.width >= 760)} testID="project-files" style={{ flex: 1, minHeight: 0, gap: 0 }}>
     {!!notice && <Text selectable accessibilityLiveRegion="polite" style={{ fontSize: 12, color: theme.colors.foreground }}>{notice}</Text>}
