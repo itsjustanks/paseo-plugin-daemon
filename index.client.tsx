@@ -13,11 +13,6 @@ import { frameScreens } from "./client/tools-frame";
 import contributeMemories from "./client/memories/entry";
 import contributeConnectors from "./client/connectors/register";
 import { contributeCrossDaemonClient } from "./client/cross-daemon/register";
-import { workspaceBrowserOpener } from "./client/browser-navigation";
-import { WorkspaceBrowserPanel } from "./client/managed-browser/panel";
-import { registerBrowserChat } from "./client/browser-chat";
-import { registerBrowserPresence } from "./client/browser-presence";
-import { createBrowserChatNavigation } from "./client/browser-chat-navigation";
 import type { PluginClientContext, PluginSurfaceProps } from "@getpaseo/plugin/client";
 import { hostHealth } from "./shared/health";
 import { diskReport } from "./shared/disk";
@@ -49,13 +44,7 @@ export default function contribute(client: PluginClientContext) {
   const removeNestedSidebar = registerNestedSidebar(client, closeBots.shelf);
   registerChatThemes(client);
   const stopCrossDaemonSync = contributeCrossDaemonClient(client);
-  const browserNavigation = createBrowserChatNavigation(client);
-  const removeBrowserChat = registerBrowserChat(client, browserNavigation.open);
-  const removeBrowserPresence = registerBrowserPresence(client);
-  const onWatchBrowser = workspaceBrowserOpener(client);
   const shortcuts = typeof client.addSlashCommand === "function";
-  client.addWorkspacePanel({ id: "hosts-browser", title: "Tools Browser", icon: "Globe", context: "workspace", locations: ["workspace", "explorer"], Component: browserNavigation.wrap(WorkspaceBrowserPanel) });
-  client.addCommandCenterItem({ id: "open-hosts-browser", title: "Open Tools Browser", icon: "Globe", context: "workspace", keywords: ["browser", "agent-browser", "remote", "live", "hosts"], onSelect({ openPanel }) { openPanel("hosts-browser"); } });
   client.addWorkspacePanel({ id: "chat-page", title: "Chat page", icon: "FileText", context: "agent", locations: ["workspace", "explorer"], Component: ChatPage });
   client.addCommandCenterItem({ id: "chat-page", title: "Open this chat’s page", icon: "FileText", context: "agent", keywords: ["pages", "artifact", "genui"], onSelect({ openPanel }) { openPanel("chat-page"); } });
   client.addWorkspacePanel({ id: "guest-view", title: "Guest view", icon: "Users", context: "agent", locations: ["workspace", "explorer"], Component: GuestPanel });
@@ -82,7 +71,7 @@ export default function contribute(client: PluginClientContext) {
     });
   }
   const openConnectors = workspaceConnectorOpener(client);
-  const Surface = (props: PluginSurfaceProps & { params?: Record<string, string> }) => <DaemonSurface {...props} onNavigate={typeof client.openScreen === "function" ? (tab, fold) => openMainScreen(client, MAIN_SCREEN, { tab, ...(fold ? { open: fold } : {}) }) : undefined} openConnectors={openConnectors} shortcuts={shortcuts} onWatchBrowser={onWatchBrowser} />;
+  const Surface = (props: PluginSurfaceProps & { params?: Record<string, string> }) => <DaemonSurface {...props} onNavigate={typeof client.openScreen === "function" ? (tab, fold) => openMainScreen(client, MAIN_SCREEN, { tab, ...(fold ? { open: fold } : {}) }) : undefined} openConnectors={openConnectors} shortcuts={shortcuts} />;
   // A screen and the app's own sidebar row on Paseo 0.11 apps; the surface and sidebar item before.
   // On 0.11 the row also carries a status dot; pressing it opens a quick health check.
   registerMainScreen(client, { id: MAIN_SCREEN, title: "Tools", icon: "Network", Component: Surface, Trailing: makeStatusTrailing(makeQuickHealth(MAIN_SCREEN)) });
@@ -101,7 +90,7 @@ export default function contribute(client: PluginClientContext) {
     id: "daemon-link", title: "Tools", icon: "Network", context: "workspace",
     // `locations` defaults to ["workspace"] alone; without "explorer" the tab never shows in Projects.
     locations: ["workspace", "explorer"],
-    Component: (props) => <WorkspacePanel {...props} onWatchBrowser={onWatchBrowser} />,
+    Component: (props) => <WorkspacePanel {...props} />,
   });
   if ("addSidebarView" in client && typeof client.addSidebarView === "function" && "subscribe" in client && typeof client.subscribe === "function") {
     settingsCategories.forEach(category => client.addSettingsScreen({
@@ -234,7 +223,7 @@ export default function contribute(client: PluginClientContext) {
   const frame = frameScreens(tab => openMainScreen(client, MAIN_SCREEN, tab === "overview" ? {} : { tab }));
   const closeMemories = contributeMemories(client, frame);
   const closeConnectors = contributeConnectors(client, frame);
-  return () => { closeProviderNavigation(); closeBots(); removeMachinePicker?.(); removeReplyDraft?.(); void removeNestedSidebar?.(); closeMemories(); closeConnectors(); stopCrossDaemonSync(); removeBrowserChat(); removeBrowserPresence(); browserNavigation.stop(); removePills(); void removeAttachments(); };
+  return () => { closeProviderNavigation(); closeBots(); removeMachinePicker?.(); removeReplyDraft?.(); void removeNestedSidebar?.(); closeMemories(); closeConnectors(); stopCrossDaemonSync(); removePills(); void removeAttachments(); };
 }
 
 /** Asks the daemon for a fresh health check; the screen, panel and sidebar dot then read it. A failure just opens the page as it is. */

@@ -75,7 +75,6 @@ export function TabBar({ theme, compact, tabs, active, onSelect, vertical = fals
 export const PROCESS_PIVOTS = [
   { id: "all", label: "All processes", icon: "List" },
   { id: "jobs", label: "Heavy jobs", icon: "Cpu" },
-  { id: "browsers", label: "Browsers", icon: "Globe" },
   { id: "housekeeping", label: "Housekeeping", icon: "Clock" },
 ] as const;
 export type ProcessPivot = typeof PROCESS_PIVOTS[number]["id"];

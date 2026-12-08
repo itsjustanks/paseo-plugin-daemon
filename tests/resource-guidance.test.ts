@@ -41,3 +41,7 @@ it("leaves internal helpers and cancelled creation untouched", () => {
   const cancelled = { config: { provider: "claude", cwd: "/workspace" } };
   expect(apply(cancelled)).toBe(cancelled);
 });
+
+it("keeps browser selection with Paseo and the user", () => {
+  expect(RESOURCE_GUIDANCE).not.toMatch(/Tools Browser|hosts-browser|hosts_browser/iu);
+});

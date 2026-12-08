@@ -363,25 +363,15 @@ describe("process pivots and resource drilldown", () => {
     await press(renderer, "Largest memory users");
     await rendered(() => expect(rpc.report).toHaveBeenLastCalledWith(expect.objectContaining({ sort: "memory", direction: "desc" })));
   });
-  it("mounts the provided browser panel and Housekeeping only in their pivots", async () => {
-    const { renderer } = await mount(<ProcessesTab theme={theme} compact hostId={hostId} say={say} browserPanel={<TextFixture />} />);
-    expect(text(renderer.toJSON())).not.toContain("Browser panel fixture");
+  it("offers process management and opens Housekeeping without a managed browser pivot", async () => {
+    const {renderer} = await mount(<ProcessesTab theme={theme} compact hostId={hostId} say={say}/>);
+    expect(text(renderer.toJSON())).not.toContain("Browsers");
     expect(text(renderer.toJSON())).not.toContain("Housekeeping fixture");
-    await press(renderer, "Browsers");
-    expect(text(renderer.toJSON())).toContain("Browser panel fixture");
+    await press(renderer, "Housekeeping");
+    expect(text(renderer.toJSON())).toContain("Housekeeping fixture");
     expect(renderer.root.findAllByType(ProcessItem)).toHaveLength(0);
-    await press(renderer, "Housekeeping");
-    expect(text(renderer.toJSON())).toContain("Housekeeping fixture");
-    expect(text(renderer.toJSON())).not.toContain("Browser panel fixture");
-    expect(rpc.stop).not.toHaveBeenCalled();
-  });
-  it("keeps alternate pivots usable when the process report fails and explains a missing browser panel", async () => {
-    rpc.report.mockRejectedValue(new Error("offline"));
-    const { renderer } = await mount(<ProcessesTab theme={theme} compact hostId={hostId} say={say} />);
-    await press(renderer, "Browsers");
-    expect(text(renderer.toJSON())).toContain("Browser details aren't available here");
-    await press(renderer, "Housekeeping");
-    expect(text(renderer.toJSON())).toContain("Housekeeping fixture");
+    await press(renderer,"All processes");
+    expect(text(renderer.toJSON())).not.toContain("Housekeeping fixture");
   });
   it("explains older daemon limit wording in the Overview hero, including without load data", () => {
     const verdict = { issues: [{ code: "too-many-jobs", severity: "warning", message: "5 jobs; your limit is 4" }], load: { heavyJobs: 5, heavyJobLimit: 4 } } as never;
@@ -411,7 +401,7 @@ describe("process pivots and resource drilldown", () => {
     expect(settings.save).not.toHaveBeenCalled();
   });
 });
-function TextFixture() { return React.createElement("Text", {}, "Browser panel fixture"); }
+
 
 describe("native disk table controls", () => {
   it("filters and sorts workspaces locally, resets pages, and keeps reviewed delete tokens", async () => {
