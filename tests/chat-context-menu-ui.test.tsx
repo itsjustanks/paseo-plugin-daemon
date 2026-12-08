@@ -73,6 +73,7 @@ it("touch long press opens without selecting; disclosure and ordinary selection 
   expect(fixture.navigate).not.toHaveBeenCalled();
   await act(async()=>ui.root.findByType("Modal" as never).props.onRequestClose());
   await act(async()=>press("Expand Review mobile"));expect(fixture.save).toHaveBeenCalledOnce();
+  expect(main.props.style({pressed:false})).toMatchObject({flexDirection:"row",alignItems:"center",minHeight:44});
   await act(async()=>main.props.onPress());expect(fixture.navigate).toHaveBeenCalledWith(chat);
   expect(main.props.accessibilityState.selected).toBe(true);
 });

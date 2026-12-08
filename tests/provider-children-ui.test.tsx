@@ -26,6 +26,7 @@ it("shows every provider child and opens the native panel on the owning host", a
     await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
     const buttons = root!.root.findAll(node => typeof node.type === "string" && node.props.accessibilityRole === "button");
     expect(buttons.filter(node => node.props.accessibilityLabel.includes(", subagent,"))).toHaveLength(6);
+    expect(buttons.find(n=>n.props.accessibilityLabel.includes(", subagent,"))!.props.style({pressed:false})).toMatchObject({flexDirection:"row",alignItems:"center",minHeight:44});
     const toggle = (prefix: string) => root!.root.findAll(node => typeof node.type === "string" && node.props.accessibilityLabel?.startsWith(prefix))[0];
     await act(async () => toggle("Collapse Worker 2").props.onPress());
     expect(toggle("Worker 5,")).toBeUndefined();
