@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactElement } from "react";
 import { useAgent, useComposers, useHosts, type AgentRef, type PluginComposer, type PluginSidebarItemProps } from "@getpaseo/plugin/client";
-import { Icon, Modal } from "@getpaseo/plugin/client/ui";
+import { Icon, Modal, SidebarSeparator } from "@getpaseo/plugin/client/ui";
 import { ActivityIndicator, Animated, Easing, Platform, Pressable, Text, View } from "react-native";
 import { BOT_HOST_METADATA_KEY, BOT_METADATA_KEY, type Bot, type ReviewScope } from "../shared/bots";
 import { useAssistantChanges, useAssistantData, useAssistantList, type AssistantData } from "./data";
@@ -224,6 +224,10 @@ export function AssistantSidebar({ theme, host, layout, openScreen, reviewScopes
     {!settings && focusedComposer && activeBot && unreadAgentId && activeBot.unread &&
       <AcknowledgeBotResult botId={activeBot.id} agentId={unreadAgentId} resultId={activeBot.unread.id}
         hostId={activeBot.hostId} focused={focusedComposer} call={data.call} />}
+    {nativeHeader && <View testID="assistant-header-divider" accessible={false} pointerEvents="none"
+      style={{ paddingTop: 8, alignSelf: "stretch" }}>
+      <SidebarSeparator />
+    </View>}
     <View testID="assistant-entry">
       {bot?.agentId?.trim() ? <BotChatActivity agentId={bot.agentId} hostId={ownerId}>{renderRow}</BotChatActivity> : renderRow(null)}
       {botList.isPending && !botList.data && <ActivityIndicator accessibilityRole="progressbar" accessibilityLabel={t("loading")} size={14} />}

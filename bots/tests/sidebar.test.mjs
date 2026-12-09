@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { test } from "node:test";
 import * as query from "@tanstack/react-query";
-import { createElement, useState } from "react";
+import { createContext, createElement, useContext, useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
 
@@ -36,6 +36,7 @@ const translator = (key) => key;
 const element = (tag) => ({ children, accessibilityLabel, accessibilityState, "aria-selected": selected, testID }) => createElement(tag, {
   "aria-label": accessibilityLabel, "aria-selected": selected ?? accessibilityState?.selected, "data-testid": testID,
 }, children);
+const HeaderFrame = createContext(false);
 const cache = new QueryClient();
 cache.setQueryData(["assistants", "list"], { bots: [fixture] });
 const stubs = {
@@ -79,7 +80,10 @@ const stubs = {
     Icon: () => null,
     // The host's kit calls useSidebarItemFrame, which throws in a sidebar view or screen.
     SidebarRow: () => { throw new Error("SidebarRow must render inside a sidebar item"); },
-    SidebarSeparator: () => { throw new Error("SidebarSeparator must render inside a sidebar item"); },
+    SidebarSeparator: () => {
+      if (!useContext(HeaderFrame)) throw new Error("SidebarSeparator must render inside a sidebar item");
+      return createElement("hr");
+    },
   },
   "react-native": { Platform: { OS: "web" }, useWindowDimensions: () => ({ width: 1440, height: 960 }),
     View: element("div"), ScrollView: element("div"), Text: element("span"), ActivityIndicator: element("span"),
@@ -138,12 +142,18 @@ test("removes the native assistant header when the plugin disconnects", () => {
 
 function renderSidebar(options = {}, client = cache) {
   const { AssistantSidebar } = loadModule(resolve(import.meta.dirname, "../client/sidebar"));
-  return renderToStaticMarkup(createElement(QueryClientProvider, { client },
+  return renderToStaticMarkup(createElement(HeaderFrame.Provider, { value: options.nativeHeader === true }, createElement(QueryClientProvider, { client },
     createElement(AssistantSidebar, {
       theme, layout: layouts, host: { id: "host", label: "Host" }, currentScreen: null, openScreen() {}, ...options,
     }),
-  ));
+  )));
 }
+
+test("only the sidebar header separates the assistant from preceding destinations", () => {
+  const header = renderSidebar({ nativeHeader: true });
+  assert.match(header, /data-testid="assistant-header-divider"><hr\/?><\/div><div data-testid="assistant-entry"/);
+  assert.doesNotMatch(renderSidebar(), /assistant-header-divider|<hr/);
+});
 
 test("renders the named bot row and its separate settings action", () => {
   assert.match(renderSidebar(), /Ally/);
