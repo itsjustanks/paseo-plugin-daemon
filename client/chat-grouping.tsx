@@ -59,11 +59,12 @@ function Choices({ theme, prefs, done, compact = false }: { theme: PluginTheme; 
   </View>;
 }
 
-export function ChatGroupingSheet({ theme, prefs, close, openTree, manageFolders, reorderPinned }: { theme: PluginTheme; prefs: Preferences; close(): void; openTree(): void; manageFolders?(): void; reorderPinned?(): void }) {
+export function ChatGroupingSheet({ theme, prefs, close, openTree, manageFolders, newFolder, reorderPinned }: { theme: PluginTheme; prefs: Preferences; close(): void; openTree(): void; manageFolders?(): void; newFolder?(): void; reorderPinned?(): void }) {
   const c = theme.colors;
   const sectionTitle = { ...TYPE.control, color: c.foregroundMuted };
   const card = { borderWidth: 1, borderColor: c.border, borderRadius: RADIUS.control, overflow: "hidden" as const, backgroundColor: c.surface0 };
   const links = [
+    ...(newFolder ? [{ label: "New folder", icon: "FolderPlus", open: newFolder }] : []),
     ...(reorderPinned ? [{ label: "Reorder pinned chats", icon: "ArrowDownUp", open: reorderPinned }] : []),
     ...(manageFolders ? [{ label: "Manage chat folders", icon: "Folders", open: manageFolders }] : []),
     { label: "Browse project hierarchy", icon: "FolderTree", open: openTree },

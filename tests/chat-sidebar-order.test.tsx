@@ -31,7 +31,7 @@ vi.mock("react-native",()=>({Platform:{OS:"web"},PanResponder:{create:()=>({panH
 }));
 vi.mock("@getpaseo/plugin/client/react-native",()=>({Icon:()=>null}));
 vi.mock("../client/chat-row",()=>({ChatRow:({row}:any)=><span data-row={row.key}>{row.item.title}</span>}));
-vi.mock("../client/chat-grouping",()=>({ChatGroupingSheet:()=>null}));
+vi.mock("../client/chat-grouping",()=>({ChatGroupingSheet:({newFolder}:any)=>React.createElement("button",{accessibilityLabel:"New folder",onPress:newFolder} as any) }));
 vi.mock("../client/chat-folders",async importOriginal=>({
   ...await importOriginal<typeof import("../client/chat-folders")>(),
   ChatFolderSheet:({show,close}:any)=><button aria-label="Choose Alpha folder" onClick={()=>{show("alpha");close();}} />,
@@ -61,6 +61,7 @@ it("keeps normal rows compact, separates fold/edit actions, saves order by revis
   expect(ui.root.findAllByType("span").map(node=>node.children[0])).toEqual(["Beta","Alpha"]);
   await press("Reorder pinned");await press("Pinned");
   expect(ui.root.findByProps({accessibilityLabel:"Move pinned down: Beta"}).props.disabled).toBe(false);
+  await act(async()=>ui.root.findByProps({accessibilityLabel:"Show chat search"}).props.onPress());
   const search=ui.root.findByType("TextInput" as never);
   await act(async()=>search.props.onChangeText("Beta"));
   expect(ui.root.findByProps({accessibilityLabel:"Move pinned down: Beta"}).props.disabled).toBe(true);
@@ -103,14 +104,15 @@ it("keeps the full Chats view available through loading, searches, pills and fol
     await press("Failed today");check();expect(rows()).toEqual([]);
     await press("All");
     expect(rows()).toEqual(["Alpha","Beta"]);
+    await act(async()=>ui.root.findByProps({accessibilityLabel:"Show chat search"}).props.onPress());
     await act(async()=>ui.root.findByType("TextInput" as never).props.onChangeText("Beta"));
     check();expect(rows()).toEqual(["Beta"]);
     await act(async()=>ui.root.findByType("TextInput" as never).props.onChangeText("missing"));
     check();expect(rows()).toEqual([]);
-    await press("Clear search");await press("Attention");check();expect(rows()).toEqual([]);
+    await press("Close search");await press("Attention");check();expect(rows()).toEqual([]);
     await press("Unread");check();expect(rows()).toEqual([]);
     await press("Pinned");check();expect(rows()).toEqual(["Alpha","Beta"]);
-    await press("All");await press("New folder");
+    await press("All");await press("Chat settings");await press("New folder");
     await act(async()=>ui.root.findByProps({"aria-label":"Choose Alpha folder"}).props.onClick());
     check();expect(rows()).toEqual(["Alpha"]);
     await press("Clear folder filter");expect(rows()).toEqual(["Alpha","Beta"]);
@@ -235,11 +237,35 @@ it("only offers the compact reorder action for a complete list with multiple pin
     expect(button()).toHaveLength(1);
     expect(button()[0].props.style({pressed:false})).toMatchObject({width:44,minHeight:44});
     expect(button()[0].findAllByType("Text" as never)).toHaveLength(0);
-    const search=ui.root.findByType("TextInput" as never);
+    await act(async()=>ui.root.findByProps({accessibilityLabel:"Show chat search"}).props.onPress());
+  const search=ui.root.findByType("TextInput" as never);
     await act(async()=>search.props.onChangeText("Alpha"));
     expect(button()).toHaveLength(0);
   } finally {
     state.workspaces=original;state.values=previous;
     if(ui) await act(async()=>ui.unmount());
   }
+});
+
+it("collapses search initially, preserves query and filters across updates, and Escape clears and restores focus",async()=>{
+ let ui!:ReactTestRenderer;const focusInput=vi.fn(),focusToggle=vi.fn();
+ const render=()=> <ChatList view={{...view,layout:{compact:true}} as any} openTree={()=>{}}/>;
+ const press=async(label:string)=>act(async()=>ui.root.findByProps({accessibilityLabel:label}).props.onPress());
+ try {
+  await act(async()=>{ui=create(render(),{createNodeMock:(e:any)=>e.props.accessibilityLabel==="Search chats"?{focus:focusInput}:e.props.accessibilityLabel==="Show chat search"?{focus:focusToggle}:null});});
+  expect(ui.root.findAllByProps({accessibilityLabel:"Search chats"})).toHaveLength(0);
+  const toolbar=ui.root.findByProps({testID:"chat-filter-toolbar"});
+  expect(toolbar.findAllByProps({accessibilityLabel:"New folder"})).toHaveLength(0);
+  await act(async()=>ui.root.findByProps({accessibilityLabel:"Show chat search"}).props.onKeyDown({key:" ",preventDefault:vi.fn()}));
+  await act(async()=>{await new Promise(r=>setTimeout(r,5));});expect(focusInput).toHaveBeenCalled();
+  await act(async()=>ui.root.findByProps({accessibilityLabel:"Search chats"}).props.onChangeText("Beta"));
+  await press("Pinned");await act(async()=>ui.update(render()));
+  expect(ui.root.findByProps({accessibilityLabel:"Search chats"}).props.value).toBe("Beta");
+  expect(ui.root.findByProps({accessibilityLabel:"Hide chat search"}).props.accessibilityState.expanded).toBe(true);
+  await act(async()=>ui.root.findByProps({accessibilityLabel:"Search chats"}).props.onKeyPress({nativeEvent:{key:"Escape"}}));
+  await act(async()=>{await new Promise(r=>setTimeout(r,5));});
+  expect(focusToggle).toHaveBeenCalled();expect(ui.root.findAllByProps({accessibilityLabel:"Search chats"})).toHaveLength(0);
+  await press("Show chat search");expect(ui.root.findByProps({accessibilityLabel:"Search chats"}).props.value).toBe("");
+  await press("Close search");expect(ui.root.findAllByProps({accessibilityLabel:"Search chats"})).toHaveLength(0);
+ }finally{await act(async()=>ui.unmount());}
 });

@@ -43,6 +43,7 @@ it("indexes public parent refs once, preserves sibling navigation, selects empty
   const search=(value:string)=>ui.root.findByProps({accessibilityLabel:"Search chats"}).props.onChangeText(value);
   try{
     await act(async()=>{ui=create(<ChatList view={base} openTree={()=>{}}/>);});
+    await act(async()=>press("Show chat search"));
     expect(label("workspace Empty child,")).toBeUndefined();
     await act(async()=>press("Expand workspace Root"));
     await act(async()=>press("Expand Lead"));
@@ -58,7 +59,7 @@ it("indexes public parent refs once, preserves sibling navigation, selects empty
     expect(label("workspace Empty child,")).toBeTruthy();
     await act(async()=>ui.root.findByProps({accessibilityLabel:"Search chats"}).props.onSubmitEditing());
     expect(navigation.openWorkspace).toHaveBeenLastCalledWith(f.child);
-    await act(async()=>press("Clear search"));expect(label("workspace Empty child,")).toBeUndefined();
+    await act(async()=>press("Close search"));expect(label("workspace Empty child,")).toBeUndefined();
     // Selecting a descendant keeps the existing disclosure choices.
     await act(async()=>ui.update(<ChatList view={{...base,active:{agent:null,workspace:f.child}}} openTree={()=>{}}/>));
     // Existing explicit manual fold stays in force, rather than disappearing on status updates.
@@ -87,7 +88,7 @@ it("shows the six built-in filters, keeps sticky groups and creates folders with
     expect(list.stickyHeaderIndices).toEqual(list.data.flatMap((row:any,i:number)=>row.kind==="section"?[i]:[]));
     expect(list.stickyHeaderIndices).toEqual([0]);
     const press=(label:string)=>ui.root.findByProps({accessibilityLabel:label}).props.onPress();
-    await act(async()=>press("New folder"));
+    await act(async()=>press("Chat settings"));await act(async()=>press("New folder"));
     expect(ui.root.findByProps({accessibilityLabel:"Folder name"})).toBeTruthy();
     expect(navigation.openProject).not.toHaveBeenCalled();
     expect(navigation.openWorkspace).not.toHaveBeenCalled();

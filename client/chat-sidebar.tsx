@@ -1,3 +1,4 @@
+import * as Native from "react-native";
 import { tabActivation } from "./tab-activation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { FlatList, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
@@ -119,6 +120,29 @@ export function ChatList({ view, openTree }: { view: ViewProps; openTree(): void
   }
   const [actionError, reportError] = useState("");
   const [searchFocused, focusSearch] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchInput = useRef<TextInput>(null), searchToggle = useRef<View>(null);
+  const searchVisible = searchOpen || query.length > 0;
+  useEffect(() => {
+    if (!searchVisible) return;
+    const timer = setTimeout(() => searchInput.current?.focus(), 0);
+    return () => clearTimeout(timer);
+  }, [searchVisible]);
+  function closeSearch() {
+    setQuery(""); setSearchOpen(false); focusSearch(false);
+    setTimeout(() => {
+      const target = searchToggle.current as (View & {focus?():void}) | null;
+      if (target?.focus) target.focus();
+      else if (target && Native.findNodeHandle && Native.AccessibilityInfo?.setAccessibilityFocus) {
+        const handle = Native.findNodeHandle(target);
+        if (handle) Native.AccessibilityInfo.setAccessibilityFocus(handle);
+      }
+    }, 0);
+  }
+  function toggleSearch() {
+    if (searchVisible) closeSearch();
+    else setSearchOpen(true);
+  }
   const snapshot = useMemo(() => chatDirectory(workspaces, agents, hosts), [workspaces, agents, hosts]);
   const directory = useNavigationDirectory(snapshot, view.active, hosts);
   const committedPlacements = useRef<ReturnType<typeof chatPlacements>>(new Map());
@@ -175,32 +199,38 @@ export function ChatList({ view, openTree }: { view: ViewProps; openTree(): void
   useEffect(()=>{ revealTab(activeTab); },[activeTab,tabs.length]);
   const stickyHeaders = useMemo(() => entries.flatMap((entry, index) => entry.kind === "section" ? [index] : []), [entries]);
   return <View style={{ flex: 1, minHeight: 0 }}>
-    <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 8, paddingTop: 6, gap: 4 }}>
-      <View style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", paddingLeft: 12, borderRadius: 22, borderWidth: 1, borderColor: searchFocused ? colors.accent : colors.border, backgroundColor: colors.surface1 }}>
-        <Icon name="Search" size={15} color={colors.foregroundMuted} />
-        <TextInput accessibilityLabel="Search chats" placeholder="Search chats" placeholderTextColor={colors.foregroundMuted} value={query} onChangeText={setQuery}
-          returnKeyType="search" onSubmitEditing={() => { const item = firstMatch;
-            if (item) {
-              if (item.ref) view.navigation.openAgent(item.ref); else view.navigation.openWorkspace(item.workspace);
-              if (item.ref && item.unread) void applyChatAction(item, "read").catch(e => reportError(String(e)));
-            } }} onKeyPress={e => { if (e.nativeEvent.key === "Escape") setQuery(""); }}
-          onFocus={() => focusSearch(true)} onBlur={() => focusSearch(false)}
-          autoCapitalize="none" autoCorrect={false} style={{ ...(Platform.OS === "web" ? { outlineStyle: "none" as never } : {}), flex: 1, minWidth: 0, minHeight: 44, paddingHorizontal: 8, fontSize: 13, color: colors.foreground }} />
-        {!!query && <SidebarAction theme={theme} label="Clear search" icon="X" onPress={() => setQuery("")} />}
-      </View>
-    </View>
     {(prefs.status === "invalid" || prefs.status === "error") && <Text accessibilityRole="alert" style={{paddingHorizontal:12,color:colors.foregroundMuted}}>Saved chat settings are unavailable. Showing the default grouping.</Text>}
     {!!actionError && <Text accessibilityRole="alert" style={{color:colors.statusDanger}}>{actionError}</Text>}
-    {groupPicker && <ChatGroupingSheet theme={theme} prefs={prefs} openTree={() => { pickGroup(false); openTree(); }} close={() => pickGroup(false)} manageFolders={()=>{pickGroup(false);pickFolder("manage");}} reorderPinned={canReorder ? startReordering : undefined} />}
-    <View style={{flexDirection:"row",alignItems:"center",justifyContent:"flex-end",minWidth:0}}>{display.showFolders && <ScrollView ref={strip} onLayout={event=>{stripWidth.current=event.nativeEvent.layout.width;revealTab(activeTab);}} onScroll={event=>{stripOffset.current=event.nativeEvent.contentOffset.x;}} scrollEventThrottle={16} accessibilityRole="tablist" accessibilityLabel="Chat folders" testID="chat-folder-strip" style={{flex:1,minWidth:0}} horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: "center", gap: 5, paddingHorizontal: 8 }}>
+    {groupPicker && <ChatGroupingSheet theme={theme} prefs={prefs} openTree={() => { pickGroup(false); openTree(); }} close={() => pickGroup(false)} manageFolders={()=>{pickGroup(false);pickFolder("manage");}} newFolder={()=>{pickGroup(false);pickFolder("create");}} reorderPinned={canReorder ? startReordering : undefined} />}
+    <View testID="chat-filter-toolbar" style={{flexDirection:"row",alignItems:"center",minWidth:0}}>
+      <Pressable ref={searchToggle} accessibilityRole="button" accessibilityLabel={searchVisible ? "Hide chat search" : "Show chat search"}
+        accessibilityState={{expanded:searchVisible}} aria-expanded={searchVisible}
+        {...tabActivation(toggleSearch)}
+        style={({pressed})=>({width:44,minWidth:44,minHeight:44,flexShrink:0,alignItems:"center",justifyContent:"center",backgroundColor:pressed?colors.surface2:"transparent"})}>
+        <Icon name="Search" size={16} color={searchVisible?colors.accent:colors.foregroundMuted} />
+      </Pressable>{display.showFolders && <ScrollView ref={strip} onLayout={event=>{stripWidth.current=event.nativeEvent.layout.width;revealTab(activeTab);}} onScroll={event=>{stripOffset.current=event.nativeEvent.contentOffset.x;}} scrollEventThrottle={16} accessibilityRole="tablist" accessibilityLabel="Chat folders" testID="chat-folder-strip" style={{flex:1,minWidth:0}} horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={{ alignItems: "center", gap: 5, paddingHorizontal: 8 }}>
       {tabs.map(t => <Pressable key={t.id} onLayout={event=>{tabLayouts.current.set(t.id,event.nativeEvent.layout);if(t.id === activeTab)revealTab(t.id);}} onFocus={()=>revealTab(t.id)} accessibilityRole="tab" aria-selected={t.id === activeTab} accessibilityState={{ selected: t.id === activeTab }} accessibilityLabel={t.name} {...tabActivation(() => chooseTab(t.id))}
         style={{ minHeight: 44, minWidth:44, flexShrink:0, justifyContent: "center" }}><View style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 11, paddingVertical: 4, borderRadius: 20, backgroundColor: t.id === activeTab ? colors.foreground : colors.surface1 }}>
         <Text numberOfLines={1} ellipsizeMode="tail" style={{ maxWidth:160, fontSize: 13, fontWeight: "600", color: t.id === activeTab ? colors.surface0 : colors.foregroundMuted }}>{t.name}{t.id === "attention" && attention ? "  " + attention : ""}</Text>
       </View></Pressable>)}
     </ScrollView>}
-      <SidebarAction theme={theme} label="New folder" icon="Plus" onPress={()=>pickFolder("create")}/>
+      {!display.showFolders && <View style={{flex:1}} />}
       <SidebarAction theme={theme} label="Chat settings" icon="Settings" onPress={()=>pickGroup(true)}/>
     </View>
+    {searchVisible && <View testID="chat-search-row" style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 8, paddingTop: 6, gap: 4 }}>
+      <View style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", paddingLeft: 12, borderRadius: 22, borderWidth: 1, borderColor: searchFocused ? colors.accent : colors.border, backgroundColor: colors.surface1 }}>
+        <Icon name="Search" size={15} color={colors.foregroundMuted} />
+        <TextInput ref={searchInput} accessibilityLabel="Search chats" placeholder="Search chats" placeholderTextColor={colors.foregroundMuted} value={query} onChangeText={setQuery}
+          returnKeyType="search" onSubmitEditing={() => { const item = firstMatch;
+            if (item) {
+              if (item.ref) view.navigation.openAgent(item.ref); else view.navigation.openWorkspace(item.workspace);
+              if (item.ref && item.unread) void applyChatAction(item, "read").catch(e => reportError(String(e)));
+            } }} onKeyPress={e => { if (e.nativeEvent.key === "Escape") closeSearch(); }}
+          onFocus={() => focusSearch(true)} onBlur={() => focusSearch(false)}
+          autoCapitalize="none" autoCorrect={false} style={{ ...(Platform.OS === "web" ? { outlineStyle: "none" as never } : {}), flex: 1, minWidth: 0, minHeight: 44, paddingHorizontal: 8, fontSize: 13, color: colors.foreground }} />
+        <SidebarAction theme={theme} label="Close search" icon="X" onPress={closeSearch} />
+      </View>
+    </View>}
     {folderPicker && <ChatFolderSheet mode={folderPicker} theme={theme} prefs={folders} directory={directory} activeWorkspace={activeWorkspace} selected={folderPicker === "create" ? "" : folderId} show={id=>{selectFolder(id);select("all");setQuery("");}} close={()=>pickFolder(false)}/>}
     {folder === "failed-today" && <Text style={{paddingHorizontal:12,paddingVertical:4,fontSize:12,color:colors.foregroundMuted}}>Current error chats active since local midnight. Chats without dated activity are excluded.</Text>}
     {customFolder && <View style={{flexDirection:"row",alignItems:"center",paddingHorizontal:12}}><Text numberOfLines={1} style={{flex:1,color:colors.foregroundMuted,fontSize:12}}>Folder: {customFolder.name}</Text><SidebarAction theme={theme} label="Clear folder filter" icon="X" onPress={()=>selectFolder("")}/></View>}
