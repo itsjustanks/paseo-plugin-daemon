@@ -13,7 +13,7 @@ import { chatIndent } from "./design";
 import type { ViewProps } from "./sidebar-sdk";
 
 type HostClient = Pick<PluginClientContext, "rpc"> & {
-  workspaceLayout(id: string): { open(target: { panelId: string; params: Record<string,string> }): unknown };
+  workspaceLayout?(id: string): { open(target: { panelId: string; params: Record<string,string> }): unknown };
 };
 const clientsKey = Symbol.for("daemon-link.sidebar.host-clients");
 const scope = globalThis as typeof globalThis & { [clientsKey]?: { clients: Map<string, HostClient>; listeners: Set<() => void> } };
@@ -24,9 +24,9 @@ const subscribe = (listener: () => void) => { listeners.add(listener); return ()
 export function registerProviderNavigation(client: PluginClientContext) {
   const api = client as unknown as HostClient & { paseo?: { hosts?: { list(): Promise<{ self: { serverId: string } }> } } };
   let disposed = false, id: string | undefined;
-  if (typeof api.workspaceLayout === "function" && api.paseo?.hosts) {
+  if (typeof api.rpc === "function" && api.paseo?.hosts) {
     void api.paseo.hosts.list().then(({ self }) => {
-      if (!disposed) { id = self.serverId; clients.set(id, api); announce(); }
+      if (!disposed && self.serverId) { id = self.serverId; clients.set(id, api); announce(); }
     }).catch(() => {});
   }
   return () => { disposed = true; if (id && clients.get(id) === api) { clients.delete(id); announce(); } };
@@ -38,8 +38,16 @@ export async function renameNativeChat(item: ChatItem, title: string) {
   await client.rpc(renameChat, {hostId:item.ref.hostId, workspaceId:item.workspace.id, agentId:item.ref.id, title});
 }
 
+export function sidebarHostClient(hostId: string) {
+  return clients.get(hostId);
+}
+
+export function useSidebarHostClient(hostId: string) {
+  return useSyncExternalStore(subscribe, () => sidebarHostClient(hostId), () => undefined);
+}
+
 export function useProviderNavigation(host: string) {
-  return useSyncExternalStore(subscribe, () => clients.has(host), () => false);
+  return typeof useSidebarHostClient(host)?.workspaceLayout === "function";
 }
 
 
@@ -183,7 +191,7 @@ export function ProviderChildren({ item, view, depth, onCount, display }: { disp
   }
   function openChild(child: ProviderChild) {
     try {
-      if (!api) throw new Error();
+      if (!api?.workspaceLayout) throw new Error();
       view.navigation.openWorkspace(item.workspace);
       api.workspaceLayout(item.workspace.id).open({panelId: "paseo/subagent", params: {parentAgentId: item.ref.id, subagentId: child.id}});
       setProblem("");

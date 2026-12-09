@@ -13,6 +13,7 @@ import { defaultSidebarDisplay, type SidebarDisplay, validAvatar } from "../shar
 import type { ViewProps } from "./sidebar-sdk";
 import { Button } from "./kit";
 import { sessionDetails, paseoCommands } from "../shared/provider-subagents";
+import { GuestShareSheet } from "./guest";
 import { Sheet, copyToClipboard } from "./feedback";
 import { ChatContextMenu, type FocusTarget, type MenuAnchor, type MenuAction } from "./chat-context-menu";
 
@@ -77,7 +78,7 @@ export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar,
   const status = workspace ? row.status : item.status;
   const unread = workspace ? row.unread : item.unread;
   const targetLabel = workspace ? "workspace " + title : title;
-  const [panel, setPanel] = useState<"actions" | "archive" | "project" | "workspace" | "rename" | "session">("actions");
+  const [panel, setPanel] = useState<"actions" | "archive" | "project" | "workspace" | "rename" | "session" | "share">("actions");
   const [draft, setDraft] = useState(""), [error, setError] = useState(""), [pending, setPending] = useState(false);
   const busy = useRef(false);
   const active = workspace ? view.active.workspace?.key === item.workspace.key : view.active.agent?.key === item.key;
@@ -140,6 +141,7 @@ export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar,
   const copySession=(value:string)=>run(async()=>{if(!await copyToClipboard(value))throw Error("Could not copy session details.");},close);
   const contextDetails=[`Title: ${title}`,`Project: ${item.project.name}`,`Project ref: ${item.project.id}`,`Host: ${item.workspace.hostId}`,`Workspace ID: ${item.workspace.id}`];
   const actions: MenuAction[] = [
+    { label: workspace ? "Share workspace…" : "Share chat…", icon: "Users", run: () => { setPanel("share"); } },
     {label:item.pinned ? "Unpin workspace" : "Pin workspace",icon:item.pinned ? "PinOff" : "Pin",run:() => void act(item.pinned ? "unpin" : "pin")},
     ...(!workspace ? [{label:item.unread ? "Mark read" : "Mark unread",icon:item.unread ? "MailOpen" : "Mail",run:() => void act(item.unread ? "read" : "unread")}] : []),
     {label:renameLabel,icon:"Pencil",run:() => { setDraft(title); setError(""); setPanel("rename"); }},
@@ -196,7 +198,9 @@ export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar,
     {row.kind === "chat" && providerBranch && open &&
       <ProviderChildren display={display} item={row.item} view={view} depth={depth} onCount={setProviderCount} />}
     {editing && panel === "actions" && <ChatContextMenu title={title} colors={colors} anchor={anchor} actions={actions} error={error} close={close} />}
-    {editing && panel !== "actions" && <Sheet open title={panel === "session" ? "Session details" : panel === "rename" ? renameLabel : panel === "archive" ? "Archive workspace" : panel === "project" ? "Project avatar" : "Workspace avatar"} busy={pending} onClose={close}
+    {editing && panel === "share" && <GuestShareSheet key={row.key} workspace={item.workspace} workspaceName={item.workspaceName}
+      chat={row.kind === "chat" ? row.item.ref : undefined} view={view} close={close} />}
+    {editing && panel !== "actions" && panel !== "share" && <Sheet open title={panel === "session" ? "Session details" : panel === "rename" ? renameLabel : panel === "archive" ? "Archive workspace" : panel === "project" ? "Project avatar" : "Workspace avatar"} busy={pending} onClose={close}
       colors={{ surface: colors.surface1, border: colors.border, foreground: colors.foreground }}>
       <View style={{ gap: 16, paddingVertical: 4 }}>
       {panel === "session" ? <>
