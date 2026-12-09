@@ -15,10 +15,8 @@ resets this session cache. Symlinks and special files remain non-traversable.
 
 ## Folder reference and differences
 
-Reference: the installed `folder` path in the checkout's sibling `installed.json`,
-resolved during this task to:
-`/home/ankit/.local/state/paseo-ovh/plugins/folder/a4ee0283-54e6-4b36-a3b7-2264c607e01a/checkout`.
-Reviewed `client/panel.tsx`, `client/editor.tsx`, `client/web.ts` and
+The reference is the Folder plugin by jjayjackie. Its tree and editor informed the layout.
+The reference components include `client/panel.tsx`, `client/editor.tsx`, `client/web.ts` and
 `assets/screenshots/explorer-en-dark.png`. The layout/interaction adaptation keeps
 compact indented rows, inline expansion, persistent sibling context, and multiple
 open files beside the tree. Folder's MIT notice is retained in `FOLDER-LICENSE`.
