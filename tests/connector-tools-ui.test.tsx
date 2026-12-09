@@ -9,7 +9,11 @@ const fixture = vi.hoisted(() => ({
   read: {} as { context: string },
   groups: [{ key: "target-workspace", items: [{ id: "same-id", hostId: "other" }, { id: "mine", hostId: "owner" }] }],
 }));
-vi.mock("@getpaseo/plugin/client", () => ({ useComposer: () => fixture.mine, useAgents: () => fixture.groups }));
+vi.mock("@getpaseo/plugin/client", () => ({ useComposer: () => fixture.mine, useAgents: (query: { groupBy: (agent: { workspace: { id: string } }) => readonly string[] }) =>
+  fixture.groups.map(group => {
+    const [key] = query.groupBy({ workspace: { id: group.key } });
+    return { ...group, key };
+  }) }));
 vi.mock("@getpaseo/plugin/client/ui", () => ({ Action: "Action" }));
 vi.mock("@getpaseo/plugin/client/react-native", () => ({ Icon: "Icon" }));
 vi.mock("react-native", () => ({ View: "View", Text: "Text" }));
