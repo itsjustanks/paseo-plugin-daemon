@@ -17,13 +17,15 @@ const hostModal = (HostRN as unknown as { Modal?: unknown }).Modal;
 const hasNativeModal = typeof hostModal === "function" || (typeof hostModal === "object" && hostModal !== null);
 const kindLabel: Record<Kind, string> = { secret: "API key", ssh: "SSH", ftp: "FTP / SFTP", login: "Login" };
 
+const PAGE_SIZE = 20;
+
 type Props = { agentAccess?: ReactNode; hostId: string; hostLabel?: string; showHeading?: boolean; request?: VaultRequest };
 export function EnvCatalogue(props: Props) {
   return <HostCatalogue key={JSON.stringify([props.hostId, props.request?.name, props.request?.kind, props.request?.purpose])} {...props} />;
 }
 function HostCatalogue({ agentAccess, hostId, hostLabel, showHeading = false, request }: Props) {
   const t = useTokens(), read = useRpc(envCatalogue), issue = useRpc(issueCredential);
-  const [query, setQuery] = useState(""), [kind, setKind] = useState<Kind | "all">("all"), [limit, setLimit] = useState(20);
+  const [query, setQuery] = useState(""), [kind, setKind] = useState<Kind | "all">("all"), [requestedPage, setPage] = useState(1);
   const openingRef = useRef(false);
   const [width, setWidth] = useState<number | null>(null);
   const compactRows = t.compact || (width !== null && width < 720);
@@ -32,6 +34,10 @@ function HostCatalogue({ agentAccess, hostId, hostLabel, showHeading = false, re
   const [entry, setEntry] = useState<Credential | null>(() => request ? blank(request.kind) : null), [opening, setOpening] = useState(false), [error,setError] = useState("");
   const list = useQuery({ queryKey: ["daemon-link", hostId, "vault-labels"], queryFn: () => read({}), staleTime: 60_000, retry: false });
   const rows = list.data?.entries.filter(row => (kind === "all" || row.kind === kind) && (row.name + " " + row.kind + " " + kindLabel[row.kind]).toLowerCase().includes(query.trim().toLowerCase())) ?? [];
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const page = Math.min(requestedPage, pages);
+  const start = (page - 1) * PAGE_SIZE;
+  const visibleRows = rows.slice(start, start + PAGE_SIZE);
   const close = () => { if (!openingRef.current && !editingBusy) { setEntry(null); setPendingName(null); setPurpose(""); setError(""); } };
   async function open(name: string) {
     if (!purpose.trim() || openingRef.current) return;
@@ -51,9 +57,9 @@ function HostCatalogue({ agentAccess, hostId, hostLabel, showHeading = false, re
       </View>}
     {agentAccess}
     <View style={{ gap: SPACE.sm }}>
-      <Field fullWidth label="Search credentials" value={query} onChangeText={value => { setQuery(value); setLimit(20); }} placeholder="Search by name or type…" />
+      <Field fullWidth label="Search credentials" value={query} onChangeText={value => { setQuery(value); setPage(1); }} placeholder="Search by name or type…" />
       <View accessibilityRole="tablist" style={{ flexDirection: "row", flexWrap: "wrap", gap: SPACE.sm }}>
-        {(["all", ...kinds] as const).map(value => <Pressable key={value} accessibilityRole="tab" accessibilityLabel={value === "all" ? "All credentials" : kindLabel[value]} accessibilityState={{ selected: kind === value }} aria-selected={kind === value} {...tabActivation(() => { setKind(value); setLimit(20); })}
+        {(["all", ...kinds] as const).map(value => <Pressable key={value} accessibilityRole="tab" accessibilityLabel={value === "all" ? "All credentials" : kindLabel[value]} accessibilityState={{ selected: kind === value }} aria-selected={kind === value} {...tabActivation(() => { setKind(value); setPage(1); })}
           style={{minHeight:44,justifyContent:"center"}}>
           <View style={{ minHeight: 36, paddingHorizontal: SPACE.row, justifyContent: "center", borderRadius: 6, backgroundColor: kind === value ? t.color.fg : t.color.surface1, borderWidth: 1, borderColor: kind === value ? t.color.fg : t.color.border }}>
           <Text style={{ ...t.text.caption, color: kind === value ? t.color.surface0 : t.color.fg }}>{value === "all" ? "All" : kindLabel[value]}</Text></View>
@@ -65,7 +71,7 @@ function HostCatalogue({ agentAccess, hostId, hostLabel, showHeading = false, re
         {!compactRows && <View style={{ flexDirection: "row", paddingHorizontal: SPACE.md, paddingVertical: SPACE.row, backgroundColor: t.color.surface2, gap: SPACE.section }}>
           <Text style={{ ...t.text.caption, flex: 1 }}>NAME</Text><Text style={{ ...t.text.caption, width: 120 }}>TYPE</Text><Text style={{ ...t.text.caption, width: 140 }}>VALUE</Text><Text style={{ ...t.text.caption, width: 64, textAlign: "right" }}>ACTIONS</Text>
         </View>}
-        {rows.slice(0,limit).map((row,index) => <Pressable key={row.name} accessibilityRole="button" accessibilityLabel={row.name + " · " + row.kind} onPress={() => { setPurpose(""); setError(""); setPendingName(row.name); }}
+        {visibleRows.map((row,index) => <Pressable key={row.name} accessibilityRole="button" accessibilityLabel={row.name + " · " + row.kind} onPress={() => { setPurpose(""); setError(""); setPendingName(row.name); }}
           style={({pressed}) => ({ paddingHorizontal: SPACE.md, paddingVertical: compactRows ? SPACE.md : SPACE.row, borderTopWidth: index > 0 || !compactRows ? 1 : 0, borderColor: t.color.border, gap: compactRows ? SPACE.sm : SPACE.section, flexDirection: compactRows ? "column" : "row", alignItems: compactRows ? "stretch" : "center", backgroundColor: pressed ? t.color.surface2 : t.color.surface1 })}>
           <Text numberOfLines={2} style={{ ...t.text.mono, fontSize: TYPE.body.fontSize, fontWeight: "600", flex: compactRows ? undefined : 1 }}>{row.name}</Text>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: SPACE.section }}>
@@ -75,13 +81,17 @@ function HostCatalogue({ agentAccess, hostId, hostLabel, showHeading = false, re
           </View>
         </Pressable>)}
       </View>}
-    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: SPACE.row }}>
-      <Text style={t.text.caption}>{available ? `${Math.min(rows.length,limit)} of ${rows.length} ${rows.length === 1 ? "credential" : "credentials"}` : ""}</Text>
-      <View style={{ flexDirection: "row", gap: SPACE.sm }}>
-        {rows.length > limit && <Button label="Show more" variant="ghost" onPress={() => setLimit(limit + 20)} />}
-        <Button label="Refresh catalogue" variant="ghost" loading={list.isFetching} onPress={() => { void list.refetch(); }} />
-      </View>
+    <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: SPACE.sm }}>
+      {available && <Text accessibilityLiveRegion="polite" style={t.text.caption}>
+        {rows.length ? `${start + 1}–${start + visibleRows.length} of ${rows.length}` : "0 results"}
+      </Text>}
+      <Button label="Refresh catalogue" variant="ghost" loading={list.isFetching} onPress={() => { void list.refetch(); }} />
     </View>
+    {available && rows.length > 0 && <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: SPACE.sm }}>
+      <Button label="Previous" disabled={page === 1} onPress={() => setPage(Math.max(1, page - 1))} />
+      <Text style={t.text.caption}>{`Page ${page} of ${pages}`}</Text>
+      <Button label="Next" disabled={page === pages} onPress={() => setPage(Math.min(pages, page + 1))} />
+    </View>}
     <Sheet title={pendingName ? "Open credential" : entry?.name ? "Edit credential" : "Add credential"}
       open={Boolean(pendingName || entry)} busy={opening || editingBusy} onClose={close}
       colors={{ surface: t.color.surface1, border: t.color.border, foreground: t.color.fg }} contentContainerStyle={{ padding: compactRows ? SPACE.card : SPACE.section, gap: SPACE.card }}>
