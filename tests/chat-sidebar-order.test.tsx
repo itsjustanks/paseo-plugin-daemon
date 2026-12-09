@@ -72,23 +72,18 @@ it("keeps normal rows compact, separates fold/edit actions, saves order by revis
 });
 
 
-it("keeps one assistant docked after the chat list through loading, searches, pills and folder filtering",async()=>{
+it("keeps the full Chats view available through loading, searches, pills and folder filtering",async()=>{
   const original=state.workspaces;
   state.status="loading";state.reject=false;
   state.values={group:"Activity",avatars:{},pinnedOrder:[]};
-  const activate=vi.fn(),settings=vi.fn();
-  const bots=<aside data-assistant><button onClick={activate}>Assistant</button><button onClick={settings}>Settings</button></aside>;
   let ui!:ReactTestRenderer;
   const register = vi.fn();
-  registerNestedSidebar({addSidebarView:register}, Promise.resolve(() => bots));
+  registerNestedSidebar({addSidebarView:register});
   const Sidebar = register.mock.calls[0][0].Component;
   const render=()=> <Sidebar {...view} layout={{compact:true}}/>;
   const check=()=>{
-    const markup=JSON.stringify(ui.toJSON());
-    expect(ui.root.findAllByType("aside")).toHaveLength(1);
-    expect(ui.root.findByType(ChatList).findAllByType("aside")).toHaveLength(0);
-    expect(markup.indexOf('data-assistant')).toBeGreaterThan(markup.indexOf('Search chats'));
-    expect(markup.indexOf('data-assistant')).toBeGreaterThan(markup.indexOf('"accessibilityLabel":"All"'));
+    expect(ui.root.findAllByProps({testID:"assistant-dock"})).toHaveLength(0);
+    expect(ui.root.findAllByType(ChatList)).toHaveLength(1);
   };
   const rows=()=>ui.root.findAllByType("span").map(node=>node.children[0]);
   const press=async(label:string)=>act(async()=>ui.root.findByProps({accessibilityLabel:label}).props.onPress());
@@ -119,9 +114,6 @@ it("keeps one assistant docked after the chat list through loading, searches, pi
     await act(async()=>ui.root.findByProps({"aria-label":"Choose Alpha folder"}).props.onClick());
     check();expect(rows()).toEqual(["Alpha"]);
     await press("Clear folder filter");expect(rows()).toEqual(["Alpha","Beta"]);
-    const buttons=ui.root.findByType("aside").findAllByType("button");
-    await act(async()=>{buttons[0].props.onClick();buttons[1].props.onClick();});
-    expect(activate).toHaveBeenCalledOnce();expect(settings).toHaveBeenCalledOnce();
     state.workspaces=[];await act(async()=>ui.update(render()));check();expect(rows()).toEqual([]);
   } finally {state.workspaces=original;state.status="ready";await act(async()=>ui.unmount());}
 });

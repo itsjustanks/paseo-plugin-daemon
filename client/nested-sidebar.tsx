@@ -106,27 +106,18 @@ function NestedSidebar(view: ViewProps) {
   </View>;
 }
 
-function ChatsSidebar({ view, shelf }: { view: ViewProps; shelf?: Promise<import("./bot-ownership").BotsShelf | null> }) {
-  const [Bots, showBots] = useState<import("./bot-ownership").BotsShelf | null>(null);
-  useEffect(() => {
-    let mounted = true;
-    void shelf?.then(component => { if (mounted) showBots(() => component); });
-    return () => { mounted = false; };
-  }, [shelf]);
+function ChatsSidebar({ view }: { view: ViewProps }) {
   const [tree, setTree] = useState(false);
   return <View style={{ flex: 1, minHeight: 0 }}>
     {tree ? <View style={{ flex: 1, minHeight: 0 }}>
       <SidebarAction theme={view.theme} label="Back to chats" icon="ArrowLeft" onPress={() => setTree(false)} showLabel />
       <NestedSidebar {...view} />
     </View> : <ChatList view={view} openTree={() => setTree(true)} />}
-    {Bots && view.layout && <View testID="assistant-dock" style={{flexShrink:0,alignSelf:"stretch",borderTopWidth:1,borderColor:view.theme.colors.border,backgroundColor:view.theme.colors.surface0}}>
-      <Bots theme={view.theme} layout={view.layout} openAgent={ref => view.navigation.openAgent(ref)} />
-    </View>}
   </View>;
 }
 
-export function registerNestedSidebar(client: object, shelf?: Promise<import("./bot-ownership").BotsShelf | null>) {
+export function registerNestedSidebar(client: object) {
   const native = client as { addSidebarView?(item: { id: string; title: string; Component: ComponentType<ViewProps> }): () => void };
   if (!native.addSidebarView || typeof sidebarSdk.useProjects !== "function" || typeof sidebarSdk.useWorkspaces !== "function" || typeof sidebarSdk.useAgents !== "function") return;
-  return native.addSidebarView({ id: "nested-chats", title: "Chats", Component: view => <ChatsSidebar view={view} shelf={shelf} /> });
+  return native.addSidebarView({ id: "nested-chats", title: "Chats", Component: view => <ChatsSidebar view={view} /> });
 }

@@ -53,31 +53,27 @@ export function connectAssistantHost(client: PluginClientContext) {
   let disposed = false;
   const invoke: Invoke = (input) => client.rpc(assistantRpc, input);
   let retry: ReturnType<typeof setTimeout> | undefined;
-  let cancel: (() => void) | undefined;
-  const ready = client.paseo && new Promise<{ id: string; label: string } | undefined>(resolve => {
-    cancel = () => resolve(undefined);
-    let delay = 1000;
-    async function connect() {
-      try {
-        const { self } = await client.paseo.hosts.list();
-        if (disposed) return;
-        hostId = self.serverId;
-        sources.set(hostId, invoke);
-        void refresh(sharedCache, "list");
-        resolve({ id: hostId, label: self.label || hostId });
-      } catch {
-        if (disposed) return;
-        retry = setTimeout(connect, delay);
-        delay = Math.min(delay * 2, 30_000);
-      }
+
+  let delay = 1000;
+  async function connect() {
+    try {
+      const { self } = await client.paseo.hosts.list();
+      if (disposed) return;
+      hostId = self.serverId;
+      sources.set(hostId, invoke);
+      void refresh(sharedCache, "list");
+    } catch {
+      if (disposed) return;
+      retry = setTimeout(connect, delay);
+      delay = Math.min(delay * 2, 30_000);
     }
-    void connect();
-  });
+  }
+  if (client.paseo) void connect();
   return {
-    ready, cache: sharedCache,
+    cache: sharedCache,
     disconnect() {
       disposed = true;
-      clearTimeout(retry); cancel?.();
+      clearTimeout(retry);
       if (hostId && sources.get(hostId) === invoke) sources.delete(hostId);
     },
   };

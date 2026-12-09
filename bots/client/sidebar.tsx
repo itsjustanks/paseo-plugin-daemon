@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactElement } from "react";
 import { useAgent, useComposers, useHosts, type AgentRef, type PluginComposer, type PluginSidebarItemProps } from "@getpaseo/plugin/client";
-import { Icon, Modal, SidebarRow } from "@getpaseo/plugin/client/ui";
+import { Icon, Modal } from "@getpaseo/plugin/client/ui";
 import { ActivityIndicator, Animated, Easing, Platform, Pressable, Text, View } from "react-native";
 import { BOT_HOST_METADATA_KEY, BOT_METADATA_KEY, type Bot, type ReviewScope } from "../shared/bots";
 import { useAssistantChanges, useAssistantData, useAssistantList, type AssistantData } from "./data";
@@ -72,7 +72,7 @@ function BotChatActivity({ agentId, hostId, children }: {
 
 function BotStatus({ bot, theme, t, backdrop, pendingReview, state }: BotStatusProps & {state?: NativeBotState | null}) {
   const waiting = !bot.offline && (pendingReview || Boolean(bot.waiting) || state?.attentionReason === "permission");
-  const running = !bot.offline && (bot.running || state?.status === "running" || state?.status === "initializing" || Boolean(state?.backgroundWork));
+  const running = !bot.offline && (bot.running || state?.status === "running" || Boolean(state?.backgroundWork));
   const failed = bot.unread?.failed || (state?.nativeAttention && state.attentionReason === "error");
   const finished = bot.unread || (state?.nativeAttention && state.attentionReason === "finished");
   const badge = waiting ? "pending" : bot.unread?.permission ? "permission" : failed ? "failed" : running ? "running" : finished ? "finished" : null;
@@ -164,6 +164,7 @@ export function AssistantSidebar({ theme, host, layout, openScreen, reviewScopes
 
   const opening = useRef(false);
   const openedAlias = useRef(false);
+  useEffect(() => () => { latestOpen.current++; }, [ownerId, bot?.id]);
   async function open() {
     if (opening.current) return;
     if (!bot || offline) { data.setError(offline ? t("offline") : ""); await refetch(); return; }
@@ -184,30 +185,33 @@ export function AssistantSidebar({ theme, host, layout, openScreen, reviewScopes
     void open();
   }, [openOnMount, bot?.id, ownerId, offline]);
   const label = bot?.name?.trim() || "Paseo bot";
-  const nativeRow = nativeHeader && SidebarRow;
-  const shelfColor = activeBot ? theme.colors.surface2 : theme.colors.surface1;
+  const shelfColor = activeBot ? theme.colors.surface2 : nativeHeader ? theme.colors.surface0 : theme.colors.surface1;
   function renderRow(state: NativeBotState | null) {
     const lastActivity = assistantActivity(state?.lastActivityAt);
     const activity = lastActivity ?? assistantActivity(state?.updatedAt);
     const activityLabel = lastActivity ? (offline ? "Last known activity" : "Last activity") : "Last updated";
     const timestamp = activity && <Text numberOfLines={1} ellipsizeMode="tail" accessibilityLabel={`${activityLabel}: ${activity.full}`}
       style={{fontFamily,fontSize:11,lineHeight:16,color:theme.colors.foregroundMuted}}>
-      {nativeRow && lastActivity ? activity.label : `${activityLabel} ${activity.label}`}
+      {nativeHeader && lastActivity ? activity.label : `${activityLabel} ${activity.label}`}
     </Text>;
     const status = bot && <BotStatus bot={{...bot,offline}} state={state} t={t} theme={theme}
-      backdrop={nativeRow ? theme.colors.surface0 : shelfColor} pendingReview={ownerId === host.id && pendingReviewBots.has(bot.id)} />;
+      backdrop={shelfColor} pendingReview={ownerId === host.id && pendingReviewBots.has(bot.id)} />;
     const settingsAction = bot && !offline && <SidebarAction fullTarget theme={theme} label={label + " · " + t("settings")} icon="Settings2"
       onPress={() => setSettings({ id: bot.id, hostId: ownerId, title: t("settings") })} />;
-    if (nativeRow) return <SidebarRow label={label} icon="Bot" active={Boolean(activeBot)} onPress={() => void open()}
-      trailing={<View style={row}>{timestamp}{status}{settingsAction}</View>} />;
-    return <View style={{ ...row, gap: 0, marginHorizontal: 4, marginTop: 8, marginBottom: 6,
+    // SidebarRow's label can wrap onto multiple lines or grow past its trailing controls.
+    // Keep the complete accessible name on the button and ellipsize only its visible text.
+    return <View style={{ ...row, gap: 0, minWidth: 0, maxWidth: "100%",
+      marginHorizontal: nativeHeader ? 0 : 4, marginTop: nativeHeader ? 0 : 8, marginBottom: nativeHeader ? 0 : 6,
       paddingRight: SIDEBAR_AVATAR.inset, borderRadius: 9, backgroundColor: shelfColor }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={label} aria-selected={Boolean(activeBot)}
-        onPress={() => void open()} style={{ ...row, flex: 1, minWidth: 0, minHeight: Math.max(56, target),
-          paddingVertical: 8, paddingHorizontal: SIDEBAR_AVATAR.inset, gap: SIDEBAR_AVATAR.gap }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: Boolean(activeBot) }}
+        aria-selected={Boolean(activeBot)} onPress={() => void open()}
+        style={({ pressed }) => ({ ...row, flex: 1, minWidth: 0, overflow: "hidden", borderRadius: 8,
+          backgroundColor: pressed ? theme.colors.surface2 : "transparent",
+          minHeight: Math.max(nativeHeader ? 44 : 56, target), paddingVertical: nativeHeader ? 3 : 8,
+          paddingHorizontal: SIDEBAR_AVATAR.inset, gap: SIDEBAR_AVATAR.gap })}>
         {bot ? <Portrait bot={bot} size={SIDEBAR_AVATAR.size} avatar={{ surface: shelfColor, foreground: theme.colors.foreground }} testID="assistant-avatar" />
           : <Icon name="Bot" color={theme.colors.foregroundMuted} size={SIDEBAR_AVATAR.size} />}
-        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <View style={{ flex: 1, minWidth: 0, overflow: "hidden", gap: nativeHeader ? 0 : 2 }}>
           <Text numberOfLines={1} ellipsizeMode="tail" style={{color:theme.colors.foreground,fontSize:14,lineHeight:20,fontWeight:"600",fontFamily}}>{label}</Text>
           {timestamp}
         </View>
@@ -220,7 +224,7 @@ export function AssistantSidebar({ theme, host, layout, openScreen, reviewScopes
     {!settings && focusedComposer && activeBot && unreadAgentId && activeBot.unread &&
       <AcknowledgeBotResult botId={activeBot.id} agentId={unreadAgentId} resultId={activeBot.unread.id}
         hostId={activeBot.hostId} focused={focusedComposer} call={data.call} />}
-    <View testID="bots-before-chat-groups">
+    <View testID="assistant-entry">
       {bot?.agentId?.trim() ? <BotChatActivity agentId={bot.agentId} hostId={ownerId}>{renderRow}</BotChatActivity> : renderRow(null)}
       {botList.isPending && !botList.data && <ActivityIndicator accessibilityRole="progressbar" accessibilityLabel={t("loading")} size={14} />}
       {(data.error || offline || (!bot && !botList.isPending)) && <Muted theme={theme}>{data.error ||

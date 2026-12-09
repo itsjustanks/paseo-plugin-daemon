@@ -1,6 +1,6 @@
 # Bots in Superpowers
 
-Your assistant’s **saved name** opens its native conversation directly from the sidebar shelf. **Paseo
+Your assistant’s **saved name** opens its native conversation from the top menu of the Paseo sidebar. **Paseo
 bot** is the fallback label while its profile is unavailable.
 It is available across sidebar views. Choose the settings button beside it for profile, memory, skills and schedules.
 If the item is hidden, search **Open Paseo bot** in Command Center or turn it on in Settings → Sidebar → Header.

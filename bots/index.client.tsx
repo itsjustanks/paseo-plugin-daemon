@@ -1,6 +1,6 @@
-import { useEffect, type ComponentType } from "react";
+import { useEffect } from "react";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { type AgentRef, type PluginClientContext, type PluginScreenProps, type PluginSidebarItemProps } from "@getpaseo/plugin/client";
+import { type PluginClientContext, type PluginScreenProps } from "@getpaseo/plugin/client";
 import { AssistantSidebar } from "./client/sidebar";
 import { connectAssistantHost } from "./client/data";
 import { messages } from "./client/strings";
@@ -23,33 +23,18 @@ function OpenChat({ navigation, params }: PluginScreenProps) {
   return null;
 }
 
-type ShelfProps = Pick<PluginSidebarItemProps, "theme" | "layout"> & { openAgent(ref: AgentRef): void };
-export default function contribute(client: PluginClientContext, publishShelf?: (shelf: ComponentType<ShelfProps> | null) => void) {
-  const { cache, ready, disconnect } = connectAssistantHost(client);
-  let disposed = false;
+export default function contribute(client: PluginClientContext) {
+  const { cache, disconnect } = connectAssistantHost(client);
   const reviews = installReviews(client, cache);
-  const header = !publishShelf && typeof client.addSidebarHeaderItem === "function" && client.addSidebarHeaderItem({
+  const header = typeof client.addSidebarHeaderItem === "function" && client.addSidebarHeaderItem({
     id: "paseo-bot", title: "Paseo bot", Component: function BotHeader(props) {
       const reviewScopes = reviews.useScopes() ?? undefined;
       return <QueryClientProvider client={cache}><UiMetrics compact={props.layout.compact}>
         {(props.layout.compact || props.layout.platform !== "web") && <CompactDelegationComposer />}
-        <AssistantSidebar nativeHeader {...props} reviewScopes={reviewScopes} />
+        <AssistantSidebar key={props.host.id} nativeHeader {...props} reviewScopes={reviewScopes} />
       </UiMetrics></QueryClientProvider>;
     },
   });
-  if (publishShelf) {
-    void ready?.then(host => {
-      if (!host || disposed) return;
-      publishShelf(function BotsInChats({ theme, layout, openAgent }) {
-        const reviewScopes = reviews.useScopes() ?? undefined;
-        return <QueryClientProvider client={cache}><UiMetrics compact={layout.compact}>
-          {(layout.compact || layout.platform !== "web") && <CompactDelegationComposer />}
-          <AssistantSidebar navigateAgent={openAgent} theme={theme} layout={layout} host={host}
-            openScreen={input => client.openScreen(input)} reviewScopes={reviewScopes} />
-        </UiMetrics></QueryClientProvider>;
-      });
-    });
-  }
   const removePage = client.addScreen({
     id: "bots", title: "Paseo bot",
     Component: function BotsPage(props) {
@@ -87,5 +72,5 @@ export default function contribute(client: PluginClientContext, publishShelf?: (
     }} />,
   });
   const removeDelegationTimeline = client.addTimelineTransformer?.(delegationTimeline);
-  return () => { disposed = true; if (header) header(); removeShortcut(); removePage(); removeDelegationTimeline?.(); removeDelegationStarted(); removeDelegation?.(); removeDelegationSource?.(); reviews.dispose(); removeReview(); removeSettings(); removeNavigation(); removeResult(); disconnect(); };
+  return () => { if (header) header(); removeShortcut(); removePage(); removeDelegationTimeline?.(); removeDelegationStarted(); removeDelegation?.(); removeDelegationSource?.(); reviews.dispose(); removeReview(); removeSettings(); removeNavigation(); removeResult(); disconnect(); };
 }

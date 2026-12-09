@@ -50,7 +50,7 @@ export default function contribute(client: PluginClientContext) {
   const removeReplyDraft = registerReplyDraft(client);
   const removeMachinePicker = registerMachinePicker(client, () => openMainScreen(client, MAIN_SCREEN, { tab: "connections", open: "add-machine" }), openCopy);
   const closeBots = registerBots(client);
-  const removeNestedSidebar = registerNestedSidebar(client, closeBots.shelf);
+  const removeNestedSidebar = registerNestedSidebar(client);
   registerChatThemes(client);
   const stopCrossDaemonSync = contributeCrossDaemonClient(client);
   const shortcuts = typeof client.addSlashCommand === "function";
