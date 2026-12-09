@@ -1,3 +1,4 @@
+import { VaultTransfer } from "./vault-transfer";
 import { SecretAccess } from "./secret-access";
 import { ScrollView, Text } from "react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
@@ -24,7 +25,7 @@ export function CataloguePage({ theme, compact, hostId, hostLabel, request, dest
             compact={compact} caption={hostLabel}
             colors={{ fg: palette.color.fg, muted: palette.color.muted, border: palette.color.border }} />
           {destination === "agent-access" ? <SecretAccess {...host} standalone />
-            : <Text style={palette.text.body}>Credential transfer is unavailable.</Text>}
+            : <VaultTransfer {...host} theme={theme} compact={compact} />}
         </> : <EnvCatalogue {...host} showHeading request={request}
           title={destination === "credentials" ? "Credentials" : "Secrets"}
           agentAccess={destination === "inline" ? <SecretAccess key={hostId} {...host} /> : undefined} />}
