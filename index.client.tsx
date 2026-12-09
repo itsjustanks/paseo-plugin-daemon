@@ -40,7 +40,6 @@ const MAIN_SCREEN = "daemon-link";
 
 export default function contribute(client: PluginClientContext) {
   const openDestination = (destination: SetupDestination) => openMainScreen(client, destination);
-  const closeSetupSettings = registerSetupGuideSettings(client, openDestination);
   const nativeVault = typeof client.addScreen === "function" && typeof client.openScreen === "function";
   const openCopy = () => openMainScreen(client, MAIN_SCREEN, { tab: "overview", open: "sync" });
   const openModal = () => openMainScreen(client, MAIN_SCREEN, { tab: "connections", open: "sandboxes" });
@@ -115,6 +114,7 @@ export default function contribute(client: PluginClientContext) {
     client.addSettingsScreen({ id: "hosts", title: "Tools", icon: "Network", Component: props => <HostsSettings {...props} openModal={openModal} /> });
   }
   client.addSettingsScreen({ id: "composer-predictions", title: "Composer predictions", icon: "Sparkles", Component: ComposerPredictionsSettings });
+  const closeSetupSettings = registerSetupGuideSettings(client, openDestination);
   client.addCommandCenterItem({ id: "tools-settings", title: "Open Superpowers settings", icon: "Settings", context: "global",
     onSelect(command) { openMainScreen(command, MAIN_SCREEN, { tab: "settings" }); } });
   client.addCommandCenterItem({ id: "composer-predictions-settings", title: "Configure composer predictions", icon: "Sparkles", context: "global",
