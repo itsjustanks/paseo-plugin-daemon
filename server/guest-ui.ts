@@ -239,6 +239,7 @@ export const guestScript = String.raw`
     let suspended = false;
     let polling = false;
     let refreshAfterPoll = false;
+    let needsSnapshot = false;
 
     async function tick(immediate = false) {
         clearTimeout(timer);
@@ -253,7 +254,7 @@ export const guestScript = String.raw`
         polling = true;
         let delay = 750;
         try {
-            const result = await transport.read(immediate);
+            const result = await transport.read(immediate || needsSnapshot);
             if (stopped || suspended || document.hidden || result.kind === "interrupted") return;
             if (result.kind === "ended") {
                 stopped = true;
@@ -263,9 +264,15 @@ export const guestScript = String.raw`
                 return;
             }
             delay = result.delay;
-            if (result.kind === "update") update(result.data);
+            if (result.kind === "update") {
+                update(result.data);
+                needsSnapshot = false;
+            }
             else if (result.kind === "retry") {
-                if (result.stale) update({ state: "unavailable", chats: [], replies: [], recent: [], pointers: [], viewers: 0 });
+                if (result.stale) {
+                    needsSnapshot = true;
+                    update({ state: "unavailable", chats: [], replies: [], recent: [], pointers: [], viewers: 0 });
+                }
                 status.hidden = false;
                 setText(status, "Cannot reach the host. Retrying…");
             } else {
