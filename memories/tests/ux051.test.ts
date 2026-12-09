@@ -328,5 +328,5 @@ test("the manifest has a plain description and states the Paseo that accepts it"
   assert.ok(manifest.description && manifest.description.length < 200);
   assert.deepEqual(jargonIn(manifest.description), []);
   assert.equal(manifest.requirements.paseo, ">=0.11.1", "Paseo reads `description` from 0.9.0 and refuses unknown keys before");
-  assert.deepEqual(Object.keys(manifest).sort(), ["build", "description", "id", "name", "requirements"]);
+  assert.deepEqual(Object.keys(manifest).sort(), ["build", "description", "id", "media", "name", "requirements"]);
 });

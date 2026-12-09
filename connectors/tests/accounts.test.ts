@@ -139,7 +139,7 @@ test("Claude's states: its own list, its records, and connectors another app sig
   const states = claudeStates({ grants, servers, needsAuth: ["sentry"], oauthElsewhere: new Set(["supercut", "keyed"]) });
   assert.deepEqual(states, {
     sentry: "not-connected", // Claude's own needs-sign-in list
-    supercut: "not-connected", // Codex signs in to it, so Claude must too: this is the Ankit case
+    supercut: "not-connected", // Codex signs in to it, so Claude must too: each provider needs its own session
     linear: "connected",
     // keyed: a static key, no sign-in; fresh: nothing known; moved: a sign-in for another address; local: not on the web.
   });

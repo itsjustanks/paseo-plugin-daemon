@@ -1,8 +1,8 @@
-# Contributing to Tools for Paseo
+# Contributing to Superpowers
 
-Thanks for looking at Monitor's code. This is a **trusted, unsandboxed** Paseo plugin that reads
-process information and can send stop/kill signals — so the bar for changes that touch process
-control or data collection is higher than a typical UI PR.
+Superpowers runs as a trusted Paseo plugin. Use fictional workspaces, chat titles and accounts
+for tests and screenshots. Include the checks you ran and which Paseo versions they cover.
+Changes to process control, credential issuance and sharing also need tests for their access limits.
 
 ## Setup
 
@@ -19,7 +19,7 @@ npm test
 Any change touching process discovery, collection, or the stop/force-stop path must preserve every
 one of these. A PR that weakens one of these will not be merged, no matter how it's framed.
 
-- **Same-user only.** Monitor must never gain the ability to see or act on a process owned by a
+- **Same-user only.** Superpowers must never gain the ability to see or act on a process owned by a
   different OS user, escalate privileges, or reach across a container/namespace boundary. If a
   change makes cross-user visibility or control even theoretically possible, it's out.
 - **Identity is re-verified at action time, not just at discovery time.** A process seen in a
@@ -27,9 +27,9 @@ one of these. A PR that weakens one of these will not be merged, no matter how i
   is sent — including every descendant a cascading stop touches, each matched individually against
   its own start identity, not inherited from the parent's match. Acting on stale identity from an
   earlier read is not acceptable — PIDs get reused.
-- **Protected processes stay protected.** Monitor's own process, the Paseo daemon/supervisor, PID 1,
+- **Protected processes stay protected.** Superpowers’ own process, the Paseo daemon/supervisor, PID 1,
   kernel/uid-0 processes, zombies, and every ancestor up through Paseo must remain unkillable
-  through Monitor, and this protection must be checked freshly, not cached.
+  through Superpowers, and this protection must be checked freshly, not cached.
 - **Graceful before force, always.** There is no direct force-kill path. `forceStop` must only be
   reachable after a verified graceful attempt has already been made and given time to work, and it
   must re-verify the same identity before escalating.

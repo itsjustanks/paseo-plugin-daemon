@@ -27,6 +27,8 @@ const TEXT_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".mjs", ".cjs", ".json", 
 // Assembled from fragments so this file does not itself match a scanner.
 const K = (...parts) => parts.join("");
 const SECRET_SHAPES = [
+  { name: "Paseo pairing offer", re: /https?:\/\/app\.paseo\.sh\/[^\s"'<>]*#offer=[A-Za-z0-9_+/%=-]{40,}/i },
+  { name: "Quick Tunnel invitation", re: /https:\/\/[a-z0-9-]+\.trycloudflare\.com\/[^\s"'<>]*#[a-z0-9_-]{32,}/i },
   { name: "OpenAI/Anthropic-style key", re: new RegExp(K("\\bsk-", "[A-Za-z0-9_-]{16,}\\b")) },
   { name: "Composio key", re: new RegExp(K("\\bck_", "[A-Za-z0-9_-]{20,}\\b")) },
   { name: "GitHub token", re: new RegExp(K("\\bgh[pousr]_", "[A-Za-z0-9]{20,}\\b")) },
@@ -86,10 +88,21 @@ function checkMarkdownWidth(file, text, problems) {
 const problems = [];
 let scanned = 0;
 for (const file of trackedFiles()) {
-  if (!isTextFile(file) || !existsSync(file)) continue;
-  const text = readFileSync(file, "utf8");
+  if (!existsSync(file)) continue;
+  const bytes = readFileSync(file);
+  if (bytes.includes(0)) continue;
+  const text = bytes.toString("utf8");
   scanned += 1;
   checkSecretShapes(file, text, problems);
+  text.split("\n").forEach((line, index) => {
+    if (/\bthr_[a-z0-9]{10}\b/.test(line)) {
+      problems.push(`${file}:${index + 1}: internal thread identifier; use a fictional reference`);
+    }
+    if (extname(file) === ".md" && /(?:^|[\s`'"(])\/(?:home|Users)\/[a-zA-Z0-9_.-]+\//.test(line)) {
+      problems.push(`${file}:${index + 1}: absolute user directory; use a portable path in documentation`);
+    }
+  });
+  if (!isTextFile(file)) continue;
   checkWhitespace(file, text, problems);
   if (extname(file) === ".md") checkMarkdownWidth(file, text, problems);
 }

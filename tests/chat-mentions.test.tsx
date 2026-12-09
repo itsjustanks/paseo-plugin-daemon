@@ -48,7 +48,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   f.mine = {
     context: "agent",
-    prompt: "Keep my draft",
+    prompt: "Keep my draft @",
     attachments: [{ sourceId: "files", item: { id: "existing" } }],
     setPrompt: vi.fn(),
     addAttachment: vi.fn(),
@@ -97,6 +97,14 @@ async function loaded() {
     await vi.advanceTimersByTimeAsync(200);
   });
 }
+it.each(["", "Keep my draft", "a@b.example"])("leaves the composer controls empty without a chat mention: %s", async prompt => {
+  f.mine.prompt = prompt;
+  await mount();
+  await loaded();
+  expect(ui!.toJSON()).toBeNull();
+  expect(f.search).not.toHaveBeenCalled();
+});
+
 it("does nothing at startup and leaves ordinary file mentions alone", async () => {
   f.mine.prompt = "check @file.ts";
   await mount();

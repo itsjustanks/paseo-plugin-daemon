@@ -1,6 +1,6 @@
 # Security Policy
 
-## Daemon Link connections
+## Machine connections
 
 Pairing codes are credentials. The authenticated Paseo RPC returns a code only after the user
 selects Create pairing code. The receiving daemon stores the credential with mode 0600; the
@@ -24,7 +24,23 @@ logs, screenshots committed to Git, generic status RPCs, or process command line
 RPC and explicit Open RPC intentionally return credentials to the authenticated plugin client.
 
 Optional helper installation verifies the pinned official release checksum and installs only
-within the current user's Daemon Link state directory. It never uses sudo or starts a system service.
+within the current user's plugin state directory. It never uses sudo or starts a system service.
+
+## Guest invitations
+
+The temporary HTTPS link connects to a dedicated guest listener. Visitors enter the share PIN.
+The listener serves the owner's selected messages, published replies and the visitor's own
+suggestion history. Each guest prompt requires the owner's approval in Paseo. Ending the share
+closes the listener and its tunnel. Treat both the invitation URL and PIN as private.
+
+## Secrets and connectors
+
+Connector inventories contain server and tool names that can identify private integrations.
+Use fictional inventories in public examples. If agent access to Secrets is enabled, approving a
+request can put that credential field into the agent's transcript. Keep transcripts, local
+configuration, exports and credential files outside the public repository.
+
+[Secrets access and approval](docs/secrets/mcp.md) · [Guest sharing](docs/guest-viewer.md)
 
 ## Reporting a vulnerability
 
@@ -36,39 +52,39 @@ for this repository. Include:
 
 - What the issue is and why it matters (what can an attacker do, and under what conditions).
 - Steps to reproduce, or a minimal proof of concept.
-- The Monitor version and platform (Linux/macOS) you tested on.
+- The Superpowers version and platform (Linux/macOS) you tested on.
 
 We'll acknowledge reports and work with you on a fix and coordinated disclosure timeline before any
 public write-up.
 
 ## Threat model and boundary
 
-**Monitor is a trusted, unsandboxed Paseo plugin.** It assumes a trusted operator running it on
+**Superpowers is a trusted, unsandboxed Paseo plugin.** It assumes a trusted operator running it on
 their own machine — it is **not** designed as a hardened boundary between mutually distrusting
 users or tenants on the same host. Concretely:
 
 - Paseo plugin server code runs with the same OS privileges as the Paseo daemon. There is no
-  sandbox between Monitor's code and the machine it runs on. Installing Monitor means trusting its
+  sandbox between Superpowers’ code and the machine it runs on. Installing Superpowers means trusting its
   code the same way you'd trust any other script you run directly.
-- Monitor's process visibility and control are **same-user only, by design**: it can see and
+- Superpowers’ process visibility and control are **same-user only, by design**: it can see and
   stop/signal processes owned by the OS user running Paseo, and nothing else. It does not attempt
   to enforce isolation *within* that user's own processes — any process you can already see or
-  kill yourself from a terminal, Monitor can also see or (with confirmation) stop.
+  kill yourself from a terminal, Superpowers can also see or (with confirmation) stop.
 - Action tokens exchanged with the client encode process identity (PID, uid, start time, expiry)
   plus a keyed HMAC proof computed over the server-side argv hash — never the raw argv or its hash.
   A client holding a token cannot learn or replay the underlying command line through it, and every
   primary and descendant process instance is freshly re-verified by ownership and start identity
   right before any signal is sent, not trusted from an earlier snapshot.
-- Monitor does not attempt to defend against a malicious *user* of the same machine account —
+- Superpowers does not attempt to defend against a malicious *user* of the same machine account —
   that's outside its scope. Its safety mechanisms (identity re-verification, protected-ancestor
-  checks, graceful-before-force) exist to prevent Monitor itself from being the cause of an
+  checks, graceful-before-force) exist to prevent Superpowers itself from being the cause of an
   accidental or automated mistake (stale PID, wrong target, unconfirmed action), not to resist a
   determined local attacker who already has your user's shell access.
 - If you need isolation between untrusted users or workloads on the same machine, that has to come
-  from the OS (separate accounts, containers, VMs) — Monitor does not provide it and should not be
+  from the OS (separate accounts, containers, VMs) — Superpowers does not provide it and should not be
   relied on for it.
 
-We still want to hear about anything that breaks Monitor's stated invariants (cross-user action,
+We still want to hear about anything that breaks Superpowers’ stated invariants (cross-user action,
 privilege escalation, protected-process bypass, secret leakage) — those are real bugs, even within
 a trusted-operator model.
 

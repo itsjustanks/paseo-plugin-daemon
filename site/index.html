@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Superpowers is an optional Paseo plugin for managing machines, projects, chats, connectors and credentials.">
+  <meta name="description" content="Superpowers is an optional Paseo plugin for guest sharing, composer MCP inspection, and managing machines, projects, skills and credentials.">
   <title>Superpowers for Paseo</title>
   <link rel="stylesheet" href="./styles.css">
 </head>
@@ -23,7 +23,7 @@
     <section class="hero" aria-labelledby="title">
       <div>
         <h1 id="title">Superpowers<br>for Paseo.</h1>
-        <p class="lede">An optional plugin for managing machines, projects and credentials in Paseo.</p>
+        <p class="lede">An optional Paseo plugin for sharing chats and managing your agent workspace.</p>
         <a class="primary" href="#install">Install Superpowers</a>
       </div>
       <figure class="snapshot">
@@ -40,7 +40,8 @@
       <h2 id="features-title">What the plugin adds</h2>
       <div class="features">
         <article><h3>Machines &amp; projects</h3><p>Inspect host resources, find dev servers, and browse projects. Open private app links between paired hosts.</p><a href="https://github.com/itsjustanks/paseo-tools/blob/main/OVERVIEW.md">Machine and workspace overview</a></article>
-        <article><h3>Chats &amp; connectors</h3><p>Browse nested chats, attach chat excerpts with <code>@</code>, and manage MCP connectors and skills.</p><a href="https://github.com/itsjustanks/paseo-tools/blob/main/docs/chat-mentions.md">Chat references</a></article>
+        <article><h3>Guest sharing</h3><p>Share selected chat messages through a PIN-protected browser link. Review suggested prompts in Paseo before they run.</p><a href="https://github.com/itsjustanks/paseo-tools/blob/main/docs/guest-viewer.md">Guest sharing guide</a></article>
+        <article><h3>Connectors &amp; skills</h3><p>Inspect a chat’s MCP servers and reported tools from the composer. Browse host skills and use the bundled guides.</p><a href="https://github.com/itsjustanks/paseo-tools#inspect-mcp-from-a-chat">Composer MCP inspection</a> <span class="feature-link"><a href="https://github.com/itsjustanks/paseo-tools/tree/main/skills">Bundled guides</a></span></article>
         <article><h3>Secrets</h3><p>Manage credentials on the selected host and review individual requests for agent access.</p><a href="https://github.com/itsjustanks/paseo-tools/blob/main/docs/vault/access.md">Secrets guide</a></article>
       </div>
     </section>
@@ -55,7 +56,7 @@
           <li>Enable <strong>Superpowers</strong> on the selected host. Its runtime ID is <code>daemon-link</code>.</li>
           <li>Open <strong>Tools</strong> from the sidebar or Command Center. The guide opens on your first visit after activation and can be reopened with <strong>Open setup guide</strong> in Tools Help or Settings.</li>
         </ol>
-        <p>Paseo provides the base chat, workspace and plugin interfaces. Superpowers runs with the daemon user’s privileges.</p>
+        <p>This installs from GitHub. The <a href="https://paseo.sh/plugins/itsjustanks/daemon">Daemon registry entry</a> is pinned to an earlier reviewed version. Superpowers runs with the daemon user’s privileges.</p>
         <a href="https://github.com/itsjustanks/paseo-tools#install">Installation and compatibility</a>
       </div>
     </section>

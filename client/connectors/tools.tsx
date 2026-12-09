@@ -2,13 +2,13 @@
 import { useRpc } from "@getpaseo/plugin/client";
 import { Icon } from "@getpaseo/plugin/client/react-native";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import React, { useCallback } from "react";
+import React, { useCallback, useState } from "react";
 import { Text, View } from "react-native";
-import { mcpTools, mcpToolsCached, type McpServerTools, type McpTool, type McpToolsReport } from "../../shared/connectors/contracts";
+import { mcpTools, mcpToolsCached, type McpServerTools, type McpToolInventoryEntry, type McpTool, type McpToolsReport } from "../../shared/connectors/contracts";
 import { clockTime, failureStreak } from "../../shared/connectors/schedule";
 import { useChipFace } from "./attention-store";
 import { cachedReadInterval, type CachedRead } from "./health";
-import { Card, Disclosure, Facts, Row, useTokens, type Status } from "./ui";
+import { Button, Card, Disclosure, ErrorText, Facts, Field, Loading, Row, Section, useTokens, type Status } from "./ui";
 
 export const TOOLS_QUERY_KEY = ["paseo-mcp", "tools"] as const;
 
@@ -73,6 +73,77 @@ export function toolsWord(entry: McpServerTools): string {
     default:
       return "not listed";
   }
+}
+
+export function matchToolNames(tools: readonly McpTool[], query: string): McpTool[] {
+  const needle = query.trim().toLowerCase();
+  return tools.filter(tool => tool.name.toLowerCase().includes(needle));
+}
+
+/** A name is not a key: settings at different scopes can reuse it. */
+export function exactToolListings(
+  inventory: readonly McpToolInventoryEntry[] | undefined,
+  configured: readonly { name: string; listingKey?: string }[],
+) {
+  const byKey = new Map(inventory?.map(entry => [entry.listingKey, entry]));
+  const nameCounts = new Map<string, number>();
+  for (const entry of inventory ?? []) nameCounts.set(entry.name, (nameCounts.get(entry.name) ?? 0) + 1);
+  const entries = new Map<string, McpToolInventoryEntry>();
+  const unambiguous = new Set<string>();
+  for (const entry of configured) {
+    const exact = entry.listingKey && byKey.get(entry.listingKey);
+    if (!exact || exact.name !== entry.name) continue;
+    entries.set(entry.name, exact);
+    if (nameCounts.get(entry.name) === 1) unambiguous.add(entry.name);
+  }
+  return { entries, unambiguous };
+}
+
+export function ScopedToolListing({ name, entry }: { name: string; entry?: McpToolInventoryEntry }) {
+  const t = useTokens();
+  return <Disclosure title={`Advertised tools · ${name}`}>
+    {entry ? <ServerTools entry={entry} plain /> : <Text style={t.text.caption}>Tool list unknown for this configuration.</Text>}
+  </Disclosure>;
+}
+
+export function ConnectedToolsInventory({ read }: { read: ReturnType<typeof useTools> }) {
+  const [query, setQuery] = useState("");
+  const t = useTokens();
+  const searching = Boolean(query.trim());
+  const entries = read.data?.inventory ?? read.data?.servers.map(entry => ({
+    ...entry, id: entry.name, scope: undefined, source: undefined,
+  })) ?? [];
+  const visible = entries.flatMap((entry) => {
+    if (!searching) return [entry];
+    if (entry.kind !== "listed") return [];
+    const tools = matchToolNames(entry.tools, query);
+    return tools.length ? [{ ...entry, tools }] : [];
+  });
+  return (
+    <Section title="Advertised MCP tools"
+      trailing={<Button label="Refresh tools" variant="ghost" loading={read.isFetching} onPress={() => void read.refetch()} />}>
+      <Text style={t.text.caption}>
+        Tools are listed when a connector answers this host. A host listing does not verify what a running chat can use.
+      </Text>
+      {entries.length > 0 && <Field label="Search tool names" placeholder="e.g. search" value={query} onChangeText={setQuery} />}
+      {read.error && <ErrorText>{read.data ? "Couldn’t refresh tools. Showing the previous report." : "Couldn’t load tool lists. Try Refresh tools."}</ErrorText>}
+      {!read.data && !read.error && (read.isFetching
+        ? <Loading label="Checking advertised tools…" />
+        : <Text style={t.text.caption}>Tool lists are unavailable. Try Refresh tools.</Text>)}
+      {read.data && entries.length === 0 && <Text style={t.text.caption}>No MCP connectors were found to list.</Text>}
+      {searching && entries.length > 0 && visible.length === 0 && <Text style={t.text.caption}>No advertised tool names match your search.</Text>}
+      {visible.map((entry) => (
+        <Card key={entry.id}>
+          <Text style={t.text.bodyStrong}>{entry.name}</Text>
+          <Text style={t.text.caption}>{entry.scope === "user" ? "User settings" : entry.scope === "local"
+            ? "Project-local settings" : entry.scope === "project" ? "Project settings" : "Scope unavailable"}
+            {entry.source ? ` · ${entry.source}` : ""}
+          </Text>
+          <ServerTools entry={entry} plain={searching} />
+        </Card>
+      ))}
+    </Section>
+  );
 }
 
 // ------------------------------------------------------------------- rows

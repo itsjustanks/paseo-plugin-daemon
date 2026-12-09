@@ -1,10 +1,12 @@
 import type { PluginHandlerContext } from "@getpaseo/plugin/server";
 import { existsSync } from "node:fs";
-import { join } from "node:path";
-import type { McpServerTools, McpToolsReport } from "../../shared/connectors/contracts";
+import { basename, join } from "node:path";
+import { toolListingKey, toolSourceId } from "./tools-source";
+import type { McpServerTools, McpToolInventoryEntry, McpToolsReport } from "../../shared/connectors/contracts";
 import { TOOLS_CONCURRENCY, keepLastGoodTools, listToolsMcp, mapLimit, stdioOutcome, summarizeTools } from "../../shared/connectors/tools";
 import { backgroundPass } from "./background";
 import { buildDestinations, destRead, discoverProjects, findDef, jsonMcpRead, type McpDef } from "./handlers";
+import { readJsonCached } from "./files";
 import { readHealthSettings } from "./health";
 import { onShutdown, onStart } from "./lifecycle";
 import { definitionKey, loadSavedReports, restoredTools, saveToolsReport } from "./report-cache";
@@ -22,34 +24,87 @@ const READ_RETRY_MS = 60_000;
  * without being run. Nothing here spawns a process. `keys` is filled with each
  * server's definition key (server/report-cache.ts).
  */
+type ToolSource = Pick<McpToolInventoryEntry, "name" | "scope" | "source"> & { origin: string; definition: McpDef };
+
+const sourceId = (entry: ToolSource) => toolSourceId(entry.scope, entry.origin, entry.name);
+
+async function listDefinition(definition: McpDef, list = listToolsMcp): Promise<Omit<McpServerTools, "name">> {
+  if (definition.command) return { transport: "stdio", ...stdioOutcome(definition.command) };
+  if (definition.url) return { transport: "http", ...(await list(definition.url, definition.headers)) };
+  return { transport: "unknown", ...stdioOutcome(undefined), kind: "unavailable", note: "no command or URL" };
+}
+
+export async function listConfiguredToolSources(
+  sources: readonly ToolSource[], keys: Map<string, string>, list = listToolsMcp,
+): Promise<McpToolInventoryEntry[]> {
+  const probes = new Map<string, ReturnType<typeof listDefinition>>();
+  return mapLimit([...sources], TOOLS_CONCURRENCY, async entry => {
+    const id = sourceId(entry);
+    const fingerprint = definitionKey(entry.definition);
+    keys.set("scope:" + id, fingerprint);
+    let probe = probes.get(fingerprint);
+    if (!probe) {
+      probe = listDefinition(entry.definition, list);
+      probes.set(fingerprint, probe);
+    }
+    return {
+      id, name: entry.name, scope: entry.scope, source: entry.source,
+      listingKey: toolListingKey(entry.scope, entry.origin, entry.name, entry.definition), ...await probe,
+    };
+  });
+}
+
 export async function listAll(
   paseo: PluginHandlerContext["paseo"] | null,
   keys: Map<string, string> = new Map(),
 ): Promise<McpToolsReport> {
   const destinations = await buildDestinations(paseo);
   const defsByDest = new Map(destinations.map((dest) => [dest.id, destRead(dest)] as const));
-  const names = new Set<string>();
-  for (const defs of defsByDest.values()) for (const name of Object.keys(defs)) names.add(name);
+  const sources: ToolSource[] = [];
+  function add(definitions: Record<string, McpDef>, scope: ToolSource["scope"], source: string, origin: string) {
+    for (const [name, definition] of Object.entries(definitions)) {
+      if (definition && typeof definition === "object") sources.push({ name, scope, source, origin, definition });
+    }
+  }
+
+  for (const dest of destinations) {
+    add(defsByDest.get(dest.id) ?? {}, "user", dest.label, dest.configPath);
+    if (dest.provider !== "claude" || dest.format !== "json-mcp") continue;
+    const config = readJsonCached(dest.configPath) as { projects?: Record<string, { mcpServers?: Record<string, McpDef> }> } | null;
+    for (const [directory, project] of Object.entries(config?.projects ?? {})) {
+      add(project?.mcpServers ?? {}, "local", basename(directory) || "Claude Code", JSON.stringify([dest.configPath, directory]));
+    }
+  }
+
   const projectDefs = new Map<string, McpDef>();
   for (const project of await discoverProjects(paseo)) {
     const file = join(project.path, ".mcp.json");
     if (!existsSync(file)) continue;
-    for (const [name, def] of Object.entries(jsonMcpRead(file))) {
-      names.add(name);
-      if (!projectDefs.has(name)) projectDefs.set(name, def);
+    const definitions = jsonMcpRead(file);
+    add(definitions, "project", project.name, file);
+    for (const [name, definition] of Object.entries(definitions)) {
+      if (!projectDefs.has(name)) projectDefs.set(name, definition);
     }
   }
-  const servers = await mapLimit([...names].sort(), TOOLS_CONCURRENCY, async (name): Promise<McpServerTools> => {
+
+  const uniqueSources = [...new Map(sources.map(source => [sourceId(source), source])).values()]
+    .sort((a, b) => a.name.localeCompare(b.name) || a.source.localeCompare(b.source));
+  const inventory = await listConfiguredToolSources(uniqueSources, keys);
+  const outcomes = new Map(inventory.map(entry => [keys.get("scope:" + entry.id), entry]));
+  // Existing consumers select by name. Preserve their historical precedence,
+  // but give the full inventory one record per independently configured source.
+  const names = new Set([...defsByDest.values()].flatMap(definitions => Object.keys(definitions)));
+  for (const name of projectDefs.keys()) names.add(name);
+  const servers = [...names].sort().map((name): McpServerTools => {
     const def = findDef(destinations, name, defsByDest) ?? projectDefs.get(name) ?? null;
-    keys.set(name, definitionKey(def));
-    if (!def) return { name, transport: "unknown", ...stdioOutcome(undefined), kind: "unavailable", note: "no readable definition" };
-    if (def.command) return { name, transport: "stdio", ...stdioOutcome(def.command) };
-    if (def.url) {
-      return { name, transport: "http", ...(await listToolsMcp(def.url, def.headers)) };
-    }
-    return { name, transport: "unknown", ...stdioOutcome(undefined), kind: "unavailable", note: "no command or url" };
+    const fingerprint = definitionKey(def);
+    keys.set(name, fingerprint);
+    const entry = outcomes.get(fingerprint);
+    if (!entry) return { name, transport: "unknown", ...stdioOutcome(undefined), kind: "unavailable", note: "no readable definition" };
+    const { id: _id, scope: _scope, source: _source, listingKey: _listingKey, ...outcome } = entry;
+    return { ...outcome, name };
   });
-  return { servers, checkedAt: new Date().toISOString() };
+  return { servers, inventory, checkedAt: new Date().toISOString() };
 }
 
 // --------------------------------------------------------------------- cache
@@ -84,6 +139,18 @@ export function refreshTools(paseo: PluginHandlerContext["paseo"] | null): Promi
     .then((report) => {
       const previousKeys = lastKeys;
       const next = keepLastGoodTools(cached, report, (name) => previousKeys.get(name) === keys.get(name));
+      const previous = new Map(cached?.inventory?.map(entry => [entry.id, entry]));
+      if (next.inventory && cached) {
+        const checkedAt = cached.checkedAt;
+        next.inventory = next.inventory.map(entry => {
+          const earlier = previous.get(entry.id);
+          if (!earlier) return entry;
+          const key = "scope:" + entry.id;
+          const retained = keepLastGoodTools({ checkedAt, servers: [earlier] },
+            { checkedAt: report.checkedAt, servers: [entry] }, () => previousKeys.get(key) === keys.get(key));
+          return { ...entry, ...retained.servers[0] };
+        });
+      }
       cached = next;
       lastKeys = keys;
       saveToolsReport(next, keys);

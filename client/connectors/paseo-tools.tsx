@@ -159,7 +159,7 @@ export function PaseoToolsAgentRow({ info, providerLabel, first }: { info: { too
   const t = useTokens();
   const on = info.tools > 0;
   const reason = on
-    ? `Paseo's own tools, in every ${providerLabel} chat. Turn them or some of them off under Connectors → Built-in tools.`
+    ? `Paseo's own tools are configured for ${providerLabel}. The running chat's tool availability is not reported. Turn them or some of them off under Connectors → Built-in tools.`
     : info.blocker
       ? blockerText(info.blocker)
       : `Off for ${providerLabel} agents on this host.`;

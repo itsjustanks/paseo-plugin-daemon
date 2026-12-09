@@ -2,6 +2,7 @@ import type { FrameScreen } from "../tools-frame";
 import type { PluginClientContext, PluginSurfaceProps } from "@getpaseo/plugin/client";
 import type { ComponentType } from "react";
 import { McpAgentPanel } from "./agent";
+import { registerComposerTools } from "./composer-tools";
 import { SignInCardSchema, makeSignInCard } from "./chat";
 import { McpSurface, McpWorkspacePanel } from "./mcp";
 import { registerSurfaceOpener, registerTabSync } from "./navigate";
@@ -175,8 +176,11 @@ export default function contribute(client: PluginClientContext, frame: FrameScre
     schema: SignInCardSchema,
     Component: makeSignInCard(openAgentPanel),
   });
-  const removeChips = typeof client.addComposerPill === "function" ? registerMcpChips(client, openAgentPanel) : () => {};
+  const removeComposerTools = registerComposerTools(client, openAgentPanel);
+  const removeChips = typeof client.addComposerPill === "function"
+    ? registerMcpChips(client, openAgentPanel) : () => {};
   return () => {
+    removeComposerTools?.();
     removeChips();
     registerSurfaceOpener(null);
     registerTabSync(null);

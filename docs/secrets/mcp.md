@@ -37,7 +37,7 @@ and collect, with a five-second timeout. An uncertain collection requires a fres
 
 ## Synthetic verification
 
-`host-test -- node node_modules/vitest/vitest.mjs run tests/secrets-mcp.test.ts`
+`npm test -- tests/secrets-mcp.test.ts`
 builds a self-contained CJS asset and launches two actual stdio SDK clients from
 a temporary directory with no local dependencies. Initialize/list/call verifies
 safe discovery, pending/no-value, private per-process sessions, denied/expired/
