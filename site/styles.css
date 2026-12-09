@@ -48,11 +48,13 @@ p { color: var(--muted); }
 .snapshot dl div, .snapshot-note { border-top: 1px solid var(--rule); }
 .snapshot dd { margin: 0; color: var(--reading); font: .9rem/1.5 var(--mono); }
 .section { border-top: 1px solid var(--rule); padding-block: clamp(2.5rem, 5vw, 4rem); scroll-margin-top: 1rem; }
-.features { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); margin-top: 1.75rem; }
+.features { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); margin-top: 1.75rem; }
 .features article { padding-inline: 1.3rem; border-left: 1px solid var(--rule); }
-.features article:first-child { padding-left: 0; border-left: 0; }
+.features article:nth-child(odd) { padding-left: 0; border-left: 0; }
+.features article:nth-child(n+3) { margin-top: 1.6rem; }
 .features p { margin-block: .65rem .8rem; }
 .features a, .setup a { font-size: .9rem; }
+.feature-link { margin-left: .75rem; }
 .install { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.7fr); gap: 1.5rem 3rem; }
 .install h2 + p, .next p { margin-top: .7rem; }
 .setup { min-width: 0; }
@@ -65,7 +67,8 @@ pre { padding: .85rem 1rem; background: var(--inset); border: 1px solid var(--ru
 @media (max-width: 44rem) {
   .shell { width: calc(100% - 2rem); }
   .hero, .install, .features { grid-template-columns: minmax(0, 1fr); }
-  .features article, .features article:first-child { padding: 1.05rem 0; border-left: 0; border-top: 1px solid var(--rule); }
+  .features article, .features article:nth-child(odd) { padding: 1.05rem 0; border-left: 0; border-top: 1px solid var(--rule); }
+  .features article:nth-child(n+3) { margin-top: 0; }
   .features { margin-top: 1.35rem; }
 }
 @media (max-width: 24rem) {

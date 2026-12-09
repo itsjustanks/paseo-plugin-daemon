@@ -9,7 +9,8 @@ have different relationships to their original plugins.
 - **Connectors, Skills and Memories.** Superpowers registers their client screens and server handlers directly.
   The MCP manager and memory/skill management code live under `client/`, `server/` and `shared/`. The
   `connectors/` and `memories/` folders retain their licenses and test suites. The six guides in `skills/`
-  ship with the plugin. Your own skills and configured accounts stay on their owning host.
+  ship with the plugin. The composer’s MCP control opens the current agent’s connector panel on
+  supported Paseo clients. Your own skills and configured account grants belong to their owning host.
 - **Assistant bot.** The adapted Paseo Bots engine lives in [bots/](../bots/). npm installs that folder as
   `@superpowers/bots` using `file:bots`. There is no separately published Bots npm package to install.
   If standalone Bots still owns the host store, follow the [ownership handoff](bots.md).
@@ -17,6 +18,10 @@ have different relationships to their original plugins.
   status badges and session actions from Paseo data. Explorer uses project-scoped file operations and
   takes design cues from Folder. Secrets has its own encrypted store, import/export and consent broker.
   Installing Superpowers does not import personal vault entries, machine connections or prompt text.
+- **Guest sharing.** Superpowers serves the PIN-protected guest viewer through a Cloudflare
+  Quick Tunnel. Visitors can see the conversation messages selected by the owner and suggest
+  prompts for approval. The original chat, agent runtime and pairing controls remain Paseo's.
+  See the [guest sharing guide](guest-viewer.md).
 - **Machines and host tools.** The machine picker, checkout review, Modal worker controls, resource tables
   and storage browser live here. Modal is an SDK dependency. Pairing computers and deciding which can
   run work are separate setup steps. The cross-daemon adaptation is credited below.
@@ -53,12 +58,12 @@ See [machine setup](thread-machine.md) and the [dependency manifest](../package.
 - **[Continuity][continuity]** — **not integrated**. Hosts does not perform
   context compaction, session handoff, automatic agent continuation or provider transition. Existing custom
   provider support is separate from Continuity and does not implement those features.
-  [Continuity cafe catalog](https://paseo.cafe/plugins/paseo-continuity/).
+
 - **[Cross-daemon][cross-daemon]** — adapted code
   integrated into Hosts' existing Workspaces connections. Opt-in shares full daemon authority, separately
   from restricted app/file grants. Source revision `975f8c4c062cb78ca82b203c8952e6c31621a9e6`;
-  [retained MIT notice](cross-daemon-LICENSE.txt). See [integration boundaries](cross-daemon-integration.md)
-  and the [Cross-daemon cafe catalog](https://paseo.cafe/plugins/cross-daemon/).
+  [retained MIT notice](cross-daemon-LICENSE.txt). See [integration boundaries](cross-daemon-integration.md).
+
 - **[Paseo Dev Stack](https://github.com/itsjustanks/paseo-dev-stack)** — external runtime/setup reference.
   The [headless guide](headless-setup.md) explains persistent runtime/browser dependencies and a separate
   recovery helper. Hosts adds reviewed fixed recovery operations for an existing Docker container or

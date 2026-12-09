@@ -1,107 +1,77 @@
 # Superpowers
 
-See CPU, memory, disk use and dev servers on the selected Paseo host. Processes offers All processes,
-Heavy jobs, Browsers and Housekeeping views. Review a process tree before stopping it; protected agents
-and daemon processes explain why they cannot be stopped here. Existing settings and defaults are preserved.
+Superpowers adds host and project tools, chat navigation, guest sharing, MCP connector
+management, skills, and a credential vault to Paseo. It uses Paseo's existing chats, workspaces,
+and provider sessions. Select a host in Paseo to see that host's data and controls.
 
-Workspaces lists the current snapshot of up to 50 running listeners with workspace/project association,
-CPU, memory, ports, Open and reviewed Stop. Memory sorts highest first. Ownership stays unknown when
-it cannot be identified. Disk measurements are separate and run only when requested.
-Same-user apps can appear outside registered projects and without an active chat. Manual Stop reviews
-ownership and the process tree with Cancel selected by default. Open and sharing still require verified
-project and port scope; inventory alone does not authorise automatic stops.
+## Setup
 
-Open Workspaces → Workspace tree to browse nested folders and chats on the selected host. Expand a chat to open it
-or start an empty subthread with its provider and model. Children appear under their parent, including across worktrees.
+Superpowers requires Paseo 0.11.1 or newer. Some contributions depend on newer host or client
+APIs. Open **Tools** in the sidebar or Command Center and follow the setup guide. **Open setup
+guide** reopens it from Tools Help or Settings.
 
-Machines shows cached CPU, memory and free disk space for each online computer running Tools.
-You can read these measurements with agent access off.
+Linux and macOS support host discovery and process monitoring. Windows receiving forwards
+are unverified. Connector sign-in and provider credentials depend on the service you configure.
+Modal workers require a Modal account. SSH forwards use the receiving host's SSH configuration
+and existing keys.
 
-## Work with an always-on remote host
+## Chats, guests and connectors
 
-- Open the workspace Browser to share tabs, navigation and input with new workspace agents. Human control
-  takes priority. Supported web clients use video with JPEG fallback; hiding the panel detaches its viewer.
-  The browser keeps running on the selected host. Browser cards and a shortcut connect this view to chats.
-- Watch external Agent Browser sessions separately. This observer checks process and endpoint ownership
-  and does not control, navigate or close an independently launched browser.
-- Machines lists your paired computers and guides optional agent access across computers, off by default.
-  Explicit confirmation shares
-  full daemon authority between opted-in hosts, separately from restricted app and file access.
-  Turning it off does not revoke pairing links already shared.
-- Recover another host from Host or Command Center → Machines. Select an online helper, save a
-  hostname/SSH alias and local SSH config/key reference, then test or review a fixed recovery action.
-  Remove deletes only the saved connection. No startup SSH, automatic recovery or credential setup.
+The optional Chats sidebar groups workspaces and nested chats. Open **Share chat** from a
+chat row or with `/guest`, or use **Share workspace** and choose the primary chat. Create a
+PIN-protected guest link and choose whether to share recent conversation messages, new replies,
+and selected additional chats. Guests can suggest prompts. The owner approves a suggestion
+before it runs in the primary chat.
 
-## Setup and limits
+The guest page is served from the host through a Cloudflare Quick Tunnel. It needs the host and
+plugin to keep running and needs `cloudflared` on the host. The link can expire or be revoked.
+Host or tunnel restarts end the share.
+The guest page omits workspace files, tool traces, and private reasoning. Text masking is
+best-effort, so review the conversation before sharing.
+[Guest sharing guide](https://github.com/itsjustanks/paseo-tools/blob/main/docs/guest-viewer.md)
 
-The managed workspace browser requires Paseo 0.11.1 or newer and prepared private assets. Connected-host
-coordination requires connected-host APIs; unavailable runtimes show an update explanation.
-External Agent Browser 0.27.0 local Chromium TCP sessions are supported when fresh same-user IPC, process
-and exact loopback listener ownership can be proven. Pipe-only, external or ambiguous sessions explain
-why attach is unavailable. External observation is bounded to roughly one frame per second; the agent
-keeps control. It is distinct from the managed browser's video and human-control path.
+On supported clients, the composer’s MCP control opens the current agent’s connector panel.
+Inspect the reported servers and tools there. Connector changes and built-in Paseo tools are
+distinct from the inventory a running agent started with. The Skills surface browses skills on
+the selected host. Superpowers includes guides for authoring skills and plugins, reviewing disk
+and memory use, running Modal workers, and creating chat pages.
+[Bundled skills](https://github.com/itsjustanks/paseo-tools/tree/main/skills)
 
-For laptop-off use, run the agent and browser on an always-on remote host. A sleeping laptop cannot keep
-its own local host running. Paseo's desktop browser navigation opens a local tab and is separate from
-this remote viewer. An offline target needs a reachable recovery helper; if all helpers are down, use
-the provider console. Housekeeping retains its existing preview/live confirmation and Linux limits.
+## Hosts, storage and workspaces
 
-Read the [headless setup guide](docs/headless-setup.md), [browser support details](docs/browser-viewing.md)
-and [full README](README.md). This trusted plugin runs with the selected daemon user's privileges.
+Tools displays CPU, memory, storage, running processes, and detected dev servers. Review a
+process stop before confirming it. Host telemetry stays local until you explicitly share it,
+for example by attaching a report to a chat. The chat excerpt picker similarly places the
+selected excerpt into your draft; sending it shares that context with the selected agent provider.
 
-Tools destinations use a grouped desktop rail and a labelled mobile picker.
-Under Manage, ZeroSub opens the selected host’s provider accounts and switching preferences.
-Under Customize, Enhancements explains the native sidebar controls. Recommended plugins
-has a searchable host inventory and installation actions.
+The Machine picker can save a destination per chat. On a remote computer, choose an existing
+**Chat checkout** before sending work. Paired-host agent access is opt-in and shares daemon
+authority. Pairing for private app links grants a narrower permission. Project transfers have
+their own grants and preview.
+[Machine setup](https://github.com/itsjustanks/paseo-tools/blob/main/docs/thread-machine.md)
 
-Machines opens on Computers. Switch to Sandboxes for Modal workers, lifecycle controls,
-provider credentials and worker preferences. A worker attached to a chat can open that chat.
-Machines can compare user-level MCP names across connected computers. Host shows physical memory headroom,
-resident swap and pages read back from swap. Usage ranks loaded chats by their provider-reported session cost.
-Open a chat and use `/burn` to review individual turns for today, seven days or thirty days.
-Set a per-chat USD budget in that panel to see warnings at 80% and 100% of provider-reported session cost.
-Search Help for instructions or use the Command Center action **Search the Tools guide**.
+### Your first private connection
 
-The optional Chats sidebar includes a compact workspace tree that searches
-names across folded branches. Clear search to return to your browsing folds.
-See the [nested sidebar guide](docs/nested-sidebar.md) for scope and controls.
+With Superpowers on both computers, create an app pairing code in **Tools → Machines** on the
+host serving the project. Pair from the receiving host and create a local link for an eligible
+running app. Open the displayed address on the receiving computer. The local port belongs
+to that daemon's host. Close the forward or revoke peer access when done.
 
-Host → Host disk browser lists folders outside projects, with allocated-size
-sorting and bounded pages. Recursive measurement is explicit and reports partial
-results. It reads metadata only and leaves workspace cleanup unchanged. See the
-[host disk browser guide](docs/host-disk-browser.md) for limits and scope.
+**Open in browser** can create a separate temporary HTTPS link. Browser-link setup can download
+the pinned `cloudflared` binary from Cloudflare’s releases. The link uses Cloudflare’s tunnel
+service. Paseo's native browser and the optional Remote Browser plugin have their own setup.
+[Technical reference](https://github.com/itsjustanks/paseo-tools/blob/main/docs/technical-reference.md)
 
-## Your first private connection
+## Credentials and permissions
 
-1. Install Superpowers on both computers. Run the app inside a registered Paseo project on the
-   hosting computer, then open **Tools → Storage** to confirm the port is listed.
-2. On the hosting computer, open **Tools → Machines → Private apps and project files** and create
-   a pairing code. Select the receiving computer in Paseo's host picker and use **Pair host**.
-3. On the receiving computer, select the paired host and choose **Create local link** for the app.
-   Open the displayed URL on the receiving computer. The local port belongs to that daemon's host.
-4. Use **Close forward** to close the link without stopping the app. **Revoke access** on the
-   hosting computer removes the peer's permission and closes its connections.
+The encrypted vault belongs to the selected host. **Secrets** supports reviewed import and
+export. If enabled, agents can look up credential names, while access to an individual field
+requires a separate approval. Approving a field can expose its value to the requesting agent
+and its provider.
+[Secrets guide](https://github.com/itsjustanks/paseo-tools/blob/main/docs/vault/access.md)
 
-App pairing does not grant process control, file sharing, or agent access. For a device without a
-Paseo daemon, **Open in browser** can create a temporary authenticated HTTPS link. The link expires
-and can be closed from its service card. For transport details and SSH options, see the
-[technical reference](docs/technical-reference.md#everyday-use).
-
-### Service link behavior
-
-**Tools → Storage** shows eligible services that are already running. Opening a public HTTPS
-link does not start or stop the app. The card shows its state and expiry. **Extend** renews a
-live link, and **Close link** revokes it. Choose **Private forward** for saved SSH forwards or
-paired-host links. Host discovery and process monitoring support Linux and macOS. Receiving a
-forward on Windows is unverified.
-
-Temporary browser links use an authenticated session and currently target HTTP on IPv4
-loopback. Use private forwarding for Server-Sent Events or apps that need their original
-localhost origin. If a service is missing, register the project, start the app, and review its
-port in Storage. See [framework behavior](docs/technical-reference.md#framework-behavior).
-
-### Release and platform compatibility
-
-The plugin manifest requires Paseo 0.11.1 or newer. Features are gated by the APIs on the
-selected host and client. Local installation, runtime preparation and development checks are
-documented in [Contributing](CONTRIBUTING.md) and [Validation](VALIDATION.md).
+The plugin runs with the daemon user’s privileges. Service sign-ins contact their own
+providers, and features that launch work send the requested task and context to the selected
+agent provider. Review the permissions before enabling sharing, authorizing a remote host,
+or giving an agent access to credentials.
+[Feature sources](https://github.com/itsjustanks/paseo-tools/blob/main/docs/feature-sources.md)

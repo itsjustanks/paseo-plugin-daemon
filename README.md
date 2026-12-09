@@ -2,7 +2,8 @@
 
 Superpowers is an optional, trusted [Paseo](https://github.com/getpaseo/paseo) plugin for
 managing machines, projects, chats, connectors and credentials. Paseo provides the base chat,
-workspace and plugin interfaces.
+workspace and plugin interfaces. Superpowers adds PIN-protected guest sharing and an MCP
+inspection panel alongside the chat composer.
 
 [Public homepage](https://itsjustanks.github.io/paseo-tools/)
 
@@ -19,6 +20,11 @@ paseo plugin ls
 Enable the plugin on the host you want to manage. Look for **Superpowers** in Settings and
 `daemon-link` in the CLI. Paseo prepares the managed checkout. For Git-managed installs, update
 with `paseo plugin update daemon-link`.
+
+This installs from GitHub. The [Daemon registry entry][legacy] still installs a previously
+reviewed revision. Registry updates require separate review of a new pin.
+
+[legacy]: https://paseo.sh/plugins/itsjustanks/daemon
 
 ## First run
 
@@ -38,6 +44,8 @@ per-field credential release have separate controls. See [platform support and l
 | --- | --- |
 | Machines and workspaces | [Host health, storage, browser and remote setup](OVERVIEW.md) |
 | Chats and agents | [Chat references][mentions], [nested sidebar][sidebar], [agent controls][agents] |
+| Connectors and skills | [Composer MCP inspection](#inspect-mcp-from-a-chat), [bundled guides](skills/) |
+| Guest access | [Guest sharing guide](docs/guest-viewer.md) |
 | Secrets | [Credential access and approvals](docs/vault/access.md) |
 | Private apps and browsers | [Technical reference][technical], [headless setup][headless] |
 
@@ -46,9 +54,16 @@ per-field credential release have separate controls. See [platform support and l
 [agents]: docs/agent-controls.md
 [headless]: docs/headless-setup.md
 
+### Inspect MCP from a chat
+
+Open the MCP control beside a supported composer to inspect the current agent’s connector
+panel, configured servers and reported tools. The panel distinguishes Paseo’s built-in
+tools from other connectors. Changes that apply to new agents do not change what a running
+agent started with. Browse host skills from **Plugins → Skills**.
+
 ### Choose a machine for a chat
 
-In an existing chat, enter `/machine` to see your machines, or `/machine Mac mini` to filter the list.
+In an existing chat, enter `/machine` to see your machines, or `/machine Build host` to filter the list.
 Select a result to save it for that chat. You can also type `@` and choose **Machines**, or open
 **Machine** in the composer controls. For a remote machine, select **Chat checkout**, choose the destination
 workspace, and send your task. Superpowers remembers the selection for that chat.
@@ -82,8 +97,7 @@ For pairing, permissions, and local URLs, see [Your first private connection][pr
 
 <a id="inside-the-plugin"></a>
 
-[Interface screenshots](docs/screenshots/README.md) and the [technical reference][technical]
-cover the full workspace, browser and host controls.
+The [technical reference][technical] covers the workspace, browser and host controls.
 
 ### Troubleshooting
 
