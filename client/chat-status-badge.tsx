@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ComponentRef } from "react";
 import { Platform, Text, View } from "react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
+import { workingArcStyle } from "./working-arc-style";
 import { NativeWorkingMarker } from "./native-working-marker";
 import type { ChatStatus } from "./chat-sidebar-model";
 
@@ -18,7 +19,7 @@ type MotionPreference = {
   removeEventListener(type: "change", listener: () => void): void;
 };
 type WebMarker = {
-  animate(frames: { opacity: number }[], options: { duration: number; easing: string; iterations: number }): { cancel(): void };
+  animate(frames: { transform: string }[], options: { duration: number; easing: string; iterations: number }): { cancel(): void };
 };
 
 export function ChatStatusBadge({ status, colors }: { status: ChatStatus; colors: PluginTheme["colors"] }) {
@@ -26,7 +27,7 @@ export function ChatStatusBadge({ status, colors }: { status: ChatStatus; colors
   const { id, color } = badgeStyles[status];
 
   useEffect(() => {
-    // Native and older web runtimes keep the same static marker.
+    // Animate only with a known motion preference; older runtimes retain the arc.
     if (status !== "Working" || Platform.OS !== "web") return;
     const node = marker.current as (Partial<WebMarker> & object) | null;
     const runtime = globalThis as typeof globalThis & { matchMedia?: (query: string) => MotionPreference };
@@ -34,19 +35,19 @@ export function ChatStatusBadge({ status, colors }: { status: ChatStatus; colors
     const preference = runtime.matchMedia("(prefers-reduced-motion: no-preference)");
     if (typeof preference.addEventListener !== "function" || typeof preference.removeEventListener !== "function") return;
 
-    let pulse: ReturnType<WebMarker["animate"]> | undefined;
+    let spin: ReturnType<WebMarker["animate"]> | undefined;
     function sync() {
-      pulse?.cancel();
-      pulse = preference.matches ? node?.animate?.(
-        [{ opacity: 1 }, { opacity: 0.48 }, { opacity: 1 }],
-        { duration: 2400, easing: "ease-in-out", iterations: Infinity }
+      spin?.cancel();
+      spin = preference.matches ? node?.animate?.(
+        [{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }],
+        { duration: 900, easing: "linear", iterations: Infinity }
       ) : undefined;
     }
     preference.addEventListener("change", sync);
     sync();
     return () => {
       preference.removeEventListener("change", sync);
-      pulse?.cancel();
+      spin?.cancel();
     };
   }, [status]);
 
@@ -66,7 +67,7 @@ export function ChatStatusBadge({ status, colors }: { status: ChatStatus; colors
     >
       {status === "Working" && (Platform.OS === "ios" || Platform.OS === "android")
         ? <NativeWorkingMarker color={colors[color]} />
-        : <View ref={marker} style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors[color] }} />}
+        : <View ref={marker} style={status === "Working" ? workingArcStyle(colors[color]) : { width: 6, height: 6, borderRadius: 3, backgroundColor: colors[color] }} />}
       <Text numberOfLines={1} style={{ fontSize: 10, lineHeight: 14, fontWeight: "600", color: colors.foreground }}>
         {status}
       </Text>

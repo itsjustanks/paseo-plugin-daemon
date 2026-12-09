@@ -17,7 +17,10 @@ it("requires the per-view PIN and accepts only a signed-in guest's form for the 
   expect(login.status).toBe(303);
   const cookie = login.headers.get("set-cookie")!.split(";")[0]!;
   const view = await (await fetch(base, {headers:{ host, cookie }})).text();
-  expect(view).toContain("Owner reply A &amp; B");
+  const mainConversation = view.split('<details class="support">')[0]!;
+  expect(mainConversation).toContain('aria-label="Published replies"');
+  expect(mainConversation).toContain("Owner reply A &amp; B");
+  expect(view.match(/id="host-replies"/g)).toHaveLength(1);
   expect((await send("/prompt", {text:"Hello"}, cookie)).status).toBe(403);
   const csrf = /name="csrf" value="([^"]+)"/.exec(view)![1]!;
   expect((await send("/prompt", {csrf,text:"Please check the design"}, cookie)).status).toBe(200);

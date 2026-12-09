@@ -20,7 +20,7 @@ vi.mock("react-native", () => ({
   PanResponder: { create: () => ({ panHandlers: {} }) },
   useWindowDimensions: () => ({ width: 390, height: 800 }),
 }));
-vi.mock("@getpaseo/plugin/client/ui", () => ({ AgentChat: undefined }));
+vi.mock("@getpaseo/plugin/client/ui", () => ({ AgentChat: (props: object) => React.createElement("AgentChat", props) }));
 vi.mock("@getpaseo/plugin/client/react-native", () => ({ Icon: "Icon" }));
 vi.mock("@getpaseo/plugin/client", () => ({
   getPaseoClient: (serverId: string) => ({ agents: { ref: (id: string) => ({ refresh: () => fixture.refresh(serverId, id) }) } }),
@@ -243,6 +243,10 @@ it("shows opt-in presence, the unlimited restart caveat, and an explicit browser
   expect(visible).toContain("1 guest visible");
   expect(visible).toContain("sharing service or host restarts");
   expect(visible).toContain("Shared pointers appear between signed-in visitors who opt in.");
+  expect(fixture.openExternal).not.toHaveBeenCalled();
+  await act(async () => root!.root.findByProps({ label: "View original chat in Paseo" }).props.onPress());
+  const original = root!.root.find(node => String(node.type) === "AgentChat");
+  expect(original.props).toMatchObject({ agentId: "fixture-root", hostId: "fixture-host", composer: false });
   expect(fixture.openExternal).not.toHaveBeenCalled();
   await act(async () => root!.root.findByProps({ label: "Open guest view" }).props.onPress());
   expect(fixture.openExternal).toHaveBeenCalledExactlyOnceWith(url);

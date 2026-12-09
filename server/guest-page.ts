@@ -11,8 +11,15 @@ export type GuestChat = {
     messages: {
         role: string;
         text: string;
+        draft?: boolean;
     }[];
 };
+export type ObserveGuestChanges = (invalidate: (discard?: boolean) => void) => () => void;
+const REFRESH_MIN_MS = 750;
+const REFRESH_FALLBACK_MS = 5000;
+const LONG_POLL_MS = 15_000;
+const OBSERVER_IDLE_MS = 20_000;
+const SNAPSHOT_MAX_AGE_MS = 12_000;
 const scriptHash = createHash("sha256").update(liveScript).digest("base64");
 type Prompt = {
     id: string;
@@ -46,7 +53,7 @@ const promptStatus = {
     sent: "Sent to chat", unknown: "Delivery unconfirmed",
 };
 const login = '<section class="card login"><h2>Join the shared view</h2><p class="muted">Enter the PIN provided by your host. Only conversations they choose to share appear here.</p><form method="post" action="/login"><label>Guest PIN <input name="pin" type="password" inputmode="numeric" required maxlength="12" autocomplete="off"></label><button class="primary">Sign in</button></form></section>';
-const page = (content: string) => '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Shared view · Paseo</title><style>' + style + '</style><main><header><span class="brand" aria-hidden="true">P</span><div><h1>Shared view</h1><small>Paseo · Invited guest</small></div></header>' + content + '</main></html>';
+const page = (content: string) => '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Shared view · Paseo</title><style>' + style + '</style><main><header><span class="brand" aria-hidden="true">P</span><h1>Paseo</h1><small>Shared conversation</small></header>' + content + '</main></html>';
 // Only this authenticated session's suggestions ever reach its page or updates.
 function recentFor(session: GuestSession, queue: readonly Prompt[]) {
     return session.recent.slice().reverse().map(prompt => ({
@@ -60,12 +67,16 @@ function conversation(session: GuestSession, queue: readonly Prompt[], replies: 
     const ownRecent = recentFor(session, queue);
     const recent = ownRecent.map(prompt => `<li><strong>${escape(prompt.status)}</strong><p class="suggestion">${escape(prompt.text)}</p></li>`);
     const published = replies.map(text => `<article class="reply">${escape(text)}</article>`).join("");
-    return `<p id="connection" role="status">${live ? 'Loading shared conversation…' : 'Connected to host'}</p><div class="layout"><div>
-    ${live ? '<section class="card" id="live-chat"><div class="chat-head"><div><label for="chat-select">Shared chats</label><select id="chat-select" aria-label="Shared chats"><option>Loading…</option></select><h2 id="chat-title">Shared conversation</h2></div><span id="chat-state" class="muted"></span></div><div id="timeline" class="timeline" role="region" aria-label="Shared messages" tabindex="0"><p class="empty">Loading shared conversation…</p></div><button id="new-messages" hidden>Show latest messages</button><p class="footer">Only user and assistant messages selected by the host are shown. Older messages may be omitted.</p></section>' : '<section class="card"><h2>Updates from your host</h2><p class="muted">Your host is sharing published replies here. Live chat is not enabled.</p></section>'}
-    <section class="card"><h2>Host replies</h2><div id="host-replies" data-signature="${escape(JSON.stringify(replies))}">${published || '<p class="muted">No replies published yet.</p>'}</div></section></div>
-    <aside class="sidebar" aria-label="Collaborate with your host"><section class="card"><h2>Suggest a prompt</h2><p class="muted">Your host reviews each suggestion before it can be sent to their chat.</p><form method="post" action="/prompt"><input type="hidden" name="csrf" value="${session.csrf}"><label for="prompt">Your suggestion</label><textarea id="prompt" name="text" required maxlength="4000" placeholder="What would you like the host to explore?"></textarea><button class="primary">Send to host for review</button><p id="prompt-feedback" role="status"></p></form></section>
-    <section class="card"><h2>Guest presence</h2><p id="presence-count" role="status">Presence is optional</p><p class="muted">Share only that you are viewing this page. Counts expire after 20 seconds without an update. No names or private desktop activity are shared.</p><form id="presence-form" method="post" action="/presence"><input type="hidden" name="csrf" value="${session.csrf}"><label class="check"><input type="checkbox" name="enabled" ${session.presence ? 'checked' : ''}>Include me in this view’s guest count</label>${live ? `<label class="check"><input type="checkbox" name="pointers" ${session.pointers ? 'checked' : ''}>Share message pointers with other opted-in guests</label><p class="muted">Only inside shared messages. Pointers are anonymous, refresh about once a second and expire after 3 seconds. Focus a message with Tab to share a keyboard position.</p><p id="pointer-status" role="status"></p>` : ''}<button>Save presence preference</button><p id="presence-feedback" role="status"></p></form></section>
-    <section class="card"><h2>Your recent suggestions</h2><div id="recent-prompts" data-signature="${escape(JSON.stringify(ownRecent))}">${recent.length ? `<ol>${recent.join("")}</ol>` : '<p class="muted">No suggestions yet.</p>'}</div></section><p id="host-updates" role="status" class="muted"></p></aside></div><p class="footer"><a href="/">Refresh shared view</a> · Refreshing resets chat selection; your unsent suggestion stays only in this page.</p><script>${liveScript}</script>`;
+    const hostReplies = `<div id="host-replies" data-signature="${escape(JSON.stringify(replies))}">${published || '<p class="muted">No replies published yet.</p>'}</div>`;
+    return `<p id="connection" role="status">${live ? 'Loading shared conversation…' : 'Connected to host'}</p>
+    <noscript><p class="footer">Live updates need JavaScript. You can still send a suggestion for host review and refresh for replies.</p></noscript><div class="layout"><section class="conversation" ${live ? 'id="live-chat"' : ''}>
+    ${live ? '<div class="chat-head"><div><label for="chat-select">Shared chats</label><select id="chat-select" aria-label="Shared chats"><option>Loading…</option></select><h2 id="chat-title">Shared conversation</h2></div><span id="chat-state" role="status"></span></div><div id="timeline" class="timeline" role="region" aria-label="Shared messages" tabindex="0"><p class="empty">Loading shared conversation…</p></div><button id="new-messages" hidden>Show latest messages</button>' : `<div class="timeline" role="region" aria-label="Published replies" tabindex="0"><h2>Updates from your host</h2>${hostReplies}</div>`}
+    <div class="composer"><form method="post" action="/prompt"><input type="hidden" name="csrf" value="${session.csrf}"><label for="prompt">Suggest a prompt</label><textarea id="prompt" name="text" required maxlength="4000" placeholder="Message your host…"></textarea><div class="composer-actions"><small>Your host reviews suggestions before sending.</small><button class="primary">Send for review</button></div><p id="prompt-feedback" role="status"></p></form></div></section>
+    <details class="support"><summary>Sharing details</summary><div class="sidebar">
+    ${live ? `<section class="card"><h2>Host replies</h2>${hostReplies}</section>` : ""}
+    <section class="card"><h2>Your recent suggestions</h2><div id="recent-prompts" data-signature="${escape(JSON.stringify(ownRecent))}">${recent.length ? `<ol>${recent.join("")}</ol>` : '<p class="muted">No suggestions yet.</p>'}</div></section>
+    <section class="card"><h2>Guest presence</h2><p id="presence-count" role="status">Presence is optional</p><p class="muted">Only opted-in guests count. No private desktop activity is shared.</p><form id="presence-form" method="post" action="/presence"><input type="hidden" name="csrf" value="${session.csrf}"><label class="check"><input type="checkbox" name="enabled" ${session.presence ? 'checked' : ''}>Include me in this view’s guest count</label>${live ? `<label class="check"><input type="checkbox" name="pointers" ${session.pointers ? 'checked' : ''}>Share message pointers with other opted-in guests</label><p class="muted">Pointers show shared messages only and expire after 3 seconds. Focus a message with Tab to share a keyboard position.</p><p id="pointer-status" role="status"></p>` : ''}<button>Save presence preference</button><p id="presence-feedback" role="status"></p></form></section>
+    </div><p class="footer">Only selected user and assistant messages appear here. <a href="/">Refresh shared view</a></p></details><p id="host-updates" role="status" class="footer"></p></div><script>${liveScript}</script>`;
 }
 async function form(req: IncomingMessage) {
     if ((req.headers["content-type"] || "").split(";")[0] !== "application/x-www-form-urlencoded")
@@ -96,21 +107,79 @@ function prepareChats(chats: readonly GuestChat[]) {
 }
 
 /** One new loopback listener per share. It holds published text and has no Paseo or shell access. */
-export async function guestPage(pin: string, expires: number, source?: () => Promise<GuestChat[]>) {
+export async function guestPage(pin: string, expires: number, source?: () => Promise<GuestChat[]>, observe?: ObserveGuestChanges) {
     const pinHash = digest(pin);
     let snapshot: {
         state: "loading" | "live" | "unavailable";
         chats: ReturnType<typeof prepareChats>;
     } = { state: "loading", chats: [] };
-    let refreshing = false, lastRead = 0;
-    function refresh() {
-        if (!source || refreshing || closed || Date.now() - lastRead < 4000)
+    const waiters = new Map<GuestSession, () => void>();
+    let refreshing = false, dirty = true, generation = 0, lastRead = -Infinity, lastSuccess = -Infinity;
+    let refreshTimer: ReturnType<typeof setTimeout> | undefined, idleTimer: ReturnType<typeof setTimeout> | undefined;
+    let unobserve: (() => void) | undefined, hasReaders = false, previousChats: string | undefined;
+    function notifyUpdates() {
+        for (const wake of waiters.values()) wake();
+    }
+    function discard(state: "loading" | "unavailable") {
+        generation++;
+        previousChats = undefined;
+        snapshot = { state, chats: [] };
+        notifyUpdates();
+    }
+    function schedule() {
+        clearTimeout(refreshTimer);
+        if (!source || !hasReaders || refreshing || closed || Date.now() >= expires) return;
+        const delay = lastRead + (dirty ? REFRESH_MIN_MS : REFRESH_FALLBACK_MS) - Date.now();
+        if (delay > 0) {
+            refreshTimer = setTimeout(schedule, delay);
             return;
+        }
         refreshing = true;
+        dirty = false;
         lastRead = Date.now();
-        void source().then(chats => { if (!closed)
-            snapshot = { state: "live", chats: prepareChats(chats) }; }).catch(() => { if (!closed)
-            snapshot = { state: "unavailable", chats: [] }; }).finally(() => { refreshing = false; });
+        const stamp = generation;
+        void Promise.resolve().then(source).then(chats => {
+            if (closed || stamp !== generation || Date.now() >= expires) return;
+            lastSuccess = Date.now();
+            const serialized = JSON.stringify(chats);
+            if (previousChats !== serialized) {
+                previousChats = serialized;
+                snapshot = { state: "live", chats: prepareChats(chats) };
+            }
+            notifyUpdates();
+        }).catch(() => {
+            if (!closed && stamp === generation) discard("unavailable");
+        }).finally(() => {
+            refreshing = false;
+            schedule();
+        });
+    }
+    function stopObserving() {
+        hasReaders = false;
+        clearTimeout(refreshTimer);
+        clearTimeout(idleTimer);
+        const remove = unobserve;
+        unobserve = undefined;
+        remove?.();
+    }
+    function readLive() {
+        if (!source) return;
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(() => {
+            stopObserving();
+            discard("loading");
+            dirty = true;
+        }, OBSERVER_IDLE_MS);
+        if (!hasReaders) {
+            hasReaders = true;
+            unobserve = observe?.(reset => {
+                if (!hasReaders || closed) return;
+                if (reset) discard("loading");
+                dirty = true;
+                schedule();
+            });
+        }
+        schedule();
     }
     const prompts: Prompt[] = [];
     const replies: string[] = [];
@@ -122,30 +191,82 @@ export async function guestPage(pin: string, expires: number, source?: () => Pro
         res.writeHead(code, { "Content-Type": html ? "text/html; charset=utf-8" : "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin", "Content-Security-Policy": `default-src 'none'; connect-src 'self'; script-src 'sha256-${scriptHash}'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'` });
         res.end(text);
     }
+    function updates(req: IncomingMessage, res: ServerResponse, session: GuestSession, request: URL) {
+        const since = request.searchParams.get("since");
+        const wait = request.searchParams.get("wait") === "1" && since && /^[a-f0-9]{64}$/.test(since);
+        if (wait && (waiters.has(session) || waiters.size >= 12)) return finish(res, 429, "Try again shortly.");
+        readLive();
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const headers = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
+        const release = () => {
+            if (waiters.get(session) === wake) waiters.delete(session);
+            clearTimeout(timer);
+            res.off("close", release);
+        };
+        const send = (heartbeat = false) => {
+            if (res.destroyed || res.writableEnded) { release(); return true; }
+            if (closed || Date.now() >= expires) { release(); finish(res, 410, "This view has expired."); return true; }
+            if (session !== findSession(req)) { release(); finish(res, 403, "Sign in to view this conversation."); return true; }
+            const now = Date.now();
+            const fresh = snapshot.state !== "live" || now - lastSuccess < SNAPSHOT_MAX_AGE_MS;
+            const chats = fresh ? snapshot.chats : [];
+            const pointers = session.pointers ? [...sessions.values()].flatMap(other => {
+                const pointer = other.pointer;
+                return other !== session && other.pointers && pointer && now - pointer.at < 3000 &&
+                    chats.some(chat => chat.key === pointer.chat && chat.version === pointer.version)
+                    ? [{ label: other.label, ...pointer }] : [];
+            }) : [];
+            const data = {
+                state: source ? fresh ? snapshot.state : "unavailable" : "live", chats, viewers: viewerCount(), replies,
+                recent: recentFor(session, prompts), pointers,
+            };
+            // Keep the cursor scoped to the authenticated projection. A pointer's
+            // decreasing TTL does not count as an update.
+            const cursor = digest(JSON.stringify(data)).toString("hex");
+            if (wait && since === cursor) {
+                if (!heartbeat) return false;
+                release();
+                res.writeHead(204, headers);
+                res.end();
+                return true;
+            }
+            release();
+            res.writeHead(200, { ...headers, "Content-Type": "application/json; charset=utf-8" });
+            res.end(JSON.stringify({ ...data, cursor, pointers: pointers.map(pointer => ({ ...pointer, ttl: 3000 - (now - pointer.at) })) }));
+            return true;
+        };
+        const wake = () => { send(); };
+        if (send()) return;
+        waiters.set(session, wake);
+        res.once("close", release);
+        timer = setTimeout(() => { send(true); }, LONG_POLL_MS);
+    }
+    function sessionKey(req: IncomingMessage) {
+        return (req.headers.cookie || "").split(";").map(v => v.trim()).find(v => v.startsWith(cookie + "="))?.slice(cookie.length + 1);
+    }
+    function findSession(req: IncomingMessage) {
+        const id = sessionKey(req);
+        return id ? sessions.get(id) : undefined;
+    }
     async function serve(req: IncomingMessage, res: ServerResponse) {
         if (closed || Date.now() >= expires)
             return finish(res, 410, "This view has expired.");
         const host = "localhost:" + port;
         if (req.headers.host !== host || (req.headers.origin && req.headers.origin !== "http://" + host))
             return finish(res, 403, "Access denied.");
-        const key = (req.headers.cookie || "").split(";").map(v => v.trim()).find(v => v.startsWith(cookie + "="))?.slice(cookie.length + 1);
+        const key = sessionKey(req);
         const now = Date.now();
         for (const [id, visitor] of sessions) {
             if (now - visitor.lastRequestAt >= SESSION_IDLE_MS) sessions.delete(id);
         }
         const session = key ? sessions.get(key) : undefined;
         if (session) session.lastRequestAt = now;
-        if (req.method === "GET" && req.url === "/updates") {
+        if (req.method === "GET" && (req.url === "/updates" || req.url?.startsWith("/updates?"))) {
             if (!session)
                 return finish(res, 403, "Sign in to view this conversation.");
             if (session.presence)
                 session.lastSeen = Date.now();
-            refresh();
-            const visible = snapshot.chats;
-            res.setHeader("Content-Type", "application/json; charset=utf-8");
-            // The snapshot has already been projected and bounded by the owner source.
-            res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
-            return res.end(JSON.stringify({ ...snapshot, chats: visible, state: source ? snapshot.state : "live", viewers: viewerCount(), replies: [...replies], recent: recentFor(session, prompts), pointers: session.pointers ? [...sessions.values()].filter(other => other !== session && other.pointers && other.pointer && Date.now() - other.pointer.at < 3000 && visible.some(chat => chat.key === other.pointer!.chat && chat.version === other.pointer!.version)).map(other => ({ label: other.label, ...other.pointer, ttl: 3000 - (Date.now() - other.pointer!.at) })) : [] }));
+            return updates(req, res, session, new URL(req.url, "http://" + host));
         }
         if (req.method === "GET" && req.url === "/") {
             const view = session ? conversation(session, prompts, replies, !!source) : login;
@@ -170,6 +291,7 @@ export async function guestPage(pin: string, expires: number, source?: () => Pro
             const token = randomBytes(32).toString("base64url");
             if (key)
                 sessions.delete(key);
+            notifyUpdates();
             sessions.set(token, { lastRequestAt: now, csrf: randomBytes(24).toString("base64url"), lastPrompt: 0, recent: [], presence: false, lastSeen: 0, pointers: false, label: "Guest " + (++guestNumber), lastPointer: 0, pointerSequence: 0 });
             res.setHeader("Set-Cookie", cookie + "=" + token + "; Path=/; HttpOnly; Secure; SameSite=Strict");
         }
@@ -180,6 +302,7 @@ export async function guestPage(pin: string, expires: number, source?: () => Pro
             session.lastSeen = session.presence ? Date.now() : 0;
             session.pointers = !!source && fields.get("pointers") === "on";
             session.pointer = undefined;
+            notifyUpdates();
             res.writeHead(303, { Location: "/", "Cache-Control": "no-store" });
             return res.end();
         }
@@ -194,6 +317,7 @@ export async function guestPage(pin: string, expires: number, source?: () => Pro
             session.pointerSequence = sequence;
             if (fields.get("clear") === "on") {
                 session.pointer = undefined;
+                notifyUpdates();
                 return finish(res, 200, "Cleared.");
             }
             if (!session.pointers || !source)
@@ -206,6 +330,7 @@ export async function guestPage(pin: string, expires: number, source?: () => Pro
                 return finish(res, 400, "Message position is unavailable.");
             session.lastPointer = Date.now();
             session.pointer = { chat: chat.key, version: chat.version, message, x, y, at: Date.now() };
+            notifyUpdates();
             return finish(res, 200, "Shared.");
         }
         else {
@@ -222,6 +347,7 @@ export async function guestPage(pin: string, expires: number, source?: () => Pro
             session.recent.push(prompt);
             if (session.recent.length > 12)
                 session.recent.shift();
+            notifyUpdates();
             return finish(res, 200, page('<p>Your prompt is with the host for review.</p><a href="/">Back to conversation</a>'), true);
         }
         res.writeHead(303, { Location: "/", "Cache-Control": "no-store" });
@@ -235,11 +361,13 @@ export async function guestPage(pin: string, expires: number, source?: () => Pro
     await new Promise<void>((resolve, reject) => { server.once("error", reject); server.listen(0, "127.0.0.1", resolve); });
     port = (server.address() as AddressInfo).port;
     function viewerCount() { return [...sessions.values()].filter(session => session.presence && Date.now() - session.lastSeen < 20000).length; }
-    return { port, prompts, viewerCount, active: () => !closed && server.listening && Date.now() < expires,
+    return { port, prompts, viewerCount, notifyUpdates, active: () => !closed && server.listening && Date.now() < expires,
         publish(text: string) { replies.push(text); if (replies.length > 50)
-            replies.shift(); },
+            replies.shift(); notifyUpdates(); },
         async close() {
             closed = true;
+            stopObserving();
+            notifyUpdates();
             sessions.clear();
             prompts.length = 0;
             replies.length = 0;

@@ -152,7 +152,7 @@ function GuestChat({ agentId, host, theme, embedded, rpc, validate, primaryTitle
     {view.isError && <Button theme={theme} label="Retry guest view" onPress={() => { void view.refetch(); }} />}
     {action.isError && <Text style={body}>The action failed. Check the view and retry.</Text>}
     {view.data && (view.data.active ? <>
-      {AgentChat && <Button theme={theme} label={showChat ? "Hide conversation" : "Review the conversation"} onPress={() => setShowChat(!showChat)} />}
+      {AgentChat && <Button theme={theme} label={showChat ? "Hide original chat" : "View original chat in Paseo"} onPress={() => setShowChat(!showChat)} />}
       {showChat && AgentChat && <View style={{ height: 400 }}><AgentChat agentId={agentId} hostId={host.id} composer={false} /></View>}
       <Meta theme={theme}>{view.data.live ? "Live conversation shared · " : "Published replies only · "}{view.data.state} · {view.data.expires ? "Expires " + new Date(view.data.expires).toLocaleString() : "Until revoked"}</Meta>
       {!url && <Meta theme={theme}>{view.data.state === "error" || view.data.state === "stopped"
@@ -192,7 +192,7 @@ function GuestChat({ agentId, host, theme, embedded, rpc, validate, primaryTitle
       </Pressable>
       {live && <>
         <Meta theme={theme}>Share recent user and assistant messages, including new replies. Tools, reasoning and files stay private. New subchats are never added automatically.</Meta>
-        {AgentChat && <Button theme={theme} label={showChat ? "Hide conversation" : "Preview live conversation"} onPress={() => setShowChat(!showChat)} />}
+        {AgentChat && <Button theme={theme} label={showChat ? "Hide original chat" : "View original chat in Paseo"} onPress={() => setShowChat(!showChat)} />}
         {showChat && AgentChat && <View style={{ height: 300 }}><AgentChat agentId={agentId} hostId={host.id} composer={false} /></View>}
         <Meta theme={theme}>You can include up to four additional chats in total.</Meta>
         <SectionTitle theme={theme} icon="GitBranch">Include selected subchats</SectionTitle>

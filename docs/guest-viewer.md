@@ -23,6 +23,11 @@ Guests can switch between shared conversations, read formatted assistant replies
 a prompt. You can approve or dismiss proposals from the sharing controls. Each visitor sees the
 outcome of their own proposals, along with replies you publish for everyone.
 
+A running chat shows **Working**. During a native turn, the guest page can display complete
+sentences before the reply finishes. Code, unfinished phrases and text that might contain
+credentials wait for the completed reply. Chats without live event support refresh from recent
+history. Guests who scroll back can use **Show latest messages** to return to the reply.
+
 Visitors can turn on **Guest presence** to appear in the owner’s count. With message pointers on,
 people reading the same conversation can point to a shared message with the mouse or keyboard.
 Open the same guest link and enable pointers to join them. Pointers disappear when the visitor
@@ -31,6 +36,14 @@ leaves the message, changes chats, or stops sharing their position.
 Guests see a browser timeline of the shared messages. Workspace files, tool traces, private
 reasoning and your desktop remain private. Review the conversation before sharing. Text masking
 is best-effort.
+
+Use **View original chat in Paseo** in the owner's sharing panel to see the native timeline.
+Use **Open guest view** to see exactly what the invitation shows. The invitation opens in a browser
+and signs the visitor into this share with its PIN. Paseo's native chat runs on a paired host and
+can show tool calls and permission prompts. The public plugin SDK has no pairing grant scoped to a single chat.
+
+[Paseo chat component](https://paseo.sh/docs/plugins/reference#agent-chat) ·
+[Paseo pairing](https://paseo.sh/docs/security)
 
 ## End access
 

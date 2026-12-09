@@ -1,10 +1,10 @@
 import { setTimeout, clearTimeout } from "node:timers";
-import type { PluginServerContext } from "@getpaseo/plugin/server";
+import type { PluginHandlerContext, PluginServerContext } from "@getpaseo/plugin/server";
 import { GUEST_LIFETIME_DEFAULT, guestApprove, guestCreate, guestDismiss, guestPublish, guestStatus, guestStop, guestTargets, type GuestTarget } from "../shared/guest";
 import { redactSecrets } from "../shared/redaction";
 import { join } from "node:path";
 import { homedir } from "node:os";
-import { guestPage, type GuestChat } from "./guest-page";
+import { guestPage, type GuestChat, type ObserveGuestChanges } from "./guest-page";
 import { GuestTunnel } from "./tunnels";
 
 type Page = Awaited<ReturnType<typeof guestPage>> & { viewerCount?(): number };
@@ -20,14 +20,69 @@ function closeCreation(attempt: Creating) {
 }
 
 type Reader=(root:string,targets:readonly GuestTarget[]|null,hostId?:string)=>Promise<{targets:{target:GuestTarget;title:string}[];chats:GuestChat[]}>;
+
+// A projected assistant row may still grow. Publish only finished prose
+// sentences while the turn is active. Stop before code, identifiers,
+// secret context, oversize input, or any redaction match.
+function safeDraft(text: string, limit: number) {
+  let end = 0;
+  for (const boundary of text.matchAll(/[.!?](?=\s)|[。！？]/gu)) {
+    const next = boundary.index + 1;
+    if (next > limit) break;
+    const sentence = text.slice(end, next).trim();
+    if (!/^[\p{L}\p{M}][\p{L}\p{M} .,!?\n'’。！？、，]*$/u.test(sentence) || /[A-Za-z]{17}/.test(sentence) ||
+      /\b(?:passwords?|passphrases?|secrets?|credentials?|tokens?|keys?|bearer|authorization|cookies?|private|login)\b/i.test(sentence) ||
+      redactSecrets(sentence) !== sentence) break;
+    end = next;
+  }
+  return text.slice(0, end).trim();
+}
+
+function observeGuestChanges(paseo: PluginHandlerContext["paseo"], root: string, targets: readonly GuestTarget[]): ObserveGuestChanges {
+  const ids = new Set([root, ...targets.flatMap(target => target.kind === "provider" ? [] : [target.id])]);
+  return invalidate => {
+    let active = true;
+    const subscriptions: (() => void)[] = [];
+    for (const id of ids) {
+      try {
+        const timeline = paseo.agents.ref(id).timeline;
+        if (typeof timeline?.subscribe !== "function") continue;
+        const off = timeline.subscribe(message => {
+          if (!active || message.agentId !== id) return;
+          const { event } = message;
+          if (event.type === "timeline") {
+            if (event.item.type === "assistant_message" || event.item.type === "user_message") invalidate();
+          } else if (["replacement", "rewind", "subscription_restored", "error", "turn_started"].includes(event.type)) {
+            invalidate(true);
+          } else if (["turn_completed", "turn_failed", "turn_canceled"].includes(event.type)) {
+            invalidate();
+          }
+        });
+        subscriptions.push(off);
+        void off.ready?.catch(() => { if (active) invalidate(true); });
+      } catch { /* The bounded snapshot fallback works on older hosts. */ }
+    }
+    return () => {
+      active = false;
+      for (const off of subscriptions) {
+        try { off(); } catch { /* Keep releasing the other scoped observations. */ }
+      }
+    };
+  };
+}
+
 /** Bound and redact before handing any data to the guest-only listener. */
 export function guestProjection(chats:readonly GuestChat[]):GuestChat[] {
   const visible=chats.slice(0,5),budget=Math.floor(32_000/Math.max(1,visible.length));
   return visible.map(chat=>{let remaining=budget;return ({title:redactSecrets(chat.title).slice(0,160),status:["running","initializing","completed","failed","canceled","idle","closed","error"].includes(chat.status)?chat.status:"idle",
     messages:[...chat.messages.slice(-60)].reverse().flatMap(message=>{
       if(!["user","assistant"].includes(message.role)||remaining<=0)return [];
-      const text=redactSecrets(message.text).slice(0,Math.min(2000,remaining));remaining-=text.length;
-      return [{role:message.role,text}];
+      const safe = message.draft
+        ? safeDraft(message.text, Math.min(2000, remaining))
+        : redactSecrets(message.text.replace(/-----BEGIN [^\r\n]*PRIVATE KEY-----[\s\S]*?(?:-----END [^\r\n]*PRIVATE KEY-----|$)/g, "[redacted]"));
+      if (!safe) return [];
+      const text=safe.slice(0,Math.min(2000,remaining));remaining-=text.length;
+      return [{role:message.role,text,...(message.draft ? {draft:true} : {})}];
     }).reverse()});});
 }
 export function registerGuestViews(server: PluginServerContext, reader?:Reader) {
@@ -60,6 +115,7 @@ export function registerGuestViews(server: PluginServerContext, reader?:Reader) 
     try {
       const current = (await paseo.agents.ref(agentId).refresh())?.agent;
       if (!current?.workspaceId || current.archivedAt) throw Error("Open an active chat to share.");
+      const workspaceId = current.workspaceId;
       const expires = lifetime === "until-revoked" ? undefined : Date.now() + hours[lifetime] * 3600_000;
       const hostId=(paseo.agents.ref(agentId) as {address?:{serverId:string}}).address?.serverId;
       if(!live && targets.length)throw Error("Enable live conversation before selecting subchats.");
@@ -68,7 +124,7 @@ export function registerGuestViews(server: PluginServerContext, reader?:Reader) 
           const id = target.kind === "provider" ? target.parentAgentId : target.id;
           const permitted = (await paseo.agents.ref(id).refresh())?.agent;
           if (!permitted || permitted.archivedAt) throw Error("Selected chat is unavailable.");
-          if (target.kind === "workspace-chat" && (permitted.id !== id || permitted.workspaceId !== current.workspaceId))
+          if (target.kind === "workspace-chat" && (permitted.id !== id || permitted.workspaceId !== workspaceId))
             throw Error("Selected chat does not belong to the shared workspace.");
         }
       };
@@ -76,21 +132,22 @@ export function registerGuestViews(server: PluginServerContext, reader?:Reader) 
       if(live)await read(agentId,targets,hostId); // Validate explicit scope before opening a public link.
       const source=live ? async()=>{
         const active=(await paseo.agents.ref(agentId).refresh())?.agent;
-        if(!active || active.archivedAt || active.workspaceId!==current.workspaceId)throw Error("Shared chat is unavailable.");
+        if(!active || active.archivedAt || active.workspaceId!==workspaceId)throw Error("Shared chat is unavailable.");
         await authorize();
         return guestProjection((await read(agentId,targets,hostId)).chats);
       } : undefined;
       assertStarting();
       // Infinity is local to the page's deadline comparison and never reaches a gate, timer or RPC.
-      const page: Page = attempt.page = await guestPage(pin, expires ?? Infinity, source);
+      const page: Page = attempt.page = await guestPage(pin, expires ?? Infinity, source,
+        live ? observeGuestChanges(paseo, agentId, targets) : undefined);
       assertStarting();
       const tunnel = attempt.tunnel = new GuestTunnel(page);
       const link = await tunnel.start(expires);
       const stillOpen = (await paseo.agents.ref(agentId).refresh())?.agent;
       assertStarting();
-      if (!stillOpen || stillOpen.archivedAt || stillOpen.workspaceId!==current.workspaceId || !page.active()) throw Error("This chat closed while sharing was starting.");
+      if (!stillOpen || stillOpen.archivedAt || stillOpen.workspaceId!==workspaceId || !page.active()) throw Error("This chat closed while sharing was starting.");
       const timer = expires === undefined ? undefined : setTimeout(() => { void stop(agentId); }, Math.max(0, expires - Date.now()));
-      shares.set(agentId, { targets, live, page, tunnel, id: link.id, workspaceId: current.workspaceId, expires, timer });
+      shares.set(agentId, { targets, live, page, tunnel, id: link.id, workspaceId, expires, timer });
     } catch (error) { await closeCreation(attempt); throw error; }
     finally { creating.delete(agentId); }
     return { ok: true as const };
@@ -125,27 +182,35 @@ export function registerGuestViews(server: PluginServerContext, reader?:Reader) 
     if (prompt.state === "sent") return { ok: true as const };
     if (prompt.state !== "pending") throw Error("Check the chat before taking further action on this suggestion.");
     prompt.state = "sending";
+    share.page.notifyUpdates?.();
     const agent = paseo.agents.ref(agentId);
     try {
       const current = (await agent.refresh())?.agent;
       if (!current || current.archivedAt || current.workspaceId!==share.workspaceId || !share.page.active()) throw Error("Guest view or chat closed.");
     } catch {
       prompt.state = "pending";
+      share.page.notifyUpdates?.();
       throw Error("The chat could not be checked. No message was submitted.");
     }
     try {
       await agent.send(prompt.text, { messageId: prompt.id, activeTurnBehavior: "steer" });
       prompt.state = "sent";
+      share.page.notifyUpdates?.();
       return { ok: true as const };
     } catch {
       prompt.state = "unknown";
+      share.page.notifyUpdates?.();
       throw Error("Paseo did not acknowledge the message. Check this chat before sending it again.");
     }
   });
   server.handle(guestDismiss, ({ agentId, id }) => {
-    const queue = shares.get(agentId)?.page.prompts;
+    const page = shares.get(agentId)?.page;
+    const queue = page?.prompts;
     const index = queue?.findIndex(p => p.id === id) ?? -1;
-    if (queue && index >= 0 && queue[index]?.state !== "sending") queue.splice(index, 1);
+    if (queue && index >= 0 && queue[index]?.state !== "sending") {
+      queue.splice(index, 1);
+      page?.notifyUpdates?.();
+    }
     return { ok: true as const };
   });
   server.handle(guestPublish, ({ agentId, text }) => {
