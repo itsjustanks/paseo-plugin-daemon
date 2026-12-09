@@ -319,6 +319,7 @@ it("offers a quiet bare affordance and searches only on opening Chats", async ()
   f.search.mockResolvedValueOnce({ items: [] });
   await openDiscovery("@");
   expect(f.search).toHaveBeenCalledExactlyOnceWith({ query: "" });
+  expect(JSON.stringify(ui!.toJSON())).not.toContain("No matching chats");
   expect(f.resolve).not.toHaveBeenCalled();
   expect(f.mine.addAttachment).not.toHaveBeenCalled();
 });
@@ -355,4 +356,15 @@ it("does not show discovery on a different focused chat or after native file sel
   await act(async () => ui!.update(<Discovery {...discoveryProps} openPopover={vi.fn()} />));
   expect(ui!.toJSON()).toBeNull();
   expect(f.search).not.toHaveBeenCalled();
+});
+
+it("prefills the explicit control with the same normal query and leaves the original draft", async () => {
+  f.mine.prompt = "Find @Expenses";
+  await mount();
+  await press("Mention a chat");
+  await loaded();
+  expect(f.search).toHaveBeenCalledExactlyOnceWith({ query: "Expenses" });
+  await press("Attach chat: Chat two");
+  expect(f.mine.addAttachment).toHaveBeenCalledOnce();
+  expect(f.mine.setPrompt).not.toHaveBeenCalled();
 });

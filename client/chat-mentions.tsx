@@ -293,7 +293,7 @@ function ChatMentions({
           {error}
         </Text>
       )}
-      {!loading && !error && !rows.length && (
+      {!loading && !error && !rows.length && (!closePopover || !!picker?.query.trim()) && (
         <Text
           style={{ ...TYPE.secondary, color: theme.colors.foregroundMuted }}
         >
@@ -361,6 +361,7 @@ function ChatMentions({
       : null;
   }
   if (composer.context !== "agent") return null;
+  const normalQuery = normalChatQuery(composer.prompt);
   return (
     <View style={{ gap: SPACE.xs }}>
       <Pressable
@@ -371,16 +372,24 @@ function ChatMentions({
           if (origin !== latest.current) return;
           dismissed.current = null;
           setMessage("");
-          setPicker({ mode: "manual", origin, marker: null, query: "" });
+          setPicker({
+            mode: "manual",
+            origin,
+            marker: null,
+            query: normalChatQuery(origin.prompt) ?? "",
+          });
         }}
         style={{
           minWidth: 44,
           minHeight: 44,
+          paddingHorizontal: SPACE.xs,
           justifyContent: "center",
           alignItems: "center",
         }}
       >
-        <Text style={{ fontSize: 20, color: theme.colors.foreground }}>@</Text>
+        <Text style={{ fontSize: normalQuery === undefined ? 20 : 14, color: theme.colors.foreground }}>
+          {normalQuery === undefined ? "@" : "Chats"}
+        </Text>
       </Pressable>
       {!!message && (
         <Text

@@ -5,7 +5,9 @@ above the composer. Open **Chats** to browse recent chats or search using the ty
 Select a result to attach its recent conversation. Review the chip and finish editing the draft.
 
 You can also type `@thread:` followed by a title or Paseo chat ID, or choose **Mention a chat**
-in the composer controls. On phones, the explicit button is in the composer controls sheet.
+in the composer controls. While you type a normal mention, that control reads **Chats** and
+opens with the same query. Use it when the file suggestions cover the pill track. On phones,
+the explicit button is in the composer controls sheet.
 
 The picker searches the current host. Title search covers the recent directory. An exact local ID also
 works for older eligible chats. The source chat stays read-only. Search reads metadata, and selecting a
