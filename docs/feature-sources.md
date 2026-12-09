@@ -19,7 +19,7 @@ have different relationships to their original plugins.
   Installing Superpowers does not import personal vault entries, machine connections or prompt text.
 - **Machines and host tools.** The machine picker, checkout review, Modal worker controls, resource tables
   and storage browser live here. Modal is an SDK dependency. Pairing computers and deciding which can
-  run work are separate setup steps. Shared Browser and cross-daemon source adaptations are credited below.
+  run work are separate setup steps. The cross-daemon adaptation is credited below.
 
 ## Optional companion plugins
 
@@ -39,9 +39,10 @@ See [machine setup](thread-machine.md) and the [dependency manifest](../package.
 
 ## Source credits
 
-- **[Shared browser][shared-browser]** — adapted a cohesive managed workspace subsystem for control,
+- **[Shared browser][shared-browser]** — retained source from the earlier managed workspace subsystem for control,
   input, tabs, video/JPEG capture, display controls, private runtime and workspace MCP, alongside the
-  earlier external observer. Composer browser presence also adapts upstream code. Base source revision
+  earlier external observer. Current installations use Paseo’s browser or the separate Remote Browser plugin.
+  Superpowers does not register the old Tools Browser launcher. Base source revision
   `daed6eb12f4156ca392f71c48e7a9ccca231ae8c`; streaming updates checked against
   `504b5907a3b44d72c0a15757a9a9f6e7ca03dd29`;
   [retained notices and adaptations](managed-browser-source.md), [managed setup](managed-browser.md),
