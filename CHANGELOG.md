@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.29.0
+
+Requires Paseo 0.11.1 or newer.
+
+- Inspect MCP servers and advertised tools from Connectors and the current chat.
+- Keep the composer clear until a chat mention is typed.
+- Refresh the public listing, installation guide and feature documentation.
+
 ## 0.28.0
 
 Requires Paseo 0.11.1 or newer.
