@@ -444,12 +444,12 @@ const toasts: string[] = [];
 const toast = { show: (message: string) => { toasts.push(message); console.info(message); }, error: (message: string) => { toasts.push(`error: ${message}`); console.info(message); } };
 export function useToast() { return toast; }
 export function SidebarRow({ label, icon, active, onPress, trailing }: {
-  label: string; icon: string | React.ComponentType<{ size:number; color:string }>; active?: boolean; onPress(): void; trailing?: React.ReactNode;
+  label: string; icon: string; active?: boolean; onPress(): void; trailing?: React.ReactNode;
 }) {
   return <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 8 }}>
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{selected:active}}
       onPress={onPress} style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44, paddingHorizontal: 8 }}>
-      {typeof icon === "string" ? <Icon name={icon} color="#a2adbc" size={18} /> : React.createElement(icon,{size:18,color:"#a2adbc"})}<Text style={{ color: "#eef1f6" }}>{label}</Text>
+      <Icon name={icon} color="#a2adbc" size={18} /><Text style={{ color: "#eef1f6" }}>{label}</Text>
     </Pressable>{trailing}
   </View>;
 }

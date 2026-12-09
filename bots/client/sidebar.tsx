@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 import { useAgent, useComposers, useHosts, type AgentRef, type PluginComposer, type PluginSidebarItemProps } from "@getpaseo/plugin/client";
-import { Icon, Modal, SidebarRow } from "@getpaseo/plugin/client/ui";
+import { Icon, Modal } from "@getpaseo/plugin/client/ui";
 import { ActivityIndicator, Animated, Easing, Platform, Pressable, Text, View } from "react-native";
 import { BOT_HOST_METADATA_KEY, BOT_METADATA_KEY, type Bot, type ReviewScope } from "../shared/bots";
 import { useAssistantChanges, useAssistantData, useAssistantList, type AssistantData } from "./data";
@@ -185,39 +185,33 @@ export function AssistantSidebar({ theme, host, layout, openScreen, reviewScopes
     void open();
   }, [openOnMount, bot?.id, ownerId, offline]);
   const label = bot?.name?.trim() || "Paseo bot";
-  const nativeRow = nativeHeader && SidebarRow;
-  const portrait = bot?.portrait;
-  const color = bot?.color;
-  const headerIcon = useMemo(() => {
-    if (!portrait || !color) return "Bot";
-    return function AssistantIcon({ size, color: foreground }: { size: number; color: string }) {
-      return <Portrait bot={{ portrait, color }} size={size}
-        avatar={{ surface: theme.colors.surface0, foreground }} testID="assistant-avatar" />;
-    };
-  }, [portrait, color, theme.colors.surface0]);
-  const shelfColor = activeBot ? theme.colors.surface2 : theme.colors.surface1;
+  const shelfColor = activeBot ? theme.colors.surface2 : nativeHeader ? theme.colors.surface0 : theme.colors.surface1;
   function renderRow(state: NativeBotState | null) {
     const lastActivity = assistantActivity(state?.lastActivityAt);
     const activity = lastActivity ?? assistantActivity(state?.updatedAt);
     const activityLabel = lastActivity ? (offline ? "Last known activity" : "Last activity") : "Last updated";
     const timestamp = activity && <Text numberOfLines={1} ellipsizeMode="tail" accessibilityLabel={`${activityLabel}: ${activity.full}`}
       style={{fontFamily,fontSize:11,lineHeight:16,color:theme.colors.foregroundMuted}}>
-      {nativeRow && lastActivity ? activity.label : `${activityLabel} ${activity.label}`}
+      {nativeHeader && lastActivity ? activity.label : `${activityLabel} ${activity.label}`}
     </Text>;
     const status = bot && <BotStatus bot={{...bot,offline}} state={state} t={t} theme={theme}
-      backdrop={nativeRow ? theme.colors.surface0 : shelfColor} pendingReview={ownerId === host.id && pendingReviewBots.has(bot.id)} />;
+      backdrop={shelfColor} pendingReview={ownerId === host.id && pendingReviewBots.has(bot.id)} />;
     const settingsAction = bot && !offline && <SidebarAction fullTarget theme={theme} label={label + " · " + t("settings")} icon="Settings2"
       onPress={() => setSettings({ id: bot.id, hostId: ownerId, title: t("settings") })} />;
-    if (nativeRow) return <SidebarRow label={label} icon={headerIcon} active={Boolean(activeBot)} onPress={() => void open()}
-      trailing={<View style={row}>{(!layout.compact || lastActivity) && timestamp}{status}{settingsAction}</View>} />;
-    return <View style={{ ...row, gap: 0, marginHorizontal: 4, marginTop: 8, marginBottom: 6,
+    // SidebarRow's label can wrap onto multiple lines or grow past its trailing controls.
+    // Keep the complete accessible name on the button and ellipsize only its visible text.
+    return <View style={{ ...row, gap: 0, minWidth: 0, maxWidth: "100%",
+      marginHorizontal: nativeHeader ? 0 : 4, marginTop: nativeHeader ? 0 : 8, marginBottom: nativeHeader ? 0 : 6,
       paddingRight: SIDEBAR_AVATAR.inset, borderRadius: 9, backgroundColor: shelfColor }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={label} aria-selected={Boolean(activeBot)}
-        onPress={() => void open()} style={{ ...row, flex: 1, minWidth: 0, minHeight: Math.max(56, target),
-          paddingVertical: 8, paddingHorizontal: SIDEBAR_AVATAR.inset, gap: SIDEBAR_AVATAR.gap }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: Boolean(activeBot) }}
+        aria-selected={Boolean(activeBot)} onPress={() => void open()}
+        style={({ pressed }) => ({ ...row, flex: 1, minWidth: 0, overflow: "hidden", borderRadius: 8,
+          backgroundColor: pressed ? theme.colors.surface2 : "transparent",
+          minHeight: Math.max(nativeHeader ? 44 : 56, target), paddingVertical: nativeHeader ? 3 : 8,
+          paddingHorizontal: SIDEBAR_AVATAR.inset, gap: SIDEBAR_AVATAR.gap })}>
         {bot ? <Portrait bot={bot} size={SIDEBAR_AVATAR.size} avatar={{ surface: shelfColor, foreground: theme.colors.foreground }} testID="assistant-avatar" />
           : <Icon name="Bot" color={theme.colors.foregroundMuted} size={SIDEBAR_AVATAR.size} />}
-        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <View style={{ flex: 1, minWidth: 0, overflow: "hidden", gap: nativeHeader ? 0 : 2 }}>
           <Text numberOfLines={1} ellipsizeMode="tail" style={{color:theme.colors.foreground,fontSize:14,lineHeight:20,fontWeight:"600",fontFamily}}>{label}</Text>
           {timestamp}
         </View>
