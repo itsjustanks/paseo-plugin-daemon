@@ -1,5 +1,5 @@
 import * as HostUI from "@getpaseo/plugin/client/ui";
-import { getPaseoClient, useRpc, type PluginAgentPanelProps, type PluginClientContext } from "@getpaseo/plugin/client";
+import { getPaseoClient, useAgent, useRpc, type PluginAgentPanelProps, type PluginClientContext } from "@getpaseo/plugin/client";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
@@ -24,6 +24,9 @@ const lifetimeLabels: Record<GuestLifetime, string> = {
   "24h": "24 hours",
   "until-revoked": "Until revoked",
 };
+const reviewLabel = "Review suggestions";
+const directLabel = "Chat with agent";
+type GuestSharing = "review-published" | "review-live" | "direct";
 type WorkspaceGuestChoice = { id: string; title: string };
 type GuestRpc = PluginClientContext["rpc"];
 function useGuestOperation<I extends ZodType, O extends ZodType>(contract: PluginRpcContract<I, O>, rpc?: GuestRpc) {
@@ -70,7 +73,7 @@ export function GuestShareSheet({ workspace, workspaceName, chat, view, close }:
         <Text style={{ ...TYPE.body, color: theme.colors.foreground }}>{picked.title} · {workspaceName}</Text>
         {choices.length > 1 && <Button theme={theme} label="Choose another chat" onPress={() => select(undefined)} />}
         {owner ? <GuestChat key={picked.ref.key} agentId={picked.ref.id} host={{ id: hostId }} theme={theme} embedded
-          primaryTitle={chat ? undefined : picked.title}
+          primaryTitle={picked.title}
           workspaceChoices={chat ? undefined : choices.filter(choice => choice.ref.key !== picked.ref.key)
             .map(choice => ({ id: choice.ref.id, title: choice.title }))}
           rpc={(contract, args) => {
@@ -90,7 +93,8 @@ export function GuestShareSheet({ workspace, workspaceName, chat, view, close }:
 }
 
 export function GuestPanel(props: PluginAgentPanelProps) {
-  return <GuestChat key={props.host.id + "/" + props.agentId} {...props} />;
+  const title = useAgent(props.agentId, agent => agent.title?.trim());
+  return <GuestChat key={props.host.id + "/" + props.agentId} {...props} primaryTitle={title || undefined} />;
 }
 
 function GuestChat({ agentId, host, theme, embedded, rpc, validate, primaryTitle, workspaceChoices }: {
@@ -107,13 +111,17 @@ function GuestChat({ agentId, host, theme, embedded, rpc, validate, primaryTitle
     mounted.current = true;
     return () => { mounted.current = false; };
   }, []);
-  const [live,setLive]=useState(false),[targets,setTargets]=useState<GuestTarget[]>([]);
+  const [sharing, setSharing] = useState<GuestSharing>("review-published");
+  const [targets, setTargets] = useState<GuestTarget[]>([]);
+  const direct = sharing === "direct";
+  const live = sharing !== "review-published";
   const available=useQuery({queryKey:["daemon-link",host.id,agentId,"guest-targets"],queryFn:()=>listTargets({agentId}),enabled:live,staleTime:30_000,retry:false});
   const copy = useCopy();
   const [pin, setPin] = useState(""), [text, setText] = useState("");
   const [showChat, setShowChat] = useState(false);
   const [externalError, setExternalError] = useState(false);
   const view = useQuery({ queryKey: ["daemon-link", host.id, agentId, "guest"], queryFn: () => read({ agentId }), refetchInterval: q => q.state.data?.active ? 4000 : false, retry: false });
+  const directAvailable = view.data?.directAvailable === true;
   const action = useMutation({ mutationFn: async (f: () => Promise<unknown>) => {
     await validate?.();
     if (!mounted.current) throw Error("Sharing controls are closed.");
@@ -124,6 +132,11 @@ function GuestChat({ agentId, host, theme, embedded, rpc, validate, primaryTitle
   useEffect(() => { if (url) setPin(""); }, [url]);
   const body = { ...TYPE.body, color: theme.colors.foreground };
   const field = { ...body, padding: SPACE.md, borderWidth: 1, borderColor: theme.colors.border, borderRadius: 6 };
+  const choiceStyle = (checked: boolean) => ({
+    minHeight: 44, justifyContent: "center" as const, paddingHorizontal: SPACE.md, borderWidth: 1, borderRadius: 8,
+    borderColor: checked ? theme.colors.accent : theme.colors.border,
+    backgroundColor: checked ? theme.colors.surface2 : theme.colors.surface1,
+  });
   const descendants = available.data?.targets ?? [];
   const nativeDescendants = new Set(descendants.flatMap(({ target }) => target.kind === "native" ? [target.id] : []));
   const siblings = available.isPending ? [] : (workspaceChoices ?? []).filter(choice => !nativeDescendants.has(choice.id));
@@ -147,11 +160,12 @@ function GuestChat({ agentId, host, theme, embedded, rpc, validate, primaryTitle
   }
   const content = <>
     <SectionTitle theme={theme} icon="Users">Guest view</SectionTitle>
-    {primaryTitle && <Meta theme={theme}>{`Approved guest prompts go to ${primaryTitle}.`}</Meta>}
     {view.isPending && <Meta theme={theme}>Checking this chat…</Meta>}
     {view.isError && <Button theme={theme} label="Retry guest view" onPress={() => { void view.refetch(); }} />}
     {action.isError && <Text style={body}>The action failed. Check the view and retry.</Text>}
     {view.data && (view.data.active ? <>
+      <Meta theme={theme}>{view.data.direct ? directLabel : reviewLabel} · Primary chat: {primaryTitle ?? "This chat"}</Meta>
+      {view.data.direct && <Meta theme={theme}>Other included chats are view-only.</Meta>}
       {AgentChat && <Button theme={theme} label={showChat ? "Hide original chat" : "View original chat in Paseo"} onPress={() => setShowChat(!showChat)} />}
       {showChat && AgentChat && <View style={{ height: 400 }}><AgentChat agentId={agentId} hostId={host.id} composer={false} /></View>}
       <Meta theme={theme}>{view.data.live ? "Live conversation shared · " : "Published replies only · "}{view.data.state} · {view.data.expires ? "Expires " + new Date(view.data.expires).toLocaleString() : "Until revoked"}</Meta>
@@ -171,26 +185,47 @@ function GuestChat({ agentId, host, theme, embedded, rpc, validate, primaryTitle
         <Button theme={theme} label="End guest access" disabled={action.isPending} onPress={() => action.mutate(() => stop({ agentId }))} /></Row>
       {url && <Meta theme={theme}>Open the guest view in your browser and enter its PIN. Shared pointers appear between signed-in visitors who opt in.</Meta>}
       {externalError && <Text accessibilityRole="alert" style={body}>Couldn’t open the browser. Copy the guest link and open it manually.</Text>}
-      <SectionTitle theme={theme} icon="Inbox">Suggested prompts</SectionTitle>
-      {!view.data.prompts.length && <Meta theme={theme}>Guest prompts appear here for your review.</Meta>}
-      {view.data.prompts.map(p => <View key={p.id} style={{ gap: SPACE.xs }}>
-        <Text selectable style={body}>{p.text}</Text>
-        {p.state !== "pending" && <Meta theme={theme}>{p.state === "sent" ? "Sent to this chat" : p.state === "sending" ? "Sending…" : "Delivery unconfirmed. Check the chat."}</Meta>}
-        <Row>
-          {p.state === "pending" && <Button theme={theme} label="Approve and run in this chat" primary disabled={action.isPending} onPress={() => action.mutate(() => approve({ agentId, id: p.id }))} />}
-          <Button theme={theme} label="Copy prompt" onPress={() => { void copy(p.text, "Prompt copied", { verbatim: true }); }} />
-          <Button theme={theme} label={p.state === "pending" ? "Dismiss suggestion" : "Clear from list"} disabled={action.isPending || p.state === "sending"} onPress={() => action.mutate(() => dismiss({ agentId, id: p.id }))} />
-        </Row>
-      </View>)}
-      <SectionTitle theme={theme} icon="MessageSquare">Reply to guests</SectionTitle>
-      <TextInput style={field} accessibilityLabel="Reply visible to everyone with this guest link" multiline value={text} maxLength={4000} onChangeText={setText} placeholder="Write or paste a reply to share" />
-      <Button theme={theme} label="Publish reply to guests" disabled={!text.trim() || action.isPending} onPress={() => action.mutate(async () => { await publish({ agentId, text }); setText(draft => draft === text ? "" : draft); })} />
+      {!view.data.direct && <>
+        <SectionTitle theme={theme} icon="Inbox">Suggested prompts</SectionTitle>
+        {!view.data.prompts.length && <Meta theme={theme}>Guest prompts appear here for your review.</Meta>}
+        {view.data.prompts.map(p => <View key={p.id} style={{ gap: SPACE.xs }}>
+          <Text selectable style={body}>{p.text}</Text>
+          {p.state !== "pending" && <Meta theme={theme}>{p.state === "sent" ? "Sent to this chat" : p.state === "sending" ? "Sending…" : "Delivery unconfirmed. Check the chat."}</Meta>}
+          <Row>
+            {p.state === "pending" && <Button theme={theme} label="Approve and run in this chat" primary disabled={action.isPending} onPress={() => action.mutate(() => approve({ agentId, id: p.id }))} />}
+            <Button theme={theme} label="Copy prompt" onPress={() => { void copy(p.text, "Prompt copied", { verbatim: true }); }} />
+            <Button theme={theme} label={p.state === "pending" ? "Dismiss suggestion" : "Clear from list"} disabled={action.isPending || p.state === "sending"} onPress={() => action.mutate(() => dismiss({ agentId, id: p.id }))} />
+          </Row>
+        </View>)}
+        <SectionTitle theme={theme} icon="MessageSquare">Reply to guests</SectionTitle>
+        <TextInput style={field} accessibilityLabel="Reply visible to everyone with this guest link" multiline value={text} maxLength={4000} onChangeText={setText} placeholder="Write or paste a reply to share" />
+        <Button theme={theme} label="Publish reply to guests" disabled={!text.trim() || action.isPending} onPress={() => action.mutate(async () => { await publish({ agentId, text }); setText(draft => draft === text ? "" : draft); })} />
+      </>}
     </> : <>
-      <Text style={body}>Create a temporary public URL for this chat. Visitors need the PIN to see what you share and suggest prompts. Only your approval sends a guest prompt to this chat.</Text>
-      <Pressable accessibilityRole="checkbox" accessibilityState={{checked:live}} accessibilityLabel="Share live conversation" onPress={()=>{setLive(value=>!value);setTargets([]);}} style={{minHeight:44,justifyContent:"center"}}>
+      <Text style={body}>Create a temporary public link for this chat. Visitors need the PIN to see what you share.</Text>
+      <SectionTitle theme={theme} icon="MessageSquare">Guest access mode</SectionTitle>
+      <View accessibilityRole="radiogroup" accessibilityLabel="Guest access mode" style={{ flexDirection: "row", flexWrap: "wrap", gap: SPACE.xs }}>
+        <Pressable accessibilityRole="radio" accessibilityLabel={reviewLabel} aria-checked={!direct}
+          onPress={() => setSharing(live ? "review-live" : "review-published")} style={choiceStyle(!direct)}>
+          <Text style={body}>{reviewLabel}</Text>
+        </Pressable>
+        <Pressable accessibilityRole="radio" accessibilityLabel={directLabel} aria-checked={direct}
+          disabled={!directAvailable} onPress={directAvailable ? () => setSharing("direct") : undefined}
+          style={[choiceStyle(direct), !directAvailable && { opacity: 0.5 }]}>
+          <Text style={body}>{directLabel}</Text>
+        </Pressable>
+      </View>
+      {!directAvailable && <Meta theme={theme}>Chat with agent requires current Superpowers and Paseo 0.18.2 or later.</Meta>}
+      {direct ? <Meta theme={theme}>
+        {primaryTitle ? `Guests send messages to the primary chat, ${primaryTitle}.` : "Guests send messages to this primary chat."} The agent uses its existing tools and permissions. Messages count toward your usage. Other included chats are view-only.
+      </Meta> : <Meta theme={theme}>{`Guests can suggest prompts. Only your approval sends a guest prompt to ${primaryTitle ?? "this chat"}.`}</Meta>}
+      <Pressable accessibilityRole="checkbox" aria-checked={live} accessibilityLabel="Share live conversation"
+        disabled={direct} onPress={direct ? undefined : () => { setSharing(live ? "review-published" : "review-live"); setTargets([]); }}
+        style={{ minHeight: 44, justifyContent: "center" }}>
         <Text style={body}>{live ? "☑" : "☐"} Share live conversation</Text>
       </Pressable>
       {live && <>
+        {direct && <Meta theme={theme}>Chat with agent requires live sharing.</Meta>}
         <Meta theme={theme}>Share recent user and assistant messages, including new replies. Tools, reasoning and files stay private. New subchats are never added automatically.</Meta>
         {AgentChat && <Button theme={theme} label={showChat ? "Hide original chat" : "View original chat in Paseo"} onPress={() => setShowChat(!showChat)} />}
         {showChat && AgentChat && <View style={{ height: 300 }}><AgentChat agentId={agentId} hostId={host.id} composer={false} /></View>}
@@ -209,19 +244,17 @@ function GuestChat({ agentId, host, theme, embedded, rpc, validate, primaryTitle
       <View accessibilityRole="radiogroup" accessibilityLabel="Guest link lifetime" style={{ flexDirection: "row", flexWrap: "wrap", gap: SPACE.xs }}>
         {GUEST_LIFETIMES.map(option => <Pressable key={option} accessibilityRole="radio" accessibilityLabel={lifetimeLabels[option]}
           accessibilityState={{ checked: lifetime === option }} onPress={() => setLifetime(option)}
-          style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: SPACE.md, borderWidth: 1, borderRadius: 8,
-            borderColor: lifetime === option ? theme.colors.accent : theme.colors.border,
-            backgroundColor: lifetime === option ? theme.colors.surface2 : theme.colors.surface1 }}>
+          style={choiceStyle(lifetime === option)}>
           <Text style={body}>{lifetimeLabels[option]}</Text>
         </Pressable>)}
       </View>
       <Meta theme={theme}>Until revoked has no scheduled expiry. The temporary URL can stop working when the sharing service or host restarts.</Meta>
       <TextInput style={field} accessibilityLabel="Guest PIN" secureTextEntry keyboardType="number-pad" value={pin} maxLength={12} onChangeText={setPin} placeholder="Choose a 6–12 digit PIN" />
-      <Button theme={theme} label="Create guest link" primary disabled={!/^\d{6,12}$/.test(pin) || action.isPending || view.isError}
+      <Button theme={theme} label="Create guest link" primary disabled={!/^\d{6,12}$/.test(pin) || action.isPending || view.isError || (direct && !directAvailable)}
         onPress={() => {
-          if (creating.current) return;
+          if (creating.current || (direct && !directAvailable)) return;
           creating.current = true;
-          action.mutate(() => start({ agentId, pin, live, targets: live ? selectedTargets : [], lifetime }),
+          action.mutate(() => start({ agentId, pin, live, direct, targets: live ? selectedTargets : [], lifetime }),
             { onSettled: () => { creating.current = false; } });
         }} />
     </>)}

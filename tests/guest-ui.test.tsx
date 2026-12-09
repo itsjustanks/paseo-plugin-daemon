@@ -24,6 +24,7 @@ vi.mock("@getpaseo/plugin/client/ui", () => ({ AgentChat: (props: object) => Rea
 vi.mock("@getpaseo/plugin/client/react-native", () => ({ Icon: "Icon" }));
 vi.mock("@getpaseo/plugin/client", () => ({
   getPaseoClient: (serverId: string) => ({ agents: { ref: (id: string) => ({ refresh: () => fixture.refresh(serverId, id) }) } }),
+  useAgent: (_id: string, select: (agent: { title: string }) => unknown) => select({ title: "Synthetic primary" }),
   useAgents: (query: any) => fixture.agents
     .filter((agent: any) => query.where(agent))
     .flatMap((agent: any) => query.groupBy(agent).map((group: any) => ({ ...group, items: [agent.ref] }))),
@@ -57,6 +58,12 @@ const lookup = (label: string) => root!.root.findByProps({ accessibilityLabel: l
 const press = (label: string) => act(async () => lookup(label).props.onPress());
 const pin = () => act(async () => lookup("Guest PIN").props.onChangeText("123456"));
 const createLink = () => root!.root.findByProps({ label: "Create guest link" }).props.onPress();
+const mountPanel = async () => {
+  await act(async () => { root = create(<QueryClientProvider client={cache}>
+    <GuestPanel {...{ agentId: "fixture-root", host: { id: "fixture-host" }, theme } as any} />
+  </QueryClientProvider>); });
+  await settle();
+};
 afterEach(async () => {
   if (root) await act(async () => root?.unmount());
   root = undefined;
@@ -68,15 +75,14 @@ afterEach(async () => {
   vi.clearAllMocks();
 });
 
-it("defaults to 4h and publish-only, then includes only explicitly checked descendants", async () => {
-  await act(async () => {
-    root = create(<QueryClientProvider client={cache}>
-      <GuestPanel {...{ agentId: "fixture-root", host: { id: "fixture-host" }, theme } as any} />
-    </QueryClientProvider>);
-  });
-  await settle();
+it("defaults to 4h and publish-only review, then includes only explicitly checked descendants", async () => {
+  await mountPanel();
   expect(fixture.targets).not.toHaveBeenCalled();
   expect(lookup("4 hours").props.accessibilityState.checked).toBe(true);
+  expect(lookup("Review suggestions").props["aria-checked"]).toBe(true);
+  expect(lookup("Share live conversation").props["aria-checked"]).toBe(false);
+  expect(lookup("Chat with agent").props.disabled).toBe(true);
+  expect(JSON.stringify(root!.toJSON())).toContain("Chat with agent requires current Superpowers and Paseo 0.18.2 or later.");
   await press("Share live conversation");
   await settle();
   await press("Include Synthetic child");
@@ -84,7 +90,7 @@ it("defaults to 4h and publish-only, then includes only explicitly checked desce
   await act(async () => { createLink(); createLink(); });
   await settle();
   expect(fixture.start).toHaveBeenCalledExactlyOnceWith({
-    agentId: "fixture-root", pin: "123456", live: true, lifetime: "4h", targets: [{ kind: "native", id: "fixture-child" }],
+    agentId: "fixture-root", pin: "123456", live: true, direct: false, lifetime: "4h", targets: [{ kind: "native", id: "fixture-child" }],
   });
   expect(lookup("Guest PIN").props.value).toBe("123456");
 });
@@ -146,8 +152,9 @@ it("shows an honest empty workspace from the overflow without contacting a shari
   expect(navigation.openAgent).not.toHaveBeenCalled();
 });
 
-it("chooses the primary on the remote workspace and uses one opt-in budget for siblings and descendants", async () => {
+it("sends direct chat to the chosen primary on the paired host and keeps the opt-in view-only budget", async () => {
   const { rpc, local } = await registerPaired();
+  fixture.status.directAvailable = true;
   fixture.agents = [
     chat("paired", "fixture-root", "Synthetic primary"),
     chat("paired", "fixture-child", "Synthetic child"),
@@ -164,11 +171,19 @@ it("chooses the primary on the remote workspace and uses one opt-in budget for s
   expect(rpc).not.toHaveBeenCalled();
   await press("Share chat: Synthetic primary");
   await settle();
-  expect(JSON.stringify(root!.toJSON())).toContain("Approved guest prompts go to Synthetic primary.");
+  expect(JSON.stringify(root!.toJSON())).toContain("Only your approval sends a guest prompt to Synthetic primary.");
   expect(fixture.start).not.toHaveBeenCalled();
   expect(fixture.targets).not.toHaveBeenCalled();
-  await press("Share live conversation");
+  expect(lookup("Chat with agent").props.disabled).toBe(false);
+  expect(lookup("Review suggestions").props["aria-checked"]).toBe(true);
+  await press("Chat with agent");
   await settle();
+  expect(lookup("Chat with agent").props["aria-checked"]).toBe(true);
+  expect(lookup("Share live conversation").props).toMatchObject({ "aria-checked": true, disabled: true });
+  expect(lookup("Share live conversation").props.onPress).toBeUndefined();
+  const copy = JSON.stringify(root!.toJSON());
+  expect(copy).toContain("Guests send messages to the primary chat, Synthetic primary.");
+  expect(copy).toContain("existing tools and permissions. Messages count toward your usage. Other included chats are view-only.");
   expect(root!.root.findAllByProps({ accessibilityLabel: "Include Synthetic child" })).toHaveLength(1);
   expect(root!.root.findAllByProps({ accessibilityLabel: "Include Synthetic primary" })).toHaveLength(0);
   for (const title of ["Synthetic child", "Synthetic provider", "Sibling", "Another"]) await press("Include " + title);
@@ -179,14 +194,33 @@ it("chooses the primary on the remote workspace and uses one opt-in budget for s
   await settle();
   expect(fixture.refresh).toHaveBeenCalledExactlyOnceWith("paired", "fixture-root");
   expect(local).not.toHaveBeenCalled();
-  expect(fixture.start).toHaveBeenCalledExactlyOnceWith({
-    agentId: "fixture-root", pin: "123456", live: true, lifetime: "until-revoked",
+  expect(fixture.start).toHaveBeenCalledOnce();
+  const writes = rpc.mock.calls.filter(([contract]) => contract.name.endsWith(".create"));
+  expect(writes.map(([, input]) => input)).toEqual([{
+    agentId: "fixture-root", pin: "123456", live: true, direct: true, lifetime: "until-revoked",
     targets: [
       { kind: "native", id: "fixture-child" },
       { kind: "provider", id: "fixture-provider", parentAgentId: "fixture-root" },
       { kind: "workspace-chat", id: "sibling" },
       { kind: "workspace-chat", id: "another" },
     ],
+  }]);
+});
+
+it("allows publish-only review after backing out of direct chat", async () => {
+  fixture.status.directAvailable = true;
+  await mountPanel();
+  await press("Chat with agent");
+  await settle();
+  await press("Include Synthetic child");
+  await press("Review suggestions");
+  expect(lookup("Share live conversation").props).toMatchObject({ "aria-checked": true, disabled: false });
+  await press("Share live conversation");
+  await pin();
+  await act(async () => createLink());
+  await settle();
+  expect(fixture.start).toHaveBeenCalledExactlyOnceWith({
+    agentId: "fixture-root", pin: "123456", live: false, direct: false, lifetime: "4h", targets: [],
   });
 });
 
@@ -216,10 +250,7 @@ it("keeps the PIN and waits for an explicit retry if the public tunnel fails", a
   fixture.stop.mockImplementationOnce(async () => {
     fixture.status = { active: false, state: "closed", url: null, prompts: [] };
   });
-  await act(async () => { root = create(<QueryClientProvider client={cache}>
-    <GuestPanel {...{ agentId: "fixture-root", host: { id: "fixture-host" }, theme } as any} />
-  </QueryClientProvider>); });
-  await settle();
+  await mountPanel();
   await pin();
   await act(async () => { createLink(); createLink(); });
   await settle();
@@ -234,12 +265,13 @@ it("keeps the PIN and waits for an explicit retry if the public tunnel fails", a
 
 it("shows opt-in presence, the unlimited restart caveat, and an explicit browser action", async () => {
   const url = "https://example.test/share";
-  fixture.status = { active: true, live: true, state: "connected", url, viewerCount: 1, prompts: [] };
-  await act(async () => { root = create(<QueryClientProvider client={cache}>
-    <GuestPanel {...{ agentId: "fixture-root", host: { id: "fixture-host" }, theme } as any} />
-  </QueryClientProvider>); });
-  await settle();
+  fixture.status = { active: true, directAvailable: true, live: true, state: "connected", url, viewerCount: 1,
+    prompts: [{ id: "legacy-suggestion", text: "A suggestion", state: "pending" }] };
+  await mountPanel();
   const visible = root!.root.findAllByType("span").flatMap(node => node.children).join("");
+  expect(visible).toContain("Review suggestions · Primary chat: Synthetic primary");
+  expect(root!.root.findAllByProps({ label: "Approve and run in this chat" }).length).toBeGreaterThan(0);
+  expect(root!.root.findAllByProps({ label: "Publish reply to guests" }).length).toBeGreaterThan(0);
   expect(visible).toContain("1 guest visible");
   expect(visible).toContain("sharing service or host restarts");
   expect(visible).toContain("Shared pointers appear between signed-in visitors who opt in.");
@@ -250,6 +282,21 @@ it("shows opt-in presence, the unlimited restart caveat, and an explicit browser
   expect(fixture.openExternal).not.toHaveBeenCalled();
   await act(async () => root!.root.findByProps({ label: "Open guest view" }).props.onPress());
   expect(fixture.openExternal).toHaveBeenCalledExactlyOnceWith(url);
+});
+
+it("shows the active direct mode and primary chat without owner moderation or publishing controls", async () => {
+  fixture.status = { active: true, direct: true, directAvailable: false, live: true, state: "connected",
+    url: "https://example.test/share", prompts: [{ id: "stale", text: "Stale prompt", state: "pending" }] };
+  await mountPanel();
+  const visible = root!.root.findAllByType("span").flatMap(node => node.children).join("");
+  expect(visible).toContain("Chat with agent · Primary chat: Synthetic primary");
+  expect(visible).toContain("Other included chats are view-only.");
+  for (const label of ["Approve and run in this chat", "Copy prompt", "Dismiss suggestion", "Publish reply to guests"]) {
+    expect(root!.root.findAllByProps({ label })).toHaveLength(0);
+  }
+  expect(root!.root.findAllByProps({ accessibilityLabel: "Reply visible to everyone with this guest link" })).toHaveLength(0);
+  expect(root!.root.findAllByProps({ label: "End guest access" }).length).toBeGreaterThan(0);
+  expect(fixture.start).not.toHaveBeenCalled();
 });
 
 it("opens the only workspace chat directly and refuses a stale workspace before writing", async () => {
