@@ -55,6 +55,20 @@ workspace, and send your task. Superpowers remembers the selection for that chat
 These controls depend on the composer extension points supported by the selected Paseo client.
 [Running work on another machine](docs/thread-machine.md)
 
+### Share a workspace conversation
+
+In the **Chats** sidebar, right-click a workspace and choose **Share workspace**. On touch screens
+use the row’s actions menu. Choose the chat visitors should follow, set a PIN and an expiry,
+then copy the guest link. You can also open sharing from an existing chat with `/guest`.
+
+With **Share live conversation** on, guests can follow recent user and assistant messages and
+the subchats you select in their browser. A suggested prompt waits for your approval in Paseo.
+**End guest access** closes the link for everyone.
+
+The host serves the guest page through its own Cloudflare Quick Tunnel. Keep the host and
+Superpowers running while people use the link. Restarting the host or tunnel requires a new
+link, including for a share with no scheduled expiry. [Cloudflare tunnel lifetimes](https://developers.cloudflare.com/tunnel/concepts/)
+
 ### Open a dev server in one press
 
 In **Tools → Storage**, select an eligible running dev server and choose **Open in browser**.
