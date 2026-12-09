@@ -94,6 +94,14 @@ for (const file of trackedFiles()) {
   const text = bytes.toString("utf8");
   scanned += 1;
   checkSecretShapes(file, text, problems);
+  text.split("\n").forEach((line, index) => {
+    if (/\bthr_[a-z0-9]{10}\b/.test(line)) {
+      problems.push(`${file}:${index + 1}: internal thread identifier; use a fictional reference`);
+    }
+    if (extname(file) === ".md" && /(?:^|[\s`'"(])\/(?:home|Users)\/[a-zA-Z0-9_.-]+\//.test(line)) {
+      problems.push(`${file}:${index + 1}: absolute user directory; use a portable path in documentation`);
+    }
+  });
   if (!isTextFile(file)) continue;
   checkWhitespace(file, text, problems);
   if (extname(file) === ".md") checkMarkdownWidth(file, text, problems);

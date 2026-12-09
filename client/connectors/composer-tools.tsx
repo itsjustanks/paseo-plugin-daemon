@@ -5,7 +5,7 @@ import type { ComponentType } from "react";
 
 type Composer = { context: string };
 type AgentRef = { id: string; hostId: string };
-type Agent = { workspaceId: string };
+type Agent = { workspace: { id: string } };
 type AgentGroups = readonly { key: string; items: readonly AgentRef[] }[];
 type Access = (selector: { focused: true } | { agentId: string }) => readonly Composer[];
 type ComposerProps = { host: { id: string } };
@@ -13,10 +13,10 @@ type ActionProps = { title: string; icon: string; onPress(): Promise<void> };
 
 const hooks = sdk as unknown as {
   useComposer?: () => Composer;
-  useAgents?: (query: { groupBy(agent: Agent): string }) => AgentGroups;
+  useAgents?: (query: { groupBy(agent: Agent): readonly string[] }) => AgentGroups;
 };
 const native = ui as unknown as { Action?: ComponentType<ActionProps> };
-const agentQuery = { groupBy: (agent: Agent) => agent.workspaceId };
+const agentQuery = { groupBy: (agent: Agent) => [agent.workspace.id] };
 
 export function registerComposerTools(
   input: PluginClientContext,

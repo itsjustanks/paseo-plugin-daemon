@@ -178,7 +178,7 @@ export default function contribute(client: PluginClientContext, frame: FrameScre
   });
   const removeComposerTools = registerComposerTools(client, openAgentPanel);
   const removeChips = typeof client.addComposerPill === "function"
-    ? registerMcpChips(client, openAgentPanel, !removeComposerTools) : () => {};
+    ? registerMcpChips(client, openAgentPanel) : () => {};
   return () => {
     removeComposerTools?.();
     removeChips();
@@ -224,11 +224,10 @@ type AgentObservation = {
   release(): Promise<void>;
 };
 
-function registerMcpChips(client: PluginClientContext, openAgentPanel: (workspaceId: string, agentId: string) => void, showLegacyChip: boolean): () => void {
+function registerMcpChips(client: PluginClientContext, openAgentPanel: (workspaceId: string, agentId: string) => void): () => void {
 
   const registry = createChipRegistry({
     addChip(agent, face) {
-      if (!showLegacyChip) return { update() {}, remove() {} };
       const onPress = () => openAgentPanel(agent.workspaceId, agent.id);
       const registration = (client as unknown as ChipButtonsClient).addComposerPill({
         id: "mcp-chip",
