@@ -20,8 +20,8 @@ header small { font-size:12px; color:var(--muted); }
 select { max-width:100%; width:auto; border:0; background:transparent; color:var(--text); font:inherit; font-weight:600; padding:8px 0; min-height:40px; }
 option { background:var(--bg); color:var(--text); }
 #chat-state { font-size:12px; color:var(--muted); white-space:nowrap; }
-#chat-state[data-running=true]::before { content:""; display:inline-block; width:7px; height:7px; margin-right:7px; border-radius:50%; background:var(--muted); animation:working 1.4s ease-in-out infinite; }
-@keyframes working { 50% { opacity:.3; } }
+#chat-state[data-running=true]::before { content:""; display:inline-block; width:10px; height:10px; margin-right:6px; border:1.5px solid currentColor; border-right-color:transparent; border-radius:50%; vertical-align:-1px; animation:working .9s linear infinite; }
+@keyframes working { to { transform:rotate(1turn); } }
 #connection { flex:none; margin:0; padding:5px 24px; font-size:12px; color:var(--muted); text-align:center; }
 .timeline { flex:1; min-height:120px; overflow:auto; overflow-wrap:anywhere; padding:24px max(24px,calc((100% - 800px)/2)); scrollbar-gutter:stable; }
 .message { font-size:15px; line-height:1.4; position:relative; margin:0 0 28px; min-width:0; }
