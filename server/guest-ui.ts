@@ -273,7 +273,7 @@ li+li {
     padding: 16px;
   }
   .layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
   }
   .card {
@@ -301,7 +301,10 @@ li+li {
   }
 }
 
-.formatted { overflow-wrap: anywhere; }
+.layout > *, .formatted { min-width: 0; }
+.formatted { max-width: 100%; overflow-wrap: anywhere; }
+.formatted ol { list-style-type: decimal; }
+.formatted li + li { border: 0; margin-top: .15em; padding-top: 0; }
 .formatted ul, .formatted ol { padding-inline-start: 1.45em; margin-block: .6em; }
 .formatted li > p { margin-block: .2em; }
 .formatted pre { white-space: pre; overflow-x: auto; padding: .75em; border-radius: 6px; background: var(--tint); }
