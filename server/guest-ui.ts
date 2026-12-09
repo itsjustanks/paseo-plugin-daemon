@@ -1,3 +1,4 @@
+import { guestTransportScript } from "./guest-transport-script";
 import { guestMarkupScript } from "./guest-markdown";
 
 /** Standalone guest assets. No remote dependencies or owner desktop access. */
@@ -100,6 +101,7 @@ export const guestScript = String.raw`
             el.className = cls;
         return el;
     };
+    ${guestTransportScript}
     ${guestMarkupScript}
     function renderMessageText(message) {
         if (message.markup) {
@@ -204,7 +206,8 @@ export const guestScript = String.raw`
         });
     function update(data) {
         renderHostUpdates(data);
-        setText(status, data.state === "unavailable" ? "Connection interrupted. Retrying…" : data.state === "loading" ? "Loading shared conversation…" : box ? "Shared messages · Refreshes every 5 seconds" : "Connected to host");
+        status.hidden = data.state === "live";
+        setText(status, data.state === "unavailable" ? "Connection interrupted. Retrying…" : data.state === "loading" ? "Loading shared conversation…" : "Connected");
         setText(presence, data.viewers === 1 ? "1 guest sharing presence" : data.viewers + " guests sharing presence");
         if (!box)
             return;
@@ -227,46 +230,47 @@ export const guestScript = String.raw`
         render();
         renderPointers();
     }
+    const transport = createGuestUpdates();
     let polling = false;
     let refreshAfterPoll = false;
 
-    async function tick() {
+    async function tick(immediate = false) {
         clearTimeout(timer);
-        if (stopped)
-            return;
+        if (stopped || document.hidden) return;
         if (polling) {
-            refreshAfterPoll = true;
+            if (immediate) {
+                refreshAfterPoll = true;
+                transport.interrupt();
+            }
             return;
         }
-        if (!document.hidden) {
-            polling = true;
-            try {
-                const res = await fetch("/updates", { cache: "no-store" });
-                if (res.status === 410 || res.status === 403) {
-                    status.textContent = res.status === 410 ? "This shared view has ended." : "Sign in again to view this conversation.";
-                    stopped = true;
-                    chats = [];
-                    peers = [];
-                    signature = "";
-                    render();
-                    renderPointers();
-                    document.querySelectorAll("form button").forEach(b => b.disabled = true);
-                    return;
-                }
-                if (!res.ok)
-                    throw Error();
-                update(await res.json());
+        polling = true;
+        let delay = 750;
+        try {
+            const result = await transport.read(immediate);
+            if (stopped || document.hidden || result.kind === "interrupted") return;
+            if (result.kind === "ended") {
+                stopped = true;
+                update({ state: "unavailable", chats: [], replies: [], recent: [], pointers: [], viewers: 0 });
+                setText(status, result.status === 410 ? "This shared view has ended." : "Sign in again to view this conversation.");
+                document.querySelectorAll("form button").forEach(button => button.disabled = true);
+                return;
             }
-            catch {
-                status.textContent = "Cannot reach the host. Retrying…";
+            delay = result.delay;
+            if (result.kind === "update") update(result.data);
+            else if (result.kind === "retry") {
+                if (result.stale) update({ state: "unavailable", chats: [], replies: [], recent: [], pointers: [], viewers: 0 });
+                status.hidden = false;
+                setText(status, "Cannot reach the host. Retrying…");
+            } else {
+                status.hidden = status.textContent !== "Connection interrupted. Retrying…" && status.textContent !== "Loading shared conversation…";
             }
-            finally {
-                polling = false;
-                if (!stopped) timer = setTimeout(tick, refreshAfterPoll ? 0 : pointerEnabled ? 750 : 5000);
-                refreshAfterPoll = false;
-            }
-        } else
-            timer = setTimeout(tick, pointerEnabled ? 750 : 5000);
+        } finally {
+            polling = false;
+            const refresh = refreshAfterPoll;
+            refreshAfterPoll = false;
+            if (!stopped && !document.hidden) timer = setTimeout(() => tick(refresh), refresh ? 0 : delay);
+        }
     }
     const promptForm = document.querySelector("form[action=\"/prompt\"]");
     if (promptForm)
@@ -286,7 +290,7 @@ export const guestScript = String.raw`
                 if (input.value === text)
                     input.value = "";
                 setText(feedback, "Your suggestion is with the host for review.");
-                await tick();
+                await tick(true);
             }
             catch {
                 setText(feedback, "Could not submit your suggestion. Your draft is unchanged. Try again.");
@@ -312,7 +316,7 @@ export const guestScript = String.raw`
                 pointerEnabled = !!pointerToggle?.checked;
                 signature = "";
                 render();
-                await tick();
+                await tick(true);
                 document.getElementById("presence-feedback").textContent = "Presence preference saved.";
             }
             catch {
@@ -400,14 +404,21 @@ export const guestScript = String.raw`
     }
     document.addEventListener("visibilitychange", () => {
         if (document.hidden) {
+            clearTimeout(timer);
+            transport.interrupt();
             clearPointer();
             peers = [];
             renderPointers();
         }
         else
-            tick();
+            tick(true);
     });
-    window.addEventListener("pagehide", clearPointer);
+    window.addEventListener("pagehide", () => {
+        clearTimeout(timer);
+        transport.interrupt();
+        clearPointer();
+    });
+    window.addEventListener("pageshow", event => { if (event.persisted) tick(true); });
     tick();
 })();
 `;
