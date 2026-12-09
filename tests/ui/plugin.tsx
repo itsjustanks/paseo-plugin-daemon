@@ -443,6 +443,9 @@ const toasts: string[] = [];
 (window as any).__fixtureToasts = toasts;
 const toast = { show: (message: string) => { toasts.push(message); console.info(message); }, error: (message: string) => { toasts.push(`error: ${message}`); console.info(message); } };
 export function useToast() { return toast; }
+export function SidebarSeparator() {
+  return <View style={{ marginVertical: 4, borderBottomWidth: 1, borderBottomColor: "currentColor" }} />;
+}
 export function SidebarRow({ label, icon, active, onPress, trailing }: {
   label: string; icon: string; active?: boolean; onPress(): void; trailing?: React.ReactNode;
 }) {

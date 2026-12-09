@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.26.3
+
+Requires Paseo 0.11.1 or newer.
+
+- Add a spaced divider above the assistant in the sidebar header.
+
 ## 0.26.2
 
 Requires Paseo 0.11.1 or newer.
