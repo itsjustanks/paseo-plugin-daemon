@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.32.0
+
+Requires Paseo 0.11.1 or newer.
+
+- Share an existing chat with PIN-protected direct agent messaging on Paseo 0.18.2 or newer.
+- Keep suggestions with per-message owner approval available for existing and new links.
+
 ## 0.31.1
 
 Requires Paseo 0.11.1 or newer.

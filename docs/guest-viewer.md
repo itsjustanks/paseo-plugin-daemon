@@ -6,22 +6,28 @@ chat, choose **Share chat** on its row or enter `/guest` in its composer.
 
 ## Invite someone
 
-1. Choose what visitors can see. **Share live conversation** shows recent user and assistant
-   messages and new replies. You can include up to four additional workspace chats or subchats.
-   Leave live sharing off to publish individual replies yourself.
+1. Choose **Chat with agent** to let PIN holders send messages to the primary chat and read its replies.
+   This uses the agent’s current model, permissions and tools and can consume provider usage.
+   It requires Paseo 0.18.2 or later. Messages sent during a turn join the native queue.
+   For per-message approval, choose **Review suggestions**. In that mode you can share the live conversation
+   or publish individual replies. Up to four additional chats can be included for reading.
 2. Choose the expiry and set a PIN of 6–12 digits.
 3. Create the link. When it’s ready, copy it and give your guest the PIN. The guest can open it
    in a browser without a Paseo account.
 
-For a workspace with several chats, the primary chat receives approved prompts. The viewer
+For a workspace with several chats, only the primary chat receives guest messages. The viewer
 includes only the additional conversations you selected. Opening the sharing menu by itself
 does not publish anything.
 
 ## Collaborate
 
-Guests can switch between shared conversations, read formatted assistant replies and propose
-a prompt. You can approve or dismiss proposals from the sharing controls. Each visitor sees the
-outcome of their own proposals, along with replies you publish for everyone.
+With **Chat with agent**, the guest types in the primary chat. Both you and the guest see the message
+and the agent’s response in that conversation. Other shared chats are view-only. If delivery is uncertain,
+check the conversation before resending. Ending the link stops further submissions. Messages Paseo has
+already accepted remain part of the chat.
+
+Existing review links keep their permissions. To enable direct collaboration, end the old link and create
+a new one. With **Review suggestions**, approve or dismiss each proposal from the owner’s sharing controls.
 
 A running chat shows **Working**. During a native turn, the guest page can display complete
 sentences before the reply finishes. Code, unfinished phrases and text that might contain

@@ -14,12 +14,12 @@ export type GuestLifetime = (typeof GUEST_LIFETIMES)[number];
 export const GUEST_LIFETIME_DEFAULT = "4h" satisfies GuestLifetime;
 
 export const guestStatus = defineRpc({ name: "daemon-link.guest.status", input: scope, output: z.object({
-  active: z.boolean(), live:z.boolean().default(false), expires: z.number().optional(), url: z.string().nullable(), state: z.string(),
+  active: z.boolean(), directAvailable: z.boolean().optional(), direct: z.boolean().optional(), live:z.boolean().default(false), expires: z.number().optional(), url: z.string().nullable(), state: z.string(),
   viewerCount: z.number().int().nonnegative().optional(),
   prompts: z.array(z.object({ id: z.string(), text: z.string(), state: z.enum(["pending", "sending", "sent", "unknown"]).default("pending") })),
 }) });
 export const guestCreate = defineRpc({ name: "daemon-link.guest.create", input: scope.extend({
-  pin: z.string().regex(/^\d{6,12}$/), live: z.boolean().default(false), targets: z.array(GuestTarget).max(4).default([]),
+  direct: z.boolean().default(false), pin: z.string().regex(/^\d{6,12}$/), live: z.boolean().default(false), targets: z.array(GuestTarget).max(4).default([]),
   lifetime: z.enum(GUEST_LIFETIMES).default(GUEST_LIFETIME_DEFAULT),
 }), output: ok });
 export const guestStop = defineRpc({ name: "daemon-link.guest.stop", input: scope, output: ok });

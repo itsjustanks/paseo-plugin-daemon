@@ -195,3 +195,55 @@ it("shuts down an untimed link even while it is waiting on the final chat rechec
     await shutdown();
   }
 });
+
+it("delivers a PIN-authenticated guest message once to the primary agent and streams its reply", async () => {
+  const { setRunningPaseoVersion } = await import("../server/connectors/paseo-version");
+  const handlers = new Map<string, Function>();
+  const messages = [{ role: "user", text: "Existing context" }];
+  const agent = { id: "primary", workspaceId: "ws", archivedAt: null as string | null };
+  const send = vi.fn(async (text: string) => {
+    messages.push({ role: "user", text }, { role: "assistant", text: "The projected agent reply." });
+  });
+  const ref = vi.fn(() => ({ refresh: async () => ({ agent }), send }));
+  const close = registerGuestViews({ handle: (r: { name: string }, fn: Function) => handlers.set(r.name, fn) } as never,
+    async () => ({ targets: [], chats: [{ title: "Shared chat", status: "idle", messages }] }));
+  const call = (rpc: { name: string }, input: object = {}) =>
+    handlers.get(rpc.name)!({ agentId: agent.id, ...input }, { paseo: { agents: { ref } } });
+  const create = { pin: "112233", live: true, direct: true };
+  try {
+    setRunningPaseoVersion("0.17.9");
+    await expect(call(guestCreate, create)).rejects.toThrow(/Update the Paseo host/);
+    setRunningPaseoVersion("0.20.2");
+    await expect(call(guestCreate, { ...create, live: false })).rejects.toThrow(/live conversation/);
+    await call(guestCreate, create);
+    expect(call(guestStatus)).toMatchObject({ active: true, direct: true, live: true, prompts: [] });
+    const base = "http://localhost:" + captured.port;
+    const post = (path: string, fields: Record<string, string>, cookie = "") => fetch(base + path, {
+      method: "POST", redirect: "manual", headers: { origin: base, cookie, "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(fields).toString(),
+    });
+    const cookie = (await post("/login", { pin: create.pin })).headers.get("set-cookie")!.split(";")[0]!;
+    const html = await (await fetch(base, { headers: { cookie } })).text();
+    expect(html).toContain(">Message the agent</label>");
+    expect(html).not.toContain(">Send for review</button>");
+    const field = (name: string) => new RegExp('name="' + name + '" value="([^"]+)"').exec(html)![1]!;
+    const fields = { csrf: field("csrf"), messageId: field("messageId"), text: "Continue the existing chat." };
+    expect((await post("/prompt", fields)).status).toBe(403);
+    expect((await post("/prompt", { ...fields, csrf: "wrong" }, cookie)).status).toBe(403);
+    const response = await post("/prompt", { ...fields, agentId: "unrelated" }, cookie);
+    expect(response.status).toBe(200);
+    expect((await post("/prompt", fields, cookie)).status).toBe(200);
+    expect((await post("/prompt", { ...fields, text: "different" }, cookie)).status).toBe(409);
+    expect(send).toHaveBeenCalledExactlyOnceWith(fields.text, { messageId: fields.messageId, activeTurnBehavior: "queue" });
+    expect(ref.mock.calls.flat()).not.toContain("unrelated");
+    expect(call(guestStatus).prompts).toEqual([]);
+    await expect.poll(async () => {
+      const response = await fetch(base + "/updates", { headers: { cookie } });
+      const snapshot = await response.json() as { chats: { messages: typeof messages }[] };
+      return snapshot.chats[0]?.messages;
+    }).toMatchObject(messages);
+    agent.archivedAt = "today";
+    vi.useFakeTimers({ now: Date.now() + 4000, toFake: ["Date"] });
+    expect((await post("/prompt", { ...fields, messageId: response.headers.get("X-Guest-Next-Message")! }, cookie)).status).toBe(410);
+    expect(send).toHaveBeenCalledTimes(1);
+  } finally { setRunningPaseoVersion(undefined); await close(); }
+});
