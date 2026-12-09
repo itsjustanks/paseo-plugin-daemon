@@ -241,3 +241,141 @@ it("prefills the existing Machine control and rejects a changed draft", async ()
   expect(mine.prompt).toBe("New words");
   await act(async () => { view.unmount(); clean?.(); });
 });
+
+function registerSlash() {
+  const mine = composer("");
+  const other = composer("Unrelated draft");
+  state.mine = state.focused = mine;
+  const remove = vi.fn();
+  const addAgentPanel = vi.fn((_panel: any) => remove);
+  const addSlashCommand = vi.fn((_command: any) => remove);
+  const composers = (selector: { agentId?: string }) =>
+    [selector.agentId ? selector.agentId === "chat" ? mine : other : state.focused].filter(Boolean);
+  const clean = registerMachinePicker({
+    addComposerItem: () => remove, addAgentPanel, addSlashCommand, composers,
+  } as never, vi.fn());
+  const panel = addAgentPanel.mock.calls[0][0];
+  const command = addSlashCommand.mock.calls[0][0];
+  let focusedTabId = "original-chat-tab";
+  let params: { agentId: string; invocation: number };
+  const tabs = new Set([focusedTabId]);
+  const layout = {
+    workspaceId: "workspace",
+    open: vi.fn((target: { params: typeof params }) => {
+      params = target.params;
+      const tabId = "machine-" + panel.identity(params);
+      tabs.add(tabId);
+      focusedTabId = tabId;
+      state.focused = undefined;
+      return { tabId };
+    }),
+    get: () => ({ focusedTabId }),
+    close: vi.fn((tabId: string) => { tabs.delete(tabId); }),
+    focus: vi.fn((tabId: string) => { focusedTabId = tabId; }),
+  };
+  function submit(args: string, hostId = "host", agentId = "chat") {
+    command.onSubmit({
+      args, composers, workspaceLayout: layout,
+      agent: { id: agentId, hostId, workspaceId: "workspace" },
+      workspace: { id: "workspace", hostId: "host" },
+    });
+  }
+  function element(hostId = "host") {
+    return <panel.Component host={{ id: hostId }} workspaceId="workspace" theme={theme}
+      params={params} tab={{ id: "machine-" + panel.identity(params) }} />;
+  }
+  return { mine, other, layout, submit, element, command, panel, tabs, remove, clean };
+}
+
+it("dispatches /machine with a multiword query independently of the composer controls", async () => {
+  const fixture = registerSlash();
+  expect(fixture.command).toMatchObject({ name: "machine", context: "agent", argumentHint: "[machine name]" });
+  fixture.submit("  Mac mini  ");
+  expect(fixture.layout.open).toHaveBeenCalledExactlyOnceWith({
+    panelId: "thread-machine-picker", params: { agentId: "chat", invocation: 1 },
+  });
+  let view!: ReactTestRenderer;
+  await act(async () => { view = create(fixture.element()); });
+  expect(view.root.findByProps({ accessibilityLabel: "Search machines" }).props.value).toBe("Mac mini");
+  expect(fixture.mine.setMetadata).not.toHaveBeenCalled();
+  await act(async () => remote(view).props.onPress());
+  expect(fixture.mine.setMetadata).toHaveBeenCalledExactlyOnceWith({
+    [machineKey]: { serverId: "mini", name: "Mac mini", workspace: null },
+  });
+  expect(fixture.other.setMetadata).not.toHaveBeenCalled();
+  expect(fixture.layout.close).toHaveBeenCalledExactlyOnceWith("machine-chat");
+  expect(fixture.layout.focus).toHaveBeenLastCalledWith("original-chat-tab");
+  await act(async () => view.unmount());
+  fixture.clean?.();
+  fixture.clean?.();
+  expect(fixture.remove).toHaveBeenCalledTimes(3);
+});
+
+it("reissues /machine into the same agent tab and cancels back to the origin", async () => {
+  const fixture = registerSlash();
+  fixture.submit("Mac mini");
+  let view!: ReactTestRenderer;
+  await act(async () => { view = create(fixture.element()); });
+  const oldRow = remote(view).props.onPress;
+  state.focused = fixture.mine;
+  fixture.layout.focus("original-chat-tab");
+  fixture.submit("");
+  await act(async () => view.update(fixture.element()));
+  expect(fixture.tabs.size).toBe(2);
+  expect(fixture.layout.close).not.toHaveBeenCalled();
+  expect(view.root.findByProps({ accessibilityLabel: "Search machines" }).props.value).toBe("");
+  await act(async () => oldRow());
+  expect(fixture.mine.setMetadata).not.toHaveBeenCalled();
+  await act(async () => {
+    view.root.findAllByProps({ accessibilityLabel: "Cancel" }).at(-1)!.props.onPress();
+  });
+  expect(fixture.layout.close).toHaveBeenCalledExactlyOnceWith("machine-chat");
+  expect(fixture.layout.focus).toHaveBeenLastCalledWith("original-chat-tab");
+  await act(async () => view.unmount());
+});
+
+it("blocks slash selection after draft edits, chat or host changes and closes older agent pickers", async () => {
+  const fixture = registerSlash();
+  fixture.submit("Mac mini", "wrong host");
+  expect(fixture.layout.open).not.toHaveBeenCalled();
+  fixture.submit("Mac mini");
+  let view!: ReactTestRenderer;
+  await act(async () => { view = create(fixture.element("wrong host")); });
+  expect(view.root.findAllByProps({ accessibilityLabel: "Search machines" })).toHaveLength(0);
+  await act(async () => view.update(fixture.element()));
+  fixture.mine.prompt = "New draft";
+  await act(async () => remote(view).props.onPress());
+  fixture.mine.prompt = "";
+  state.focused = fixture.other;
+  await act(async () => remote(view).props.onPress());
+  expect(fixture.mine.setMetadata).not.toHaveBeenCalled();
+  expect(fixture.other.setMetadata).not.toHaveBeenCalled();
+  expect(fixture.layout.close).not.toHaveBeenCalled();
+  fixture.submit("Mac mini", "host", "other");
+  expect(fixture.layout.close).toHaveBeenCalledExactlyOnceWith("machine-chat");
+  expect(fixture.tabs.has("machine-other")).toBe(true);
+  expect(fixture.tabs.has("machine-chat")).toBe(false);
+  await act(async () => view.unmount());
+});
+
+it("retires slash choices even when their workspace or origin disappears during navigation", async () => {
+  const fixture = registerSlash();
+  fixture.submit("Mac mini");
+  let view!: ReactTestRenderer;
+  await act(async () => { view = create(fixture.element()); });
+  fixture.layout.close.mockImplementationOnce(() => { throw Error("Workspace disappeared"); });
+  fixture.layout.focus.mockImplementationOnce(() => { throw Error("Origin disappeared"); });
+  await act(async () => remote(view).props.onPress());
+  expect(fixture.mine.setMetadata).toHaveBeenCalledOnce();
+  expect(view.root.findAllByProps({ accessibilityRole: "alert" })).toHaveLength(0);
+  state.focused = fixture.other;
+  fixture.submit("Mac mini", "host", "other");
+  expect(fixture.layout.close).toHaveBeenCalledOnce();
+  // A previous unselected picker may disappear before the next invocation.
+  fixture.layout.close.mockImplementationOnce(() => { throw Error("Workspace disappeared"); });
+  state.focused = fixture.mine;
+  expect(() => fixture.submit("Mac mini")).not.toThrow();
+  await act(async () => view.update(fixture.element()));
+  expect(view.root.findByProps({ accessibilityLabel: "Search machines" }).props.value).toBe("Mac mini");
+  await act(async () => view.unmount());
+});

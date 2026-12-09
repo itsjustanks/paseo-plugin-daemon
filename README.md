@@ -48,8 +48,9 @@ per-field credential release have separate controls. See [platform support and l
 
 ### Choose a machine for a chat
 
-Type `@` or `@name` and choose **Machines**. You can also use `@machine:` or **Machine** in the
-composer overflow menu. For a remote machine, select **Chat checkout**, choose the destination
+In an existing chat, enter `/machine` to see your machines, or `/machine Mac mini` to filter the list.
+Select a result to save it for that chat. You can also type `@` and choose **Machines**, or open
+**Machine** in the composer controls. For a remote machine, select **Chat checkout**, choose the destination
 workspace, and send your task. Superpowers remembers the selection for that chat.
 These controls depend on the composer extension points supported by the selected Paseo client.
 [Running work on another machine](docs/thread-machine.md)

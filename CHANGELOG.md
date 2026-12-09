@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.26.1
+
+Requires Paseo 0.11.1 or newer.
+
+- On clients with the machine picker, enter `/machine [name]` in a chat to choose its destination.
+
 ## 0.26.0
 Requires Paseo 0.11.1 or newer. Machine mention discovery uses the composer APIs in Paseo 0.20.2.
 
