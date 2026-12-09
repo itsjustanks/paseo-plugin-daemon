@@ -7,7 +7,8 @@ import * as HostUI from "@getpaseo/plugin/client/ui";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { applyChatAction, renameWorkspace, horizontalSwipe, type ChatAction } from "./chat-sidebar-actions";
 import type { ChatRowData, WorkspaceRowData } from "./chat-sidebar-model";
-import { ChatDisplayDetails, sidebarRowDetails, sidebarRowHeight } from "./chat-display";
+import { sidebarRowDetails, sidebarRowHeight } from "./chat-display";
+import { ChatStatusBadge } from "./chat-status-badge";
 import { defaultSidebarDisplay, type SidebarDisplay, validAvatar } from "../shared/chat-sidebar-preferences";
 import type { ViewProps } from "./sidebar-sdk";
 import { Button } from "./kit";
@@ -60,7 +61,9 @@ export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar,
   const nativeSession=useNativeSession(row.kind === "chat" ? row.item : undefined,editing);
   const identity=nativeSession?.info;
   const supplied=item as typeof item & {provider?:string;model?:string|null};
-  const providerModel=workspace ? "" : [display?.showProvider !== false && (identity?.provider ?? supplied.provider),display?.showModel !== false && (identity?.model ?? supplied.model)].filter(Boolean).join(" · ");
+  const provider = !workspace && display.showProvider && (identity?.provider ?? supplied.provider);
+  const model = !workspace && display.showModel && (identity?.model ?? supplied.model);
+  const providerModel = [provider, model].filter(Boolean).join(" · ");
   const hostSupportsProvider = useProviderNavigation(item.workspace.hostId);
   const providerBranch = row.kind === "chat" && hostSupportsProvider;
   const [providerCount, setProviderCount] = useState<number>();
@@ -109,8 +112,6 @@ export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar,
     },
     onPanResponderRelease: () => reveal.current(direction.current),
   }), []);
-  const statusColor = status === "Error" ? colors.statusDanger : status === "Needs input" ? colors.statusWarning :
-    status === "Finished" ? colors.statusSuccess : status === "Idle" ? colors.foregroundMuted : colors.accent;
   async function run(work: () => Promise<void>, after: () => void) {
     if (busy.current) return;
     busy.current = true; setPending(true); setError("");
@@ -159,28 +160,28 @@ export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar,
   ].map(action => ({...action,disabled:pending}));
   const workspaceCaption = workspace ? [row.chatCount + (row.chatCount === 1 ? " chat" : " chats"),
     ...(row.workspaceCount ? [row.workspaceCount + " workspaces"] : []), depth ? "Child workspace" : "", caption].filter(Boolean).join(" · ") : [role, caption].filter(Boolean).join(" · ");
+  const time = display.showTime && item.time ? activityTime(item.time) : "";
+  const compactDetails = [model, provider, caption, row.kind === "chat" && row.primary && "Primary", time].filter(Boolean).join(" · ");
   return <View style={{ minWidth: 0, marginHorizontal: 4, marginTop: workspace && !depth ? 8 : 0, marginLeft: 4 + chatIndent(depth), borderLeftWidth: depth ? 1 : 0, borderLeftColor: colors.border }}>
     <View {...swipe.panHandlers} {...(Platform.OS === "web" ? { onMouseEnter: () => hover(true), onMouseLeave: () => hover(false), onContextMenu: (event: { preventDefault(): void; clientX: number; clientY: number }) => { event.preventDefault(); toggleActions(true,{x:event.clientX,y:event.clientY},main.current); } } : {})} style={{ flexDirection: "row", alignItems: "center", paddingLeft: SIDEBAR_AVATAR.inset, borderRadius: 9, backgroundColor: active || editing ? colors.surface2 : hovered || focused ? colors.surface1 : "transparent" }}>
       {workspace && display.showAvatar && <Avatar value={avatars[workspaceKey] || avatars[projectKey]} size={depth ? SIDEBAR_AVATAR.childSize : SIDEBAR_AVATAR.size} initial={Array.from(item.project.name.trim())[0]?.toLocaleUpperCase()} background={avatarColor(projectKey)} />}
       <Pressable ref={node => {main.current = node;}} {...(Platform.OS === "web" ? {onKeyDown:(e:Parameters<typeof contextKey>[0]) => contextKey(e,main.current)} : {})} accessibilityRole="button" accessibilityState={{ selected: active }} {...(Platform.OS === "web" ? {"aria-current":active ? "page" as const : undefined} : {})} accessibilityLabel={[targetLabel, ...(workspace ? [] : [role]), status, caption, ...(providerModel ? [providerModel] : []), ...(unread ? ["Unread"] : [])].join(", ")}
-        onFocus={() => focus(true)} onBlur={() => focus(false)} onPress={openChat} onLongPress={event => toggleActions(true,{x:event.nativeEvent.pageX,y:event.nativeEvent.pageY},main.current)} style={({ pressed }) => ({ flex: 1, minWidth: 0, paddingHorizontal: 8, paddingVertical: 6,
+        onFocus={() => focus(true)} onBlur={() => focus(false)} onPress={openChat} onLongPress={event => toggleActions(true,{x:event.nativeEvent.pageX,y:event.nativeEvent.pageY},main.current)} style={({ pressed }) => ({ flex: 1, minWidth: 0, paddingHorizontal: compact ? 6 : 8, paddingVertical: 6,
           minHeight: sidebarRowHeight(display, compact), flexDirection: compact ? "row" : "column",
-          alignItems: compact ? "center" : "stretch", justifyContent: "center", gap: compact ? 6 : 4, opacity: pressed ? 0.78 : 1 })}>
-        <Text numberOfLines={1} ellipsizeMode="tail" style={{ flex: compact ? 1 : undefined, minWidth: 0, fontSize: !depth && (workspace || row.kind === "chat" && row.primary) ? 14 : 13, lineHeight: 20, fontWeight: workspace || row.kind === "chat" && row.primary || unread ? "600" : "500", color: colors.foreground }}>{title}</Text>
-        {compact ? <View style={{flexDirection: "row", alignItems: "center", gap: 6, maxWidth: "55%", flexShrink: 1, minWidth: 0}}>
-          {!!providerModel && <Text numberOfLines={1} ellipsizeMode="tail" style={{ minWidth: 0, flexShrink: 1, fontSize: 11, color: colors.foregroundMuted }}>{providerModel}</Text>}
-          <ChatDisplayDetails text={caption} theme={view.theme} />
-          {display.showTime && !!item.time && <Text numberOfLines={1} style={{fontSize: 11, color: colors.foregroundMuted}}>{activityTime(item.time)}</Text>}
-          {row.kind === "chat" && row.primary && <Text numberOfLines={1} style={{fontSize: 11, color: colors.foregroundMuted}}>Primary</Text>}
+          alignItems: compact ? "center" : "stretch", justifyContent: "center", gap: 4, opacity: pressed ? 0.78 : 1 })}>
+        <Text numberOfLines={1} ellipsizeMode="tail" style={{ flex: compact ? 1.2 : undefined, minWidth: 0, fontSize: !depth && (workspace || row.kind === "chat" && row.primary) ? 14 : 13, lineHeight: 20, fontWeight: workspace || row.kind === "chat" && row.primary || unread ? "600" : "500", color: colors.foreground }}>{title}</Text>
+        {compact ? <>
+          {!!compactDetails && <Text numberOfLines={1} ellipsizeMode="tail" style={{ flex: 1, minWidth: 0, fontSize: 11, color: colors.foregroundMuted }}>{compactDetails}</Text>}
           {unread && <Icon name="Mail" size={12} color={colors.accent} />}
-          {status !== "Idle" && <Text numberOfLines={1} style={{maxWidth: "35%", fontSize: 11, color: statusColor}}>{status}</Text>}
-        </View> : <View style={{flexDirection: "row", alignItems: "center", gap: 4}}>
+          <ChatStatusBadge status={status} colors={colors} />
+        </> : <View style={{flexDirection: "row", alignItems: "center", gap: 4}}>
           {item.pinned && workspace && <Icon name="Pin" size={12} color={colors.foregroundMuted} />}
           {unread && <View accessibilityLabel="Unread" style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.accent }} />}
-          <Text numberOfLines={1} ellipsizeMode="tail" style={{ flexShrink: 1, fontSize: depth ? 11 : 12, lineHeight: 17, color: colors.foregroundMuted }}>
-            {workspaceCaption}{providerModel ? " · "+providerModel : ""} · <Text style={{ color: statusColor }}>{status}</Text>
+          <Text numberOfLines={1} ellipsizeMode="tail" style={{ flex: 1, minWidth: 0, fontSize: 12, lineHeight: 17, color: colors.foregroundMuted }}>
+            {[providerModel, workspaceCaption].filter(Boolean).join(" · ")}
           </Text>
-          {display.showTime && !!item.time && <Text numberOfLines={1} style={{ flexShrink: 0, fontSize: 11, color: colors.foregroundMuted }}>{activityTime(item.time)}</Text>}
+          {!!time && <Text numberOfLines={1} style={{ flexShrink: 0, fontSize: 11, color: colors.foregroundMuted }}>{time}</Text>}
+          <ChatStatusBadge status={status} colors={colors} />
         </View>}
       </Pressable>
       {count > 0 || providerBranch ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open}
