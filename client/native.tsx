@@ -2,6 +2,7 @@ import React, { type ComponentType, type ReactNode } from "react";
 import * as HostUI from "@getpaseo/plugin/client/ui";
 import type { PluginClientContext, PluginHostProps, PluginSurfaceProps } from "@getpaseo/plugin/client";
 import { supportsNativeScreens } from "../shared/host-features";
+import { withSetupGuide } from "./setup-guide";
 
 /**
  * Paseo 0.11's screens and sidebar rows, when the app has them; the surface
@@ -50,14 +51,15 @@ export type MainScreenApi = { screen: "screen" | "surface"; sidebar: "row" | "it
 export function registerMainScreen(client: PluginClientContext, screen: MainScreen): MainScreenApi {
   const native = client as PluginClientContext & NativeClient;
   const Row = hostSidebarRow();
+  const Component = withSetupGuide(screen.Component, destination => openMainScreen(client, destination));
   if (supportsNativeScreens(client, Row)) {
-    native.addScreen!({ id: screen.id, title: screen.screenTitle ?? screen.title, Component: screen.Component });
+    native.addScreen!({ id: screen.id, title: screen.screenTitle ?? screen.title, Component });
     native.addSidebarHeaderItem!({ id: screen.id, title: screen.title, Component: sidebarEntry(Row!, screen) });
     return { screen: "screen", sidebar: "row" };
   }
   const hasScreens = typeof native.addScreen === "function";
-  if (hasScreens) native.addScreen!({ id: screen.id, title: screen.screenTitle ?? screen.title, Component: screen.Component });
-  else client.addSurface(screen.id, screen.Component);
+  if (hasScreens) native.addScreen!({ id: screen.id, title: screen.screenTitle ?? screen.title, Component });
+  else client.addSurface(screen.id, Component);
   client.addSidebarItem({ id: screen.id, title: screen.title, icon: screen.icon, surface: screen.id });
   return { screen: hasScreens ? "screen" : "surface", sidebar: "item" };
 }

@@ -14,6 +14,7 @@ import { PageHeading } from "./page-heading";
 import { ProjectRow } from "./project-row";
 import { PageLayout } from "./page-layout";
 import { HostsSettings } from "./settings";
+import { SetupGuideAction } from "./setup-guide";
 
 const sections: ReadonlyArray<{ label: string; routes: readonly SettingsRoute[] }> = [
   { label: "Chats", routes: ["composer-predictions", "agent-controls", "chat-sidebar", "bot-approvals"] },
@@ -51,7 +52,7 @@ export function ToolsSettings({ selected, go, ...props }: Props) {
   return <PageLayout compact={props.layout.compact}>
     <PageHeading title={route ? SETTINGS_ROUTES[route] : "Settings"} compact={props.layout.compact}
       colors={{ fg: theme.colors.foreground, muted: theme.colors.foregroundMuted, border: theme.colors.border }}
-      caption={props.host.label} action={route && <Button theme={theme} label="All settings" icon="ArrowLeft" onPress={() => go("settings")} />} />
+      caption={props.host.label} action={route ? <Button theme={theme} label="All settings" icon="ArrowLeft" onPress={() => go("settings")} /> : <SetupGuideAction theme={theme} />} />
     <ScrollView key={route ?? "index"} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: SPACE.md, paddingBottom: SPACE.section }}>
       {!route && sections.map(section => <SettingsSection key={section.label} title={section.label}><SettingsCard><View testID="settings-navigation-list" style={{ paddingHorizontal: SPACE.row }}>
         {section.routes.map(id => <ProjectRow key={id} title={SETTINGS_ROUTES[id]} icon={settingIcons[id]} theme={theme} press={() => go("settings", id)} />)}
