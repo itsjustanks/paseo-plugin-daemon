@@ -5,7 +5,8 @@
 Requires Paseo 0.11.1 or newer.
 
 - Show a spinner for working chats, with a stationary indicator when reduced motion is enabled.
-- Update the PIN-protected guest timeline and distinguish the guest view from the native owner chat.
+- Follow eligible in-progress text in the PIN-protected guest timeline, with published replies above the composer.
+- Open the original conversation in the owner’s native Paseo sharing panel.
 
 ## 0.27.0
 

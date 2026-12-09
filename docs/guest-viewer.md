@@ -23,6 +23,11 @@ Guests can switch between shared conversations, read formatted assistant replies
 a prompt. You can approve or dismiss proposals from the sharing controls. Each visitor sees the
 outcome of their own proposals, along with replies you publish for everyone.
 
+A running chat shows **Working**. During a native turn, the guest page can display complete
+sentences before the reply finishes. Code, unfinished phrases and text that might contain
+credentials wait for the completed reply. Chats without live event support refresh from recent
+history. Guests who scroll back can use **Show latest messages** to return to the reply.
+
 Visitors can turn on **Guest presence** to appear in the owner’s count. With message pointers on,
 people reading the same conversation can point to a shared message with the mouse or keyboard.
 Open the same guest link and enable pointers to join them. Pointers disappear when the visitor
