@@ -225,7 +225,10 @@ function TransferSheet({ start, hostId, hostLabel, close }: { start: Start; host
     </>}
     {phase === "import-review" && importReview && <>
       <Text style={t.text.body}>{importReview.entries.length - existing} new · {existing} already in this vault</Text>
-      {!!existing && <Toggle label="Overwrite existing credentials" value={overwrite} disabled={busy} onChange={setOverwrite} />}
+      {!!existing && <View style={{ flexDirection: "row", alignItems: "center", gap: t.space.sm }}>
+        <Text style={[t.text.body, { flex: 1 }]}>Overwrite existing credentials</Text>
+        <Toggle label="Overwrite existing credentials" value={overwrite} disabled={busy} onChange={setOverwrite} />
+      </View>}
       {importReview.entries.slice(0, visible).map(row => <Text key={row.name} style={t.text.caption}>
         {row.name} · {row.kind} · {row.existing ? overwrite ? "Overwrite" : "Skip" : "Add"}
       </Text>)}
