@@ -40,3 +40,71 @@ describe("native worker profiles", () => {
     expect(patch).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("specialist routing", () => {
+  const high = (id: string) => ({ id, thinkingOptions: ["low", "medium", "high"].map(id => ({ id })) });
+  const host = {
+    claude: ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-fable-5-2", "claude-fable-5-1[1m]"].map(high),
+    codex: ["gpt-6-sol", "gpt-6.2-sol", "gpt-6-astra", "gpt-6.2-astra"].map(high),
+  };
+  const oldProfiles = () => planWorkerProfiles([],host).profiles.map(p => {
+    const old = { ...p };
+    delete old.superpowersSeedEffort;
+    return old;
+  });
+
+  it("migrates real 0.30 defaults and refreshes all four profiles without extra writes", () => {
+    const old = oldProfiles();
+    const next = planWorkerProfiles(old, host, true);
+    expect(next).toMatchObject({added:1, upgraded:3, available:4});
+    expect(next.profiles.slice(0,3).map(p=>p.id)).toEqual(old.map(p=>p.id));
+    expect(next.profiles.map(p=>[p.provider,p.model,p.thinkingOptionId])).toEqual([
+      ["claude","claude-haiku-5-5","medium"],["codex","gpt-6.2-sol","high"],
+      ["codex","gpt-6.2-astra","high"],["claude","claude-fable-5-2","high"],
+    ]);
+    expect(next.profiles[2]?.options).toEqual({service_tier:"default"});
+    expect(next.profiles[2]?.featureValues).toEqual({service_tier:"default"});
+    expect(planWorkerProfiles(next.profiles,host,true)).toEqual({...next,added:0,upgraded:0});
+  });
+
+  it("respects custom settings during migration and avoids an equivalent manual Astra preset", () => {
+    const old = oldProfiles();
+    for (const extra of [{thinkingOptionId:"high"}, {model:"custom"}, {modeId:"personal"},
+      {options:{custom:true}}, {systemPrompt:"Personal"}]) {
+      const review = {...old[2]!,...extra};
+      expect(planWorkerProfiles([...old.slice(0,2),review],host,true).profiles[2]).toEqual(review);
+    }
+    const review = {...old[2]!, name:"Peer",notes:"My own notes"};
+    expect(planWorkerProfiles([...old.slice(0,2),review],host,true).profiles[2]).toMatchObject({
+      name:"Peer",notes:"My own notes",model:"gpt-6.2-astra"});
+    const manual={id:"custom",name:"My Astra",model:"gpt-6.2-astra",provider:"codex",thinkingOptionId:"high"};
+    const merged=planWorkerProfiles([...old,manual],host,true);
+    expect(merged.profiles.filter(p=>p.model===manual.model)).toEqual([manual]);
+  });
+
+  it("uses only available families and supported effort, with no duplicate fallback role", () => {
+    const partial={codex:[model("gpt-6.2-sol"),model("gpt-6-luna")]};
+    const result=planWorkerProfiles([],partial,true);
+    expect(result.profiles.map(p=>[p.model,p.thinkingOptionId])).toEqual([
+      ["gpt-6-luna","medium"],["gpt-6.2-sol","medium"],
+    ]);
+    const fallback = planWorkerProfiles([],{claude:host.claude},true);
+    expect(fallback.profiles.map(p=>p.model)).toEqual(["claude-haiku-5-5","claude-sonnet-5-5","claude-fable-5-2"]);
+  });
+
+  it("remembers opt-in after a restart and serializes overlapping requests with different intents", async () => {
+    let run: Function = () => {};
+    const server = {handle: (_:unknown,h:Function)=>{run=h;}} as never;
+    registerWorkerProfiles(server);
+    let config = {appendSystemPrompt:"My host guidance",agentProfiles:oldProfiles()};
+    const patch = vi.fn(async fields=>{config={...config,...fields};});
+    const ctx={paseo:{config:{get:async()=>({config}),patch},providers:{waitForReady:async()=>({entries:
+      Object.entries(host).map(([provider,models])=>({provider,models,enabled:true,status:"ready"}))})}}};
+    await Promise.all([run({},ctx),run({enableSpecialists:true},ctx)]);
+    expect(config.appendSystemPrompt).toContain("My host guidance");
+    expect(config.appendSystemPrompt.match(/\[Superpowers specialist routing\]/g)).toHaveLength(1);
+    registerWorkerProfiles(server);
+    expect(await run({},ctx)).toEqual({added:0,upgraded:0,available:4});
+    expect(patch).toHaveBeenCalledTimes(2);
+  });
+});

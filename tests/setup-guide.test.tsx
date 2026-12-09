@@ -11,11 +11,11 @@ const fixture = vi.hoisted(() => {
   });
   return {
     values, save, destination: vi.fn(), hostId: "", status: "ready", legacy: false,
-    reads: vi.fn(),
+    reads: vi.fn(), syncProfiles: vi.fn().mockResolvedValue({ added: 1, upgraded: 3, available: 4 }),
   };
 });
 vi.mock("@getpaseo/plugin/client", () => ({
-  useRpc: () => vi.fn().mockResolvedValue({ added: 3, upgraded: 0, available: 3 }),
+  useRpc: () => fixture.syncProfiles,
   get useSettings() {
     if (fixture.legacy) return undefined;
     return (definition: { id: string }) => {
@@ -198,4 +198,15 @@ it.each(["screen", "surface"] as const)("wraps registered top-level %s component
   await press("Open Projects");
   if (api === "screen") expect(openScreen).toHaveBeenCalledExactlyOnceWith({ screenId: "projects" });
   else expect(openSurface).toHaveBeenCalledExactlyOnceWith("projects" satisfies SetupDestination);
+});
+
+it("enables specialist profiles only through the explicit setup action", async () => {
+  await mount();
+  await press("Next");
+  expect(fixture.syncProfiles).not.toHaveBeenCalled();
+  await press("Enable specialist profiles");
+  expect(fixture.syncProfiles).toHaveBeenCalledExactlyOnceWith({enableSpecialists:true});
+  expect(rendered()).toContain("Added 1 and updated 3 worker profiles.");
+  await press("Set up worker profiles");
+  expect(fixture.syncProfiles).toHaveBeenLastCalledWith({enableSpecialists:false});
 });

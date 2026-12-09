@@ -23,9 +23,18 @@ Setup checks report generation dependencies separately from insertion mode.
 Choose **Set up worker profiles** in the setup guide or **Tools → Agent instructions**.
 Superpowers reads the selected host's native model catalog. It creates up to three profiles for
 bounded research, implementation and independent review. The presets prefer Haiku, Sol and Sonnet,
-respectively. If only one provider is ready, compatible roles can share a preset. Premium families
-are excluded. Repeating setup can upgrade a managed model within its family. Custom names, notes and
+respectively. If only one provider is ready, compatible roles can share a preset. The initial preset
+uses economical families. Repeating setup can upgrade a managed model within its family. Custom names,
+notes and
 manual model changes are preserved. Deleting a profile keeps it deleted until you request setup again.
+
+Choose **Enable specialist profiles** to use medium effort for research and high effort for the other roles.
+Sol handles everyday implementation. Astra handles consequential review, research synthesis and difficult builds.
+Fable handles orchestration and design. A Fable coordinator can delegate to the other profiles directly.
+The catalog must advertise the model and reasoning level. Setup selects the newest version within each supported
+family. On a host without Astra, Review can use Sonnet or Sol. Without Fable, the design preset is omitted.
+Future refreshes remember this choice in the specialist section of the host prompt. Setup preserves manual
+model and effort choices and upgrades existing managed roles in place.
 
 Setup also appends delegation guidance to the native host prompt. With Paseo's orchestration tools
 enabled, a coordinator can read the available profiles and pass explicit settings when it creates a
