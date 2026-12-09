@@ -459,12 +459,12 @@ describe("Paseo 0.20 owner panels", () => {
   it("mounts the owner's current chat on demand without a guest composer or sends", async () => {
     rpc.other.mockResolvedValue({ active: true, state: "open", prompts: [], expires: Date.now() + 1000 });
     const { renderer } = await mount(<GuestPanel {...context} />);
-    await rendered(() => expect(buttons(renderer, "Review the conversation")).toHaveLength(1));
+    await rendered(() => expect(buttons(renderer, "View original chat in Paseo")).toHaveLength(1));
     const chats = () => renderer.root.findAll(node => (node.type as unknown) === "AgentChat");
     expect(chats()).toHaveLength(0);
-    await press(renderer, "Review the conversation");
+    await press(renderer, "View original chat in Paseo");
     expect(chats()[0].props).toMatchObject({ agentId: "current-chat", hostId: "demo", composer: false });
-    await press(renderer, "Hide conversation");
+    await press(renderer, "Hide original chat");
     expect(chats()).toHaveLength(0);
     expect(rpc.other.mock.calls.every(([input]) => input.agentId === "current-chat")).toBe(true);
   });
