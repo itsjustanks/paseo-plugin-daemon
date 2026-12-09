@@ -54,6 +54,10 @@ per-field credential release have separate controls. See [platform support and l
 [agents]: docs/agent-controls.md
 [headless]: docs/headless-setup.md
 
+![Guest view of a fictional shared conversation](assets/shared-conversation.png)
+
+Guests see the selected conversation and can suggest a prompt for the host to approve.
+
 ### Inspect MCP from a chat
 
 Open the MCP control beside a supported composer to inspect the current agent’s connector

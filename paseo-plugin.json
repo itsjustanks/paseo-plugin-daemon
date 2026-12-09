@@ -2,6 +2,7 @@
   "id": "daemon-link",
   "name": "Superpowers",
   "description": "Manage projects, machines, connectors, skills and memories. Inspect host processes and storage.",
+  "media": ["assets/shared-conversation.png"],
   "requirements": {
     "paseo": ">=0.11.1"
   },
