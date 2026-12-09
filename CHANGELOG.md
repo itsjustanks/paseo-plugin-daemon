@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.30.0
+
+Requires Paseo 0.11.1 or newer.
+
+- Seed native research, implementation and review profiles from each host’s available models.
+- Guide coordinators to select a worker explicitly and keep routine tasks on lower-cost models.
+
 ## 0.29.0
 
 Requires Paseo 0.11.1 or newer.

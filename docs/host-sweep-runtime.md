@@ -17,3 +17,22 @@ Agent profiles open through Paseo's native host picker. Select the host, then **
 **Tools → Settings → Composer predictions** uses the stock Prompt Suggestions generator.
 Automatic mode inserts an available suggestion into the focused empty composer. The draft remains editable.
 Setup checks report generation dependencies separately from insertion mode.
+
+## Worker profiles
+
+Choose **Set up worker profiles** in the setup guide or **Tools → Agent instructions**.
+Superpowers reads the selected host's native model catalog. It creates up to three profiles for
+bounded research, implementation and independent review. The presets prefer Haiku, Sol and Sonnet,
+respectively. If only one provider is ready, compatible roles can share a preset. Premium families
+are excluded. Repeating setup can upgrade a managed model within its family. Custom names, notes and
+manual model changes are preserved. Deleting a profile keeps it deleted until you request setup again.
+
+Setup also appends delegation guidance to the native host prompt. With Paseo's orchestration tools
+enabled, a coordinator can read the available profiles and pass explicit settings when it creates a
+worker. This applies on subsequent launches. The parent keeps the model you selected. Use the host's
+native **Agent profiles** editor to customize any preset.
+
+Context limits are provider launch settings. A host owner can configure Codex with
+`-c model_context_window=256000` and Claude Code with `CLAUDE_CODE_AUTO_COMPACT_WINDOW=256000`.
+The Claude setting controls when history is compacted. The advertised model capacity can still be 1M.
+Profile setup leaves host-wide context limits under the owner's control.
