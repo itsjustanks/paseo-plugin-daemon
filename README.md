@@ -62,7 +62,9 @@ use the row’s actions menu. Choose the chat visitors should follow, set a PIN 
 then copy the guest link. You can also open sharing from an existing chat with `/guest`.
 
 With **Share live conversation** on, guests can follow recent user and assistant messages and
-any additional workspace chats or subchats you select in their browser. Visitors who turn on message pointers can point to a specific message together. A suggested prompt waits for your approval in Paseo and runs in the primary chat.
+any additional workspace chats or subchats you select in their browser. Visitors can turn on
+message pointers to point to a specific message together. A suggested prompt waits for your
+approval in Paseo and runs in the primary chat.
 **End guest access** closes the link for everyone.
 
 The host serves the guest page through its own Cloudflare Quick Tunnel. Keep the host and

@@ -2,9 +2,10 @@
 
 ## 0.27.0
 
-Requires Paseo 0.11.1 or newer. Workspace sharing from a sidebar row uses host-qualified chat navigation where the client supports it.
+Requires Paseo 0.11.1 or newer.
 
-- Open guest sharing from workspace and chat actions. Choose the visible conversations and link lifetime, review suggested prompts, and follow optional guest pointers on shared messages.
+- Share selected conversations from workspace and chat actions. Choose a link lifetime, review suggested prompts,
+  and follow guest pointers on shared messages.
 - Toggle Chats search beside the filter pills. Create folders from Chat settings.
 
 ## 0.26.3
