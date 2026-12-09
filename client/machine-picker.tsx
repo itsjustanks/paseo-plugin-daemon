@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState, type ComponentType } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentType } from "react";
 import { Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { Icon } from "@getpaseo/plugin/client/react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
+import { z } from "zod";
 import { Sheet } from "./feedback";
+import { Button } from "./kit";
 import { normalChatQuery } from "./chat-mentions-state";
 import * as sdk from "@getpaseo/plugin/client";
 import * as ui from "@getpaseo/plugin/client/ui";
@@ -66,7 +68,7 @@ export function remoteMachineOption(id:string,label:string,status?:string,regist
 
 /** Action stays beside the composer (and in its compact overflow). The public
  * popover/menu API belongs to pills; an owned Sheet keeps draft access intact. */
-export function MachineChoiceSheet({open,close,theme,value,search,select,initialQuery = "", embedded = false}:{open:boolean;close():void;theme:PluginTheme;value:Option;search(query:string):Promise<Option[]>;select(item:Option):Promise<void>;initialQuery?:string;embedded?:boolean}) {
+export function MachineChoiceSheet({open,close,theme,value,search,select,initialQuery = "", embedded = false, dismissLabel}:{open:boolean;close():void;theme:PluginTheme;value:Option;search(query:string):Promise<Option[]>;select(item:Option):Promise<void>;initialQuery?:string;embedded?:boolean;dismissLabel?:string}) {
   const [query,setQuery]=useState(initialQuery),[rows,setRows]=useState<Option[]>([]),[error,setError]=useState(""),[loading,setLoading]=useState(false),[saving,setSaving]=useState(false);
   const callbacks=useRef({search,select});callbacks.current={search,select};
   const refs=useRef(new Map<string,{focus?():void}>()),busy=useRef(false);
@@ -93,6 +95,7 @@ export function MachineChoiceSheet({open,close,theme,value,search,select,initial
         {row.id===value.id&&<Icon name="Check" size={16} color={c.accent}/>}
       </Pressable>)}
     </ScrollView>
+    {dismissLabel && <Button theme={theme} label={dismissLabel} disabled={saving} onPress={close}/>}
   </>;
   return embedded
     ? <View style={{ padding: 12, gap: 8 }}>{content}</View>
@@ -106,7 +109,7 @@ function MachinePicker({
   composer: Composer;
   readFocused?: () => Composer | undefined;
   active(): boolean;
-  discovery?: { query: string; prompt: string; close(): void };
+  discovery?: { query: string; prompt: string; close(): void; dismissLabel?: string };
 }) {
   const hosts = useCrossDaemonHosts();
   const [choosing, setChoosing] = useState<{ composer: Composer; prompt: string; query: string } | null>(null);
@@ -155,7 +158,7 @@ function MachinePicker({
       };
   if (discovery && theme) {
     return <MachineChoiceSheet open embedded close={discovery.close} theme={theme} value={value}
-      initialQuery={discovery.query} search={query=>searchMachines({query})} select={item=>selectMachine({item})}/>;
+      initialQuery={discovery.query} dismissLabel={discovery.dismissLabel} search={query=>searchMachines({query})} select={item=>selectMachine({item})}/>;
   }
   return <>
     {Action && theme ? <><Action title={"Machine · "+value.label} icon={value.icon??"Monitor"} onPress={() => setChoosing({ composer, prompt, query: machineMentionQuery(prompt ?? "") ?? "" })}/>
@@ -200,8 +203,143 @@ function MachineDiscovery({
   }}/>;
 }
 
+const slashPanelId = "thread-machine-picker";
+const slashPanelParams = z.object({ invocation: z.number().int().positive().optional() });
+
+type MachineSlashLayout = {
+  workspaceId: string;
+  open(target: { panelId: string; params: { agentId: string; invocation: number } }): { tabId: string };
+  get(): { focusedTabId: string | null };
+  close(tabId: string): void;
+  focus(tabId: string): void;
+};
+type MachineSlashPanelProps = {
+  host: { id: string };
+  workspaceId: string;
+  theme: PluginTheme;
+  tab: { id: string };
+  params: { agentId: string; invocation?: number };
+};
+type MachineSlashContext = {
+  args: string;
+  workspace: { id: string; hostId: string };
+  agent: { id: string; hostId: string; workspaceId: string };
+  workspaceLayout: MachineSlashLayout;
+  composers: ComposerAccess;
+};
+type SlashClient = {
+  addAgentPanel?(item: { id: string; title: string; icon: string; params: typeof slashPanelParams; identity(params: MachineSlashPanelProps["params"]): string;
+    Component: ComponentType<MachineSlashPanelProps> }): () => void;
+  addSlashCommand?(item: { name: string; description: string; argumentHint: string; context: "agent";
+    onSubmit(context: MachineSlashContext): void }): () => void;
+};
+type SlashInvocation = {
+  id: number;
+  agentId: string;
+  hostId: string;
+  query: string;
+  layout: MachineSlashLayout;
+  tabId?: string;
+  originTabId: string | null;
+};
+
+function SlashMachineChoice({ request, composer, theme, actions, readCurrent, active, close }: {
+  request: SlashInvocation;
+  composer: Composer;
+  theme: PluginTheme;
+  actions: PickerActions;
+  readCurrent(): Composer | undefined;
+  active(): boolean;
+  close(): void;
+}) {
+  // Sample after Paseo clears the submitted command. The picker has no prompt writes.
+  const [origin] = useState(() => ({ composer, prompt: composer.prompt }));
+  const mounted = useRef(false);
+  useLayoutEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+  return <MachinePicker {...actions} theme={theme} composer={origin.composer}
+    readFocused={readCurrent} active={() => mounted.current && active()}
+    discovery={{ query: request.query, prompt: origin.prompt, close, dismissLabel: "Cancel" }}/>;
+}
+
+function registerMachineSlash(
+  client: SlashClient, access: ComposerAccess, actions: PickerActions, active: () => boolean
+) {
+  if (!useComposers || !client.addAgentPanel || !client.addSlashCommand) return;
+  let sequence = 0;
+  let latest: SlashInvocation | undefined;
+  const removePanel = client.addAgentPanel({
+    id: slashPanelId,
+    title: "Choose machine",
+    icon: "Monitor",
+    params: slashPanelParams,
+    identity: ({ agentId }) => agentId,
+    Component: function MachineSlashPanel({ host, workspaceId, theme, params, tab }) {
+      const [composer] = useComposers!({ agentId: params.agentId });
+      const request = latest;
+      if (!request || !composer || composer.context !== "agent" || params.invocation !== request.id ||
+          request.hostId !== host.id || request.agentId !== params.agentId ||
+          request.layout.workspaceId !== workspaceId || request.tabId !== tab.id) {
+        return <Text style={{ color: theme.colors.foreground, padding: 12 }}>Run /machine in the chat to choose its machine.</Text>;
+      }
+      const isCurrent = () => active() && latest === request && request.layout.get().focusedTabId === tab.id;
+      return <SlashMachineChoice key={request.id} request={request} composer={composer} theme={theme}
+        actions={actions} active={isCurrent}
+        readCurrent={() => {
+          const [named] = access({ agentId: request.agentId });
+          const [focused] = access({ focused: true });
+          // A focused agent, when present, must still be the invoking chat.
+          return isCurrent() && (!focused || focused === named) ? named : undefined;
+        }}
+        close={() => {
+          if (!isCurrent()) return;
+          request.layout.close(tab.id);
+          if (request.originTabId) request.layout.focus(request.originTabId);
+        }}/>;
+    },
+  });
+  const removeCommand = client.addSlashCommand({
+    name: "machine",
+    description: "Choose the machine for this chat",
+    argumentHint: "[machine name]",
+    context: "agent",
+    onSubmit({ args, agent, workspace, workspaceLayout, composers }) {
+      if (!active() || agent.hostId !== workspace.hostId || agent.workspaceId !== workspace.id ||
+          workspaceLayout.workspaceId !== workspace.id) return;
+      const [origin] = composers({ agentId: agent.id });
+      if (!origin || origin.context !== "agent" || composers({ focused: true })[0] !== origin) return;
+
+      const previous = latest;
+      const request: SlashInvocation = {
+        id: ++sequence,
+        agentId: agent.id,
+        hostId: agent.hostId,
+        query: args.trim(),
+        layout: workspaceLayout,
+        originTabId: workspaceLayout.get().focusedTabId,
+      };
+      latest = request;
+      try {
+        // The tab stores an opaque invocation ID. The query stays in the client session.
+        request.tabId = workspaceLayout.open({
+          panelId: slashPanelId, params: { agentId: agent.id, invocation: request.id },
+        }).tabId;
+      } catch (error) {
+        if (latest === request) latest = previous;
+        throw error;
+      }
+      if (previous?.tabId && (previous.layout !== workspaceLayout || previous.tabId !== request.tabId)) {
+        previous.layout.close(previous.tabId);
+      }
+    },
+  });
+  return () => { latest = undefined; removeCommand(); removePanel(); };
+}
+
 export function registerMachinePicker(client: sdk.PluginClientContext, openSetup: () => void, openCopy?: () => void, openCheckout?: () => void) {
-  const modern = client as unknown as {
+  const modern = client as unknown as SlashClient & {
     addComposerItem?(item: { id: string; Component: ComponentType<{ theme?: PluginTheme }> }): () => void;
     addComposerPillItem?(item: { id: string; title: string; Component: ComponentType<DiscoveryProps> }): () => void;
     composers?: ComposerAccess;
@@ -223,9 +361,11 @@ export function registerMachinePicker(client: sdk.PluginClientContext, openSetup
     title: "Machines",
     Component: props => <MachineDiscovery {...props} actions={actions} readFocused={readFocused} active={active}/>,
   });
+  const removeSlash = modern.composers && registerMachineSlash(modern, modern.composers.bind(modern), actions, active);
   return () => {
     if (disposed) return;
     disposed = true;
+    removeSlash?.();
     removeDiscovery?.();
     removeControl();
   };
