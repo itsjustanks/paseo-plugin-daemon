@@ -15,6 +15,7 @@ const fixture = vi.hoisted(() => {
   };
 });
 vi.mock("@getpaseo/plugin/client", () => ({
+  useRpc: () => vi.fn().mockResolvedValue({ added: 3, upgraded: 0, available: 3 }),
   get useSettings() {
     if (fixture.legacy) return undefined;
     return (definition: { id: string }) => {
@@ -33,6 +34,7 @@ vi.mock("../client/feedback", () => ({
   Sheet: ({ children, ...props }: { children: React.ReactNode }) => React.createElement("Sheet", props, children),
 }));
 vi.mock("../client/kit", () => ({
+  Meta: (props: object) => React.createElement("Text", props),
   Button: (props: object) => React.createElement("Button", props),
   IconBadge: (props: object) => React.createElement("IconBadge", props),
   SPACE: { xs: 4, sm: 8, row: 12, md: 16, section: 24 },

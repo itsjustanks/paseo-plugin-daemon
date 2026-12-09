@@ -17,6 +17,7 @@ import { registerBots } from "./server/bot-ownership";
 import { chatFolders } from "./shared/chat-folders";
 import { chatPreferences } from "./shared/chat-sidebar-preferences";
 import { registerWorkspaceCheckout } from "./server/machine-checkout";
+import { registerWorkerProfiles } from "./server/worker-profiles";
 import { registerDefaultInstructions } from "./server/agent-instructions";
 import { registerChatOperations } from "./server/chat-operations";
 import { installedPlugins, recommendedPlugins, installRecommendation } from "./shared/recommendations";
@@ -113,6 +114,7 @@ export default function contribute(server: PluginServerContext) {
   server.handle(diskBrowseStatus, ({ id }) => diskBrowser.status(id));
   server.handle(diskBrowseCancel, ({ id }) => diskBrowser.cancel(id));
   server.handle(connectorSummary, () => readConnectorSummary());
+  registerWorkerProfiles(server);
   const removeDefaultInstructions = registerDefaultInstructions(server);
   const removeResourceGuidance = registerResourceGuidance(server);
   server.registerSettings(superpowersSetupSettings);

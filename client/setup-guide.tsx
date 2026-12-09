@@ -1,3 +1,4 @@
+import { WorkerProfileAction } from "./worker-profile-action";
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import { useSettings, type PluginClientContext, type PluginSurfaceProps, type SettingsState } from "@getpaseo/plugin/client";
@@ -155,6 +156,7 @@ function GuideDialog({ host, theme, layout, settings, close, openDestination }: 
         }} />
       </View>
     </View>
+    {current.destination === "daemon-link" && <WorkerProfileAction key={host.id} theme={theme} />}
     {step === 0 && <Text style={{ ...TYPE.small, color: colors.foregroundMuted }}>Reopen this guide any time from Help or Settings.</Text>}
     {error ? <Text accessibilityRole="alert" style={{ ...TYPE.body, color: colors.statusDanger }}>{error}</Text> : null}
     <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: SPACE.sm }}>

@@ -1,3 +1,4 @@
+import { WorkerProfileAction } from "./worker-profile-action";
 import React, { useState } from "react";
 import { ScrollView, Text, TextInput } from "react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
@@ -47,6 +48,7 @@ export function AgentInstructions({ hostId, hostLabel, theme, compact }: {
     <TokensProvider value={tokens}><ModeProvider><PromptEditor hostId={hostId} /></ModeProvider></TokensProvider>
     <Text accessibilityRole="header" style={title}>Agent profiles</Text>
     <Meta theme={theme}>Give a profile a task name, select its provider and model, and add instructions for chats started with that profile.</Meta>
+    <WorkerProfileAction key={hostId} theme={theme} />
     <ExternalLink href="paseo://settings/hosts" accessibilityLabel="Open native host settings"
       onError={() => setNotice("Open Settings → Hosts, select this host, then Agent profiles.")}>
       <Text style={{ ...TYPE.item, color: colors.foreground, minHeight: 44 }}>Open native host settings →</Text>
