@@ -60,10 +60,10 @@ Guests see the selected conversation and can suggest a prompt for the host to ap
 
 ### Inspect MCP from a chat
 
-Open the MCP control beside a supported composer to inspect the current agent’s connector
-panel, configured servers and reported tools. The panel distinguishes Paseo’s built-in
-tools from other connectors. Changes that apply to new agents do not change what a running
-agent started with. Browse host skills from **Plugins → Skills**.
+Open **Tools** beside **Machine** or use `/connectors` in an existing chat. Expand **Advertised tools** under a server
+to see its tool names and descriptions. The panel shows the source of its settings and whether the connector is
+enabled there. The running provider’s effective permissions can differ. Search multiple servers from
+**Plugins → Connectors → Inventory → Advertised MCP tools**. [MCP inventory guide](docs/connected-mcp-tools.md)
 
 ### Choose a machine for a chat
 
