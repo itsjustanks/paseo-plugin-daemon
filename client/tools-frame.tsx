@@ -7,6 +7,8 @@ import { ToolsNavigation } from "./tools-navigation";
 import { CataloguePage } from "./catalogue-page";
 import { ZeroSub } from "./zerosub";
 import { PaseoEnhancements, RecommendedPlugins } from "./paseo-enhancements";
+import type { SetupDestination } from "../shared/setup-guide";
+import { withSetupGuide } from "./setup-guide";
 
 export function ToolsFrame({ theme, compact, hostId = "", hostLabel, workspacePanel = false, tab, go, children }: {
   theme: PluginTheme; compact: boolean; hostId?: string; hostLabel?: string; workspacePanel?: boolean; tab: TabId; go(id: TabId): void; children: ReactNode;
@@ -25,10 +27,13 @@ type ScreenProps = import("@getpaseo/plugin/client").PluginSurfaceProps & { para
 export type FrameScreen = (tab: TabId, Screen: React.ComponentType<ScreenProps>) => (props: ScreenProps) => React.JSX.Element;
 
 /** Native feature links and commands keep the same navigation as the main Tools screen. */
-export function frameScreens(go: (id: TabId) => void): FrameScreen {
-  return (tab, Screen) => function FeatureScreen(props) {
-    return <ToolsFrame theme={props.theme} compact={props.layout.compact} hostId={props.host.id} hostLabel={props.host.label} tab={tab} go={id => { if (id !== tab) go(id); }}>
-      <Screen {...props} />
-    </ToolsFrame>;
+export function frameScreens(go: (id: TabId) => void, openSetupDestination?: (destination: SetupDestination) => void): FrameScreen {
+  return (tab, Screen) => {
+    function FeatureScreen(props: ScreenProps) {
+      return <ToolsFrame theme={props.theme} compact={props.layout.compact} hostId={props.host.id} hostLabel={props.host.label} tab={tab} go={id => { if (id !== tab) go(id); }}>
+        <Screen {...props} />
+      </ToolsFrame>;
+    }
+    return openSetupDestination ? withSetupGuide(FeatureScreen, openSetupDestination) : FeatureScreen;
   };
 }

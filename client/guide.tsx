@@ -4,6 +4,7 @@ import type { PluginTheme } from "@getpaseo/plugin";
 import { openSkillEditor } from "./memories/skills-nav";
 import type { Fold, TabId } from "../shared/tabs";
 import { Accordion, AccordionItem, Button, Divider, Field, HostIcon, IconBadge, Link, Meta, RADIUS, Row, SectionTitle, SPACE, TYPE, tint, toneColor } from "./kit";
+import { SetupGuideAction } from "./setup-guide";
 
 type Theme = PluginTheme;
 type Go = (tab: TabId, fold?: Fold) => void;
@@ -384,6 +385,7 @@ export function HelpTab({ theme, compact, go, minutes, shortcuts }: { theme: The
   const remote = matches("remote browser laptop closed offline recovery setup headless SSH");
   const tour = matches("How does Tools work Hosts walkthrough guide glossary");
   return <View style={{ gap: SPACE.md }}>
+    <View style={{ alignItems: "flex-start" }}><SetupGuideAction theme={theme} /></View>
     <Field theme={theme} label="Search the guide" clearLabel="Clear guide search" placeholder="Try memory, connectors or skills" value={search} onChangeText={setSearch} />
     {!topics.length && !intro && !remote && !tour && <Meta theme={theme}>No matching topics. Try a shorter search.</Meta>}
     <Accordion theme={theme}>

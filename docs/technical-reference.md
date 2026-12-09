@@ -1,14 +1,10 @@
-> The sidebar is now **Hosts**. For the current navigation and Project Sync workflow,
-> see the [README](../README.md). Runtime identifiers below remain `daemon-link`.
+# Superpowers host and private connection reference
 
-# Daemon Link technical reference
+Superpowers requires Paseo 0.11.1 or newer. Its package name is `paseo-tools` and its runtime ID is
+`daemon-link`. Use the [README](../README.md) for current sidebar destinations and installation.
 
-Bring remote dev servers to your computer's localhost, and monitor each daemon from Paseo.
-
-One plugin for **Paseo 0.7.2 and the upcoming 0.8 API**. Both versions provide private localhost
-forwarding, service discovery, fallback tunnels, and monitoring. Hosts with the 0.8 composer API
-also get a `/daemon-link` shortcut; it appears only when that capability is available.
-The package is `paseo-tools`; the runtime ID and sidebar surface are `daemon-link`.
+The sections below describe service discovery, localhost forwarding, resource monitoring and
+recovery. Older surface labels appear in descriptions of earlier host releases.
 
 ## What each tab does
 
@@ -143,38 +139,21 @@ What this means in practice:
 
 ## Install
 
-In **Settings → Plugins**, add `itsjustanks/paseo-tools`, or run:
+In **Settings → Plugins**, add `https://github.com/itsjustanks/paseo-tools`, or run:
 
 ```sh
-paseo plugin add itsjustanks/paseo-tools
+paseo plugin add git:itsjustanks/paseo-tools
 paseo plugin ls
 ```
 
-Enable plugins in Settings if necessary. Require `running` with no error, then open **Daemon Link**
-in the sidebar or workspace panel. Install on both machines for localhost forwarding. Paseo runs
-`npm ci --ignore-scripts` in its managed checkout automatically; no manual build is needed.
-No daemon restart or SSH setup is required. If the CLI asks for a daemon password, use the already
-connected app's Settings to install, or authenticate the CLI with your normal daemon password.
-
-The current plugin requires Paseo 0.9 or newer, with `index.client.tsx` and `index.server.ts` entries.
-`npm run test:compatibility` uses pinned upstream Paseo 0.9.0 and 0.11.1 compilers, evaluates both
-bundles, checks client registrations with and without slash commands, and verifies matching server
-RPCs. It uses isolated settings with automation disabled. This is a compiler and registration smoke
-test; it does not install a plugin or verify native mobile rendering.
+Open **Tools** after Superpowers appears as running. Install the plugin on both machines for private
+localhost forwarding. The [manifest](../paseo-plugin.json) prepares the managed checkout.
 
 ## Version-aware features
 
-| Feature | Paseo 0.9 | Paseo 0.11 |
-| --- | --- | --- |
-| Pair hosts and open localhost services | Yes | Yes |
-| Daemon Link, temporary HTTPS links, saved SSH forwards | Yes | Yes |
-| Main navigation | Surface and sidebar item | Native screen and sidebar row |
-| Workspace panel, settings, Command Center | Yes | Yes |
-| `/hosts` workspace composer shortcut | Shown when supported | Shown when supported |
-
-The selected host's entry controls its features. Capability checks are local to that installation;
-switching hosts cannot borrow a newer host's APIs or credentials. Future additions should follow
-that same pattern instead of relying solely on a version string.
+The compatibility suite compiles the client and server with pinned Paseo 0.11.1 and 0.11.2 compilers.
+Newer features appear when the running client exposes the necessary extension. In particular, chat
+and machine mention discovery use composer pills in Paseo 0.20.2.
 
 ## Everyday use
 

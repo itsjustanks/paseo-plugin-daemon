@@ -1,47 +1,13 @@
-# Recovery integration
+# SSH recovery in Machines
 
-This change adds independent recovery modules only. The parent owns entry wiring, placement, README and version.
-There is no startup SSH activity, lifecycle hook, new sidebar item or second Hosts page.
-
-## Server entry
-
-Import and register alongside the existing server contribution:
-
-```ts
-import { contributeRecovery } from "./server/recovery";
-
-// Inside the existing contribute(server):
-const closeRecovery = contributeRecovery(server);
-
-// Inside that contribution's existing async cleanup:
-await closeRecovery();
-```
-
-Invoke cleanup promptly so queued recovery work is cancelled before other slow teardown. It is idempotent and waits
-at most 1.5 seconds; the SSH runner sends SIGTERM to its exact child and SIGKILL after 500 ms if needed. RPC
-registrations belong to the plugin lifecycle and are removed by Paseo, as for existing Hosts handlers.
-
-## Existing Hosts UI
-
-```tsx
-import { RecoverySection } from "./client/recovery";
-
-// Within the existing Hosts page or its existing settings surface:
-<RecoverySection {...props} />
-```
-
-`props` must be the selected runner's real `PluginSurfaceProps`, with `host.id`, `host.label`, `theme` and `layout`.
-Do not substitute a recovery target as `host`. The section resets on host changes, reads the saved local inventory on
+The recovery section resets on host changes, reads the saved local inventory on
 mount and makes no target connection until **Test SSH + status** or a confirmed action. It uses native components and
 the existing Hosts theme, Sheet and default-focused CancelButton. There is no React Query cache for credentials,
 confirmation tokens or recovery results. Only non-secret profile details and file references are accepted.
 
-Keep this section reachable on the online helper's normal Hosts page/settings. When a selected target is offline,
-Paseo cannot obtain its bundle or run its RPCs. The person must use the existing host picker to select a reachable
-helper installation. Do not add silent fallback routing. If all helpers are down, point to provider-console recovery.
-
-Publish `docs/headless-setup.md` with the parent integration; the section links to its public main-branch location.
-That link will not resolve before the documentation is published. No entry or version changes were made here.
+Open Machines on a reachable helper. An offline target cannot serve its own plugin UI.
+Use the host picker to select a helper or use your provider's console if every helper is offline.
+See [headless setup and recovery](headless-setup.md).
 
 ## Contracts and persistence
 
@@ -113,11 +79,3 @@ The preset emits only these operations (arguments shown without quoting for read
 When the profile explicitly enables sudo, commands are prefixed `sudo -n --`, except for explicit `user=root`.
 Grant only deliberate permissions for the chosen target and commands. Recovery does not manage sudoers, keys,
 host fingerprints, container creation, Compose, provider APIs, service-unit installation or Docker socket mounts.
-
-## Validation boundary
-
-Tests use temporary owner-only stores and injected fake SSH children/runners. They must never contact production SSH,
-restart a live worker or reboot a host. Browser fixtures, when used, must implement these RPCs locally. The ordinary
-entry compatibility script cannot include these exports until parent entry wiring; scoped tests bundle the exports
-without wiring and check server/client boundaries. Parent review should check wide/narrow and light/dark placement,
-keyboard Cancel focus and the host-picker explanation after integrating the section.

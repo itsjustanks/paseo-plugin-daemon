@@ -25,44 +25,15 @@ ask the owner to use `/vault-request` with `{name,kind,purpose}` only; the owner
 enters the value in the existing masked form. MCP itself offers no value-entry,
 save/delete, bulk export, generic RPC, endpoint or arbitrary file/path tools.
 
-## Parent registration and packaging
+## Registration and packaging
 
-1. Add a **second** manifest build step after the existing dependency step:
-   `node scripts/build-secrets-mcp.mjs --output dist/secrets-mcp.cjs`.
-   This bundles the official SDK and dependencies as Node 20-compatible CJS
-   into the staged plugin package; no runtime install, loader or TypeScript
-   execution is required. No live/global runtime path is changed by this step.
-2. Parent calls `registerSecretConsent(server)` (owned separately), then
-   `registerSecretsMcp(server, { enabled, socketPath, entryPath })` from
-   `server/secrets-mcp/register.ts`. Include returned cleanup in plugin cleanup.
-   `enabled:()=>Promise<boolean>` reads the host-scoped setting, default false;
-   `socketPath:()=>Promise<string>` resolves the ready broker on that host;
-   `entryPath` is a trusted absolute packaged `.cjs` path, or async accessor.
-   Public SDK 0.11.1 has no plugin-root property. Parent can resolve installed
-   `.path` with public `paseo plugin ls daemon-link --json`, then join
-   `dist/secrets-mcp.cjs`, caching the trusted result for plugin lifetime.
-3. The public `server.before('agent.create', ...)` hook adds only
-   `superpowers-secrets` for eligible new interactive chats after explicit host
-   opt-in. Internal agents, unsupported providers, name collisions, missing
-   artifacts, failures/timeouts, cancellation and disabled state are left alone.
-   Claude, Codex and OpenCode/custom providers extending them follow the existing
-   supported provider resolver. Tool policies/preapprovals are never modified.
-4. Launch uses daemon `process.execPath`, the packaged asset as its only argument,
-   `ELECTRON_RUN_AS_NODE=1`, empty `NODE_OPTIONS`/`NODE_PATH`, and broker path in
-   `SUPERPOWERS_SECRETS_SOCKET`. Session capability is generated inside the child,
-   not in argv, MCP configuration or provider environment. Host A's registration
-   must receive host A's socket/artifact; never reuse host B's resolver/cache.
-5. Opt-out stops injection into future chats. Existing chat MCP processes and
-   pending approvals remain governed by the broker and host UI; disable/deny or
-   close those explicitly. Do not claim opt-out retroactively kills processes.
+The [plugin manifest](../../paseo-plugin.json) installs dependencies and builds `dist/secrets-mcp.cjs`.
+The [integration](../../server/secrets-integration.ts) registers the host setting, consent broker and
+hook. It checks the installed entry path and the host-local socket before reporting readiness.
 
-One newline-delimited JSON exchange per local connection implements the parent
-wire agreement (`search`, `request`, `collect`). Responses are capped at 128 KiB;
-query at 120 characters, search at 50 entries, name at 256 characters, purpose at
-240, delivered string at 64 KiB, timeout at five seconds. Unknown fields are
-stripped from successful responses; raw broker exceptions/errors are suppressed.
-An uncertain request/collection is never retried automatically. Parent must
-align broker field limits with these caps before release.
+Access defaults to off. Enabling it makes the MCP available to eligible new chats. Disabling it revokes
+pending approvals. Each process creates its own capability. The local exchange accepts search, request
+and collect, with a five-second timeout. An uncertain collection requires a fresh request.
 
 ## Synthetic verification
 
@@ -76,6 +47,5 @@ credential is read or issued. A dependency graph check excludes Vault/sqlite.
 Tests also cover opt-in/off, internal/unsupported/custom providers, preserving
 existing MCP/tool policies, collisions, missing assets and cleanup.
 
-These tests prove the MCP boundary and adapter, not the separately owned
-broker's encryption, migration, audit, owner authentication or UI consent.
-Parent must run the combined broker/UI tests before enabling any live host.
+The [consent broker](../vault/secret-consent.md) has separate tests for approval, expiry,
+credential rotation and concurrent collection.

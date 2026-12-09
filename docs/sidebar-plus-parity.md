@@ -84,7 +84,6 @@ defaulted `display` object.
 - Running-agent count opens agent picker. Missing running-only picker; existing chat/provider disclosure remains.
 - Jump to current / latest. Missing dedicated scroll-to controls; search and navigation are not equivalent.
 - Sticky headings. Implemented existing FlatList sticky headers plus Keep section headings visible switch.
-  Native/web layout still requires visual verification after parent integration.
 - Workspace menu copy path/branch, labels. Missing in Chats; rename, pin/unpin and archive already exist. Avatar
   actions are additional Superpowers behavior.
 - Project menu create workspace, move/style/copy/archive. Missing equivalent menu in Chats; Open workspace navigates
@@ -115,17 +114,12 @@ defaulted `display` object.
 - Display example. Fictional values rendered from saved display settings; example model is explicitly labeled
   fictional. No daemon/session is created.
 
-## Verified installed display usage
-
-
 ## Actual dependencies before any retirement
 
 1. **User data:** source confirms Sidebar+ owns host groups/membership/projectOrder, appearance, display,
   workspace-order and pinned-order; device display filters and collapse, plus legacy device order documents. The
-  parent verified the display usage above; remaining groups/order/appearance/filter/collapse usage has not been
-  verified by this worker. Parent must preserve/export those documents through supported plugin settings access
-  before considering retirement. Absence of an implementation is not permission to discard a document. No
-  disable/removal is authorized here.
+  display editor reads Superpowers preferences. Preserve any groups and ordering you use in Sidebar+
+  before disabling that plugin.
 2. **Public snapshot fields:** branch/project/title/labels/activity/background and agent parentage must be supplied
   by the host's public collection APIs. Superpowers currently uses a compatibility wrapper for newer collection
   hooks; installation on an older SDK alone does not guarantee host availability.
@@ -133,9 +127,7 @@ defaulted `display` object.
   `getPaseoClient(host).workspaces.list({subscribe:{},filter:{includeBackground:true}})` and releases subscriptions;
   PR/checks/diff/services depend on those descriptors. They are not available merely by adding row toggles. An
   equivalent implementation requires supported host SDK versions and cleanup/error handling.
-4. **Session fields:** connect Sessions worker's public provider/model labels to optional `ChatItem.provider` /
-  `ChatItem.model`. Do not infer a model from provider, workspace, or a settings default. This worker's tests
-  demonstrate visibility with supplied strings and omission with absent data, not live model discovery.
+4. **Session fields:** provider and model are shown when the public chat snapshot supplies them.
 5. **Native project icon limitation:** installed Sidebar+ `server/project-icon.ts` reads Paseo's internal
   uploaded-icon path and hashes detected repository assets against icon revisions. That implementation is not
   copied: public SDK 0.11.1 does not provide an equivalent icon-byte field in Superpowers. Custom avatar visibility
@@ -143,12 +135,3 @@ defaulted `display` object.
 6. **Orders/identity:** Sidebar+ workspace refs and Superpowers typed row keys differ. Any later opt-in migration
   needs host-qualified mapping, offline-host preservation and independent recovery. Reset here performs no migration
   or pruning.
-## Validation and limits
-
-Guarded `host-test -- …vitest run` passed 22 tests across display settings, actual sidebar rendering, chat list, pin
-order, context menu and model suites. Includes legacy document defaults, revision-checked saves,
-serialization/remount, display-only reset preserving group/pins/avatars/extra folder values, rejection errors,
-actual folder/sticky/row visibility, absent session labels, child single-line truncation and 44-point action taps.
-Guarded repository main `tsc --noEmit` passed with the new tests. No browser/native visual review, production-host
-settings persistence, installed plugin build or live session discovery was performed in this worker; parent owns
-integrated verification. Persist/remount test uses SDK mocks and JSON serialization, not a real daemon reload.

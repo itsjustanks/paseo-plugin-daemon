@@ -184,9 +184,13 @@ async function checkClient(bundle, version, supportsShortcuts) {
     assert.equal(registrations.get("addWorkspacePanel:daemon-link").id, "daemon-link");
     assert(!registrations.has("addWorkspacePanel:hosts-browser"));
     assert.equal(registrations.get("addSettingsScreen")[0].id, "hosts");
+    assert(registrations.has("addSettingsScreen:superpowers-setup-guide"), "The setup guide can be reopened in Settings");
     assert.equal(registrations.has("slash:hosts"), supportsShortcuts);
     const Surface = ["0.11.1", "0.11.2"].includes(version) ? registrations.get("addScreen")[0].Component : registrations.get("addSurface")[1];
-    assert.equal(Surface({}).props.shortcuts, supportsShortcuts);
+    // The registered screen now wraps the actual Tools destination in its first-use guide.
+    const toolsScreen = Surface({}).props.children;
+    assert.equal(typeof toolsScreen.type, "function");
+    assert.equal(toolsScreen.type(toolsScreen.props).props.shortcuts, supportsShortcuts);
     if (supportsShortcuts) {
       let opened;
       const command = registrations.get("slash:hosts");

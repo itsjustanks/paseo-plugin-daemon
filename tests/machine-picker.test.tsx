@@ -1,23 +1,24 @@
 import React from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { machineKey } from "../shared/thread-machine";
-const state = vi.hoisted(() => ({ context: "agent", metadata: {} as Record<string, unknown>, rows: [] as { id: string; name: string; directory: string }[], fail: false }));
+const state = vi.hoisted(() => ({ context: "agent", metadata: {} as Record<string, unknown>, rows: [] as { id: string; name: string; directory: string }[], fail: false, prompt: "", mine: undefined as any, focused: undefined as any, peerLookup: undefined as undefined | (() => Promise<unknown>) }));
 vi.mock("react-native",()=>({Platform:{OS:"web"},View:"View",Text:"Text",TextInput:"TextInput",Pressable:"Pressable",ScrollView:"ScrollView"}));
 vi.mock("@getpaseo/plugin/client/react-native",()=>({Icon:"Icon"}));
 vi.mock("../client/feedback",()=>({Sheet:({children}:any)=><>{children}</>}));
 vi.mock("@getpaseo/plugin/client", () => ({
   useHosts: () => [{ serverId: "paired", label: "Paired Mac", status: "online" }],
-  useComposer: () => ({ context: state.context, agent: { metadata: state.metadata }, setMetadata: async (patch: object) => Object.assign(state.metadata, patch) }),
+  useComposer: () => state.mine ?? ({ context: state.context, prompt: state.prompt, agent: { metadata: state.metadata }, setMetadata: async (patch: object) => Object.assign(state.metadata, patch) }),
+  useComposers: (selector: { agentId?: string }) => [selector.agentId ? state.mine : state.focused],
   useRpc: (rpc: { name: string }) => async () => {
-    if (rpc.name.endsWith("list-peers")) return { peers: [{ serverId: "mini", name: "Mac mini" }] };
+    if (rpc.name.endsWith("list-peers")) return state.peerLookup ? state.peerLookup() : { peers: [{ serverId: "mini", name: "Mac mini" }] };
     if (rpc.name.endsWith("modal.choices")) return { sizes: [{ name: "Light" }], images: ["Base"] };
     if (state.fail) throw Error("Offline");
     return state.rows;
   },
 }));
-vi.mock("@getpaseo/plugin/client/ui", () => ({ Combobox: "Picker", Action:"Action" }));
-import { registerMachinePicker, MachineChoiceSheet, remoteMachineOption, fallbackMachineOption } from "../client/machine-picker";
+vi.mock("@getpaseo/plugin/client/ui", () => ({ Combobox: "Picker", Action:"Action", ComposerPill:"ComposerPill" }));
+import { registerMachinePicker, MachineChoiceSheet, machineMentionQuery, remoteMachineOption, fallbackMachineOption } from "../client/machine-picker";
 
 it("uses native composer pickers, remembers the remote checkout, and keeps the remote selection offline", async () => {
   const addComposerItem = vi.fn(() => () => {});
@@ -141,4 +142,102 @@ it("keeps readable names and canonical persistence behind legacy dropdown pictog
   const remote=fallbackMachineOption(remoteMachineOption("id","Remote laptop","offline"));
   expect(remote).toMatchObject({id:"id",canonicalLabel:"Remote laptop",label:"⊘  Remote laptop"});
   expect(fallbackMachineOption({id:"modal",label:"Modal worker",icon:"Cloud"}).label).toBe("☁  Modal worker");
+});
+
+afterEach(() => {
+  state.mine = undefined;
+  state.focused = undefined;
+  state.peerLookup = undefined;
+  state.prompt = "";
+});
+
+it.each([
+  ["@", ""],
+  ["Use @Mac", "Mac"],
+  ["Use @machine:Mac mini", "Mac mini"],
+  ["@machine:", ""],
+  ["a@example.test", undefined],
+  ["src/@Mac", undefined],
+  ["@file.ts", undefined],
+  ['"Makefile"', undefined],
+  ["@Mac\n", undefined],
+  ["@thread:Mac", undefined],
+])("handles the trailing machine query in %j", (prompt, expected) => {
+  expect(machineMentionQuery(prompt)).toBe(expected);
+});
+
+function composer(prompt: string) {
+  return { context: "agent", prompt, agent: { metadata: {} }, setMetadata: vi.fn(async (_patch: object) => {}) };
+}
+
+function registerMention(prompt: string) {
+  const mine = composer(prompt);
+  state.focused = state.mine = mine;
+  const openPopover = vi.fn();
+  const openSetup = vi.fn();
+  const addComposerItem = vi.fn(() => vi.fn());
+  const addComposerPillItem = vi.fn(() => vi.fn());
+  const clean = registerMachinePicker({
+    addComposerItem, addComposerPillItem, composers: () => [state.focused],
+  } as never, openSetup);
+  const Control = (addComposerItem.mock.calls as unknown as [{ Component: React.ComponentType<any> }][])[0][0].Component;
+  const Pill = (addComposerPillItem.mock.calls as unknown as [{ Component: React.ComponentType<any> }][])[0][0].Component;
+  return { mine, openPopover, openSetup, Control, Pill, clean };
+}
+const theme = { colors: {} } as any;
+const remote = (view: ReactTestRenderer) => view.root.findAllByType("Pressable" as never)
+  .find(node => node.props.accessibilityLabel.startsWith("Mac mini,"))!;
+
+it("uses the existing route with a prefilled Machines search, only after explicit selection", async () => {
+  const { mine, Pill, openPopover, openSetup, clean } = registerMention("Use @Mac");
+  let view!: ReactTestRenderer;
+  await act(async () => { view = create(<Pill agentId="chat" theme={theme} openPopover={openPopover} />); });
+  expect(mine.setMetadata).not.toHaveBeenCalled();
+  expect(openPopover).not.toHaveBeenCalled();
+  await act(async () => view.root.findByType("ComposerPill" as never).props.onPress());
+  const [Picker] = openPopover.mock.calls[0];
+  const close = vi.fn();
+  await act(async () => view.update(<Picker theme={theme} close={close} />));
+  expect(view.root.findByProps({ accessibilityLabel: "Search machines" }).props.value).toBe("Mac");
+  expect(mine.setMetadata).not.toHaveBeenCalled();
+  await act(async () => remote(view).props.onPress());
+  expect(mine.setMetadata).toHaveBeenCalledExactlyOnceWith({
+    [machineKey]: { serverId: "mini", name: "Mac mini", workspace: null },
+  });
+  expect(mine.prompt).toBe("Use @Mac");
+  expect(close).toHaveBeenCalledOnce();
+  expect(openSetup).not.toHaveBeenCalled();
+  await act(async () => { view.unmount(); clean?.(); });
+});
+
+it("rejects a result that arrives after switching composers", async () => {
+  const { mine, Pill, openPopover, clean } = registerMention("@machine:Mac mini");
+  let done!: (response: unknown) => void;
+  state.peerLookup = () => new Promise(resolve => { done = resolve; });
+  let view!: ReactTestRenderer;
+  await act(async () => { view = create(<Pill agentId="chat" theme={theme} openPopover={openPopover} />); });
+  await act(async () => view.root.findByType("ComposerPill" as never).props.onPress());
+  const [Picker] = openPopover.mock.calls[0];
+  await act(async () => view.update(<Picker theme={theme} close={vi.fn()} />));
+  const other = composer("@machine:Mac mini");
+  state.focused = other;
+  await act(async () => done({ peers: [{ serverId: "mini", name: "Mac mini" }] }));
+  await act(async () => remote(view).props.onPress());
+  expect(mine.setMetadata).not.toHaveBeenCalled();
+  expect(other.setMetadata).not.toHaveBeenCalled();
+  expect(mine.prompt).toBe("@machine:Mac mini");
+  await act(async () => { view.unmount(); clean?.(); });
+});
+
+it("prefills the existing Machine control and rejects a changed draft", async () => {
+  const { mine, Control, clean } = registerMention("@machine:Mac mini");
+  let view!: ReactTestRenderer;
+  await act(async () => { view = create(<Control theme={theme} />); });
+  await act(async () => view.root.findByType("Action" as never).props.onPress());
+  expect(view.root.findByProps({ accessibilityLabel: "Search machines" }).props.value).toBe("Mac mini");
+  mine.prompt = "New words";
+  await act(async () => remote(view).props.onPress());
+  expect(mine.setMetadata).not.toHaveBeenCalled();
+  expect(mine.prompt).toBe("New words");
+  await act(async () => { view.unmount(); clean?.(); });
 });
