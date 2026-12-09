@@ -204,10 +204,15 @@ export const guestScript = String.raw`
             timeline.scrollTop = timeline.scrollHeight;
             more.hidden = true;
         });
+    let liveState = "loading";
+    function showConnection() {
+        status.hidden = liveState === "live";
+        setText(status, liveState === "unavailable" ? "Connection interrupted. Retrying…" : liveState === "loading" ? "Loading shared conversation…" : "Connected");
+    }
     function update(data) {
         renderHostUpdates(data);
-        status.hidden = data.state === "live";
-        setText(status, data.state === "unavailable" ? "Connection interrupted. Retrying…" : data.state === "loading" ? "Loading shared conversation…" : "Connected");
+        liveState = data.state;
+        showConnection();
         setText(presence, data.viewers === 1 ? "1 guest sharing presence" : data.viewers + " guests sharing presence");
         if (!box)
             return;
@@ -231,12 +236,13 @@ export const guestScript = String.raw`
         renderPointers();
     }
     const transport = createGuestUpdates();
+    let suspended = false;
     let polling = false;
     let refreshAfterPoll = false;
 
     async function tick(immediate = false) {
         clearTimeout(timer);
-        if (stopped || document.hidden) return;
+        if (stopped || suspended || document.hidden) return;
         if (polling) {
             if (immediate) {
                 refreshAfterPoll = true;
@@ -248,7 +254,7 @@ export const guestScript = String.raw`
         let delay = 750;
         try {
             const result = await transport.read(immediate);
-            if (stopped || document.hidden || result.kind === "interrupted") return;
+            if (stopped || suspended || document.hidden || result.kind === "interrupted") return;
             if (result.kind === "ended") {
                 stopped = true;
                 update({ state: "unavailable", chats: [], replies: [], recent: [], pointers: [], viewers: 0 });
@@ -263,13 +269,13 @@ export const guestScript = String.raw`
                 status.hidden = false;
                 setText(status, "Cannot reach the host. Retrying…");
             } else {
-                status.hidden = status.textContent !== "Connection interrupted. Retrying…" && status.textContent !== "Loading shared conversation…";
+                showConnection();
             }
         } finally {
             polling = false;
             const refresh = refreshAfterPoll;
             refreshAfterPoll = false;
-            if (!stopped && !document.hidden) timer = setTimeout(() => tick(refresh), refresh ? 0 : delay);
+            if (!stopped && !suspended && !document.hidden) timer = setTimeout(() => tick(refresh), refresh ? 0 : delay);
         }
     }
     const promptForm = document.querySelector("form[action=\"/prompt\"]");
@@ -414,11 +420,15 @@ export const guestScript = String.raw`
             tick(true);
     });
     window.addEventListener("pagehide", () => {
+        suspended = true;
         clearTimeout(timer);
         transport.interrupt();
         clearPointer();
     });
-    window.addEventListener("pageshow", event => { if (event.persisted) tick(true); });
+    window.addEventListener("pageshow", event => {
+        suspended = false;
+        if (event.persisted) tick(true);
+    });
     tick();
 })();
 `;
