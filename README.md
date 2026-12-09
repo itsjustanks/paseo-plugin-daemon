@@ -5,15 +5,15 @@ managing machines, projects, chats, connectors and credentials. Paseo provides t
 workspace and plugin interfaces. Superpowers adds PIN-protected guest sharing and an MCP
 inspection panel alongside the chat composer.
 
-[Public homepage](https://itsjustanks.github.io/paseo-tools/)
+[Superpowers homepage](https://itsjustanks.github.io/paseo-superpowers/)
 
 ## Install
 
 Requires **Paseo 0.11.1 or newer**. In **Settings → Plugins**, add the full
-[Superpowers GitHub URL](https://github.com/itsjustanks/paseo-tools), or use the CLI:
+[Superpowers GitHub URL](https://github.com/itsjustanks/paseo-superpowers), or use the CLI:
 
 ```sh
-paseo plugin add git:itsjustanks/paseo-tools
+paseo plugin add git:itsjustanks/paseo-superpowers
 paseo plugin ls
 ```
 
@@ -22,8 +22,9 @@ Enable the plugin on the host you want to manage. Look for **Superpowers** in Se
 with `paseo plugin update daemon-link`.
 
 This installs from GitHub. The [Daemon registry entry][legacy] still installs a previously
-reviewed revision. Registry updates require separate review of a new pin.
+reviewed revision. Follow the [Superpowers 0.29.0 registry review][review] for the listing update.
 
+[review]: https://github.com/getpaseo/plugins/pull/5043
 [legacy]: https://paseo.sh/plugins/itsjustanks/daemon
 
 ## First run

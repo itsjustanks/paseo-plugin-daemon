@@ -117,7 +117,7 @@ function RecoveryBody({ theme, host, layout }: PluginSurfaceProps) {
       <Button theme={theme} label="Refresh saved list" disabled={busy} onPress={() => void act(refresh)} />
       <Button theme={theme} label={setup ? "Hide setup help" : "Setup help"} onPress={() => setSetup(value => !value)} /></Row>
     {setup ? <View style={{ gap: SPACE.sm }}><Note theme={theme}>Prepare a separate always-on Hosts helper and pair your phone with it. Its daemon user needs SSH access to the target, a verified known_hosts entry and a usable key file or agent. Save profiles on each helper independently. SSH cannot recover a powered-off host.</Note>
-      <Button theme={theme} label="Open headless setup guide" onPress={() => { void Linking.openURL("https://github.com/itsjustanks/paseo-tools/blob/main/docs/headless-setup.md").catch(() => setNotice("The guide could not open. See docs/headless-setup.md in the Hosts repository.")); }} /></View> : null}
+      <Button theme={theme} label="Open headless setup guide" onPress={() => { void Linking.openURL("https://github.com/itsjustanks/paseo-superpowers/blob/main/docs/headless-setup.md").catch(() => setNotice("The guide could not open. See docs/headless-setup.md in the Hosts repository.")); }} /></View> : null}
     {notice ? <Note theme={theme} tone="warning">{notice}</Note> : null}
     {!loaded && !notice ? <Note theme={theme}>Loading saved connections from {host.label}…</Note> : loaded && profiles.length === 0 ? <Note theme={theme}>Save the target's SSH details here before you need recovery. Saving does not contact the target.</Note> : null}
     {profiles.map(profile => <View key={profile.id} style={{ borderTopWidth: 1, borderColor: theme.colors.border, paddingTop: SPACE.row, gap: SPACE.sm }}>

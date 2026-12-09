@@ -28,14 +28,14 @@ plugin to keep running and needs `cloudflared` on the host. The link can expire 
 Host or tunnel restarts end the share.
 The guest page omits workspace files, tool traces, and private reasoning. Text masking is
 best-effort, so review the conversation before sharing.
-[Guest sharing guide](https://github.com/itsjustanks/paseo-tools/blob/main/docs/guest-viewer.md)
+[Guest sharing guide](https://github.com/itsjustanks/paseo-superpowers/blob/main/docs/guest-viewer.md)
 
 On supported clients, the composer’s MCP control opens the current agent’s connector panel.
 Inspect the reported servers and tools there. Connector changes and built-in Paseo tools are
 distinct from the inventory a running agent started with. The Skills surface browses skills on
 the selected host. Superpowers includes guides for authoring skills and plugins, reviewing disk
 and memory use, running Modal workers, and creating chat pages.
-[Bundled skills](https://github.com/itsjustanks/paseo-tools/tree/main/skills)
+[Bundled skills](https://github.com/itsjustanks/paseo-superpowers/tree/main/skills)
 
 ## Hosts, storage and workspaces
 
@@ -48,7 +48,7 @@ The Machine picker can save a destination per chat. On a remote computer, choose
 **Chat checkout** before sending work. Paired-host agent access is opt-in and shares daemon
 authority. Pairing for private app links grants a narrower permission. Project transfers have
 their own grants and preview.
-[Machine setup](https://github.com/itsjustanks/paseo-tools/blob/main/docs/thread-machine.md)
+[Machine setup](https://github.com/itsjustanks/paseo-superpowers/blob/main/docs/thread-machine.md)
 
 ### Your first private connection
 
@@ -60,7 +60,7 @@ to that daemon's host. Close the forward or revoke peer access when done.
 **Open in browser** can create a separate temporary HTTPS link. Choose **Install cloudflared** to download the
 pinned binary from Cloudflare’s GitHub releases onto the host. The link uses Cloudflare’s
 tunnel service. Paseo's native browser and the optional Remote Browser plugin have their own setup.
-[Technical reference](https://github.com/itsjustanks/paseo-tools/blob/main/docs/technical-reference.md)
+[Technical reference](https://github.com/itsjustanks/paseo-superpowers/blob/main/docs/technical-reference.md)
 
 ## Credentials and permissions
 
@@ -68,10 +68,10 @@ The encrypted vault belongs to the selected host. **Secrets** supports reviewed 
 export. If enabled, agents can look up credential names, while access to an individual field
 requires a separate approval. Approving a field can expose its value to the requesting agent
 and its provider.
-[Secrets guide](https://github.com/itsjustanks/paseo-tools/blob/main/docs/vault/access.md)
+[Secrets guide](https://github.com/itsjustanks/paseo-superpowers/blob/main/docs/vault/access.md)
 
 The plugin runs with the daemon user’s privileges. Service sign-ins contact their own
 providers, and features that launch work send the requested task and context to the selected
 agent provider. Review the permissions before enabling sharing, authorizing a remote host,
 or giving an agent access to credentials.
-[Feature sources](https://github.com/itsjustanks/paseo-tools/blob/main/docs/feature-sources.md)
+[Feature sources](https://github.com/itsjustanks/paseo-superpowers/blob/main/docs/feature-sources.md)

@@ -1,6 +1,6 @@
 ---
 name: tools-skill-creator
-description: Create or revise a reusable agent skill in Paseo Tools.
+description: Create or revise a reusable agent skill in Superpowers for Paseo.
 ---
 
 Ask what task the skill should perform, who should use it, and how to recognise success.

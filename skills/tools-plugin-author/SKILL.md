@@ -1,6 +1,6 @@
 ---
 name: tools-plugin-author
-description: Add a native screen, command or usage source to the installed Paseo Tools plugin.
+description: Add a native screen, command or usage source to the installed Superpowers plugin for Paseo.
 ---
 
 Read the root contributor guide and the installed Paseo plugin SDK types first.
