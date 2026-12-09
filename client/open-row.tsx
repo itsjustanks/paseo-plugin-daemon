@@ -57,7 +57,7 @@ export function OpenRow({ ports, tunnels, minutes, available, opener, onSetup, i
                   accessibilityLabel={`Open port ${port} in the browser`} onPress={() => { void opener.openService(port); }}
                 />
               ) : (
-                <Button label={installing ? "Setting up…" : "Set up browser links"} variant="primary" loading={installing} disabled={installing || !onSetup} accessibilityLabel={`Set up browser links for port ${port}`} onPress={() => onSetup?.()} />
+                <Button label={installing ? "Installing…" : "Install cloudflared"} variant="primary" loading={installing} disabled={installing || !onSetup} accessibilityLabel={`Install cloudflared from Cloudflare for browser links on port ${port}`} onPress={() => onSetup?.()} />
               )}
               {concise && theme ? <Disclosure theme={theme} label={`Link options :${port}`} quiet>{options}</Disclosure> : options}
             </View>

@@ -253,8 +253,8 @@ function WorkspaceBody({ theme, hostId, hostLabel, workspaceId, intervalSeconds,
             ) : (
               <>
                 {!available && links.data ? (
-                  <Notice icon="Globe" tone="warning" action={<Button label={opener.installing ? "Setting up…" : "Set up browser links"} variant="primary" loading={opener.installing} disabled={opener.installing} onPress={() => opener.installLinks()} />}>
-                    One-time setup for the Open button: install the link helper on this host. No account, domain or password is needed.
+                  <Notice icon="Globe" tone="warning" action={<Button label={opener.installing ? "Installing…" : "Install cloudflared"} variant="primary" loading={opener.installing} disabled={opener.installing} onPress={() => opener.installLinks()} />}>
+                    Browser links use cloudflared. Install the verified binary from Cloudflare’s GitHub releases on this host to enable them.
                   </Notice>
                 ) : null}
                 <Grid min={300}>

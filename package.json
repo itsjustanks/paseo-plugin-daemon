@@ -1,6 +1,6 @@
 {
   "name": "paseo-tools",
-  "description": "Paseo tools for machines, workspaces, connectors, skills and memories.",
+  "description": "Superpowers for Paseo adds guest chat sharing, scoped MCP inspection, skills, machine controls and a host credential vault.",
   "private": true,
   "type": "module",
   "version": "0.29.0",

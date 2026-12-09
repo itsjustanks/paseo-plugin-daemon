@@ -57,9 +57,9 @@ host serving the project. Pair from the receiving host and create a local link f
 running app. Open the displayed address on the receiving computer. The local port belongs
 to that daemon's host. Close the forward or revoke peer access when done.
 
-**Open in browser** can create a separate temporary HTTPS link. Browser-link setup can download
-the pinned `cloudflared` binary from Cloudflare’s releases. The link uses Cloudflare’s tunnel
-service. Paseo's native browser and the optional Remote Browser plugin have their own setup.
+**Open in browser** can create a separate temporary HTTPS link. Choose **Install cloudflared** to download the
+pinned binary from Cloudflare’s GitHub releases onto the host. The link uses Cloudflare’s
+tunnel service. Paseo's native browser and the optional Remote Browser plugin have their own setup.
 [Technical reference](https://github.com/itsjustanks/paseo-tools/blob/main/docs/technical-reference.md)
 
 ## Credentials and permissions
