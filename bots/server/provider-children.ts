@@ -20,7 +20,7 @@ export function chatTitleWriter(home: string) {
 /** Read-only guest projection. All IDs are owner-selected; never an arbitrary timeline endpoint. */
 export function guestReader(home: string) {
   const connect=localDaemon(home);
-  type Target={kind:"native";id:string}|{kind:"provider";id:string;parentAgentId:string};
+  type Target={kind:"native"|"workspace-chat";id:string}|{kind:"provider";id:string;parentAgentId:string};
   return (root:string,selected:readonly Target[]|null,hostId?:string)=>connect(async client=>{
     type Agent=NonNullable<Awaited<ReturnType<typeof client.fetchAgent>>>["agent"];
     const cache=new Map<string,Agent|undefined>();
@@ -30,7 +30,7 @@ export function guestReader(home: string) {
       if(!value || value.id!==id || value.archivedAt)throw Error("Shared chat unavailable.");
       return value;
     };
-    await agent(root);
+    const rootAgent = await agent(root);
     const descendant=async(id:string)=>{
       const seen=new Set<string>();let current=id;
       while(current!==root && seen.size<12 && !seen.has(current)){
@@ -66,10 +66,19 @@ export function guestReader(home: string) {
     }
     if(selected.length>4)throw Error("Too many selected subchats.");
     const chats=[];
+    const nativeIds = new Set<string>();
     for(const target of [{kind:"native",id:root} as Target,...selected]){
       let title:string,status:string,rows: {item:{type:string;text?:string}}[];
-      if(target.kind==="native"){
-        await descendant(target.id);const value=await agent(target.id);
+      if (target.kind !== "provider") {
+        if (nativeIds.has(target.id)) throw Error("A chat was selected twice.");
+        nativeIds.add(target.id);
+        const value = await agent(target.id);
+        if (target.kind === "workspace-chat") {
+          if (!rootAgent.workspaceId || value.workspaceId !== rootAgent.workspaceId)
+            throw Error("This chat is no longer in the shared workspace.");
+        } else {
+          await descendant(target.id);
+        }
         title=value.title || "Chat";status=value.status;
         const reply=await client.fetchAgentTimeline(target.id,{direction:"tail",limit:60});
         if (reply.agentId !== target.id) throw Error("Timeline does not belong to this share.");

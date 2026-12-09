@@ -4,7 +4,7 @@ vi.mock("../bots/server/schedules",()=>({localDaemon:()=>async(work:Function)=>w
 const source="../bots/server/provider-children";
 const {guestReader}=await import(source);
 function client(){
-  const agents:Record<string,any>={root:{id:"root",title:"Root",labels:{}},child:{id:"child",title:"Child",labels:{"paseo.parent-agent-id":"root"}},foreign:{id:"foreign",title:"Foreign",labels:{}},cross:{id:"cross",labels:{"paseo.parent-agent-id":"root","paseo.parent-server-id":"other"}}};
+  const agents:Record<string,any>={root:{id:"root",workspaceId:"project",title:"Root",labels:{}},child:{id:"child",title:"Child",labels:{"paseo.parent-agent-id":"root"}},sibling:{id:"sibling",workspaceId:"project",title:"Second chat",labels:{}},foreign:{id:"foreign",workspaceId:"other-project",title:"Foreign",labels:{}},cross:{id:"cross",labels:{"paseo.parent-agent-id":"root","paseo.parent-server-id":"other"}}};
   fixture.client={fetchAgent:vi.fn(async(id:string)=>({agent:agents[id]})),fetchAgents:vi.fn(async()=>({entries:Object.values(agents).map(agent=>({agent}))})),
     fetchAgentTimeline:vi.fn(async(agentId:string)=>({agentId,entries:[{item:{type:"user_message",text:"Fixture prompt"}},{item:{type:"reasoning",text:"HIDDEN"}},{item:{type:"tool_call",output:"AUTH DATA"}},{item:{type:"assistant_message",text:"Fixture reply"}}]})),
     listProviderSubagents:vi.fn(async(parent:string)=>({parentAgentId:parent,error:null,subagents:[{id:"p1",parentAgentId:parent,parentSubagentId:null,title:"Explore",description:"Check fixture",status:"completed"},{id:"p2",parentAgentId:parent,parentSubagentId:"p1",title:"Nested",status:"running"}]})),
@@ -37,4 +37,13 @@ it("rejects native snapshot and timeline response identity mismatches",async()=>
   await expect(guestReader("fixture")("root",[],"host")).rejects.toThrow();
   client();fixture.client.fetchAgentTimeline.mockImplementation(async()=>({agentId:"different",entries:[]}));
   await expect(guestReader("fixture")("root",[],"host")).rejects.toThrow();
+});
+
+it("includes explicitly selected sibling chats only in the root workspace", async () => {
+  client();
+  const read = guestReader("fixture");
+  const result = await read("root", [{kind:"workspace-chat",id:"sibling"}], "host");
+  expect(result.chats.map((c: {title:string}) => c.title)).toEqual(["Root", "Second chat"]);
+  await expect(read("root", [{kind:"workspace-chat",id:"foreign"}], "host")).rejects.toThrow(/workspace/);
+  expect(fixture.client.fetchAgentTimeline).not.toHaveBeenCalledWith("foreign",expect.anything());
 });
