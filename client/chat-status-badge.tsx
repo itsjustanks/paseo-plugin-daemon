@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ComponentRef } from "react";
 import { Platform, Text, View } from "react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
+import { NativeWorkingMarker } from "./native-working-marker";
 import type { ChatStatus } from "./chat-sidebar-model";
 
 const badgeStyles = {
@@ -63,7 +64,9 @@ export function ChatStatusBadge({ status, colors }: { status: ChatStatus; colors
         borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface0,
       }}
     >
-      <View ref={marker} style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors[color] }} />
+      {status === "Working" && (Platform.OS === "ios" || Platform.OS === "android")
+        ? <NativeWorkingMarker color={colors[color]} />
+        : <View ref={marker} style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors[color] }} />}
       <Text numberOfLines={1} style={{ fontSize: 10, lineHeight: 14, fontWeight: "600", color: colors.foreground }}>
         {status}
       </Text>
