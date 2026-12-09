@@ -28,7 +28,7 @@ uses economical families. Repeating setup can upgrade a managed model within its
 notes and
 manual model changes are preserved. Deleting a profile keeps it deleted until you request setup again.
 
-Choose **Enable specialist profiles** to use medium effort for research and high effort for the other roles.
+Choose **Enable specialist profiles** to use high effort for research and the other specialist roles.
 Sol handles everyday implementation. Astra handles consequential review, research synthesis and difficult builds.
 Fable handles orchestration and design. A Fable coordinator can delegate to the other profiles directly.
 The catalog must advertise the model and reasoning level. Setup selects the newest version within each supported

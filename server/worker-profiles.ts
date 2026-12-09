@@ -28,7 +28,7 @@ const roles: Role[] = [
 ];
 
 const specialistRoles: Role[] = [
-  { ...roles[0]!, effort: "medium" },
+  { ...roles[0]!, effort: "high" },
   { ...roles[1]!, effort: "high" },
   { id: "review", name: "Review", families: ["astra", "sonnet", "sol"], effort: "high",
     notes: "Independently review a consequential change or failing check. Also use for complex implementation or research synthesis when a cheaper worker cannot settle it. Return evidence and tradeoffs." },
@@ -37,7 +37,11 @@ const specialistRoles: Role[] = [
 ];
 
 const specialistMarker = "[Superpowers specialist routing]";
-const specialistGuidance = specialistMarker + "\nUse one coordinator. Choose Orchestration & design for complex planning or design; when already in Fable, do that work here. Use Research at medium effort for discovery and Implementation at high effort for everyday code. Use Review at high effort for independent review, difficult implementations or research synthesis. Pick one suitable worker, copy its settings explicitly and keep its context scoped. Routine work does not need a second coordinator.";
+const legacySpecialistGuidance = specialistMarker + "\nUse one coordinator. Choose Orchestration & design for complex planning or design; when already in Fable, do that work here. Use Research at medium effort for discovery and Implementation at high effort for everyday code. Use Review at high effort for independent review, difficult implementations or research synthesis. Pick one suitable worker, copy its settings explicitly and keep its context scoped. Routine work does not need a second coordinator.";
+const specialistGuidance = legacySpecialistGuidance.replace(
+  "Use Research at medium effort for discovery and Implementation at high effort for everyday code.",
+  "Use Research for discovery and Implementation for everyday code, at the effort saved in each profile.",
+);
 
 const marker = "[Superpowers worker profiles]";
 export const routingPolicy = marker + "\nKeep the selected chat and model in charge. Do small tasks directly. For an independent assignment, use the available Paseo orchestration tools and the paseo skill: read list_profiles and its notes, then explicitly pass the chosen provider, model, thinking level and options to create_agent. Use Research for lookup, Implementation for code and UI, and Review for a focused second read. Start one worker unless parallel tasks clearly save work. Give it a short brief, relevant files and project skills, and request a concise result. Use paseo-handoff for a real transfer and paseo-advisor for a second opinion. Never inherit Fable or escalate to Fable, Opus, Astra, fast tiers or large context for routine work. Respect an explicit user choice. If no suitable profile, tool or quota is available, do the work locally or explain the fallback before starting an expensive turn.";
@@ -143,11 +147,13 @@ export async function syncProfiles(paseo: Paseo, enableSpecialists = false) {
   const additions = [];
   if (!text.includes(marker)) additions.push(routingPolicy);
   if (specialist && !text.includes(specialistMarker)) additions.push(specialistGuidance);
-  const prompt = [text, ...additions].filter(Boolean).join("\n\n");
-  if (plan.added || plan.upgraded || additions.length) {
+  // Replace only the stock 0.31.0 guidance; preserve host-authored routing text.
+  const updated = text.replace(legacySpecialistGuidance, specialistGuidance);
+  const prompt = [updated, ...additions].filter(Boolean).join("\n\n");
+  if (plan.added || plan.upgraded || prompt !== text) {
     await paseo.config.patch({
       ...(plan.added || plan.upgraded ? { agentProfiles: plan.profiles } : {}),
-      ...(additions.length ? { appendSystemPrompt: prompt } : {}),
+      ...(prompt !== text ? { appendSystemPrompt: prompt } : {}),
     });
     const saved = (await paseo.config.get()).config;
     if (saved.appendSystemPrompt !== prompt || plan.profiles.some(p =>

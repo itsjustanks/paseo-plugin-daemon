@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.31.1
+
+Requires Paseo 0.11.1 or newer.
+
+- Use high effort for managed specialist Research profiles when the host model supports it.
+
 ## 0.31.0
 
 Requires Paseo 0.11.1 or newer.
