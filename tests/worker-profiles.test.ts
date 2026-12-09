@@ -59,12 +59,42 @@ describe("specialist routing", () => {
     expect(next).toMatchObject({added:1, upgraded:3, available:4});
     expect(next.profiles.slice(0,3).map(p=>p.id)).toEqual(old.map(p=>p.id));
     expect(next.profiles.map(p=>[p.provider,p.model,p.thinkingOptionId])).toEqual([
-      ["claude","claude-haiku-5-5","medium"],["codex","gpt-6.2-sol","high"],
+      ["claude","claude-haiku-5-5","high"],["codex","gpt-6.2-sol","high"],
       ["codex","gpt-6.2-astra","high"],["claude","claude-fable-5-2","high"],
     ]);
     expect(next.profiles[2]?.options).toEqual({service_tier:"default"});
     expect(next.profiles[2]?.featureValues).toEqual({service_tier:"default"});
     expect(planWorkerProfiles(next.profiles,host,true)).toEqual({...next,added:0,upgraded:0});
+  });
+
+  it("refreshes a 0.31 specialist host once and keeps surrounding instructions intact", async () => {
+    const profiles = planWorkerProfiles([], host, true).profiles;
+    const research = profiles[0]!;
+    research.thinkingOptionId = research.superpowersSeedEffort = "medium";
+    const legacy = "[Superpowers specialist routing]\nUse one coordinator. Choose Orchestration & design for complex planning or design; when already in Fable, do that work here. Use Research at medium effort for discovery and Implementation at high effort for everyday code. Use Review at high effort for independent review, difficult implementations or research synthesis. Pick one suitable worker, copy its settings explicitly and keep its context scoped. Routine work does not need a second coordinator.";
+    const original = routingPolicy + "\n\n" + legacy + "\n\nMy guidelines";
+    let config = {appendSystemPrompt: original, agentProfiles: profiles};
+    const patch = vi.fn(async fields => { config = {...config,...fields}; });
+    let run: Function = () => {};
+    registerWorkerProfiles({handle: (_:unknown,h:Function) => {run=h;}} as never);
+    const ctx = {paseo: {config: {get: async () => ({config}), patch}, providers: {waitForReady: async () => ({
+      entries: Object.entries(host).map(([provider,models]) => ({provider,models,enabled:true,status:"ready"})),
+    })}}};
+    expect(await run({}, ctx)).toEqual({added:0,upgraded:1,available:4});
+    expect(config.agentProfiles[0]).toMatchObject({id:research.id,model:research.model,thinkingOptionId:"high"});
+    expect(config.agentProfiles.slice(1)).toEqual(profiles.slice(1));
+    expect(config.appendSystemPrompt).toBe(original.replace(
+      "Use Research at medium effort for discovery and Implementation at high effort for everyday code.",
+      "Use Research for discovery and Implementation for everyday code, at the effort saved in each profile.",
+    ));
+    await run({}, ctx);
+    expect(patch).toHaveBeenCalledTimes(1);
+  });
+
+  it("preserves an owner-set research effort", () => {
+    const profiles = planWorkerProfiles([],host,true).profiles;
+    profiles[0] = {...profiles[0]!,superpowersSeedEffort:"medium",thinkingOptionId:"low"};
+    expect(planWorkerProfiles(profiles,host,true)).toMatchObject({added:0,upgraded:0,profiles});
   });
 
   it("respects custom settings during migration and avoids an equivalent manual Astra preset", () => {
