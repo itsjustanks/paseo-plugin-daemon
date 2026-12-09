@@ -16,6 +16,16 @@ type ExportReview = RpcOutput<typeof previewVaultExport>;
 type Phase = "paste" | "import-review" | "import-result" | "format" | "export-review" | "export-ready" | "export-result";
 type Start = "paste" | "format";
 
+const stepTitle: Record<Phase, string> = {
+  paste: "Paste credentials",
+  "import-review": "Review import",
+  "import-result": "Import complete",
+  format: "Choose export format",
+  "export-review": "Review export",
+  "export-ready": "Export ready",
+  "export-result": "Export complete",
+};
+
 const formats: { value: TransferFormat; label: string }[] = [
   { value: "json", label: "JSON" }, { value: "env", label: ".env" },
 ];
@@ -45,12 +55,27 @@ export function VaultTransfer({ theme, compact, hostId, hostLabel }: Props) {
 function HostTransfer({ hostId, hostLabel }: { hostId: string; hostLabel: string }) {
   const t = useTokens();
   const [start, setStart] = useState<Start | null>(null);
+  const importButton = useRef<View>(null), exportButton = useRef<View>(null);
+  const restoreTo = useRef<Start | null>(null);
+  useLayoutEffect(() => {
+    if (start || !restoreTo.current) return;
+    const timer = globalThis.setTimeout(() => {
+      const button = restoreTo.current === "paste" ? importButton : exportButton;
+      restoreTo.current = null;
+      button.current?.focus?.();
+    }, 0);
+    return () => globalThis.clearTimeout(timer);
+  }, [start]);
+
   return <View style={{ gap: t.space.sm }}>
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: t.space.sm }}>
-      <Button label="Import credentials" onPress={() => setStart("paste")} />
-      <Button label="Export credentials" onPress={() => setStart("format")} />
+      <Button buttonRef={importButton} label="Import credentials" onPress={() => setStart("paste")} />
+      <Button buttonRef={exportButton} label="Export credentials" onPress={() => setStart("format")} />
     </View>
-    {start && <TransferSheet key={start} start={start} hostId={hostId} hostLabel={hostLabel} close={() => setStart(null)} />}
+    {start && <TransferSheet key={start} start={start} hostId={hostId} hostLabel={hostLabel} close={() => {
+      restoreTo.current = start;
+      setStart(null);
+    }} />}
   </View>;
 }
 
@@ -70,6 +95,11 @@ function TransferSheet({ start, hostId, hostLabel, close }: { start: Start; host
   // Keep the pasted text and export out of React Query and review state.
   const draft = useRef(""), exported = useRef("");
   const operation = useRef<object | null>(null);
+  const stepHeading = useRef<View>(null);
+  useLayoutEffect(() => {
+    const timer = globalThis.setTimeout(() => stepHeading.current?.focus?.(), 0);
+    return () => globalThis.clearTimeout(timer);
+  }, [phase]);
   useLayoutEffect(() => () => {
     operation.current = null;
     draft.current = "";
@@ -173,6 +203,9 @@ function TransferSheet({ start, hostId, hostLabel, close }: { start: Start; host
   return <Sheet title={start === "paste" ? "Import credentials" : "Export credentials"} open onClose={dismiss}
       colors={{ surface: t.color.surface1, border: t.color.border, foreground: t.color.fg }}
       contentContainerStyle={{ padding: t.space.card, gap: t.space.row }} scrollable>
+    <View key={phase} ref={stepHeading} accessibilityRole="header" accessibilityLabel={stepTitle[phase]} tabIndex={-1}>
+      <Text style={t.text.heading}>{stepTitle[phase]}</Text>
+    </View>
     <Text style={t.text.caption}>{hostLabel}</Text>
     {phase === "paste" && <>
       <Text style={t.text.body}>Paste .env assignments or a JSON export from BB or Paseo.</Text>

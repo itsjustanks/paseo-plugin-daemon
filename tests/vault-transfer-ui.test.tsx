@@ -30,7 +30,7 @@ vi.mock("../client/connectors/ui", () => ({
   TokensProvider: ({ children }: { children: React.ReactNode }) => children,
   useUi: () => ({}),
   useTokens: () => ({ text: {}, color: {}, space: {}, radius: {} }),
-  Button: (props: object) => React.createElement("Button", props),
+  Button: ({ buttonRef, ...props }: { buttonRef?: React.Ref<unknown> }) => React.createElement("Button", { ...props, ref: buttonRef }),
   Field: (props: object) => React.createElement("Field", props),
   Segmented: (props: object) => React.createElement("Segmented", props),
   Toggle: (props: object) => React.createElement("Toggle", props),
@@ -44,6 +44,7 @@ vi.mock("../client/memories/web", () => ({ canDownload: () => true, downloadText
 const { VaultTransfer } = await import("../client/vault-transfer");
 let ui: ReactTestRenderer;
 let cache: QueryClient;
+const focusCalls: string[] = [];
 const page = (hostId: string) => <QueryClientProvider client={cache}>
   <VaultTransfer hostId={hostId} hostLabel={`Host ${hostId}`} theme={{} as PluginTheme} compact />
 </QueryClientProvider>;
@@ -61,13 +62,23 @@ function deferred<T>() {
 }
 
 beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  focusCalls.length = 0;
   cache = new QueryClient();
-  await act(async () => { ui = create(page("one")); });
+  await act(async () => {
+    ui = create(page("one"), {
+      createNodeMock: element => {
+        const { accessibilityLabel, label } = element.props as { accessibilityLabel?: string; label?: string };
+        return { focus: () => focusCalls.push(accessibilityLabel ?? label ?? "") };
+      },
+    });
+  });
 });
 afterEach(async () => {
   await act(async () => ui.unmount());
   cache.clear();
   vi.clearAllMocks();
+  vi.useRealTimers();
 });
 
 it("pastes real multiline text, shows safe preview and count-only results, and defaults to skipping", async () => {
@@ -191,4 +202,34 @@ it("renders safe error copy without displaying RPC diagnostics", async () => {
   await press("Review import");
   expect(rendered()).toContain("Could not review the import.");
   expect(ui.root.findByProps({ accessibilityRole: "alert" }).children.join("")).not.toContain("synthetic private input");
+});
+
+it("focuses import steps and returns focus to the initiating control on close", async () => {
+  await press("Import credentials");
+  const heading = ui.root.findByProps({ accessibilityRole: "header" });
+  expect(heading.props.tabIndex).toBe(-1);
+  await act(async () => { vi.runOnlyPendingTimers(); });
+  await paste("FIXTURE=synthetic import");
+  await press("Review import");
+  await act(async () => { vi.runOnlyPendingTimers(); });
+  await press("Confirm import");
+  await act(async () => { vi.runOnlyPendingTimers(); });
+  await press("Close transfer");
+  await act(async () => { vi.runOnlyPendingTimers(); });
+  expect(focusCalls).toEqual(["Paste credentials", "Review import", "Import complete", "Import credentials"]);
+});
+
+it("focuses export review and the initiating button, and cancels pending restoration on host switch", async () => {
+  await press("Export credentials");
+  await act(async () => { vi.runOnlyPendingTimers(); });
+  await press("Review export");
+  await act(async () => { vi.runOnlyPendingTimers(); });
+  await press("Close transfer");
+  await act(async () => { vi.runOnlyPendingTimers(); });
+  expect(focusCalls).toEqual(["Choose export format", "Review export", "Export credentials"]);
+  await press("Export credentials");
+  await press("Close transfer");
+  await act(async () => ui.update(page("two")));
+  await act(async () => { vi.runOnlyPendingTimers(); });
+  expect(focusCalls).toHaveLength(3);
 });
