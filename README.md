@@ -11,7 +11,8 @@ Use **Plugins** in the Paseo sidebar to search installed plugins, connectors and
 **Discover** opens their catalogs.
 In **Chats**, the oldest independent chat in each workspace is labeled **Primary chat**. Open the row menu
 with the ellipsis, a long press or a left swipe.
-To use another chat as context, type `@thread:` and its title, or choose **Mention a chat** beside the composer.
+To use another chat as context, type `@` or `@Expenses`, then choose **Chats**.
+The **Mention a chat** control and the explicit `@thread:` shortcut also open chat search.
 Select the chat to attach an excerpt to your draft. [Chat references](docs/chat-mentions.md)
 
 Open **Tools → Machines** to see each connected computer’s CPU, memory, free disk space and agent-access settings.
@@ -637,13 +638,15 @@ paths, commands, URLs or tokens.
 
 ### Secrets
 
-On a paired host, open **Secrets** to find, open, add or edit a
-credential. Secret fields start masked. Select the host that owns the vault from any paired device. The
-vault supports API secrets, SSH keys, FTP accounts and site logins. A guest link only exposes the guest
+On a paired host, open **Secrets → Credentials** to find, open, add or edit a credential.
+Use **Previous** and **Next** below the list to browse its pages. Secret fields start masked. Select the host that owns the vault from any paired device. The
+vault supports API secrets, SSH keys, FTP accounts and site logins.
+Open **Import & export** to paste a batch of credentials or export from the selected host.
+Choose JSON to retain structured account fields. A guest link only exposes the guest
 page.
 
-Enable **Secrets → Manage access** to make credential names searchable in new Claude, Codex and
-OpenCode chats on this host. Review each named field request in **Secrets → Review requests**.
+Enable the MCP in **Secrets → Agent access** to make credential names searchable in new Claude, Codex and
+OpenCode chats on this host. Review each named field request in **Secrets → Agent access**.
 The originating chat can collect the approved value once. See the [owner and agent guide](docs/vault/access.md).
 
 Tools encrypts each record with AES-256-GCM. Back up the encrypted database in
