@@ -115,7 +115,10 @@ it("pages filtered metadata and clamps the last page after a refresh", async () 
  expect(ui.root.findAllByProps({accessibilityLabel:"SAMPLE_01 · secret"})).toHaveLength(0);
  await act(async()=>button("Next").props.onPress());
  expect(button("Next").props.disabled).toBe(true);
- await act(async()=>cache.setQueryData(["daemon-link","owner-one","vault-labels"],{available:true,entries:entries.slice(0,21)}));await tick();
+ await act(async () => {
+   cache.setQueryData(["daemon-link", "owner-one", "vault-labels"], { available: true, entries: entries.slice(0, 21) });
+ });
+ await tick();
  expect(JSON.stringify(ui.toJSON())).toContain("Page 2 of 2");
  await act(async()=>button("Search credentials").props.onChangeText("SAMPLE_01"));
  expect(JSON.stringify(ui.toJSON())).toContain("Page 1 of 1");
