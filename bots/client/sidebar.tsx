@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactElement } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { useAgent, useComposers, useHosts, type AgentRef, type PluginComposer, type PluginSidebarItemProps } from "@getpaseo/plugin/client";
 import { Icon, Modal, SidebarRow } from "@getpaseo/plugin/client/ui";
 import { ActivityIndicator, Animated, Easing, Platform, Pressable, Text, View } from "react-native";
@@ -72,7 +72,7 @@ function BotChatActivity({ agentId, hostId, children }: {
 
 function BotStatus({ bot, theme, t, backdrop, pendingReview, state }: BotStatusProps & {state?: NativeBotState | null}) {
   const waiting = !bot.offline && (pendingReview || Boolean(bot.waiting) || state?.attentionReason === "permission");
-  const running = !bot.offline && (bot.running || state?.status === "running" || state?.status === "initializing" || Boolean(state?.backgroundWork));
+  const running = !bot.offline && (bot.running || state?.status === "running" || Boolean(state?.backgroundWork));
   const failed = bot.unread?.failed || (state?.nativeAttention && state.attentionReason === "error");
   const finished = bot.unread || (state?.nativeAttention && state.attentionReason === "finished");
   const badge = waiting ? "pending" : bot.unread?.permission ? "permission" : failed ? "failed" : running ? "running" : finished ? "finished" : null;
@@ -164,6 +164,7 @@ export function AssistantSidebar({ theme, host, layout, openScreen, reviewScopes
 
   const opening = useRef(false);
   const openedAlias = useRef(false);
+  useEffect(() => () => { latestOpen.current++; }, [ownerId, bot?.id]);
   async function open() {
     if (opening.current) return;
     if (!bot || offline) { data.setError(offline ? t("offline") : ""); await refetch(); return; }
@@ -185,6 +186,15 @@ export function AssistantSidebar({ theme, host, layout, openScreen, reviewScopes
   }, [openOnMount, bot?.id, ownerId, offline]);
   const label = bot?.name?.trim() || "Paseo bot";
   const nativeRow = nativeHeader && SidebarRow;
+  const portrait = bot?.portrait;
+  const color = bot?.color;
+  const headerIcon = useMemo(() => {
+    if (!portrait || !color) return "Bot";
+    return function AssistantIcon({ size, color: foreground }: { size: number; color: string }) {
+      return <Portrait bot={{ portrait, color }} size={size}
+        avatar={{ surface: theme.colors.surface0, foreground }} testID="assistant-avatar" />;
+    };
+  }, [portrait, color, theme.colors.surface0]);
   const shelfColor = activeBot ? theme.colors.surface2 : theme.colors.surface1;
   function renderRow(state: NativeBotState | null) {
     const lastActivity = assistantActivity(state?.lastActivityAt);
@@ -198,8 +208,8 @@ export function AssistantSidebar({ theme, host, layout, openScreen, reviewScopes
       backdrop={nativeRow ? theme.colors.surface0 : shelfColor} pendingReview={ownerId === host.id && pendingReviewBots.has(bot.id)} />;
     const settingsAction = bot && !offline && <SidebarAction fullTarget theme={theme} label={label + " · " + t("settings")} icon="Settings2"
       onPress={() => setSettings({ id: bot.id, hostId: ownerId, title: t("settings") })} />;
-    if (nativeRow) return <SidebarRow label={label} icon="Bot" active={Boolean(activeBot)} onPress={() => void open()}
-      trailing={<View style={row}>{timestamp}{status}{settingsAction}</View>} />;
+    if (nativeRow) return <SidebarRow label={label} icon={headerIcon} active={Boolean(activeBot)} onPress={() => void open()}
+      trailing={<View style={row}>{(!layout.compact || lastActivity) && timestamp}{status}{settingsAction}</View>} />;
     return <View style={{ ...row, gap: 0, marginHorizontal: 4, marginTop: 8, marginBottom: 6,
       paddingRight: SIDEBAR_AVATAR.inset, borderRadius: 9, backgroundColor: shelfColor }}>
       <Pressable accessibilityRole="button" accessibilityLabel={label} aria-selected={Boolean(activeBot)}
@@ -220,7 +230,7 @@ export function AssistantSidebar({ theme, host, layout, openScreen, reviewScopes
     {!settings && focusedComposer && activeBot && unreadAgentId && activeBot.unread &&
       <AcknowledgeBotResult botId={activeBot.id} agentId={unreadAgentId} resultId={activeBot.unread.id}
         hostId={activeBot.hostId} focused={focusedComposer} call={data.call} />}
-    <View testID="bots-before-chat-groups">
+    <View testID="assistant-entry">
       {bot?.agentId?.trim() ? <BotChatActivity agentId={bot.agentId} hostId={ownerId}>{renderRow}</BotChatActivity> : renderRow(null)}
       {botList.isPending && !botList.data && <ActivityIndicator accessibilityRole="progressbar" accessibilityLabel={t("loading")} size={14} />}
       {(data.error || offline || (!bot && !botList.isPending)) && <Muted theme={theme}>{data.error ||

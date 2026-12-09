@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.26.2
+
+Requires Paseo 0.11.1 or newer.
+
+- Open the assistant from the sidebar header across views. Chats now has the full list area for scrolling.
+
 ## 0.26.1
 
 Requires Paseo 0.11.1 or newer.

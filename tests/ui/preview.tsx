@@ -51,8 +51,8 @@ const colors = light ? {
   foregroundMuted: "#a2adbc", accent: "#a5b4fc", accentForeground: "#14192c", statusSuccess: "#6ee7a0", statusWarning: "#facc6b", statusDanger: "#fda4af",
 };
 let Sidebar: React.ComponentType<any>;
-registerNestedSidebar({ addSidebarView(view: { Component: typeof Sidebar }) { Sidebar = view.Component; } },
-  params.has("bots") ? import("./bots-shelf").then(module => module.FixtureBots) : undefined);
+registerNestedSidebar({ addSidebarView(view: { Component: typeof Sidebar }) { Sidebar = view.Component; } });
+const FixtureBots = React.lazy(() => import("./bots-header"));
 function Preview() {
   const [selection, setSelection] = useState<Ref | null>(null);
   useEffect(() => { if (view !== "disk-browser") return; const previous = document.body.style.backgroundColor; document.body.style.backgroundColor = colors.surface0; return () => { document.body.style.backgroundColor = previous; }; }, []);
@@ -69,6 +69,9 @@ function Preview() {
   };
   return <QueryClientProvider client={queryClient}>
     <div style={{ width: params.has("nested") ? Math.min(Number(params.get("nested")) || 680, innerWidth) : "100%", maxWidth: view === "disk-browser" ? 1100 : "100%", padding: view === "disk-browser" ? 12 : 0, boxSizing: "border-box", margin: "0 auto", background: colors.surface0, minHeight: "100vh", ...(view === "surface" || view === "projects" || view === "plugins" || view === "tree" || params.has("managed") ? { height: "100vh", display: "flex", flexDirection: "column" as const } : {}), color: colors.foreground }}>
+    {view === "tree" && params.has("bots") && <React.Suspense fallback={null}>
+      <FixtureBots theme={host.theme as never} layout={host.layout} />
+    </React.Suspense>}
     {view === "plugins" || view === "projects" ? route.get("screen") === "skills" ? <SkillsSurface {...host} params={Object.fromEntries(route)} /> :
       route.get("screen") === "mcp" ? <McpSurface {...host} params={Object.fromEntries(route)} /> :
       view === "projects" ? <Projects {...host} params={Object.fromEntries(route)} open={routeTo}

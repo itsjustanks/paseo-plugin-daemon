@@ -123,20 +123,17 @@ test("registers Bots management and chat contributions", () => {
     ["addScreen", "open-chat"], ["addTimelineRenderer", "bot-schedule-result"], ["addTimelineRenderer", "bot-change-review"], ["addAttachmentSource", "bot-delegation"], ["addComposerItem", "bot-delegation"], ["addTimelineRenderer", "bot-delegation-started"], ["addTimelineTransformer", "bot-delegation-receipt"]]);
 });
 
-test("publishes the integrated chat row without a duplicate header", async () => {
+test("removes the native assistant header when the plugin disconnects", () => {
   const contribute = loadModule(resolve(import.meta.dirname, "../index.client")).default;
-  const registered = [];
+  const removed = [];
   const client = new Proxy({
-    paseo: { hosts: { list: async () => ({self:{serverId:"integrated-test"}}) } },
     subscribe: () => Object.assign(() => {}, { ready: Promise.resolve() }),
-  }, {get: (target, name) => target[name] ?? (item => { registered.push(name); return () => {}; })});
-  let shelf;
-  const close = contribute(client, component => { shelf = component; });
-  await new Promise(resolve => setTimeout(resolve, 0));
-  assert.equal(registered.includes("addSidebarHeaderItem"), false);
-  assert.equal(typeof shelf, "function");
-  assert.match(renderSidebar({navigateAgent() {}}), /aria-label="Ally"/);
+  }, { get: (target, name) => name === "paseo" ? undefined :
+    target[name] ?? (item => () => removed.push([name, item.id])) });
+  const close = contribute(client);
   close();
+  assert.deepEqual(removed.filter(([name]) => name === "addSidebarHeaderItem"),
+    [["addSidebarHeaderItem", "paseo-bot"]]);
 });
 
 function renderSidebar(options = {}, client = cache) {
