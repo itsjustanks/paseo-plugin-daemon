@@ -49,7 +49,7 @@ it("allows a visitor to sign in again to an ongoing share after a day away", asy
   const base = "http://localhost:" + page.port;
   async function signIn() {
     const response = await fetch(base + "/login", { method: "POST", redirect: "manual",
-      headers: { origin: base }, body: new URLSearchParams({ pin: "123456" }) });
+      headers: { origin: base, "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ pin: "123456" }).toString() });
     expect(response.status).toBe(303);
     return response.headers.getSetCookie()[0]!.split(";")[0]!;
   }

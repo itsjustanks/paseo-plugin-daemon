@@ -141,8 +141,8 @@ export function ChatRow({ row, view, toggle, editing, edit, avatars, saveAvatar,
   const copySession=(value:string)=>run(async()=>{if(!await copyToClipboard(value))throw Error("Could not copy session details.");},close);
   const contextDetails=[`Title: ${title}`,`Project: ${item.project.name}`,`Project ref: ${item.project.id}`,`Host: ${item.workspace.hostId}`,`Workspace ID: ${item.workspace.id}`];
   const actions: MenuAction[] = [
-    { label: workspace ? "Share workspace…" : "Share chat…", icon: "Users", run: () => { setPanel("share"); } },
     {label:item.pinned ? "Unpin workspace" : "Pin workspace",icon:item.pinned ? "PinOff" : "Pin",run:() => void act(item.pinned ? "unpin" : "pin")},
+    { label: workspace ? "Share workspace…" : "Share chat…", icon: "Users", run: () => { setPanel("share"); } },
     ...(!workspace ? [{label:item.unread ? "Mark read" : "Mark unread",icon:item.unread ? "MailOpen" : "Mail",run:() => void act(item.unread ? "read" : "unread")}] : []),
     {label:renameLabel,icon:"Pencil",run:() => { setDraft(title); setError(""); setPanel("rename"); }},
     {label:"Project avatar",icon:"Image",run:() => avatarEditor("project")},
