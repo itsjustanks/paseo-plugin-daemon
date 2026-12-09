@@ -311,7 +311,7 @@ li+li {
 .formatted code { font: .9em ui-monospace, monospace; }
 .formatted blockquote { margin-inline: 0; padding-inline-start: .75em; border-inline-start: 2px solid var(--line); }
 .formatted table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
-.formatted th, .formatted td { padding: .3em .6em; text-align: start; border: 1px solid var(--line); }
+.formatted th, .formatted td { min-width: 8ch; padding: .3em .6em; text-align: start; border: 1px solid var(--line); }
 .formatted > :first-child { margin-top: 0; }
 .formatted > :last-child { margin-bottom: 0; }
 `;
