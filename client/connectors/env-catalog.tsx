@@ -19,11 +19,11 @@ const kindLabel: Record<Kind, string> = { secret: "API key", ssh: "SSH", ftp: "F
 
 const PAGE_SIZE = 20;
 
-type Props = { agentAccess?: ReactNode; hostId: string; hostLabel?: string; showHeading?: boolean; request?: VaultRequest };
+type Props = { agentAccess?: ReactNode; hostId: string; hostLabel?: string; showHeading?: boolean; title?: string; request?: VaultRequest };
 export function EnvCatalogue(props: Props) {
   return <HostCatalogue key={JSON.stringify([props.hostId, props.request?.name, props.request?.kind, props.request?.purpose])} {...props} />;
 }
-function HostCatalogue({ agentAccess, hostId, hostLabel, showHeading = false, request }: Props) {
+function HostCatalogue({ agentAccess, hostId, hostLabel, showHeading = false, title = "Secrets", request }: Props) {
   const t = useTokens(), read = useRpc(envCatalogue), issue = useRpc(issueCredential);
   const [query, setQuery] = useState(""), [kind, setKind] = useState<Kind | "all">("all"), [requestedPage, setPage] = useState(1);
   const openingRef = useRef(false);
@@ -48,7 +48,7 @@ function HostCatalogue({ agentAccess, hostId, hostLabel, showHeading = false, re
   }
   const available = list.data?.available === true;
   return <View onLayout={event => setWidth(event.nativeEvent.layout.width)} style={{ gap: SPACE.card }}>
-    {showHeading ? <PageHeading title="Secrets" compact={t.compact}
+    {showHeading ? <PageHeading title={title} compact={t.compact}
       colors={{ fg: t.color.fg, muted: t.color.muted, border: t.color.border }}
       caption={[hostLabel, available && list.data ? `${list.data.entries.length} ${list.data.entries.length === 1 ? "credential" : "credentials"}` : undefined].filter(Boolean).join(" · ")}
       action={<Button label="Add credential" variant="primary" disabled={!available} onPress={() => setEntry(blank("secret"))} />} /> :

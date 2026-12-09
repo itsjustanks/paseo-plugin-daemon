@@ -11,13 +11,13 @@ On a paired client, use the native host picker to select the machine that owns t
 
 ## One-time access from a chat
 
-In **Secrets → Manage access**, turn on **Secrets MCP** for the owning host.
+In **Secrets → Agent access**, turn on **Secrets MCP** for the owning host.
 New eligible chats receive the local `superpowers-secrets` MCP. Each installed
 host has its own setting, vault and request queue.
 
 1. The agent calls `secrets_search` to find names and credential types.
 2. The agent calls `secrets_request` with one exact name, one field and its purpose.
-3. Open **Secrets → Review requests** on that host. Check the name, field,
+3. Open **Secrets → Agent access → Pending requests** on that host. Check the name, field,
    origin, purpose and expiry, then choose **Approve once** or **Deny request**.
 4. The originating MCP process calls `secrets_collect`. An approved value can
    appear in the agent transcript. The claim expires after two minutes and

@@ -638,15 +638,14 @@ paths, commands, URLs or tokens.
 
 ### Secrets
 
-On a paired host, open **Secrets → Credentials** to find, open, add or edit a credential.
-Use **Previous** and **Next** below the list to browse its pages. Secret fields start masked. Select the host that owns the vault from any paired device. The
-vault supports API secrets, SSH keys, FTP accounts and site logins.
+Open **Secrets → Credentials** to find, open, add or edit a credential on the selected host.
+Use **Previous** and **Next** below the list to browse 20 credentials per page. Secret fields start masked.
+The vault supports API secrets, SSH keys, FTP accounts and site logins.
 Open **Import & export** to paste a batch of credentials or export from the selected host.
-Choose JSON to retain structured account fields. A guest link only exposes the guest
-page.
+Choose JSON to retain structured account fields.
 
-Enable the MCP in **Secrets → Agent access** to make credential names searchable in new Claude, Codex and
-OpenCode chats on this host. Review each named field request in **Secrets → Agent access**.
+Enable **Secrets → Agent access → Turn on Secrets MCP** to make credential names searchable in new Claude,
+Codex and OpenCode chats on this host. Review each named field request under **Pending requests**.
 The originating chat can collect the approved value once. See the [owner and agent guide](docs/vault/access.md).
 
 Tools encrypts each record with AES-256-GCM. Back up the encrypted database in

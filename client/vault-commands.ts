@@ -1,6 +1,8 @@
 import type { PluginClientContext } from "@getpaseo/plugin/client";
 import { vaultRequest } from "../shared/vault-access";
 
+let requestSequence = 0;
+
 /** Parent calls once after registering the env-catalog screen. No secret enters a command. */
 export function registerVaultAccessCommands(client: PluginClientContext) {
   client.addSlashCommand({ name: "vault", description: "Open this host’s Secrets (names only until explicit issuance)",
@@ -11,6 +13,6 @@ export function registerVaultAccessCommands(client: PluginClientContext) {
       let request;
       try { request = vaultRequest.strict().parse(JSON.parse(args)); }
       catch { throw Error("Pass JSON containing one name, kind and purpose. Never put credential values in this command."); }
-      openScreen({ screenId: "env-catalog", params: { name: request.name, kind: request.kind, purpose: request.purpose } });
+      openScreen({ screenId: "env-catalog", params: { ...request, requestId: `${Date.now()}-${++requestSequence}` } });
     } });
 }
