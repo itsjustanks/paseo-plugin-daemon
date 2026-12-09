@@ -151,7 +151,10 @@ it("shows real provider/model on a single line and exposes exact IDs and resume 
   const agent={id:"chat",workspaceId:"checkout",provider:"codex",model:"actual-model",runtimeInfo:{sessionId:"provider-session"}};
   const unsubscribe=vi.fn();fixture.paseo={agents:{ref:()=>({current:()=>agent,refresh:async()=>({agent}),subscribe:()=>unsubscribe})}};
   await act(async()=>{ui=create(<Fixture/>);});
-  expect(ui.root.findAllByType("Text" as never).some(node=>node.children.includes("codex · actual-model"))).toBe(true);
+  const metadata = ui.root.findAllByType("Text" as never).find(node =>
+    node.children.join("").startsWith("actual-model · codex"));
+  expect(metadata?.props.numberOfLines).toBe(1);
+  expect(metadata?.props.ellipsizeMode).toBe("tail");
   await act(async()=>press("Actions for Review mobile"));
   await act(async()=>press("Copy provider session ID"));
   expect(fixture.copy).toHaveBeenLastCalledWith("provider-session");

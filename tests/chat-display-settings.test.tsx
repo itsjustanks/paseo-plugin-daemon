@@ -88,7 +88,7 @@ it("only renders truthful optional session fields on chats, with single-line chi
   const main = ui.root.findAllByType("Pressable" as never).find(n => n.props.onLongPress)!;
   expect(main.props.style({pressed: false})).toMatchObject({minHeight: 48, flexDirection: "row"});
   expect(main.props.accessibilityLabel).toContain("Codex · Available model");
-  const details = ui.root.findAllByType("Text" as never).find(n => n.children.includes("Payments · Acme · Build Mac"))!;
+  const details = ui.root.findAllByType("Text" as never).find(n => n.children.join("").includes("Available model · Codex · Payments · Acme · Build Mac"))!;
   expect(details.props.numberOfLines).toBe(1); expect(details.props.ellipsizeMode).toBe("tail");
   const actions = ui.root.findByProps({accessibilityLabel: "Actions for Fix receipts"});
   expect(actions.props.style.minHeight).toBeGreaterThanOrEqual(44);
