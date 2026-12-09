@@ -205,6 +205,7 @@ export const AgentServerSchema = z.object({
   scope: LoadScopeSchema,
   configPath: z.string(),
   inlineCredentials: z.boolean(),
+  listingKey: z.string().optional(),
   enabled: z.object({ state: EnabledStateSchema, writable: z.boolean(), lever: LeverSchema, reason: z.string() }),
   /** 0.20.0: other levels with a connector of the same name, which this copy hides here. Absent from older hosts. */
   shadows: z.array(LoadScopeSchema).optional(),
@@ -565,8 +566,17 @@ export const McpServerToolsSchema = z.object({
 });
 export type McpServerTools = z.infer<typeof McpServerToolsSchema>;
 
+export const McpToolInventoryEntrySchema = McpServerToolsSchema.extend({
+  id: z.string(),
+  listingKey: z.string(),
+  scope: z.enum(["user", "project", "local"]),
+  source: z.string(),
+});
+export type McpToolInventoryEntry = z.infer<typeof McpToolInventoryEntrySchema>;
+
 export const McpToolsReportSchema = z.object({
   servers: z.array(McpServerToolsSchema),
+  inventory: z.array(McpToolInventoryEntrySchema).optional(),
   checkedAt: z.string(),
   stale: RestoredReportSchema.optional(),
 });

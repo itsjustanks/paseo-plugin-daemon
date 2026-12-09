@@ -19,6 +19,7 @@ export const TOOLS_CONCURRENCY = 6;
 export const TOOLS_MAX_BODY_BYTES = 2 * 1024 * 1024;
 const NAME_MAX = 80;
 const DESCRIPTION_MAX = 240;
+const MAX_TOOL_PAGES = 12;
 
 export const TOOLS_LIST_REQUEST = { jsonrpc: "2.0", id: 2, method: "tools/list", params: {} } as const;
 
@@ -158,8 +159,9 @@ async function post(
   url: string,
   headers: Record<string, string> | undefined,
   sessionId: string | null,
-  request: { id: number; method: string },
+  request: { id?: number; method: string },
   signal: AbortSignal,
+  protocolVersion?: string,
 ): Promise<RpcReply> {
   try {
     const response = await fetchSameOrigin(fetchImpl, url, {
@@ -167,8 +169,9 @@ async function post(
       headers: {
         "content-type": "application/json",
         accept: "application/json, text/event-stream",
-        ...(sessionId ? { "mcp-session-id": sessionId } : {}),
         ...headers,
+        ...(sessionId ? { "mcp-session-id": sessionId } : {}),
+        ...(protocolVersion ? { "mcp-protocol-version": protocolVersion } : {}),
       },
       body: JSON.stringify(request),
       signal: signal as RequestInit["signal"],
@@ -176,6 +179,10 @@ async function post(
     const contentType = response.headers.get("content-type") ?? "";
     if (response.status < 200 || response.status >= 300) {
       return { kind: "http", code: response.status, contentType, body: "" };
+    }
+    if (request.id === undefined) {
+      await response.body?.cancel().catch(() => undefined);
+      return { kind: "rpc", code: response.status, sessionId };
     }
     const reply = await readRpcReply(response, request.id);
     if (!reply) return { kind: "http", code: response.status, contentType, body: "" };
@@ -224,8 +231,8 @@ function fromHttp(reply: Extract<RpcReply, { kind: "http" | "timeout" | "error" 
 }
 
 /**
- * Ask an HTTP server for its tools. Two round trips: `initialize` (which also
- * yields `serverInfo`) and `tools/list`, with the session id echoed when the
+ * Ask an HTTP server for its tools after initialization, following listing
+ * cursors with the session ID echoed when the
  * server issued one. The configured URL and headers are sent intact and
  * nothing from them reaches the note.
  */
@@ -255,13 +262,34 @@ async function exchange(fetchImpl: FetchLike, url: string, headers: Record<strin
   if (capabilities && typeof capabilities === "object" && !("tools" in capabilities)) {
     return { kind: "listed", note: "the connector lists no tools", tools: [], serverInfo, protocolVersion };
   }
-  const listed = await post(fetchImpl, url, headers, init.sessionId, TOOLS_LIST_REQUEST, signal);
-  if (listed.kind !== "rpc") return { ...fromHttp(listed), serverInfo, protocolVersion };
-  if (listed.error !== undefined) return { ...unavailable("unavailable", `tools/list refused: ${rpcErrorText(listed.error)}`), serverInfo, protocolVersion };
-  const tools = shapeToolList(listed.result);
-  // Measured on the raw list, before descriptions are cut to one line.
-  const definitionTokens = definitionTokensOf((listed.result as { tools?: unknown } | null)?.tools);
-  return { kind: "listed", note: `${tools.length} tools`, tools, serverInfo, protocolVersion, definitionTokens };
+  const versionHeader = /^\d{4}-\d{2}-\d{2}$/.test(protocolVersion) ? protocolVersion : undefined;
+  const initialized = { jsonrpc: "2.0", method: "notifications/initialized" };
+  await post(fetchImpl, url, headers, init.sessionId, initialized, signal, versionHeader);
+
+  const all: unknown[] = [];
+  const cursors = new Set<string>();
+  let cursor: string | undefined;
+  let sessionId = init.sessionId;
+  for (let index = 0; index < MAX_TOOL_PAGES; index++) {
+    const request = { ...TOOLS_LIST_REQUEST, id: TOOLS_LIST_REQUEST.id + index, params: cursor ? { cursor } : {} };
+    const listed = await post(fetchImpl, url, headers, sessionId, request, signal, versionHeader);
+    if (listed.kind !== "rpc") return { ...fromHttp(listed), serverInfo, protocolVersion };
+    if (listed.error !== undefined) return { ...unavailable("unavailable", `tools/list refused: ${rpcErrorText(listed.error)}`), serverInfo, protocolVersion };
+    const result = listed.result as { tools?: unknown; nextCursor?: unknown } | null;
+    if (!Array.isArray(result?.tools)) return { ...unavailable("unavailable", "tools/list did not return an array"), serverInfo, protocolVersion };
+    all.push(...result.tools);
+    if (result.nextCursor === undefined) {
+      const tools = shapeToolList({ tools: all });
+      return { kind: "listed", note: `${tools.length} tools`, tools, serverInfo, protocolVersion, definitionTokens: definitionTokensOf(all) };
+    }
+    if (typeof result.nextCursor !== "string" || !result.nextCursor || cursors.has(result.nextCursor)) {
+      return { ...unavailable("unavailable", "tools/list returned an invalid or repeated cursor"), serverInfo, protocolVersion };
+    }
+    cursor = result.nextCursor;
+    cursors.add(cursor);
+    sessionId = listed.sessionId;
+  }
+  return { ...unavailable("unavailable", "tools/list exceeded the paging limit"), serverInfo, protocolVersion };
 }
 
 function rpcErrorText(error: unknown): string {

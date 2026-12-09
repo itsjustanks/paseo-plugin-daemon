@@ -28,7 +28,7 @@ import {
   type McpHealth,
   type McpHealthStatus,
   type McpDefRow,
-  type McpServerTools,
+  type McpToolInventoryEntry,
   type PluginServer,
   type ProjectMcpServer,
   type McpServerRow,
@@ -81,7 +81,7 @@ import { AskAgentButton } from "./ask";
 import { TabBar, type SectionId } from "./navigation";
 import { PaseoToolsAgentRow, PaseoToolsCard, PaseoToolsLine, paseoToolsTitle, usePaseoTools } from "./paseo-tools";
 import { AiRouterCard } from "./promo";
-import { ServerTools, toolsStatus, toolsWord, useTools } from "./tools";
+import { ConnectedToolsInventory, exactToolListings, ScopedToolListing, ServerTools, toolsStatus, toolsWord, useTools } from "./tools";
 import {
   Accordion,
   AccordionItem,
@@ -836,13 +836,13 @@ function AuthRows({
  * 0.19.2: plain rows (name, health, where it comes from); broken ones first.
  * Transport, file names and each switch's mechanics moved to Technical details.
  */
-function AgentServers({
+export function AgentServers({
   data,
   loading,
   error,
   onToggle,
   toggling,
-  toolsByName,
+  listings,
   health,
   signIn,
   projectName,
@@ -853,7 +853,7 @@ function AgentServers({
   error: unknown;
   onToggle: (name: string, enabled: boolean) => void;
   toggling: string | null;
-  toolsByName: Map<string, McpServerTools> | null;
+  listings: ReadonlyMap<string, McpToolInventoryEntry>;
   health: ReadonlyMap<string, McpHealth> | null;
   signIn: (server: AgentServer) => React.ReactNode;
   /** 0.20.0: for "This project · <name>". */
@@ -884,7 +884,7 @@ function AgentServers({
   const anySwitch = data.servers.some((entry) => entry.enabled.writable);
   const provider = data.scope?.provider ?? "";
   const row = (entry: AgentServer, index: number) => {
-    const tools = toolsByName?.get(entry.name);
+    const tools = listings.get(entry.name);
     const off = entry.enabled.state === "disabled";
     const result = health?.get(entry.name);
     const problem = result && resultNeedsAttention(result) ? result : null;
@@ -901,7 +901,10 @@ function AgentServers({
               {result?.builtIn ? <Tag label={BUILT_IN_LABEL} /> : result ? <StatusPill {...word(entry.name, result)} /> : null}
               <Text style={t.text.caption}>{off ? `Off in this project · ${sourceLabel(entry.scope, entry.configPath)}` : sourceLabel(entry.scope, entry.configPath)}</Text>
               {entry.enabled.state === "undecided" ? <Tag label="Asks when a chat starts" tone="attention" /> : null}
-              {tools && tools.kind === "listed" ? <Text style={t.text.caption}>{toolsWord(tools)}</Text> : null}
+              <Text style={t.text.caption}>{off ? "Disabled in configuration"
+                : entry.enabled.lever === "none" ? "Configured · enablement unknown"
+                : entry.enabled.state === "enabled" ? "Enabled in configuration" : "Approval not recorded"}</Text>
+              {tools && tools.kind === "listed" ? <Text style={t.text.caption}>Advertised by the host probe · {toolsWord(tools)}</Text> : null}
             </View>
             {shadow ? <Text style={t.text.caption}>{shadow}</Text> : null}
           </View>
@@ -919,7 +922,10 @@ function AgentServers({
             <Button label="Fix" onPress={() => openMcp(entry.name)} />
           ) : undefined
         }
-        expanded={signIn(entry)}
+        expanded={<View style={{ gap: t.space.sm }}>
+          {signIn(entry)}
+          <ScopedToolListing key={entry.listingKey ?? entry.name} name={entry.name} entry={tools} />
+        </View>}
       />
     );
   };
@@ -946,7 +952,7 @@ function AgentServers({
       )}
       {group(
         EVERYWHERE,
-        everywhere.length > 0 || data.paseoTools ? "What every project gets." : "Nothing is set up everywhere for this chat's AI app.",
+        everywhere.length > 0 || data.paseoTools ? "User-level settings for this AI app." : "Nothing is set up everywhere for this chat's AI app.",
         everywhere.length > 0 || data.paseoTools ? (
           <Card padded={false}>
             {everywhere.map(row)}
@@ -957,7 +963,7 @@ function AgentServers({
       {(data.pluginServers ?? []).length > 0
         ? group(
             "Added when this chat started",
-            "By another plugin, for this chat only.",
+            "Recorded at startup. The provider’s connection status is unknown.",
             <Card padded={false}>
               {(data.pluginServers ?? []).map((entry, index) => (
                 <PluginServerRow key={`plugin:${entry.name}`} entry={entry} first={index === 0} />
@@ -2116,16 +2122,23 @@ function McpBody({
           title="What it can do"
           summary={serverTools ? toolsWord(serverTools) : toolsQuery.isFetching ? "Asking it…" : "Not listed yet"}
         >
-          {serverTools ? (
+          {toolsQuery.data?.inventory?.some(entry => entry.name === server.name) ? (
+            <ConnectedToolsInventory read={{ ...toolsQuery, data: { ...toolsQuery.data,
+              inventory: toolsQuery.data.inventory.filter(entry => entry.name === server.name),
+            } }} />
+          ) : serverTools ? (
             <ServerTools entry={serverTools} plain />
           ) : toolsQuery.isFetching ? (
             <Loading label="Asking your connectors what they can do…" />
+          ) : toolsQuery.error ? (
+            <ErrorText>Couldn’t read this connector’s tool list. Try Refresh.</ErrorText>
           ) : (
             <Text style={t.text.caption}>Not listed yet. Refresh asks every connector.</Text>
           )}
-          <View style={{ flexDirection: "row" }}>
-            <Button label="Refresh" variant="ghost" loading={toolsQuery.isFetching} onPress={() => void toolsQuery.refetch()} />
-          </View>
+          {!toolsQuery.data?.inventory?.some(entry => entry.name === server.name) &&
+            <View style={{ flexDirection: "row" }}>
+              <Button label="Refresh" variant="ghost" loading={toolsQuery.isFetching} onPress={() => void toolsQuery.refetch()} />
+            </View>}
         </AccordionItem>
         <AccordionItem
           key={`apps-${detailFocus === "apps" ? "focus" : ""}`}
@@ -2379,6 +2392,7 @@ function McpBody({
           </View>
         </Notice>
       ) : null}
+      <ConnectedToolsInventory read={toolsQuery} />
       {list}
       {extras}
     </View>
@@ -2821,10 +2835,7 @@ export function WorkspaceBody({
   const callAgentServers = useRpc(mcpAgentServers);
   const callSetEnabled = useRpc(mcpSetEnabled);
   const toolsQuery = useTools();
-  const toolsByName = useMemo(
-    () => toolsQuery.data ? new Map(toolsQuery.data.servers.map((entry) => [entry.name, entry])) : null,
-    [toolsQuery.data],
-  );
+
   const [selected, setSelected] = useState<string | null>(null);
   const [liveLogin, setLiveLogin] = useState(false);
   // 0.14.0: the in-chat sign-in card's Connect lands here with its server first.
@@ -2838,7 +2849,7 @@ export function WorkspaceBody({
   });
   // The workspace panel has no agent; it shows the switches for the heaviest
   // wired editor, the same one its count leads with.
-  const switchProvider = providerId ?? (workspaceQuery.data ? pickLoad(workspaceQuery.data)?.providerId || "" : "");
+  const switchProvider = agentId ? providerId ?? "" : (workspaceQuery.data ? pickLoad(workspaceQuery.data)?.providerId || "" : "");
   const agentServersQuery = useQuery({
     queryKey: ["paseo-mcp", "agent-servers", workspaceId, switchProvider, agentId ?? ""],
     queryFn: () => callAgentServers({ workspaceId, providerId: switchProvider, ...(agentId ? { agentId } : {}) }),
@@ -2925,9 +2936,15 @@ export function WorkspaceBody({
   });
 
   const data = workspaceQuery.data;
+  const listings = useMemo(
+    () => exactToolListings(toolsQuery.data?.inventory, agentServersQuery.data?.servers ?? []),
+    [toolsQuery.data?.inventory, agentServersQuery.data?.servers],
+  );
   const healthByName = useMemo(
-    () => (healthQuery.data ? new Map(healthQuery.data.results.map((entry) => [entry.name, entry] as const)) : null),
-    [healthQuery.data],
+    () => healthQuery.data ? new Map(healthQuery.data.results
+      .filter(entry => listings.unambiguous.has(entry.name))
+      .map(entry => [entry.name, entry] as const)) : null,
+    [healthQuery.data, listings],
   );
   // What a chat here loads, by name (0.19.2: the switch list when it's read, so a connector switched off here
   // doesn't count), so problems split into "here" and "elsewhere" on the same basis as the list.
@@ -2949,10 +2966,10 @@ export function WorkspaceBody({
     const directory = workspace?.directory ?? "";
     const { issues, project } = splitIssues(healthQuery.data, directory);
     const broken = (entry: McpHealth) => entry.status === "down" || entry.status === "binary-missing";
-    const here = issues.filter((entry) => loaded.has(entry.name) || (loaded.size === 0 && project.includes(entry))).sort((x, y) => Number(broken(y)) - Number(broken(x)) || x.name.localeCompare(y.name));
+    const here = issues.filter((entry) => listings.unambiguous.has(entry.name) && (loaded.has(entry.name) || (loaded.size === 0 && project.includes(entry)))).sort((x, y) => Number(broken(y)) - Number(broken(x)) || x.name.localeCompare(y.name));
     const signIn = account ? [...loaded].filter((name) => (account.needsAuth.includes(name) || account.authStatus[name] === "not-connected") && !here.some((entry) => entry.name === name)).sort() : [];
-    return { here, broken: here.filter(broken).length, signIn, elsewhere: issues.filter((entry) => !here.includes(entry)) };
-  }, [healthQuery.data, loaded, account, workspace]);
+    return { here, broken: here.filter(broken).length, signIn, elsewhere: issues.filter((entry) => !loaded.has(entry.name) && !here.includes(entry)) };
+  }, [healthQuery.data, loaded, account, workspace, listings]);
   const server: ProjectMcpServer | undefined = selected
     ? data?.servers.find((entry) => entry.name === selected)
     : undefined;
@@ -3137,18 +3154,28 @@ export function WorkspaceBody({
           </Card>
         </Section>
       ) : null}
+      {agentId && !switchProvider && (
+        <Section title="Connector configuration for this chat">
+          <Text style={t.text.caption}>The provider for this chat is unavailable. Its tool availability is unknown.</Text>
+        </Section>
+      )}
       {switchProvider ? (
         <Section
-          title={agentId ? "Connectors this chat loads" : `Connectors a ${providerName(agentServersQuery.data?.scope?.provider ?? switchProvider)} chat here loads`}
+          title={agentId ? "Connector configuration for this chat" : `Connector configuration for ${providerName(agentServersQuery.data?.scope?.provider ?? switchProvider)}`}
           trailing={canOpenMcp() ? <Button label={`All ${MCP_NAME_LOWER}`} variant="ghost" onPress={() => openMcp()} /> : undefined}
         >
+          {agentId ? <Text style={t.text.caption}>
+            {agentServersQuery.data && !agentServersQuery.data.scope
+              ? "Provider settings are unavailable. Project definitions may still be listed."
+              : "Configuration and host checks don’t show what is currently available to the provider in this chat."}
+          </Text> : null}
           <AgentServers
             data={agentServersQuery.data}
             loading={agentServersQuery.isLoading}
             error={agentServersQuery.error}
             onToggle={(name, enabled) => setEnabledMutation.mutate({ name, enabled })}
             toggling={setEnabledMutation.isPending ? setEnabledMutation.variables?.name ?? null : null}
-            toolsByName={toolsByName}
+            listings={listings.entries}
             health={healthByName}
             signIn={(entry) => (problems?.signIn.includes(entry.name) ? null : authFor(entry.name, account, entry.inlineCredentials, entry.transport))}
             projectName={workspace?.name ?? data.workspace.name}

@@ -2,6 +2,7 @@ import type { FrameScreen } from "../tools-frame";
 import type { PluginClientContext, PluginSurfaceProps } from "@getpaseo/plugin/client";
 import type { ComponentType } from "react";
 import { McpAgentPanel } from "./agent";
+import { registerComposerTools } from "./composer-tools";
 import { SignInCardSchema, makeSignInCard } from "./chat";
 import { McpSurface, McpWorkspacePanel } from "./mcp";
 import { registerSurfaceOpener, registerTabSync } from "./navigate";
@@ -175,8 +176,11 @@ export default function contribute(client: PluginClientContext, frame: FrameScre
     schema: SignInCardSchema,
     Component: makeSignInCard(openAgentPanel),
   });
-  const removeChips = typeof client.addComposerPill === "function" ? registerMcpChips(client, openAgentPanel) : () => {};
+  const removeComposerTools = registerComposerTools(client, openAgentPanel);
+  const removeChips = typeof client.addComposerPill === "function"
+    ? registerMcpChips(client, openAgentPanel, !removeComposerTools) : () => {};
   return () => {
+    removeComposerTools?.();
     removeChips();
     registerSurfaceOpener(null);
     registerTabSync(null);
@@ -220,10 +224,11 @@ type AgentObservation = {
   release(): Promise<void>;
 };
 
-function registerMcpChips(client: PluginClientContext, openAgentPanel: (workspaceId: string, agentId: string) => void): () => void {
+function registerMcpChips(client: PluginClientContext, openAgentPanel: (workspaceId: string, agentId: string) => void, showLegacyChip: boolean): () => void {
 
   const registry = createChipRegistry({
     addChip(agent, face) {
+      if (!showLegacyChip) return { update() {}, remove() {} };
       const onPress = () => openAgentPanel(agent.workspaceId, agent.id);
       const registration = (client as unknown as ChipButtonsClient).addComposerPill({
         id: "mcp-chip",

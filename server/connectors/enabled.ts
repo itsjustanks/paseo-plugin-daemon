@@ -34,13 +34,13 @@ import {
   redactDetail,
   jsonLike,
   writeJsonAtomic,
-  type McpDef,
 } from "./handlers";
 import { paseoToolsLoad } from "./paseo-tools";
 import { toolSearchVerdicts } from "./tool-search";
 import { settingsPath } from "./settings";
 import { buildProfile, claudeLocalServers, readInjection } from "./workspace";
 import { findDaemonWorkspace } from "./daemon-cache";
+import { toolListingKey } from "./tools-source";
 
 /**
  * The per-workspace switches behind the workspace and agent panels. Reading
@@ -146,23 +146,23 @@ export async function handleMcpAgentServers(
   const entry = scope?.provider === "claude" ? projectEntry(scope.configPath, directory) : undefined;
   const injectionDisabled = injectionDisabledFor(readInjectionStore(), directory);
 
-  // Definitions by name, for the redacted detail line: local beats project
-  // beats user, the order Claude resolves them in.
-  const defs: Record<string, McpDef> = { ...projectDefs };
-  if (dest) {
-    const local = dest.provider === "claude" ? claudeLocalServers(dest.configPath, candidates) : {};
-    Object.assign(defs, destRead(dest), projectDefs, local);
-  }
-
+  const userDefs = dest ? destRead(dest) : {};
+  const locals = dest?.provider === "claude" ? candidates.map(path => ({
+    path, definitions: claudeLocalServers(dest.configPath, [path]),
+  })) : [];
   const servers: AgentServer[] = load.servers.map((server: LoadedServer) => {
-    const def = defs[server.name] ?? null;
+    const local = server.scope === "local" ? locals.find(copy => copy.definitions[server.name]) : undefined;
+    const def = server.scope === "local" ? local?.definitions[server.name]
+      : server.scope === "project" ? projectDefs[server.name] : userDefs[server.name];
+    const origin = local && dest ? JSON.stringify([dest.configPath, local.path]) : server.configPath;
     return {
       name: server.name,
       transport: server.transport,
-      detail: redactDetail(def).slice(0, 80),
+      detail: redactDetail(def ?? null).slice(0, 80),
       scope: server.scope,
       configPath: server.configPath,
-      inlineCredentials: hasInlineCredentials(def),
+      inlineCredentials: hasInlineCredentials(def ?? null),
+      ...(def && origin ? { listingKey: toolListingKey(server.scope, origin, server.name, def) } : {}),
       enabled: switchVerdict(scope?.provider ?? "", server.scope, entry, server.name, injectionDisabled),
       ...(server.shadows?.length ? { shadows: server.shadows } : {}),
     };

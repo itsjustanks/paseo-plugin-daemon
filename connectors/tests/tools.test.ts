@@ -60,6 +60,7 @@ function fakeServer(options: { sse?: boolean; sessionId?: string; listStatus?: n
     const frame = options.sse ? sse : rpc;
     const contentType = options.sse ? "text/event-stream" : "application/json";
     if (body.method === "initialize") return response(frame(body.id, INIT_RESULT), { contentType, sessionId: options.sessionId });
+    if (body.method === "notifications/initialized") return new Response(null, { status: 202 });
     if (options.listStatus) return response("", { status: options.listStatus });
     return response(frame(body.id, TOOLS_RESULT), { contentType });
   };
@@ -117,7 +118,7 @@ test("listTools does initialize then tools/list and shapes the result", async ()
   assert.equal(outcome.tools.length, 2);
   assert.deepEqual(outcome.serverInfo, { name: "example-mcp", version: "1.2.3" });
   assert.equal(outcome.protocolVersion, "2025-06-18");
-  assert.deepEqual(server.calls.map((call) => call.body.method), ["initialize", TOOLS_LIST_REQUEST.method]);
+  assert.deepEqual(server.calls.map((call) => call.body.method), ["initialize", "notifications/initialized", TOOLS_LIST_REQUEST.method]);
   for (const call of server.calls) {
     assert.equal(call.url, URL_WITH_TOKEN, "configured URL sent intact");
     assert.equal(call.headers.Authorization, HEADERS.Authorization);
@@ -134,6 +135,8 @@ test("listTools reads SSE-framed answers and echoes the session id it was given"
   assert.equal(outcome.tools.length, 2);
   assert.equal(server.calls[0]!.headers["mcp-session-id"], undefined);
   assert.equal(server.calls[1]!.headers["mcp-session-id"], "sess-123");
+  assert.equal(server.calls[2]!.headers["mcp-session-id"], "sess-123");
+  assert.equal(server.calls[2]!.headers["mcp-protocol-version"], "2025-06-18");
 });
 
 test("a 401 is 'sign in to list tools', not an error", async () => {
@@ -238,4 +241,24 @@ test("summarizeTools counts each outcome kind", () => {
     ]).servers,
   );
   assert.deepEqual(totals, { servers: 5, listed: 2, tools: 3, signIn: 1, stdio: 1, unavailable: 1 });
+});
+
+test("follows paginated tool names and rejects an invalid listing instead of claiming zero tools", async () => {
+  const advertised = [{ name: "search_first" }, { name: "search_second" }];
+  for (const invalid of [false, true]) {
+    const cursors: (string | undefined)[] = [];
+    const outcome = await listToolsMcp("https://fixture.example.test/mcp", undefined, {
+      fetch: async (_url, init) => {
+        const message = JSON.parse(String(init.body));
+        if (message.method === "initialize") return response(rpc(message.id, INIT_RESULT));
+        if (message.method === "notifications/initialized") return new Response(null, { status: 202 });
+        cursors.push(message.params.cursor);
+        if (!message.params.cursor) return response(rpc(message.id, { tools: [advertised[0]], nextCursor: "next" }));
+        return response(rpc(message.id, invalid ? { nextCursor: "next" } : { tools: [advertised[1]] }));
+      },
+    });
+    assert.deepEqual(cursors, [undefined, "next"]);
+    assert.equal(outcome.kind, invalid ? "unavailable" : "listed");
+    assert.deepEqual(outcome.tools.map(tool => tool.name), invalid ? [] : advertised.map(tool => tool.name));
+  }
 });
