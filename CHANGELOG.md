@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.26.0
+Requires Paseo 0.11.1 or newer. Machine mention discovery uses the composer APIs in Paseo 0.20.2.
 
 - Find a machine from the chat composer with `@` and select where to run the task.
 - Open the setup guide for a tour of the host and its optional integrations.
