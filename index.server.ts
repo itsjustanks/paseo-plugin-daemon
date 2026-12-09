@@ -1,3 +1,4 @@
+import { superpowersSetupSettings } from "./shared/setup-guide";
 import { composerPredictionsSettings } from "./shared/composer-predictions";
 import { join } from "node:path";
 import { paseoHome } from "./server/connectors/settings";
@@ -114,6 +115,7 @@ export default function contribute(server: PluginServerContext) {
   server.handle(connectorSummary, () => readConnectorSummary());
   const removeDefaultInstructions = registerDefaultInstructions(server);
   const removeResourceGuidance = registerResourceGuidance(server);
+  server.registerSettings(superpowersSetupSettings);
   server.registerSettings(composerPredictionsSettings);
   server.registerSettings(chatBudgets);
   server.registerSettings(chatPreferences);

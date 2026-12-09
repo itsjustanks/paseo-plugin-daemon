@@ -1,3 +1,5 @@
+import { registerSetupGuideSettings } from "./client/setup-guide";
+import type { SetupDestination } from "./shared/setup-guide";
 import { registerChatMentionComposer } from "./client/chat-mentions";
 import { ComposerPredictionsSettings } from "./client/composer-predictions-settings";
 import { registerReplyDraft } from "./client/reply-draft";
@@ -37,6 +39,8 @@ import { openSkillEditor } from "./client/memories/skills-nav";
 const MAIN_SCREEN = "daemon-link";
 
 export default function contribute(client: PluginClientContext) {
+  const openDestination = (destination: SetupDestination) => openMainScreen(client, destination);
+  const closeSetupSettings = registerSetupGuideSettings(client, openDestination);
   const nativeVault = typeof client.addScreen === "function" && typeof client.openScreen === "function";
   const openCopy = () => openMainScreen(client, MAIN_SCREEN, { tab: "overview", open: "sync" });
   const openModal = () => openMainScreen(client, MAIN_SCREEN, { tab: "connections", open: "sandboxes" });
@@ -240,10 +244,10 @@ export default function contribute(client: PluginClientContext) {
   const removePills = registerHealthPills(client);
   const closeSessionActions = registerSessionActions(client);
   const closeProviderNavigation = registerProviderNavigation(client);
-  const frame = frameScreens(tab => openMainScreen(client, MAIN_SCREEN, tab === "overview" ? {} : { tab }));
+  const frame = frameScreens(tab => openMainScreen(client, MAIN_SCREEN, tab === "overview" ? {} : { tab }), openDestination);
   const closeMemories = contributeMemories(client, frame);
   const closeConnectors = contributeConnectors(client, frame);
-  return () => { removeChatMentions?.(); closeSessionActions(); closeProviderNavigation(); closeBots(); removeMachinePicker?.(); removeReplyDraft?.(); void removeNestedSidebar?.(); closeMemories(); closeConnectors(); stopCrossDaemonSync(); removePills(); void removeAttachments(); };
+  return () => { closeSetupSettings?.(); removeChatMentions?.(); closeSessionActions(); closeProviderNavigation(); closeBots(); removeMachinePicker?.(); removeReplyDraft?.(); void removeNestedSidebar?.(); closeMemories(); closeConnectors(); stopCrossDaemonSync(); removePills(); void removeAttachments(); };
 }
 
 /** Asks the daemon for a fresh health check; the screen, panel and sidebar dot then read it. A failure just opens the page as it is. */
