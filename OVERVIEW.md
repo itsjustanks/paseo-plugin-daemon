@@ -70,3 +70,38 @@ Host → Host disk browser lists folders outside projects, with allocated-size
 sorting and bounded pages. Recursive measurement is explicit and reports partial
 results. It reads metadata only and leaves workspace cleanup unchanged. See the
 [host disk browser guide](docs/host-disk-browser.md) for limits and scope.
+
+## Your first private connection
+
+1. Install Superpowers on both computers. Run the app inside a registered Paseo project on the
+   hosting computer, then open **Tools → Storage** to confirm the port is listed.
+2. On the hosting computer, open **Tools → Machines → Private apps and project files** and create
+   a pairing code. Select the receiving computer in Paseo's host picker and use **Pair host**.
+3. On the receiving computer, select the paired host and choose **Create local link** for the app.
+   Open the displayed URL on the receiving computer. The local port belongs to that daemon's host.
+4. Use **Close forward** to close the link without stopping the app. **Revoke access** on the
+   hosting computer removes the peer's permission and closes its connections.
+
+App pairing does not grant process control, file sharing, or agent access. For a device without a
+Paseo daemon, **Open in browser** can create a temporary authenticated HTTPS link. The link expires
+and can be closed from its service card. For transport details and SSH options, see the
+[technical reference](docs/technical-reference.md#everyday-use).
+
+### Service link behavior
+
+**Tools → Storage** shows eligible services that are already running. Opening a public HTTPS
+link does not start or stop the app. The card shows its state and expiry. **Extend** renews a
+live link, and **Close link** revokes it. Choose **Private forward** for saved SSH forwards or
+paired-host links. Host discovery and process monitoring support Linux and macOS. Receiving a
+forward on Windows is unverified.
+
+Temporary browser links use an authenticated session and currently target HTTP on IPv4
+loopback. Use private forwarding for Server-Sent Events or apps that need their original
+localhost origin. If a service is missing, register the project, start the app, and review its
+port in Storage. See [framework behavior](docs/technical-reference.md#framework-behavior).
+
+### Release and platform compatibility
+
+The plugin manifest requires Paseo 0.11.1 or newer. Features are gated by the APIs on the
+selected host and client. Local installation, runtime preparation and development checks are
+documented in [Contributing](CONTRIBUTING.md) and [Validation](VALIDATION.md).
