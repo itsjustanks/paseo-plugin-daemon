@@ -5,7 +5,9 @@ The first chat keeps that choice. Other chats have their own selection.
 
 In an existing chat, enter `/machine` to open the machine picker. Add a name, such as
 `/machine Mac mini`, to filter the list. Select a machine to save it for this chat.
-For a remote computer, choose **Chat checkout** and then send your task.
+Paseo consumes the slash command when you submit it. If your draft already has attachments,
+use the **Machine** control to keep drafting. For a remote computer, choose **Chat checkout**
+and then send your task.
 
 A trailing `@` or `@Mac` reveals **Machines** above the composer
 alongside **Chats**. Use `@machine:Mac mini` to prefill a multiword search. Open **Machines**
