@@ -6,16 +6,19 @@ type Config = Awaited<ReturnType<Paseo["config"]["get"]>>["config"];
 type Profile = NonNullable<Config["agentProfiles"]>[number];
 type Model = { id: string; thinkingOptions?: { id: string }[] };
 type Catalog = Partial<Record<"claude" | "codex", Model[]>>;
-type Family = "haiku" | "luna" | "sol" | "sonnet";
+type Family = "haiku" | "luna" | "sol" | "sonnet" | "astra" | "fable";
 
 const families = {
+  fable: { provider: "claude", pattern: /^claude-fable-(\d+)(?:-(\d+))?(?:-\d{8})?$/ },
+  astra: { provider: "codex", pattern: /^gpt-(\d+)(?:\.(\d+))?-astra$/ },
   haiku: { provider: "claude", pattern: /^claude-haiku-(\d+)(?:-(\d+))?(?:-\d{8})?$/ },
   sonnet: { provider: "claude", pattern: /^claude-sonnet-(\d+)(?:-(\d+))?(?:-\d{8})?$/ },
   luna: { provider: "codex", pattern: /^gpt-(\d+)(?:\.(\d+))?-luna$/ },
   sol: { provider: "codex", pattern: /^gpt-(\d+)(?:\.(\d+))?-sol$/ },
 } as const;
 
-const roles: { id: string; name: string; families: Family[]; effort: string; notes: string }[] = [
+type Role = { id: string; name: string; families: Family[]; effort: string; notes: string };
+const roles: Role[] = [
   { id: "research", name: "Research", families: ["haiku", "luna"], effort: "low",
     notes: "Bounded read-only discovery, inventory and summaries. Use the relevant project skills. Return evidence and gaps to the parent." },
   { id: "implementation", name: "Implementation", families: ["sol", "sonnet"], effort: "medium",
@@ -23,6 +26,18 @@ const roles: { id: string; name: string; families: Family[]; effort: string; not
   { id: "review", name: "Review", families: ["sonnet", "sol"], effort: "medium",
     notes: "Independent review of a specific diff or failing check. Read the applicable project skills. Report concrete findings and evidence." },
 ];
+
+const specialistRoles: Role[] = [
+  { ...roles[0]!, effort: "medium" },
+  { ...roles[1]!, effort: "high" },
+  { id: "review", name: "Review", families: ["astra", "sonnet", "sol"], effort: "high",
+    notes: "Independently review a consequential change or failing check. Also use for complex implementation or research synthesis when a cheaper worker cannot settle it. Return evidence and tradeoffs." },
+  { id: "orchestration", name: "Orchestration & design", families: ["fable"], effort: "high",
+    notes: "Coordinate ambiguous multi-step work or design a complex interface. Use relevant design and orchestration skills. A Fable parent owns this role itself. Delegate bounded tasks to the other profiles." },
+];
+
+const specialistMarker = "[Superpowers specialist routing]";
+const specialistGuidance = specialistMarker + "\nUse one coordinator. Choose Orchestration & design for complex planning or design; when already in Fable, do that work here. Use Research at medium effort for discovery and Implementation at high effort for everyday code. Use Review at high effort for independent review, difficult implementations or research synthesis. Pick one suitable worker, copy its settings explicitly and keep its context scoped. Routine work does not need a second coordinator.";
 
 const marker = "[Superpowers worker profiles]";
 export const routingPolicy = marker + "\nKeep the selected chat and model in charge. Do small tasks directly. For an independent assignment, use the available Paseo orchestration tools and the paseo skill: read list_profiles and its notes, then explicitly pass the chosen provider, model, thinking level and options to create_agent. Use Research for lookup, Implementation for code and UI, and Review for a focused second read. Start one worker unless parallel tasks clearly save work. Give it a short brief, relevant files and project skills, and request a concise result. Use paseo-handoff for a real transfer and paseo-advisor for a second opinion. Never inherit Fable or escalate to Fable, Opus, Astra, fast tiers or large context for routine work. Respect an explicit user choice. If no suitable profile, tool or quota is available, do the work locally or explain the fallback before starting an expensive turn.";
@@ -37,39 +52,82 @@ function pickModel(catalog: Catalog, family: Family) {
   return candidates[0] && { provider, model: candidates[0].model };
 }
 
-export function planWorkerProfiles(existing: Profile[], catalog: Catalog) {
+function launchOptions(provider: string): Record<string, unknown> {
+  return provider === "codex" ? { service_tier: "default" } : { ultracode: false };
+}
+
+function onlyDefaultOptions(options: unknown, defaults: Record<string, unknown>) {
+  if (!options) return true;
+  return typeof options === "object" && Object.entries(options).every(([key, value]) => defaults[key] === value);
+}
+
+function matchesLaunch(profile: Profile, desired: Profile) {
+  const defaults = launchOptions(desired.provider);
+  return profile.provider === desired.provider && profile.model === desired.model &&
+    profile.thinkingOptionId === desired.thinkingOptionId && !profile.modeId && !profile.systemPrompt &&
+    onlyDefaultOptions(profile.options, defaults) && onlyDefaultOptions(profile.featureValues, defaults);
+}
+
+function updateManaged(saved: Profile, desired: Profile, legacy: Role | undefined, specialist: boolean) {
+  if (!saved.model || saved.model !== saved.superpowersSeedModel) return saved;
+  const previousRole = legacy && legacy.families.some(family =>
+    families[family].provider === saved.provider && families[family].pattern.test(saved.model!));
+  const sameProvider = saved.provider === desired.provider;
+  const switchFamily = specialist && previousRole && desired.provider === "codex" &&
+    /^gpt-[\d.]+-astra$/.test(desired.model!) && legacy?.id === "review";
+  const sameFamily = Object.values(families).some(family =>
+    family.provider === saved.provider && family.pattern.test(saved.model!) && family.pattern.test(desired.model!));
+  if (!switchFamily && (!sameProvider || !sameFamily)) return saved;
+  if (!sameFamily && (saved.modeId || saved.systemPrompt ||
+    !onlyDefaultOptions(saved.options, launchOptions(saved.provider)) ||
+    !onlyDefaultOptions(saved.featureValues, launchOptions(saved.provider)))) return saved;
+  const seedEffort = saved.superpowersSeedEffort ?? (previousRole ? legacy?.effort : undefined);
+  const managedEffort = saved.thinkingOptionId === seedEffort;
+  // A hand-selected effort belongs to the current provider/model.
+  if (!managedEffort && saved.model !== desired.model) return saved;
+  const newer = desired.model!.localeCompare(saved.model, "en", { numeric: true }) > 0;
+  const model = switchFamily || newer ? desired.model : saved.model;
+  const effort = managedEffort && model === desired.model ? desired.thinkingOptionId : saved.thinkingOptionId;
+  const notes = legacy && saved.notes === legacy.notes ? desired.notes : saved.notes;
+  if (saved.model === model && saved.thinkingOptionId === effort && saved.notes === notes) return saved;
+  return { ...saved, model, provider: desired.provider, superpowersSeedModel: model, thinkingOptionId: effort,
+    superpowersSeedEffort: managedEffort ? effort : seedEffort, notes,
+    ...(!sameProvider ? { options: desired.options, featureValues: desired.featureValues } : {}) };
+}
+
+export function planWorkerProfiles(existing: Profile[], catalog: Catalog, specialist = false) {
   const profiles = [...existing];
   let added = 0, upgraded = 0, available = 0;
-  for (const role of roles) {
+  for (const role of specialist ? specialistRoles : roles) {
     const selected = role.families.map(family => pickModel(catalog, family)).find(Boolean);
     if (!selected) continue;
     available++;
     const { provider, model } = selected;
     const id = "superpowers-worker-" + role.id;
-    const options = provider === "codex" ? { service_tier: "default" } : { ultracode: false };
-    const effort = model.thinkingOptions?.some(option => option.id === role.effort) ? role.effort : undefined;
+    const options = launchOptions(provider);
+    const effort = [role.effort, ...(role.effort === "high" ? ["medium", "low"] : ["low"])]
+      .find(level => model.thinkingOptions?.some(option => option.id === level));
+    const desired: Profile = { id, name: role.name, provider, model: model.id, superpowersSeedModel: model.id,
+      ...(effort ? { thinkingOptionId: effort, superpowersSeedEffort: effort } : {}), notes: role.notes, options, featureValues: options };
     const position = profiles.findIndex(p => p.id === id);
     if (position >= 0) {
       const saved = profiles[position]!;
-      // Hand edits take ownership. Never switch providers or replace personal launch settings on refresh.
-      if (saved.provider === provider && saved.model && saved.model === saved.superpowersSeedModel && saved.model !== model.id && model.id.localeCompare(saved.model, "en", { numeric: true }) > 0 &&
-          (!saved.thinkingOptionId || model.thinkingOptions?.some(option => option.id === saved.thinkingOptionId))) {
-        profiles[position] = { ...saved, model: model.id, superpowersSeedModel: model.id };
+      const next = updateManaged(saved, desired, roles.find(r => r.id === role.id), specialist);
+      if (next !== saved && !profiles.some(other => other.id !== id && matchesLaunch(other, next))) {
+        profiles[position] = next;
         upgraded++;
       }
       continue;
     }
     if (profiles.some(p => p.name.trim().toLowerCase() === role.name.toLowerCase() ||
-        (p.provider === provider && p.model === model.id && p.thinkingOptionId === effort && !p.modeId && !p.systemPrompt &&
-         Object.entries(p.options ?? p.featureValues ?? {}).every(([key, value]) => Object.entries(options).some(([k, v]) => k === key && v === value))))) continue;
-    profiles.push({ id, name: role.name, provider, model: model.id, superpowersSeedModel: model.id,
-      ...(effort ? { thinkingOptionId: effort } : {}), notes: role.notes, options, featureValues: options });
+        matchesLaunch(p, desired))) continue;
+    profiles.push(desired);
     added++;
   }
   return { profiles, added, upgraded, available };
 }
 
-export async function syncProfiles(paseo: Paseo) {
+export async function syncProfiles(paseo: Paseo, enableSpecialists = false) {
   const snapshot = await paseo.providers.waitForReady({ timeoutMs: 15000 });
   const catalog: Catalog = {};
   for (const entry of snapshot.entries) {
@@ -78,18 +136,22 @@ export async function syncProfiles(paseo: Paseo) {
     }
   }
   const { config } = await paseo.config.get();
-  const plan = planWorkerProfiles(config.agentProfiles ?? [], catalog);
-  if (!plan.available) throw Error("No supported worker models are available on this host.");
   const text = config.appendSystemPrompt ?? "";
-  const policyMissing = !text.includes(marker);
-  if (plan.added || plan.upgraded || policyMissing) {
+  const specialist = enableSpecialists || text.includes(specialistMarker);
+  const plan = planWorkerProfiles(config.agentProfiles ?? [], catalog, specialist);
+  if (!plan.available) throw Error("No supported worker models are available on this host.");
+  const additions = [];
+  if (!text.includes(marker)) additions.push(routingPolicy);
+  if (specialist && !text.includes(specialistMarker)) additions.push(specialistGuidance);
+  const prompt = [text, ...additions].filter(Boolean).join("\n\n");
+  if (plan.added || plan.upgraded || additions.length) {
     await paseo.config.patch({
       ...(plan.added || plan.upgraded ? { agentProfiles: plan.profiles } : {}),
-      ...(policyMissing ? { appendSystemPrompt: text + (text ? "\n\n" : "") + routingPolicy } : {}),
+      ...(additions.length ? { appendSystemPrompt: prompt } : {}),
     });
     const saved = (await paseo.config.get()).config;
-    if (!saved.appendSystemPrompt.includes(marker) || plan.profiles.some(p =>
-      !saved.agentProfiles?.some(row => row.id === p.id && row.model === p.model))) {
+    if (saved.appendSystemPrompt !== prompt || plan.profiles.some(p =>
+      !saved.agentProfiles?.some(row => row.id === p.id && row.provider === p.provider && row.model === p.model && row.thinkingOptionId === p.thinkingOptionId))) {
       throw Error("The host did not retain the worker profiles. Check its configuration before retrying.");
     }
   }
@@ -97,9 +159,10 @@ export async function syncProfiles(paseo: Paseo) {
 }
 
 export function registerWorkerProfiles(server: PluginServerContext) {
-  let pending: ReturnType<typeof syncProfiles> | undefined;
-  server.handle(syncWorkerProfiles, (_, { paseo }) => {
-    pending ??= syncProfiles(paseo).finally(() => { pending = undefined; });
-    return pending;
+  let queue: Promise<unknown> = Promise.resolve();
+  server.handle(syncWorkerProfiles, ({ enableSpecialists }, { paseo }) => {
+    const next = queue.then(() => syncProfiles(paseo, enableSpecialists));
+    queue = next.catch(() => {});
+    return next;
   });
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.31.0
+
+Requires Paseo 0.11.1 or newer.
+
+- Add optional specialist routing for orchestration, design, complex implementation and review.
+- Upgrade managed profiles to the requested effort using the host's native model catalog.
+
 ## 0.30.0
 
 Requires Paseo 0.11.1 or newer.

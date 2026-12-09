@@ -9,16 +9,19 @@ export function WorkerProfileAction({ theme }: { theme: PluginTheme }) {
   const sync = useRpc(syncWorkerProfiles);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  async function apply(enableSpecialists: boolean) {
+    setBusy(true);
+    try {
+      const result = await sync({ enableSpecialists });
+      setNotice(`Added ${result.added} and updated ${result.upgraded} worker profiles.`);
+    } catch { setNotice("Could not set up worker profiles. Check the host’s available providers and retry."); }
+    finally { setBusy(false); }
+  }
   return <View style={{ gap: SPACE.row }}>
-    <Meta theme={theme}>Add Research, Implementation and Review from this host’s available models. Adds delegation guidance to the host prompt. Run again to refresh managed models.</Meta>
-    <Button theme={theme} label="Set up worker profiles" disabled={busy} onPress={async () => {
-      setBusy(true);
-      try {
-        const result = await sync({});
-        setNotice(`Added ${result.added} and updated ${result.upgraded} worker profiles.`);
-      } catch { setNotice("Could not set up worker profiles. Check the host’s available providers and retry."); }
-      finally { setBusy(false); }
-    }} />
+    <Meta theme={theme}>Set up or refresh this host’s research, implementation and review profiles and delegation guidance.</Meta>
+    <Button theme={theme} label="Set up worker profiles" disabled={busy} onPress={() => apply(false)} />
+    <Meta theme={theme}>Enable medium-effort research and high-effort engineering. Hosts with Fable and Astra can also route design, orchestration and complex review to those models.</Meta>
+    <Button theme={theme} label="Enable specialist profiles" disabled={busy} onPress={() => apply(true)} />
     {notice ? <Text accessibilityLiveRegion="polite" style={{ ...TYPE.small, color: theme.colors.foregroundMuted }}>{notice}</Text> : null}
   </View>;
 }
