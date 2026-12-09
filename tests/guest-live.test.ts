@@ -62,3 +62,17 @@ it("reserves live snapshot space for each selected chat and favors recent messag
   expect(result[0].messages[0].text).not.toContain("Message 0:");
   expect(result[1].messages[0].text).toBe("Selected child reply");
 });
+
+it("checks same-workspace membership before reading a selected sibling", async () => {
+  const handlers = new Map<string, Function>();
+  const reader = vi.fn(async () => ({ targets: [], chats: [] }));
+  const close = registerGuestViews({ handle: (rpc: { name: string }, fn: Function) => handlers.set(rpc.name, fn) } as never, reader);
+  const context = { paseo: { agents: { ref: (id: string) => ({
+    refresh: async () => ({ agent: { id, workspaceId: id === "root" ? "one" : "two" } }),
+  }) } } };
+  try {
+    const input = guestCreate.input.parse({ agentId: "root", pin: "123456", live: true, targets: [{ kind: "workspace-chat", id: "sibling" }] });
+    await expect(handlers.get(guestCreate.name)!(input, context)).rejects.toThrow(/workspace/);
+    expect(reader).not.toHaveBeenCalled();
+  } finally { await close(); }
+});

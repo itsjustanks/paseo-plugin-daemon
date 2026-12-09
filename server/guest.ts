@@ -63,9 +63,14 @@ export function registerGuestViews(server: PluginServerContext, reader?:Reader) 
       const expires = lifetime === "until-revoked" ? undefined : Date.now() + hours[lifetime] * 3600_000;
       const hostId=(paseo.agents.ref(agentId) as {address?:{serverId:string}}).address?.serverId;
       if(!live && targets.length)throw Error("Enable live conversation before selecting subchats.");
-      const authorize=async()=>{
-        const ids=new Set(targets.map(target=>target.kind==="native"?target.id:target.parentAgentId));
-        for(const id of ids){const permitted=(await paseo.agents.ref(id).refresh())?.agent;if(!permitted || permitted.archivedAt)throw Error("Selected subchat is unavailable.");}
+      const authorize = async () => {
+        for (const target of targets) {
+          const id = target.kind === "provider" ? target.parentAgentId : target.id;
+          const permitted = (await paseo.agents.ref(id).refresh())?.agent;
+          if (!permitted || permitted.archivedAt) throw Error("Selected chat is unavailable.");
+          if (target.kind === "workspace-chat" && (permitted.id !== id || permitted.workspaceId !== current.workspaceId))
+            throw Error("Selected chat does not belong to the shared workspace.");
+        }
       };
       if(live)await authorize();
       if(live)await read(agentId,targets,hostId); // Validate explicit scope before opening a public link.
@@ -96,7 +101,7 @@ export function registerGuestViews(server: PluginServerContext, reader?:Reader) 
     const hostId=(ref as {address?:{serverId:string}}).address?.serverId;
     const permitted=[];
     for(const item of (await read(agentId,null,hostId)).targets){
-      try{const id=item.target.kind==="native"?item.target.id:item.target.parentAgentId;
+      try{const id=item.target.kind==="provider"?item.target.parentAgentId:item.target.id;
         const target=(await paseo.agents.ref(id).refresh())?.agent;if(target && !target.archivedAt)permitted.push(item);
       }catch{/* A catalog item must also be readable through this caller's public SDK scope. */}
     }
@@ -151,7 +156,7 @@ export function registerGuestViews(server: PluginServerContext, reader?:Reader) 
   });
   const revoke=(id:string)=>{
     void stop(id);
-    for(const [root,share] of shares)if(share.targets.some(target=>target.kind==="native"?target.id===id:target.parentAgentId===id))void stop(root);
+    for(const [root,share] of shares)if(share.targets.some(target=>(target.kind === "provider" ? target.parentAgentId : target.id) === id))void stop(root);
   };
   const offArchive = server.on?.("agent.archived", ({ agent }) => { revoke(agent.id); });
   const offClose = server.on?.("agent.closed", ({ agent }) => { revoke(agent.id); });

@@ -4,6 +4,7 @@ const scope = z.object({ agentId: z.string().min(1).max(256) });
 const ok = z.object({ ok: z.literal(true) });
 export const GuestTarget = z.discriminatedUnion("kind",[
   z.object({kind:z.literal("native"),id:z.string().min(1).max(256)}),
+  z.object({kind:z.literal("workspace-chat"),id:z.string().min(1).max(256)}),
   z.object({kind:z.literal("provider"),id:z.string().min(1).max(256),parentAgentId:z.string().min(1).max(256)}),
 ]);
 export type GuestTarget = z.infer<typeof GuestTarget>;
