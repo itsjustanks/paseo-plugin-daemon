@@ -14,7 +14,9 @@ import type { Ref } from "./sidebar-hierarchy";
 import { sidebarHostClient, useSidebarHostClient } from "./provider-subagents";
 
 // Public in Paseo 0.20; older clients omit this component.
-const { AgentChat } = HostUI as { AgentChat?: React.ComponentType<{ agentId: string; hostId: string; composer: false }> };
+const AgentChat = "AgentChat" in HostUI
+  ? (HostUI as { AgentChat: React.ComponentType<{ agentId: string; hostId: string; composer: false }> }).AgentChat
+  : undefined;
 
 const lifetimeLabels: Record<GuestLifetime, string> = {
   "1h": "1 hour",
