@@ -225,5 +225,5 @@ test("concurrent refreshes share one ask", async () => {
   const daemon = fakeDaemon([{ name: "list_agents" }]);
   configureLive({ fetch: daemon.fetch, env: {}, home });
   await Promise.all([refreshLive(true, true), refreshLive(true, true), refreshLive(true)]);
-  assert.equal(daemon.calls.length, 2, "initialize and tools/list, once");
+  assert.deepEqual(daemon.calls.map(({ body }) => body.method), ["initialize", "notifications/initialized", "tools/list"]);
 });

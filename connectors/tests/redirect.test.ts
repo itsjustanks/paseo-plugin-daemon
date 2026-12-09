@@ -54,21 +54,25 @@ test("a redirect to another host is not followed, so the server's headers never 
 });
 
 test("a redirect on the same server is followed, headers and all", async () => {
-  const keys: Array<string | undefined> = [];
+  const requests: Array<[string, string | undefined]> = [];
   const one = await serve((req, res, body) => {
     if (req.url === "/mcp") {
       res.writeHead(308, { location: "/mcp/" });
       res.end();
       return;
     }
-    keys.push(req.headers["x-api-key"] as string | undefined);
+    requests.push([JSON.parse(body).method, req.headers["x-api-key"] as string | undefined]);
     mcp(res, body);
   });
   try {
     const listed = await listToolsMcp(`http://127.0.0.1:${one.port}/mcp`, { "X-Api-Key": "k" });
     assert.equal(listed.kind, "listed");
     assert.deepEqual(listed.tools.map((tool) => tool.name), ["ping"]);
-    assert.deepEqual(keys, ["k", "k"], "initialize and tools/list both reached /mcp/ with the header");
+    assert.deepEqual(requests, [
+      ["initialize", "k"],
+      ["notifications/initialized", "k"],
+      ["tools/list", "k"],
+    ], "all handshake and listing requests reached /mcp/ with the header");
   } finally {
     one.server.close();
   }

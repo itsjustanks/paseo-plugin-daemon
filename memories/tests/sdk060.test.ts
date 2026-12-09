@@ -75,9 +75,11 @@ test("060-D the host's newer parts come only through client/ui.tsx, and no new S
 });
 
 test("060-E the manifest keeps to the fields supported by the integrated Tools manifest", () => {
-  // beta.5's manifest schema is strict and has no name, icon or media (0.11.1 adds them).
+  // The supported 0.11.1 manifest accepts relative listing media.
   const manifest = JSON.parse(readFileSync(join(ROOT, "paseo-plugin.json"), "utf8")) as Record<string, unknown>;
-  assert.deepEqual(Object.keys(manifest).sort(), ["build", "description", "id", "name", "requirements"]);
+  assert.deepEqual(manifest.media, ["assets/shared-conversation.png"]);
+  assert.deepEqual([...readFileSync(join(ROOT, "assets/shared-conversation.png")).subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
+  assert.deepEqual(Object.keys(manifest).sort(), ["build", "description", "id", "media", "name", "requirements"]);
 });
 
 // ------------------------------------------------- review lessons (0.6.0)
