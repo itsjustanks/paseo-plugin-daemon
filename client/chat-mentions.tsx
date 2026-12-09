@@ -362,9 +362,10 @@ function ChatMentions({
   }
   if (composer.context !== "agent") return null;
   const normalQuery = normalChatQuery(composer.prompt);
+  if (normalQuery === undefined && !picker && !message) return null;
   return (
     <View style={{ gap: SPACE.xs }}>
-      <Pressable
+      {normalQuery !== undefined && composer === focused && <Pressable
         accessibilityRole="button"
         accessibilityLabel="Mention a chat"
         onPress={() => {
@@ -387,10 +388,10 @@ function ChatMentions({
           alignItems: "center",
         }}
       >
-        <Text style={{ fontSize: normalQuery === undefined ? 20 : 14, color: theme.colors.foreground }}>
-          {normalQuery === undefined ? "@" : "Chats"}
+        <Text style={{ fontSize: 14, color: theme.colors.foreground }}>
+          Chats
         </Text>
-      </Pressable>
+      </Pressable>}
       {!!message && (
         <Text
           accessibilityLiveRegion="polite"
