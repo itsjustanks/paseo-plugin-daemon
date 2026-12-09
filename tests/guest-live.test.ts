@@ -16,7 +16,7 @@ it("requires PIN authentication before any live read and coalesces repeated requ
   await read();await read();expect(source).toHaveBeenCalledTimes(1);
   resolve([{title:"Synthetic child",status:"running",messages:[{role:"assistant",text:"Fixture reply <script>"}]}]);await Promise.resolve();
   const snapshot=await (await read()).json() as {chats:{messages:{text:string}[]}[]};expect(snapshot.chats[0].messages[0].text).toBe("Fixture reply <script>");
-  const html=await (await fetch(base,{headers:{cookie}})).text();expect(html).toContain("text.textContent=message.text");expect(html).not.toContain("innerHTML");
+  const html=await (await fetch(base,{headers:{cookie}})).text();expect(html).toMatch(/text\.textContent\s*=\s*message\.text/);expect(html).not.toContain("innerHTML");
   expect((await fetch(base,{headers:{cookie}})).headers.get("content-security-policy")).toContain("script-src 'sha256-");
   await page.close();page=undefined;
 });
@@ -61,4 +61,18 @@ it("reserves live snapshot space for each selected chat and favors recent messag
   expect(result[0].messages.at(-1)?.text).toContain("Message 59:");
   expect(result[0].messages[0].text).not.toContain("Message 0:");
   expect(result[1].messages[0].text).toBe("Selected child reply");
+});
+
+it("checks same-workspace membership before reading a selected sibling", async () => {
+  const handlers = new Map<string, Function>();
+  const reader = vi.fn(async () => ({ targets: [], chats: [] }));
+  const close = registerGuestViews({ handle: (rpc: { name: string }, fn: Function) => handlers.set(rpc.name, fn) } as never, reader);
+  const context = { paseo: { agents: { ref: (id: string) => ({
+    refresh: async () => ({ agent: { id, workspaceId: id === "root" ? "one" : "two" } }),
+  }) } } };
+  try {
+    const input = guestCreate.input.parse({ agentId: "root", pin: "123456", live: true, targets: [{ kind: "workspace-chat", id: "sibling" }] });
+    await expect(handlers.get(guestCreate.name)!(input, context)).rejects.toThrow(/workspace/);
+    expect(reader).not.toHaveBeenCalled();
+  } finally { await close(); }
 });

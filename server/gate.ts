@@ -27,7 +27,7 @@ export interface Gate {
 
 /** A single-service HTTP/WS gate. The upstream address cannot come from a request. */
 export async function createGate(options: {
-  port: number; id: string; expiresAt: number; verify: () => Promise<boolean>;
+  port: number; id: string; expiresAt: number | undefined; verify: () => Promise<boolean>;
 }): Promise<Gate> {
   const token = randomBytes(32).toString("base64url");
   const cookieName = `__Host-daemon-link-${options.id}`;
@@ -44,7 +44,7 @@ export async function createGate(options: {
     const [name, ...value] = item.trim().split("=");
     return name === cookieName && secretMatches(value.join("="));
   });
-  const active = () => !closed && Date.now() < expiresAt;
+  const active = () => !closed && (expiresAt === undefined || Date.now() < expiresAt);
   const allowed = async (req: IncomingMessage) => active() && hostAllowed(req) && originAllowed(req) && authenticated(req) && await options.verify();
 
   function headers(req: IncomingMessage, upgrade = false): OutgoingHttpHeaders {
@@ -95,10 +95,12 @@ export async function createGate(options: {
         if (body.length > 128) { reject(413, "Request too large."); req.destroy(); return; }
       }
       if (!secretMatches(body)) return reject(401, "Invalid link.");
+      // Timed links keep their cookie through renewals. An untimed guest link
+      // uses a browser session cookie, and the gate still enforces revocation.
+      const duration = expiresAt === undefined ? "" : `; Max-Age=${Math.max(0, Math.floor((expiresAt + TUNNEL_MAX_LIFETIME_MS - Date.now()) / 1000))}`;
       res.writeHead(204, {
         "cache-control": "no-store", "referrer-policy": "no-referrer",
-        // The cookie outlives the current expiry by the lifetime cap so a renewed link keeps its session; the gate still checks `active()` on every request.
-        "set-cookie": `${cookieName}=${token}; Secure; HttpOnly; SameSite=Lax; Path=/; Max-Age=${Math.max(0, Math.floor((expiresAt + TUNNEL_MAX_LIFETIME_MS - Date.now()) / 1000))}`,
+        "set-cookie": `${cookieName}=${token}; Secure; HttpOnly; SameSite=Lax; Path=/${duration}`,
       });
       res.end(); return;
     }
@@ -152,7 +154,7 @@ export async function createGate(options: {
       if (url.protocol !== "https:" || url.origin !== value || url.username || url.password) throw new Error("Tunnel origin must be HTTPS.");
       origin = value;
     },
-    extend(value) { if (!closed && value > expiresAt) expiresAt = value; },
+    extend(value) { if (!closed && expiresAt !== undefined && value > expiresAt) expiresAt = value; },
     openUrl() { if (!active() || !origin) throw new Error("Tunnel is not ready."); return `${origin}${BOOTSTRAP}#${token}`; },
     async close() {
       if (closed) return;

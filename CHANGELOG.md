@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.27.0
+
+Requires Paseo 0.11.1 or newer.
+
+- Share selected conversations from workspace and chat actions. Choose a link lifetime, review suggested prompts,
+  and follow guest pointers on shared messages.
+- Toggle Chats search beside the filter pills. Create folders from Chat settings.
+
 ## 0.26.3
 
 Requires Paseo 0.11.1 or newer.

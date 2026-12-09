@@ -1,14 +1,23 @@
 import { setTimeout, clearTimeout } from "node:timers";
 import type { PluginServerContext } from "@getpaseo/plugin/server";
-import { guestApprove, guestCreate, guestDismiss, guestPublish, guestStatus, guestStop, guestTargets, type GuestTarget } from "../shared/guest";
+import { GUEST_LIFETIME_DEFAULT, guestApprove, guestCreate, guestDismiss, guestPublish, guestStatus, guestStop, guestTargets, type GuestTarget } from "../shared/guest";
 import { redactSecrets } from "../shared/redaction";
 import { join } from "node:path";
 import { homedir } from "node:os";
 import { guestPage, type GuestChat } from "./guest-page";
-import { TunnelManager } from "./tunnels";
+import { GuestTunnel } from "./tunnels";
 
-type Page = Awaited<ReturnType<typeof guestPage>>;
-type Share = { targets:GuestTarget[]; live:boolean; page: Page; tunnel: TunnelManager; id: string; expires: number; workspaceId: string; timer: ReturnType<typeof setTimeout> };
+type Page = Awaited<ReturnType<typeof guestPage>> & { viewerCount?(): number };
+type Share = { targets:GuestTarget[]; live:boolean; page: Page; tunnel: GuestTunnel; id: string; expires?: number; workspaceId: string; timer?: ReturnType<typeof setTimeout> };
+type Creating = { cancelled: boolean; page?: Page; tunnel?: GuestTunnel };
+const hours = { "1h": 1, "4h": 4, "24h": 24 };
+
+function closeCreation(attempt: Creating) {
+  const { page, tunnel } = attempt;
+  attempt.page = undefined;
+  attempt.tunnel = undefined;
+  return Promise.all([page?.close(), tunnel?.close()]);
+}
 
 type Reader=(root:string,targets:readonly GuestTarget[]|null,hostId?:string)=>Promise<{targets:{target:GuestTarget;title:string}[];chats:GuestChat[]}>;
 /** Bound and redact before handing any data to the guest-only listener. */
@@ -25,11 +34,14 @@ export function registerGuestViews(server: PluginServerContext, reader?:Reader) 
   const home=process.env.PASEO_HOME || join(homedir(),".paseo");
   const read:Reader=(...args)=>{reader ??= require("@superpowers/bots/provider-children").guestReader(home);return reader!(...args);};
   const shares = new Map<string, Share>();
-  const creating = new Set<string>();
-  const cancelled = new Set<string>();
+  const creating = new Map<string, Creating>();
   let closing = false;
   async function stop(agent: string) {
-    if (creating.has(agent)) cancelled.add(agent);
+    const attempt = creating.get(agent);
+    if (attempt) {
+      attempt.cancelled = true;
+      await closeCreation(attempt);
+    }
     const share = shares.get(agent);
     if (share) {
       shares.delete(agent);
@@ -38,19 +50,27 @@ export function registerGuestViews(server: PluginServerContext, reader?:Reader) 
     }
     return { ok: true as const };
   }
-  server.handle(guestCreate, async ({ agentId, pin, live=false, targets=[] }, { paseo }) => {
+  server.handle(guestCreate, async ({ agentId, pin, live=false, targets=[], lifetime=GUEST_LIFETIME_DEFAULT }, { paseo }) => {
     if (closing || creating.has(agentId) || shares.has(agentId) || creating.size + shares.size >= 4) throw Error("Close an existing guest view before starting another.");
-    creating.add(agentId);
-    let page: Page | undefined, tunnel: TunnelManager | undefined;
+    const attempt: Creating = { cancelled: false };
+    creating.set(agentId, attempt);
+    const assertStarting = () => {
+      if (closing || attempt.cancelled) throw Error("This chat closed while sharing was starting.");
+    };
     try {
       const current = (await paseo.agents.ref(agentId).refresh())?.agent;
       if (!current?.workspaceId || current.archivedAt) throw Error("Open an active chat to share.");
-      const expires = Date.now() + 4 * 3600_000;
+      const expires = lifetime === "until-revoked" ? undefined : Date.now() + hours[lifetime] * 3600_000;
       const hostId=(paseo.agents.ref(agentId) as {address?:{serverId:string}}).address?.serverId;
       if(!live && targets.length)throw Error("Enable live conversation before selecting subchats.");
-      const authorize=async()=>{
-        const ids=new Set(targets.map(target=>target.kind==="native"?target.id:target.parentAgentId));
-        for(const id of ids){const permitted=(await paseo.agents.ref(id).refresh())?.agent;if(!permitted || permitted.archivedAt)throw Error("Selected subchat is unavailable.");}
+      const authorize = async () => {
+        for (const target of targets) {
+          const id = target.kind === "provider" ? target.parentAgentId : target.id;
+          const permitted = (await paseo.agents.ref(id).refresh())?.agent;
+          if (!permitted || permitted.archivedAt) throw Error("Selected chat is unavailable.");
+          if (target.kind === "workspace-chat" && (permitted.id !== id || permitted.workspaceId !== current.workspaceId))
+            throw Error("Selected chat does not belong to the shared workspace.");
+        }
       };
       if(live)await authorize();
       if(live)await read(agentId,targets,hostId); // Validate explicit scope before opening a public link.
@@ -60,19 +80,19 @@ export function registerGuestViews(server: PluginServerContext, reader?:Reader) 
         await authorize();
         return guestProjection((await read(agentId,targets,hostId)).chats);
       } : undefined;
-      const listener = page = await guestPage(pin, expires,source);
-      // The public gate can forward only to this exact guest-only server. No caller supplies an upstream port.
-      tunnel = new TunnelManager(async port => {
-        if (port !== listener.port || !listener.active()) throw Error("Guest listener unavailable.");
-        return async () => listener.active();
-      });
-      const link = await tunnel.start({ port: listener.port, minutes: 240 });
+      assertStarting();
+      // Infinity is local to the page's deadline comparison and never reaches a gate, timer or RPC.
+      const page: Page = attempt.page = await guestPage(pin, expires ?? Infinity, source);
+      assertStarting();
+      const tunnel = attempt.tunnel = new GuestTunnel(page);
+      const link = await tunnel.start(expires);
       const stillOpen = (await paseo.agents.ref(agentId).refresh())?.agent;
-      if (closing || cancelled.has(agentId) || !stillOpen || stillOpen.archivedAt || stillOpen.workspaceId!==current.workspaceId) throw Error("This chat closed while sharing was starting.");
-      const timer = setTimeout(() => { void stop(agentId); }, expires - Date.now());
+      assertStarting();
+      if (!stillOpen || stillOpen.archivedAt || stillOpen.workspaceId!==current.workspaceId || !page.active()) throw Error("This chat closed while sharing was starting.");
+      const timer = expires === undefined ? undefined : setTimeout(() => { void stop(agentId); }, Math.max(0, expires - Date.now()));
       shares.set(agentId, { targets, live, page, tunnel, id: link.id, workspaceId: current.workspaceId, expires, timer });
-    } catch (error) { await Promise.all([page?.close(), tunnel?.close()]); throw error; }
-    finally { creating.delete(agentId); cancelled.delete(agentId); }
+    } catch (error) { await closeCreation(attempt); throw error; }
+    finally { creating.delete(agentId); }
     return { ok: true as const };
   });
   server.handle(guestTargets,async({agentId},{paseo})=>{
@@ -81,7 +101,7 @@ export function registerGuestViews(server: PluginServerContext, reader?:Reader) 
     const hostId=(ref as {address?:{serverId:string}}).address?.serverId;
     const permitted=[];
     for(const item of (await read(agentId,null,hostId)).targets){
-      try{const id=item.target.kind==="native"?item.target.id:item.target.parentAgentId;
+      try{const id=item.target.kind==="provider"?item.target.parentAgentId:item.target.id;
         const target=(await paseo.agents.ref(id).refresh())?.agent;if(target && !target.archivedAt)permitted.push(item);
       }catch{/* A catalog item must also be readable through this caller's public SDK scope. */}
     }
@@ -89,9 +109,13 @@ export function registerGuestViews(server: PluginServerContext, reader?:Reader) 
   });
   server.handle(guestStatus, ({ agentId }) => {
     const share = shares.get(agentId);
-    if (!share) return { active: false, state: "closed", url: null, prompts: [] };
+    if (!share?.page.active()) return { active: false, state: "closed", url: null, prompts: [] };
     const state = share.tunnel.list().find(link => link.id === share.id)?.state ?? "stopped";
-    return { active: true, live:share.live, state, expires: share.expires, url: state === "connected" ? share.tunnel.open(share.id).url : null, prompts: [...share.page.prompts] };
+    return {
+      active: true, live: share.live, state, ...(share.expires === undefined ? {} : { expires: share.expires }),
+      url: state === "connected" ? share.tunnel.open(share.id).url : null,
+      viewerCount: share.page.viewerCount?.() ?? 0, prompts: [...share.page.prompts],
+    };
   });
   server.handle(guestStop, ({ agentId }) => stop(agentId));
   server.handle(guestApprove, async ({ agentId, id }, { paseo }) => {
@@ -132,12 +156,12 @@ export function registerGuestViews(server: PluginServerContext, reader?:Reader) 
   });
   const revoke=(id:string)=>{
     void stop(id);
-    for(const [root,share] of shares)if(share.targets.some(target=>target.kind==="native"?target.id===id:target.parentAgentId===id))void stop(root);
+    for(const [root,share] of shares)if(share.targets.some(target=>(target.kind === "provider" ? target.parentAgentId : target.id) === id))void stop(root);
   };
   const offArchive = server.on?.("agent.archived", ({ agent }) => { revoke(agent.id); });
   const offClose = server.on?.("agent.closed", ({ agent }) => { revoke(agent.id); });
   const offWorkspace = server.on?.("workspace.archived", ({ workspace }) => {
     for (const [agent, share] of shares) if (share.workspaceId === workspace.id) void stop(agent);
   });
-  return async () => { closing = true; offArchive?.(); offClose?.(); offWorkspace?.(); await Promise.all([...shares.keys()].map(stop)); };
+  return async () => { closing = true; offArchive?.(); offClose?.(); offWorkspace?.(); await Promise.all([...shares.keys(), ...creating.keys()].map(stop)); };
 }

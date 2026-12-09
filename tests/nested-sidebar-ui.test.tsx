@@ -155,6 +155,7 @@ it("opens a chat or its native workspace from the chat list and filters Attentio
     await act(async () => press("All"));
     await act(async () => ui.update(<Component theme={{colors:{}}} active={{}} navigation={navigation}/>));
     navigation.openWorkspace.mockClear();
+    await act(async () => press("Chat settings"));
     await act(async () => press("New folder"));
     expect(ui.root.findByProps({ accessibilityLabel: "Folder name" })).toBeDefined();
     await act(async () => press("Close chat folders"));

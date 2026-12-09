@@ -1,14 +1,28 @@
-import { expect, it, vi } from "vitest";
+import { setTimeout as armGuestTimer } from "node:timers";
+import { afterEach, expect, it, vi } from "vitest";
 import { guestApprove, guestCreate, guestDismiss, guestPublish, guestStatus, guestStop } from "../shared/guest";
 import { registerGuestViews } from "../server/guest";
 
-const captured = vi.hoisted(() => ({ port: 0 }));
-vi.mock("../server/tunnels", () => ({ TunnelManager: class {
-  async start({port}: {port:number}) { captured.port = port; return { id: "fixture" }; }
+const captured = vi.hoisted(() => ({ port: 0, start: vi.fn(), close: vi.fn(), viewerCount: undefined as number | undefined }));
+vi.mock("node:timers", async original => {
+  const timers = await original<typeof import("node:timers")>();
+  return { ...timers, setTimeout: vi.fn(timers.setTimeout) };
+});
+vi.mock("../server/tunnels", () => ({ GuestTunnel: class {
+  constructor(listener: { port: number; viewerCount?(): number }) {
+    captured.port = listener.port;
+    if (captured.viewerCount !== undefined) listener.viewerCount = () => captured.viewerCount!;
+  }
+  async start(expiresAt?: number) { captured.start(expiresAt); return { id: "fixture" }; }
   list() { return [{ id: "fixture", state: "connected" }]; }
   open() { return { url: "https://example.invalid/guest" }; }
-  async close() {}
+  async close() { captured.close(); }
 } }));
+afterEach(() => {
+  vi.useRealTimers();
+  vi.clearAllMocks();
+  captured.viewerCount = undefined;
+});
 
 it("starts only on request, limits the owner view to its chat and revokes on archive", async () => {
   const handlers = new Map<string, Function>(), hooks = new Map<string, Function>();
@@ -97,4 +111,87 @@ it("shares only explicit live selections and revokes the parent link when a sele
     await hooks.get("agent.archived")!({agent:{id:"selected-child"}});
     expect(handlers.get(guestStatus.name)!({agentId:"root"}).active).toBe(false);
   }finally{await close();}
+});
+
+function lifetimeFixture(refresh = vi.fn(async () => ({ agent: { workspaceId: "fixture", archivedAt: null } }))) {
+  const handlers = new Map<string, Function>();
+  const shutdown = registerGuestViews({ handle: (rpc: { name: string }, fn: Function) => handlers.set(rpc.name, fn) } as never);
+  const call = (rpc: { name: string }, input = {}) => handlers.get(rpc.name)!({ agentId: "lifetime-fixture", ...input }, {
+    paseo: { agents: { ref: () => ({ refresh }) } },
+  });
+  return { call, shutdown, refresh };
+}
+
+it("accepts only the four guest lifetimes and defaults to four hours", () => {
+  const input = { agentId: "lifetime-fixture", pin: "112233" };
+  expect(guestCreate.input.parse(input).lifetime).toBe("4h");
+  for (const lifetime of ["1h", "4h", "24h", "until-revoked"])
+    expect(guestCreate.input.parse({ ...input, lifetime }).lifetime).toBe(lifetime);
+  for (const invalid of ["forever", "72h", 24, Infinity, null])
+    expect(guestCreate.input.safeParse({ ...input, lifetime: invalid }).success).toBe(false);
+});
+
+it.each([[undefined, 4], ["1h", 1], ["4h", 4], ["24h", 24]] as const)(
+  "uses one shared finite deadline for the listener, tunnel and owner status (%s)", async (lifetime, hours) => {
+    const now = 1_900_000_000_000;
+    vi.useFakeTimers({ now, toFake: ["Date"] });
+    const { call, shutdown } = lifetimeFixture();
+    const duration = hours * 3600_000;
+    try {
+      await call(guestCreate, { pin: "112233", lifetime });
+      expect(captured.start).toHaveBeenCalledExactlyOnceWith(now + duration);
+      expect(guestStatus.output.parse(call(guestStatus))).toMatchObject({ active: true, expires: now + duration, viewerCount: 0 });
+      const timer = vi.mocked(armGuestTimer).mock.calls.find(([, delay]) => delay === duration);
+      expect(timer).toBeDefined();
+      vi.setSystemTime(now + duration);
+      expect((await fetch("http://localhost:" + captured.port)).status).toBe(410);
+      expect(call(guestStatus)).toMatchObject({ active: false, url: null });
+      timer![0]();
+      await vi.waitFor(() => expect(captured.close).toHaveBeenCalledOnce());
+    } finally { await shutdown(); }
+  },
+);
+
+it("keeps untimed guest views live without a timer and reports only opted-in viewer count", async () => {
+  const now = 1_900_000_000_000;
+  vi.useFakeTimers({ now, toFake: ["Date"] });
+  captured.viewerCount = 3;
+  const { call, shutdown } = lifetimeFixture();
+  try {
+    await call(guestCreate, { pin: "112233", lifetime: "until-revoked" });
+    expect(captured.start).toHaveBeenCalledExactlyOnceWith(undefined);
+    expect(armGuestTimer).not.toHaveBeenCalled();
+    vi.setSystemTime(now + 7 * 24 * 3600_000);
+    const state = call(guestStatus);
+    expect(guestStatus.output.parse(state)).toMatchObject({ active: true, viewerCount: 3 });
+    expect(Object.hasOwn(state, "expires")).toBe(false);
+    expect(JSON.stringify(state)).not.toContain("Infinity");
+    expect((await fetch("http://localhost:" + captured.port)).status).toBe(200);
+    await call(guestStop);
+    expect(captured.close).toHaveBeenCalledOnce();
+    expect(Object.hasOwn(call(guestStatus), "viewerCount")).toBe(false);
+    await expect(fetch("http://localhost:" + captured.port)).rejects.toThrow();
+  } finally { await shutdown(); }
+});
+
+it("shuts down an untimed link even while it is waiting on the final chat recheck", async () => {
+  const { call, shutdown, refresh } = lifetimeFixture();
+  let resume: (() => void) | undefined;
+  refresh.mockImplementationOnce(async () => ({ agent: { workspaceId: "fixture", archivedAt: null } }));
+  refresh.mockImplementationOnce(() => new Promise(resolve => {
+    resume = () => resolve({ agent: { workspaceId: "fixture", archivedAt: null } });
+  }));
+  const starting = call(guestCreate, { pin: "112233", lifetime: "until-revoked" });
+  const rejected = expect(starting).rejects.toThrow("closed while sharing");
+  try {
+    await vi.waitFor(() => expect(resume).toBeDefined());
+    await shutdown();
+    expect(captured.close).toHaveBeenCalledOnce();
+    expect(call(guestStatus)).toMatchObject({ active: false, url: null });
+    await expect(fetch("http://localhost:" + captured.port)).rejects.toThrow();
+  } finally {
+    resume?.();
+    await rejected;
+    await shutdown();
+  }
 });

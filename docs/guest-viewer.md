@@ -1,0 +1,44 @@
+# Sharing a conversation
+
+Right-click a workspace in the Superpowers **Chats** sidebar, or use the row’s actions button
+on a phone. Choose **Share workspace** and pick the primary chat. To start from a particular
+chat, choose **Share chat** on its row or enter `/guest` in its composer.
+
+## Invite someone
+
+1. Choose what visitors can see. **Share live conversation** shows recent user and assistant
+   messages and new replies. You can include up to four additional workspace chats or subchats.
+   Leave live sharing off to publish individual replies yourself.
+2. Choose the expiry and set a PIN of 6–12 digits.
+3. Create the link. When it’s ready, copy it and give your guest the PIN. The guest can open it
+   in a browser without a Paseo account.
+
+For a workspace with several chats, the primary chat receives approved prompts. The viewer
+includes only the additional conversations you selected. Opening the sharing menu by itself
+does not publish anything.
+
+## Collaborate
+
+Guests can switch between shared conversations, read formatted assistant replies and propose
+a prompt. You can approve or dismiss proposals from the sharing controls. Each visitor sees the
+outcome of their own proposals, along with replies you publish for everyone.
+
+Visitors can turn on **Guest presence** to appear in the owner’s count. With message pointers on,
+people reading the same conversation can point to a shared message with the mouse or keyboard.
+Open the same guest link and enable pointers to join them. Pointers disappear when the visitor
+leaves the message, changes chats, or stops sharing their position.
+
+Guests see a browser timeline of the shared messages. Workspace files, tool traces, private
+reasoning and your desktop remain private. Review the conversation before sharing. Text masking
+is best-effort.
+
+## End access
+
+**End guest access** closes the link for everyone. Time-limited links expire after one, four
+or 24 hours. **Until revoked** has no clock deadline while the original host and tunnel keep
+running. Archiving the shared chat, stopping the plugin or restarting the tunnel ends the share.
+An idle guest may need to enter the PIN again after 24 hours.
+
+The plugin serves the page on the host through a Cloudflare Quick Tunnel. A URL that stays the
+same across host restarts requires a stable HTTPS hostname and persistent invitation state.
+[Cloudflare tunnel lifetimes](https://developers.cloudflare.com/tunnel/concepts/)

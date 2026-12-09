@@ -1,20 +1,12 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { createServer, request, type IncomingHttpHeaders } from "node:http";
+import { createServer, type IncomingHttpHeaders } from "node:http";
 import { randomUUID } from "node:crypto";
 import { WebSocket, WebSocketServer } from "ws";
-import { createGate, type Gate } from "../server/gate";
+import { callGate as call } from "./gate-request";
+import { createGate } from "../server/gate";
 
 const cleanups: (() => Promise<void>)[] = [];
 afterEach(async () => { for (const close of cleanups.reverse()) await close(); cleanups.length = 0; });
-function call(gate: Gate, path = "/", headers: IncomingHttpHeaders = {}, method = "GET", body?: string) {
-  return new Promise<{ status: number; headers: IncomingHttpHeaders; body: string }>((resolve, reject) => {
-    const req = request({ hostname: "127.0.0.1", port: gate.port, path, method, headers: { host: "fixture.example", ...headers } }, (res) => {
-      const chunks: Buffer[] = []; res.on("data", (data) => chunks.push(data));
-      res.on("end", () => resolve({ status: res.statusCode!, headers: res.headers, body: Buffer.concat(chunks).toString() }));
-    });
-    req.on("error", reject); req.end(body);
-  });
-}
 async function fixture() {
   let seen: IncomingHttpHeaders = {};
   const app = createServer((req, res) => {
