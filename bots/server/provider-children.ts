@@ -1,5 +1,7 @@
 import { localDaemon } from "./schedules";
 
+const settled = new Set(["idle", "completed", "failed", "canceled", "closed", "error"]);
+
 export function providerReader(home: string) {
   const connect = localDaemon(home);
   return (agentId: string) => connect(async client => {
@@ -68,7 +70,8 @@ export function guestReader(home: string) {
     const chats=[];
     const nativeIds = new Set<string>();
     for(const target of [{kind:"native",id:root} as Target,...selected]){
-      let title:string,status:string,rows: {item:{type:string;text?:string}}[];
+      let title:string,status:string,activeTurn: string | undefined,rows: {turnId?: string; item:{type:string;text?:string}}[];
+      let draftOnly = false, projectedAssistant = true;
       if (target.kind !== "provider") {
         if (nativeIds.has(target.id)) throw Error("A chat was selected twice.");
         nativeIds.add(target.id);
@@ -81,7 +84,24 @@ export function guestReader(home: string) {
         }
         title=value.title || "Chat";status=value.status;
         const reply=await client.fetchAgentTimeline(target.id,{direction:"tail",limit:60});
-        if (reply.agentId !== target.id) throw Error("Timeline does not belong to this share.");
+        if (reply.error || reply.agentId !== target.id) throw Error("Timeline does not belong to this share.");
+        const verifySnapshot = (snapshot: Agent) => {
+          if (snapshot.id !== target.id || snapshot.archivedAt || snapshot.workspaceId !== value.workspaceId ||
+            snapshot.labels?.["paseo.parent-agent-id"] !== value.labels?.["paseo.parent-agent-id"] ||
+            snapshot.labels?.["paseo.parent-server-id"] !== value.labels?.["paseo.parent-server-id"])
+            throw Error("This chat changed while reading the share.");
+        };
+        if (reply.agent) verifySnapshot(reply.agent);
+        const before = reply.agent ?? value;
+        status = before.status;
+        activeTurn = before.activeTurn?.turnId;
+        if (!activeTurn && settled.has(status)) {
+          const after = (await client.fetchAgent(target.id))?.agent;
+          if (!after) throw Error("Shared chat unavailable.");
+          verifySnapshot(after);
+          draftOnly = after.status !== status || !!after.activeTurn || after.updatedAt !== before.updatedAt;
+        }
+        projectedAssistant = reply.projection !== "canonical";
         rows = reply.entries;
       }else{
         const children=await providers(target.parentAgentId),byId=new Map(children.map(c=>[c.id,c]));
@@ -95,8 +115,13 @@ export function guestReader(home: string) {
         if(reply.error || reply.parentAgentId!==target.parentAgentId || reply.subagentId!==target.id)throw Error("Provider subchat unavailable.");
         title=child.description?.trim() || child.title?.trim() || "Provider subchat";status=child.status;rows=reply.rows;
       }
-      chats.push({title,status,messages:rows.slice(-60).flatMap(({item})=>
-        (item.type==="user_message" || item.type==="assistant_message") && typeof item.text==="string" ? [{role:item.type==="user_message" ? "user" : "assistant",text:item.text.slice(0,4000)}] : [])});
+      chats.push({title,status,messages:rows.slice(-60).flatMap(({item,turnId})=>{
+        if ((item.type !== "user_message" && item.type !== "assistant_message") || typeof item.text !== "string") return [];
+        if (item.type === "assistant_message" && !projectedAssistant) return [];
+        const draft = item.type === "assistant_message" && (draftOnly || ((activeTurn !== undefined || !settled.has(status)) &&
+          (activeTurn === undefined || turnId === undefined || turnId === activeTurn)));
+        return [{role:item.type==="user_message" ? "user" : "assistant",text:item.text.slice(0,4000), ...(draft ? {draft: true} : {})}];
+      })});
     }
     return {targets:[],chats};
   });

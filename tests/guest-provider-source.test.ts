@@ -47,3 +47,13 @@ it("includes explicitly selected sibling chats only in the root workspace", asyn
   await expect(read("root", [{kind:"workspace-chat",id:"foreign"}], "host")).rejects.toThrow(/workspace/);
   expect(fixture.client.fetchAgentTimeline).not.toHaveBeenCalledWith("foreign",expect.anything());
 });
+
+it("retains user history for an explicit canonical response without exposing assistant chunks", async () => {
+  client();
+  fixture.client.fetchAgentTimeline.mockImplementation(async (agentId: string) => ({ agentId, projection: "canonical", entries: [
+    { item: { type: "user_message", text: "Synthetic prompt" } },
+    { item: { type: "assistant_message", text: "Synthetic incomplete fragment" } },
+  ] }));
+  const { chats } = await guestReader("fixture")("root", [], "host");
+  expect(chats[0]?.messages).toEqual([{ role: "user", text: "Synthetic prompt" }]);
+});
