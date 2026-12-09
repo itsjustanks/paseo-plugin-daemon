@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { spawn as realSpawn } from "node:child_process";
-import { TunnelManager } from "../server/tunnels";
+import { spawn } from "node:child_process";
+import { request } from "node:http";
+import { GuestTunnel, TunnelManager } from "../server/tunnels";
+import { guestPage } from "../server/guest-page";
 import { createServiceLease } from "../server/lease";
 import { TUNNEL_MAX_LIFETIME_MS } from "../shared/tunnel-lease";
 
@@ -14,7 +16,7 @@ vi.mock("node:child_process", async (original) => {
 });
 const managers: TunnelManager[] = [];
 afterEach(async () => { for (const manager of managers) await manager.close(); managers.length = 0; vi.mocked(createServiceLease).mockReset().mockImplementation(async () => async () => true); vi.useRealTimers(); });
-async function ready(manager: TunnelManager) {
+async function ready(manager: { list(): { state: string }[] }) {
   for (let i = 0; i < 100; i++) { if (manager.list()[0]?.state !== "starting") return; await new Promise((r) => setTimeout(r, 20)); }
   throw new Error("Tunnel did not become ready");
 }
@@ -38,6 +40,8 @@ describe("temporary tunnel lifecycle", () => {
     const manager = new TunnelManager(); managers.push(manager);
     await expect(manager.start({ port: 3000, minutes: 999 })).rejects.toThrow("15 min, 30 min, 1 h, 2 h, 4 h, 8 h");
     await expect(manager.start({ port: 3000, minutes: 45 })).rejects.toThrow("Choose a link");
+    await expect(manager.start({ port: 3000, minutes: 1440 })).rejects.toThrow("Choose a link");
+    await expect(manager.start({ port: 3000, minutes: Infinity })).rejects.toThrow("Choose a link");
     vi.mocked(createServiceLease).mockRejectedValueOnce(new Error("Service is not owned"));
     const result = await manager.start({ port: 3000, minutes: 30 }); await ready(manager);
     expect(manager.list()[0]!.message).toBe("Service is not owned");
@@ -86,4 +90,58 @@ describe("temporary tunnel lifecycle", () => {
     expect(manager.list()[0]!.state).toBe("error");
     expect(() => manager.extend(failed.id, 60)).toThrow("no longer live");
   });
+});
+
+it("keeps the dedicated untimed guest gate PIN-protected and kills the link when the listener closes", async () => {
+  const page = await guestPage("123456", Infinity);
+  const manager = new GuestTunnel(page);
+  try {
+    await expect(manager.start(Infinity)).rejects.toThrow("expiry is invalid");
+    const link = await manager.start(undefined);
+    expect(link.expiresAt).toBeUndefined();
+    await ready(manager);
+    const url = new URL(manager.open(link.id).url);
+    const child = vi.mocked(spawn).mock.calls.at(-1)!;
+    const loopback = new URL((child[1] as string[]).at(-1)!);
+    const call = (path: string, method: string, cookie = "", body?: string) => new Promise<{
+      status: number; cookies: string[]; text: string;
+    }>((resolve, reject) => {
+      const req = request({
+        hostname: loopback.hostname, port: loopback.port, path, method,
+        headers: { host: url.host, origin: url.origin, cookie, "content-type": "application/x-www-form-urlencoded" },
+      }, response => {
+        const parts: Buffer[] = [];
+        response.on("data", chunk => parts.push(chunk));
+        response.on("end", () => resolve({
+          status: response.statusCode!, cookies: response.headers["set-cookie"] ?? [], text: Buffer.concat(parts).toString(),
+        }));
+      });
+      req.on("error", reject);
+      req.end(body);
+    });
+
+    expect((await call("/", "GET")).status).toBe(403);
+    const bootstrap = await call("/__daemon_link/session", "POST", "", url.hash.slice(1));
+    expect(bootstrap.status).toBe(204);
+    expect(bootstrap.cookies[0]).not.toMatch(/Max-Age|Expires|Infinity/);
+    const gateCookie = bootstrap.cookies[0]!.split(";")[0]!;
+    page.publish("Synthetic private reply");
+    expect((await call("/", "GET", gateCookie)).text).toContain("Guest PIN");
+    expect((await call("/", "GET", gateCookie)).text).not.toContain("Synthetic private reply");
+    expect((await call("/login", "POST", gateCookie, "pin=111111")).status).toBe(403);
+
+    vi.useFakeTimers({ now: link.createdAt + 7 * TUNNEL_MAX_LIFETIME_MS, toFake: ["Date"] });
+    const authenticated = await call("/login", "POST", gateCookie, "pin=123456");
+    expect(authenticated.status).toBe(303);
+    const guestCookie = authenticated.cookies[0]!.split(";")[0]!;
+    expect((await call("/", "GET", `${gateCookie}; ${guestCookie}`)).text).toContain("Synthetic private reply");
+
+    await page.close();
+    expect((await call("/", "GET", gateCookie)).status).toBe(403);
+    await manager.close();
+    await expect(call("/", "GET", gateCookie)).rejects.toThrow();
+  } finally {
+    if (page.active()) await page.close();
+    await manager.close();
+  }
 });
