@@ -8,10 +8,11 @@ workspace and plugin interfaces.
 
 ## Install
 
-Requires **Paseo 0.11.1 or newer**. In **Settings → Plugins**, add `itsjustanks/paseo-tools`, or use the CLI:
+Requires **Paseo 0.11.1 or newer**. In **Settings → Plugins**, add the full
+[Superpowers GitHub URL](https://github.com/itsjustanks/paseo-tools), or use the CLI:
 
 ```sh
-paseo plugin add itsjustanks/paseo-tools
+paseo plugin add git:itsjustanks/paseo-tools
 paseo plugin ls
 ```
 

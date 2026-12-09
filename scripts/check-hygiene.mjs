@@ -22,12 +22,13 @@ const SECRET_SHAPE_ALLOWLIST = new Set(["server/redaction.ts", "scripts/check-hy
 
 /** Binary-ish or generated files we do not lint for whitespace. */
 const WHITESPACE_SKIP = new Set(["package-lock.json"]);
-const TEXT_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".mjs", ".cjs", ".json", ".md", ".yml", ".yaml", ".txt", ""]);
+const TEXT_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".mjs", ".cjs", ".json", ".md", ".yml", ".yaml", ".txt", ".html", ".css", ""]);
 
 // Assembled from fragments so this file does not itself match a scanner.
 const K = (...parts) => parts.join("");
 const SECRET_SHAPES = [
   { name: "OpenAI/Anthropic-style key", re: new RegExp(K("\\bsk-", "[A-Za-z0-9_-]{16,}\\b")) },
+  { name: "Composio key", re: new RegExp(K("\\bck_", "[A-Za-z0-9_-]{20,}\\b")) },
   { name: "GitHub token", re: new RegExp(K("\\bgh[pousr]_", "[A-Za-z0-9]{20,}\\b")) },
   { name: "GitHub fine-grained token", re: new RegExp(K("\\bgithub_pat_", "[A-Za-z0-9_]{20,}\\b")) },
   { name: "Slack token", re: new RegExp(K("\\bxox[abprs]-", "[A-Za-z0-9-]{10,}\\b")) },
