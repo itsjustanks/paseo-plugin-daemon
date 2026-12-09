@@ -104,7 +104,7 @@ export const guestScript = String.raw`
     ${guestTransportScript}
     ${guestMarkupScript}
     function renderMessageText(message) {
-        if (message.markup) {
+        if (message.markup && !message.draft) {
             const body = make("div", "", "formatted");
             appendGuestMarkup(body, message.markup);
             return body;
@@ -144,10 +144,11 @@ export const guestScript = String.raw`
         }
     }
     let renderedChat = null;
+    const rowMessages = new WeakMap();
     function render() {
         if (!box) return;
         const chat = chats.find(c => c.key === selected);
-        const next = JSON.stringify(chat || null);
+        const next = chat ? JSON.stringify([chat.key, chat.status, chat.version || chat.messages]) : "empty";
         if (next === signature) return;
         signature = next;
         const scroll = timeline.scrollTop;
@@ -166,14 +167,15 @@ export const guestScript = String.raw`
             const existing = [...timeline.children];
             chat.messages.forEach((message, index) => {
                 let article = existing[index];
+                const previous = article && rowMessages.get(article);
                 if (!article) {
                     article = make("article", "", "message " + (message.role === "user" ? "user" : "assistant"));
                     article.append(make("div", message.role === "user" ? "User" : "Assistant", "speaker"), renderMessageText(message));
                     timeline.append(article);
-                } else if (article.dataset.content !== JSON.stringify(message)) {
+                } else if (!previous || previous.text !== message.text || previous.role !== message.role || previous.draft !== message.draft) {
                     // Keep the row and unchanged body nodes. Plain streaming suffixes retain text selection.
                     const body = article.children[1];
-                    if (!message.markup && body.tagName === "P" && body.firstChild?.nodeType === 3 && message.text.startsWith(body.textContent)) {
+                    if ((!message.markup || message.draft) && body.tagName === "P" && body.firstChild?.nodeType === 3 && message.text.startsWith(body.textContent)) {
                         body.firstChild.appendData(message.text.slice(body.textContent.length));
                     } else if (body.textContent !== message.text || message.markup) {
                         body.replaceWith(renderMessageText(message));
@@ -181,7 +183,7 @@ export const guestScript = String.raw`
                     article.className = "message " + (message.role === "user" ? "user" : "assistant");
                     setText(article.firstChild, message.role === "user" ? "User" : "Assistant");
                 }
-                article.dataset.content = JSON.stringify(message);
+                rowMessages.set(article, message);
                 article.dataset.message = String(index);
                 article.tabIndex = pointerEnabled ? 0 : -1;
             });
