@@ -243,6 +243,17 @@ type SlashInvocation = {
   originTabId: string | null;
 };
 
+function dismissMachineSlash(request: SlashInvocation, restoreFocus: boolean) {
+  // Navigation is best-effort after a selection or when retiring an older picker.
+  // The workspace or either tab may already have disappeared.
+  if (request.tabId) {
+    try { request.layout.close(request.tabId); } catch { /* workspace is no longer available */ }
+  }
+  if (restoreFocus && request.originTabId) {
+    try { request.layout.focus(request.originTabId); } catch { /* origin is no longer available */ }
+  }
+}
+
 function SlashMachineChoice({ request, composer, theme, actions, readCurrent, active, close }: {
   request: SlashInvocation;
   composer: Composer;
@@ -295,8 +306,8 @@ function registerMachineSlash(
         }}
         close={() => {
           if (!isCurrent()) return;
-          request.layout.close(tab.id);
-          if (request.originTabId) request.layout.focus(request.originTabId);
+          latest = undefined;
+          dismissMachineSlash(request, true);
         }}/>;
     },
   });
@@ -331,7 +342,7 @@ function registerMachineSlash(
         throw error;
       }
       if (previous?.tabId && (previous.layout !== workspaceLayout || previous.tabId !== request.tabId)) {
-        previous.layout.close(previous.tabId);
+        dismissMachineSlash(previous, false);
       }
     },
   });

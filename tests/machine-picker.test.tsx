@@ -357,3 +357,25 @@ it("blocks slash selection after draft edits, chat or host changes and closes ol
   expect(fixture.tabs.has("machine-chat")).toBe(false);
   await act(async () => view.unmount());
 });
+
+it("retires slash choices even when their workspace or origin disappears during navigation", async () => {
+  const fixture = registerSlash();
+  fixture.submit("Mac mini");
+  let view!: ReactTestRenderer;
+  await act(async () => { view = create(fixture.element()); });
+  fixture.layout.close.mockImplementationOnce(() => { throw Error("Workspace disappeared"); });
+  fixture.layout.focus.mockImplementationOnce(() => { throw Error("Origin disappeared"); });
+  await act(async () => remote(view).props.onPress());
+  expect(fixture.mine.setMetadata).toHaveBeenCalledOnce();
+  expect(view.root.findAllByProps({ accessibilityRole: "alert" })).toHaveLength(0);
+  state.focused = fixture.other;
+  fixture.submit("Mac mini", "host", "other");
+  expect(fixture.layout.close).toHaveBeenCalledOnce();
+  // A previous unselected picker may disappear before the next invocation.
+  fixture.layout.close.mockImplementationOnce(() => { throw Error("Workspace disappeared"); });
+  state.focused = fixture.mine;
+  expect(() => fixture.submit("Mac mini")).not.toThrow();
+  await act(async () => view.update(fixture.element()));
+  expect(view.root.findByProps({ accessibilityLabel: "Search machines" }).props.value).toBe("Mac mini");
+  await act(async () => view.unmount());
+});
