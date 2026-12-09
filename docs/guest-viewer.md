@@ -32,6 +32,14 @@ Guests see a browser timeline of the shared messages. Workspace files, tool trac
 reasoning and your desktop remain private. Review the conversation before sharing. Text masking
 is best-effort.
 
+Use **View original chat in Paseo** in the owner's sharing panel to see the native timeline.
+Use **Open guest view** to see exactly what the invitation shows. The invitation opens in a browser
+and signs the visitor into this share with its PIN. Paseo's native chat runs on a paired host and
+can show tool calls and permission prompts. The public plugin SDK has no pairing grant scoped to a single chat.
+
+[Paseo chat component](https://paseo.sh/docs/plugins/reference#agent-chat) ·
+[Paseo pairing](https://paseo.sh/docs/security)
+
 ## End access
 
 **End guest access** closes the link for everyone. Time-limited links expire after one, four

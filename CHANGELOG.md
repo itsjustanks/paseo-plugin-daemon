@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.28.0
+
+Requires Paseo 0.11.1 or newer.
+
+- Show a spinner for working chats, with a stationary indicator when reduced motion is enabled.
+- Update the PIN-protected guest timeline and distinguish the guest view from the native owner chat.
+
 ## 0.27.0
 
 Requires Paseo 0.11.1 or newer.
