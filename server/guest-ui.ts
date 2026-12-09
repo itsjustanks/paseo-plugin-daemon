@@ -45,7 +45,8 @@ button:disabled { opacity:.5; cursor:wait; }
 textarea:focus { outline:none; }
 .composer form:focus-within { border-color:var(--muted); }
 #new-messages { align-self:center; margin-bottom:8px; }
-#new-messages[hidden] { display:none; }
+#new-messages[hidden], .composer form[hidden], #view-only[hidden] { display:none; }
+#view-only { margin:6px 16px; color:var(--muted); }
 .support { flex:none; border-top:1px solid var(--line); background:var(--bg); }
 .support>summary { cursor:pointer; min-height:44px; padding:12px 24px; font-size:12px; color:var(--muted); }
 .sidebar { overflow:auto; max-height:38dvh; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:24px; padding:8px 24px 20px; }
@@ -103,6 +104,7 @@ export const guestScript = String.raw`
     };
     ${guestTransportScript}
     ${guestMarkupScript}
+    const ticket = document.querySelector('input[name="messageId"]');
     function renderMessageText(message) {
         if (message.markup && !message.draft) {
             const body = make("div", "", "formatted");
@@ -148,6 +150,11 @@ export const guestScript = String.raw`
     function render() {
         if (!box) return;
         const chat = chats.find(c => c.key === selected);
+        if (ticket) {
+            const readOnly = !chat || chat !== chats[0];
+            ticket.form.hidden = readOnly;
+            document.getElementById("view-only").hidden = !chat || !readOnly;
+        }
         const next = chat ? JSON.stringify([chat.key, chat.status, chat.version || chat.messages]) : "empty";
         if (next === signature) return;
         signature = next;
@@ -299,16 +306,30 @@ export const guestScript = String.raw`
             const text = input.value;
             const feedback = document.getElementById("prompt-feedback");
             try {
-                const res = await fetch("/prompt", { method: "POST", body: new URLSearchParams({ csrf, text }) });
+                const fields = new URLSearchParams({ csrf, text });
+                if (ticket) fields.set("messageId", ticket.value);
+                const res = await fetch("/prompt", { method: "POST", body: fields });
+                if (ticket && !res.ok) {
+                    const message = res.status === 429 ? "Please wait before sending another message." :
+                        res.status === 410 || res.status === 403 ? "This chat is unavailable. Check with the host." :
+                        "Check the chat before resending. Refresh to get a new message form.";
+                    setText(feedback, message);
+                    return;
+                }
+                if (ticket) {
+                    const next = res.headers.get("X-Guest-Next-Message");
+                    if (!next) throw Error();
+                    ticket.value = next;
+                }
                 if (!res.ok)
                     throw Error();
                 if (input.value === text)
                     input.value = "";
-                setText(feedback, "Your suggestion is with the host for review.");
+                setText(feedback, ticket ? "Message accepted by Paseo." : "Your suggestion is with the host for review.");
                 await tick(true);
             }
             catch {
-                setText(feedback, "Could not submit your suggestion. Your draft is unchanged. Try again.");
+                setText(feedback, ticket ? "Connection lost. Check the shared chat for your message." : "Could not submit your suggestion. Your draft is unchanged. Try again.");
             }
             finally {
                 button.disabled = false;

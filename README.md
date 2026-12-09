@@ -57,7 +57,8 @@ per-field credential release have separate controls. See [platform support and l
 
 ![Guest view of a fictional shared conversation](assets/shared-conversation.png)
 
-Guests see the selected conversation and can suggest a prompt for the host to approve.
+Choose **Chat with agent** to let PIN holders message the existing agent and read its replies.
+Choose **Review suggestions** to approve each prompt before it runs.
 
 ### Inspect MCP from a chat
 

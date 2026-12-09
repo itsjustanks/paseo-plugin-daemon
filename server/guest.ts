@@ -5,12 +5,22 @@ import { redactSecrets } from "../shared/redaction";
 import { join } from "node:path";
 import { homedir } from "node:os";
 import { guestPage, type GuestChat, type ObserveGuestChanges } from "./guest-page";
+import { runningPaseoVersion } from "./connectors/paseo-version";
 import { GuestTunnel } from "./tunnels";
 
 type Page = Awaited<ReturnType<typeof guestPage>> & { viewerCount?(): number };
-type Share = { targets:GuestTarget[]; live:boolean; page: Page; tunnel: GuestTunnel; id: string; expires?: number; workspaceId: string; timer?: ReturnType<typeof setTimeout> };
+type Share = { targets:GuestTarget[]; live:boolean; direct:boolean; page: Page; tunnel: GuestTunnel; id: string; expires?: number; workspaceId: string; timer?: ReturnType<typeof setTimeout> };
 type Creating = { cancelled: boolean; page?: Page; tunnel?: GuestTunnel };
 const hours = { "1h": 1, "4h": 4, "24h": 24 };
+
+// The public non-agent queue option first shipped in Paseo 0.18.2.
+function supportsGuestQueue() {
+  const match = /^(\d+)\.(\d+)\.(\d+)(?:$|\+)/.exec(runningPaseoVersion() ?? "");
+  if (!match) return false;
+  const [,major,minor,patch] = match.map(Number);
+  return major! > 0 || minor! > 18 || (minor === 18 && patch! >= 2);
+}
+type QueuedAgent = { send(text: string, options: { messageId: string; activeTurnBehavior: "queue" }): Promise<void> };
 
 function closeCreation(attempt: Creating) {
   const { page, tunnel } = attempt;
@@ -105,8 +115,10 @@ export function registerGuestViews(server: PluginServerContext, reader?:Reader) 
     }
     return { ok: true as const };
   }
-  server.handle(guestCreate, async ({ agentId, pin, live=false, targets=[], lifetime=GUEST_LIFETIME_DEFAULT }, { paseo }) => {
+  server.handle(guestCreate, async ({ agentId, pin, direct=false, live=false, targets=[], lifetime=GUEST_LIFETIME_DEFAULT }, { paseo }) => {
     if (closing || creating.has(agentId) || shares.has(agentId) || creating.size + shares.size >= 4) throw Error("Close an existing guest view before starting another.");
+    if (direct && !supportsGuestQueue()) throw Error("Update the Paseo host to 0.18.2 or later to use Chat with agent.");
+    if (direct && !live) throw Error("Chat with agent requires live conversation sharing.");
     const attempt: Creating = { cancelled: false };
     creating.set(agentId, attempt);
     const assertStarting = () => {
@@ -138,8 +150,24 @@ export function registerGuestViews(server: PluginServerContext, reader?:Reader) 
       } : undefined;
       assertStarting();
       // Infinity is local to the page's deadline comparison and never reaches a gate, timer or RPC.
+      // Bind the destination on the owner host. The public form never selects an agent or tool.
+      const sendMessage = async (text: string, messageId: string, stillAuthorized: () => boolean) => {
+        const ref = paseo.agents.ref(agentId);
+        const active = (await ref.refresh())?.agent;
+        if (!stillAuthorized() || closing || shares.get(agentId)?.page !== page || !page.active() ||
+            active?.id !== agentId || active.archivedAt || active.workspaceId !== workspaceId) {
+          return "unavailable" as const;
+        }
+        try {
+          await (ref as typeof ref & QueuedAgent).send(text, { messageId, activeTurnBehavior: "queue" });
+          return "sent" as const;
+        } catch {
+          // A lost acknowledgement can follow a successful enqueue. Never retry this turn here.
+          return "unknown" as const;
+        }
+      };
       const page: Page = attempt.page = await guestPage(pin, expires ?? Infinity, source,
-        live ? observeGuestChanges(paseo, agentId, targets) : undefined);
+        live ? observeGuestChanges(paseo, agentId, targets) : undefined, direct ? sendMessage : undefined);
       assertStarting();
       const tunnel = attempt.tunnel = new GuestTunnel(page);
       const link = await tunnel.start(expires);
@@ -147,7 +175,7 @@ export function registerGuestViews(server: PluginServerContext, reader?:Reader) 
       assertStarting();
       if (!stillOpen || stillOpen.archivedAt || stillOpen.workspaceId!==workspaceId || !page.active()) throw Error("This chat closed while sharing was starting.");
       const timer = expires === undefined ? undefined : setTimeout(() => { void stop(agentId); }, Math.max(0, expires - Date.now()));
-      shares.set(agentId, { targets, live, page, tunnel, id: link.id, workspaceId, expires, timer });
+      shares.set(agentId, { targets, live, direct, page, tunnel, id: link.id, workspaceId, expires, timer });
     } catch (error) { await closeCreation(attempt); throw error; }
     finally { creating.delete(agentId); }
     return { ok: true as const };
@@ -166,10 +194,10 @@ export function registerGuestViews(server: PluginServerContext, reader?:Reader) 
   });
   server.handle(guestStatus, ({ agentId }) => {
     const share = shares.get(agentId);
-    if (!share?.page.active()) return { active: false, state: "closed", url: null, prompts: [] };
+    if (!share?.page.active()) return { active: false, directAvailable: supportsGuestQueue(), state: "closed", url: null, prompts: [] };
     const state = share.tunnel.list().find(link => link.id === share.id)?.state ?? "stopped";
     return {
-      active: true, live: share.live, state, ...(share.expires === undefined ? {} : { expires: share.expires }),
+      active: true, direct: share.direct, live: share.live, state, ...(share.expires === undefined ? {} : { expires: share.expires }),
       url: state === "connected" ? share.tunnel.open(share.id).url : null,
       viewerCount: share.page.viewerCount?.() ?? 0, prompts: [...share.page.prompts],
     };

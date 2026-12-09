@@ -40,6 +40,8 @@ type GuestSession = {
     csrf: string;
     lastPrompt: number;
     recent: Prompt[];
+    nextMessage: string;
+    delivery?: { id: string; text: string; state: "sending" | "sent" | "unknown" | "unavailable" };
     presence: boolean;
     lastSeen: number;
     pointers: boolean;
@@ -63,18 +65,21 @@ function recentFor(session: GuestSession, queue: readonly Prompt[]) {
             ? "Dismissed by host" : promptStatus[prompt.state],
     }));
 }
-function conversation(session: GuestSession, queue: readonly Prompt[], replies: readonly string[], live = false) {
+function conversation(session: GuestSession, queue: readonly Prompt[], replies: readonly string[], live = false, direct = false) {
     const ownRecent = recentFor(session, queue);
     const recent = ownRecent.map(prompt => `<li><strong>${escape(prompt.status)}</strong><p class="suggestion">${escape(prompt.text)}</p></li>`);
     const published = replies.map(text => `<article class="reply">${escape(text)}</article>`).join("");
     const hostReplies = `<div id="host-replies" data-signature="${escape(JSON.stringify(replies))}">${published || '<p class="muted">No replies published yet.</p>'}</div>`;
+    const controls = direct
+        ? `<input type="hidden" name="messageId" value="${session.nextMessage}"><label for="prompt">Message the agent</label><textarea id="prompt" name="text" required maxlength="4000" placeholder="Message the agent…"></textarea><div class="composer-actions"><small>Your message goes to the primary chat. If the agent is working, it joins the queue.</small><button class="primary">Send</button></div>`
+        : '<label for="prompt">Suggest a prompt</label><textarea id="prompt" name="text" required maxlength="4000" placeholder="Suggest a message for the agent…"></textarea><div class="composer-actions"><small>Your host reviews suggestions before sending.</small><button class="primary">Send for review</button></div>';
     return `<p id="connection" role="status">${live ? 'Loading shared conversation…' : 'Connected to host'}</p>
-    <noscript><p class="footer">Live updates need JavaScript. You can still send a suggestion for host review and refresh for replies.</p></noscript><div class="layout"><section class="conversation" ${live ? 'id="live-chat"' : ''}>
+    <noscript><p class="footer">Live updates need JavaScript. You can still submit the form below.</p></noscript><div class="layout"><section class="conversation" ${live ? 'id="live-chat"' : ''}>
     ${live ? '<div class="chat-head"><div><label for="chat-select">Shared chats</label><select id="chat-select" aria-label="Shared chats"><option>Loading…</option></select><h2 id="chat-title">Shared conversation</h2></div><span id="chat-state" role="status"></span></div><div id="timeline" class="timeline" role="region" aria-label="Shared messages" tabindex="0"><p class="empty">Loading shared conversation…</p></div><button id="new-messages" hidden>Show latest messages</button>' : `<div class="timeline" role="region" aria-label="Published replies" tabindex="0"><h2>Updates from your host</h2>${hostReplies}</div>`}
-    <div class="composer"><form method="post" action="/prompt"><input type="hidden" name="csrf" value="${session.csrf}"><label for="prompt">Suggest a prompt</label><textarea id="prompt" name="text" required maxlength="4000" placeholder="Message your host…"></textarea><div class="composer-actions"><small>Your host reviews suggestions before sending.</small><button class="primary">Send for review</button></div><p id="prompt-feedback" role="status"></p></form></div></section>
+    <p id="view-only" hidden>View only. Select the primary chat to message the agent.</p><div class="composer"><form method="post" action="/prompt"><input type="hidden" name="csrf" value="${session.csrf}">${controls}<p id="prompt-feedback" role="status"></p></form></div></section>
     <details class="support"><summary>Sharing details</summary><div class="sidebar">
-    ${live ? `<section class="card"><h2>Host replies</h2>${hostReplies}</section>` : ""}
-    <section class="card"><h2>Your recent suggestions</h2><div id="recent-prompts" data-signature="${escape(JSON.stringify(ownRecent))}">${recent.length ? `<ol>${recent.join("")}</ol>` : '<p class="muted">No suggestions yet.</p>'}</div></section>
+    ${live && !direct ? `<section class="card"><h2>Host replies</h2>${hostReplies}</section>` : ""}
+    ${direct ? "" : `<section class="card"><h2>Your recent suggestions</h2><div id="recent-prompts" data-signature="${escape(JSON.stringify(ownRecent))}">${recent.length ? `<ol>${recent.join("")}</ol>` : '<p class="muted">No suggestions yet.</p>'}</div></section>`}
     <section class="card"><h2>Guest presence</h2><p id="presence-count" role="status">Presence is optional</p><p class="muted">Only opted-in guests count. No private desktop activity is shared.</p><form id="presence-form" method="post" action="/presence"><input type="hidden" name="csrf" value="${session.csrf}"><label class="check"><input type="checkbox" name="enabled" ${session.presence ? 'checked' : ''}>Include me in this view’s guest count</label>${live ? `<label class="check"><input type="checkbox" name="pointers" ${session.pointers ? 'checked' : ''}>Share message pointers with other opted-in guests</label><p class="muted">Pointers show shared messages only and expire after 3 seconds. Focus a message with Tab to share a keyboard position.</p><p id="pointer-status" role="status"></p>` : ''}<button>Save presence preference</button><p id="presence-feedback" role="status"></p></form></section>
     </div><p class="footer">Only selected user and assistant messages appear here. <a href="/">Refresh shared view</a></p></details><p id="host-updates" role="status" class="footer"></p></div><script>${liveScript}</script>`;
 }
@@ -106,8 +111,11 @@ function prepareChats(chats: readonly GuestChat[]) {
     });
 }
 
-/** One new loopback listener per share. It holds published text and has no Paseo or shell access. */
-export async function guestPage(pin: string, expires: number, source?: () => Promise<GuestChat[]>, observe?: ObserveGuestChanges) {
+/** A direct share receives only a sender bound to its primary chat. */
+type GuestSend = (text: string, messageId: string, stillAuthorized: () => boolean) => Promise<"sent" | "unknown" | "unavailable">;
+export async function guestPage(pin: string, expires: number, source?: () => Promise<GuestChat[]>, observe?: ObserveGuestChanges, sendMessage?: GuestSend) {
+    if (sendMessage && !source) throw Error("Direct messages require a live conversation.");
+    let directSubmissions: number[] = [];
     const pinHash = digest(pin);
     let snapshot: {
         state: "loading" | "live" | "unavailable";
@@ -248,6 +256,43 @@ export async function guestPage(pin: string, expires: number, source?: () => Pro
         const id = sessionKey(req);
         return id ? sessions.get(id) : undefined;
     }
+    async function submitDirect(res: ServerResponse, session: GuestSession, id: string | null, text: string,
+        send: GuestSend, stillAuthorized: () => boolean) {
+        const previous = session.delivery;
+        if (previous && id === previous.id && text === previous.text) {
+            if (previous.state === "sent") {
+                res.setHeader("X-Guest-Next-Message", session.nextMessage);
+                return finish(res, 200, "Message already accepted by Paseo.");
+            }
+            return finish(res, 409, "Check the conversation before sending another message.");
+        }
+        if (id !== session.nextMessage || previous?.state === "sending")
+            return finish(res, 409, "Refresh the conversation before sending.");
+        const submitted = Date.now();
+        directSubmissions = directSubmissions.filter(at => submitted - at < 60_000);
+        if (submitted - session.lastPrompt < 3000 || directSubmissions.length >= 12)
+            return finish(res, 429, "Please wait before sending another message.");
+        directSubmissions.push(submitted);
+        session.lastPrompt = submitted;
+        // Consume this form before awaiting Paseo. A retry can read its receipt, never resubmit it.
+        session.nextMessage = randomUUID();
+        const delivery: NonNullable<GuestSession["delivery"]> = { id, text, state: "sending" };
+        session.delivery = delivery;
+        try {
+            delivery.state = await send(text, id, stillAuthorized);
+        } catch {
+            delivery.state = "unavailable";
+        }
+        if (delivery.state !== "sent") {
+            const unknown = delivery.state === "unknown";
+            return finish(res, unknown ? 502 : 410, unknown
+                ? "Delivery unconfirmed. Check the chat before sending again." : "The shared chat is unavailable.");
+        }
+        res.setHeader("X-Guest-Next-Message", session.nextMessage);
+        dirty = true;
+        schedule();
+        return finish(res, 200, page('<p>Message accepted by Paseo.</p><a href="/">Back to conversation</a>'), true);
+    }
     async function serve(req: IncomingMessage, res: ServerResponse) {
         if (closed || Date.now() >= expires)
             return finish(res, 410, "This view has expired.");
@@ -269,7 +314,7 @@ export async function guestPage(pin: string, expires: number, source?: () => Pro
             return updates(req, res, session, new URL(req.url, "http://" + host));
         }
         if (req.method === "GET" && req.url === "/") {
-            const view = session ? conversation(session, prompts, replies, !!source) : login;
+            const view = session ? conversation(session, prompts, replies, !!source, !!sendMessage) : login;
             return finish(res, 200, page(view), true);
         }
         if (req.method !== "POST" || !["/login", "/prompt", "/presence", "/pointer"].includes(req.url || ""))
@@ -292,7 +337,7 @@ export async function guestPage(pin: string, expires: number, source?: () => Pro
             if (key)
                 sessions.delete(key);
             notifyUpdates();
-            sessions.set(token, { lastRequestAt: now, csrf: randomBytes(24).toString("base64url"), lastPrompt: 0, recent: [], presence: false, lastSeen: 0, pointers: false, label: "Guest " + (++guestNumber), lastPointer: 0, pointerSequence: 0 });
+            sessions.set(token, { lastRequestAt: now, csrf: randomBytes(24).toString("base64url"), lastPrompt: 0, nextMessage: randomUUID(), recent: [], presence: false, lastSeen: 0, pointers: false, label: "Guest " + (++guestNumber), lastPointer: 0, pointerSequence: 0 });
             res.setHeader("Set-Cookie", cookie + "=" + token + "; Path=/; HttpOnly; Secure; SameSite=Strict");
         }
         else if (req.url === "/presence") {
@@ -335,10 +380,13 @@ export async function guestPage(pin: string, expires: number, source?: () => Pro
         }
         else {
             if (!session || fields.get("csrf") !== session.csrf)
-                return finish(res, 403, "Sign in to suggest a prompt.");
+                return finish(res, 403, "Sign in to submit a message.");
             const text = fields.get("text")?.trim();
             if (!text || text.length > 4000)
                 return finish(res, 400, "Enter up to 4,000 characters.");
+            if (sendMessage)
+                return submitDirect(res, session, fields.get("messageId"), text, sendMessage,
+                    () => !closed && Date.now() < expires && session === findSession(req));
             if (Date.now() - session.lastPrompt < 3000 || prompts.length >= 50)
                 return finish(res, 429, "Please wait before sending another prompt.");
             session.lastPrompt = Date.now();
