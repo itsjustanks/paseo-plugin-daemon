@@ -229,6 +229,9 @@ test("shows running, then unread completion, then no badge after viewing", () =>
   const bot = { ...fixture, agentId: opened.id, unread: { id: "turn", failed: false } };
   try {
     cache.setQueryData(key, { bots: [bot] });
+    agentStatus = "initializing";
+    assert.doesNotMatch(renderSidebar(), /paseo-bot-status-running/);
+    assert.match(renderSidebar(), /paseo-bot-status-finished/);
     agentStatus = "running";
     assert.match(renderSidebar(), /paseo-bot-status-running/);
     assert.doesNotMatch(renderSidebar(), /paseo-bot-status-finished/);

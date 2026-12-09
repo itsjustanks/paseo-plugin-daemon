@@ -51,7 +51,7 @@ const workspaceQuery: Parameters<typeof sidebarSdk.useWorkspaces>[0] = {
 };
 
 
-// Keep web scroll chaining inside the list so the adjacent assistant and host footer stay still.
+// Keep web scroll chaining inside the list so the sidebar header and host footer stay still.
 export const sidebarListStyle = {
   flex: 1, minHeight: 0,
   ...(Platform.OS === "web" ? { overscrollBehaviorY: "contain" as const } : {}),
