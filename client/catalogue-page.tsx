@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { VaultTransfer } from "./vault-transfer";
 import { SecretAccess } from "./secret-access";
 import { ScrollView, Text } from "react-native";
@@ -15,9 +16,10 @@ export function CataloguePage({ theme, compact, hostId, hostLabel, request, dest
 }) {
   const palette = useUi(theme, compact);
   const host = { hostId, hostLabel };
+  const scroll = useRef<ScrollView>(null);
   return <TokensProvider value={palette}>
     <PageLayout compact={compact}>
-      <ScrollView keyboardShouldPersistTaps="handled" style={{ minWidth: 0 }}
+      <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" style={{ minWidth: 0 }}
         contentContainerStyle={{ gap: SPACE.row, paddingBottom: SPACE.md }}>
         {request && <Text style={palette.text.caption}>Request purpose: {request.purpose}</Text>}
         {destination === "agent-access" || destination === "import-export" ? <>
@@ -28,6 +30,7 @@ export function CataloguePage({ theme, compact, hostId, hostLabel, request, dest
             : <VaultTransfer {...host} theme={theme} compact={compact} />}
         </> : <EnvCatalogue {...host} showHeading request={request}
           title={destination === "credentials" ? "Credentials" : "Secrets"}
+          onPageTurn={() => scroll.current?.scrollTo?.({ y: 0, animated: false })}
           agentAccess={destination === "inline" ? <SecretAccess key={hostId} {...host} /> : undefined} />}
       </ScrollView>
     </PageLayout>

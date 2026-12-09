@@ -1,6 +1,6 @@
 import { useRpc } from "@getpaseo/plugin/client";
 import { useQuery } from "@tanstack/react-query";
-import React, { useRef, useState, type ReactNode } from "react";
+import React, { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import { envCatalogue, issueCredential } from "../../shared/env-catalog";
 import { kinds, type Credential, type Kind } from "../../shared/vault-record";
@@ -19,11 +19,11 @@ const kindLabel: Record<Kind, string> = { secret: "API key", ssh: "SSH", ftp: "F
 
 const PAGE_SIZE = 20;
 
-type Props = { agentAccess?: ReactNode; hostId: string; hostLabel?: string; showHeading?: boolean; title?: string; request?: VaultRequest };
+type Props = { onPageTurn?: () => void; agentAccess?: ReactNode; hostId: string; hostLabel?: string; showHeading?: boolean; title?: string; request?: VaultRequest };
 export function EnvCatalogue(props: Props) {
   return <HostCatalogue key={JSON.stringify([props.hostId, props.request?.name, props.request?.kind, props.request?.purpose])} {...props} />;
 }
-function HostCatalogue({ agentAccess, hostId, hostLabel, showHeading = false, title = "Secrets", request }: Props) {
+function HostCatalogue({ onPageTurn, agentAccess, hostId, hostLabel, showHeading = false, title = "Secrets", request }: Props) {
   const t = useTokens(), read = useRpc(envCatalogue), issue = useRpc(issueCredential);
   const [query, setQuery] = useState(""), [kind, setKind] = useState<Kind | "all">("all"), [requestedPage, setPage] = useState(1);
   const openingRef = useRef(false);
@@ -38,6 +38,19 @@ function HostCatalogue({ agentAccess, hostId, hostLabel, showHeading = false, ti
   const page = Math.min(requestedPage, pages);
   const start = (page - 1) * PAGE_SIZE;
   const visibleRows = rows.slice(start, start + PAGE_SIZE);
+  const firstRow = useRef<View>(null);
+  const pageTurn = useRef(false);
+  function turnTo(next: number) {
+    if (next < 1 || next > pages || next === page) return;
+    pageTurn.current = true;
+    setPage(next);
+  }
+  useLayoutEffect(() => {
+    if (!pageTurn.current) return;
+    pageTurn.current = false;
+    firstRow.current?.focus?.();
+    onPageTurn?.();
+  }, [page, onPageTurn]);
   const close = () => { if (!openingRef.current && !editingBusy) { setEntry(null); setPendingName(null); setPurpose(""); setError(""); } };
   async function open(name: string) {
     if (!purpose.trim() || openingRef.current) return;
@@ -71,7 +84,7 @@ function HostCatalogue({ agentAccess, hostId, hostLabel, showHeading = false, ti
         {!compactRows && <View style={{ flexDirection: "row", paddingHorizontal: SPACE.md, paddingVertical: SPACE.row, backgroundColor: t.color.surface2, gap: SPACE.section }}>
           <Text style={{ ...t.text.caption, flex: 1 }}>NAME</Text><Text style={{ ...t.text.caption, width: 120 }}>TYPE</Text><Text style={{ ...t.text.caption, width: 140 }}>VALUE</Text><Text style={{ ...t.text.caption, width: 64, textAlign: "right" }}>ACTIONS</Text>
         </View>}
-        {visibleRows.map((row,index) => <Pressable key={row.name} accessibilityRole="button" accessibilityLabel={row.name + " · " + row.kind} onPress={() => { setPurpose(""); setError(""); setPendingName(row.name); }}
+        {visibleRows.map((row,index) => <Pressable key={row.name} ref={index === 0 ? firstRow : undefined} accessibilityRole="button" accessibilityLabel={row.name + " · " + row.kind} onPress={() => { setPurpose(""); setError(""); setPendingName(row.name); }}
           style={({pressed}) => ({ paddingHorizontal: SPACE.md, paddingVertical: compactRows ? SPACE.md : SPACE.row, borderTopWidth: index > 0 || !compactRows ? 1 : 0, borderColor: t.color.border, gap: compactRows ? SPACE.sm : SPACE.section, flexDirection: compactRows ? "column" : "row", alignItems: compactRows ? "stretch" : "center", backgroundColor: pressed ? t.color.surface2 : t.color.surface1 })}>
           <Text numberOfLines={2} style={{ ...t.text.mono, fontSize: TYPE.body.fontSize, fontWeight: "600", flex: compactRows ? undefined : 1 }}>{row.name}</Text>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: SPACE.section }}>
@@ -88,9 +101,9 @@ function HostCatalogue({ agentAccess, hostId, hostLabel, showHeading = false, ti
       <Button label="Refresh catalogue" variant="ghost" loading={list.isFetching} onPress={() => { void list.refetch(); }} />
     </View>
     {available && rows.length > 0 && <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: SPACE.sm }}>
-      <Button label="Previous" disabled={page === 1} onPress={() => setPage(Math.max(1, page - 1))} />
+      <Button label="Previous" disabled={page === 1} onPress={() => turnTo(page - 1)} />
       <Text style={t.text.caption}>{`Page ${page} of ${pages}`}</Text>
-      <Button label="Next" disabled={page === pages} onPress={() => setPage(Math.min(pages, page + 1))} />
+      <Button label="Next" disabled={page === pages} onPress={() => turnTo(page + 1)} />
     </View>}
     <Sheet title={pendingName ? "Open credential" : entry?.name ? "Edit credential" : "Add credential"}
       open={Boolean(pendingName || entry)} busy={opening || editingBusy} onClose={close}
