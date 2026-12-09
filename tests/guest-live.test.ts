@@ -16,7 +16,7 @@ it("requires PIN authentication before any live read and coalesces repeated requ
   await read();await read();expect(source).toHaveBeenCalledTimes(1);
   resolve([{title:"Synthetic child",status:"running",messages:[{role:"assistant",text:"Fixture reply <script>"}]}]);await Promise.resolve();
   const snapshot=await (await read()).json() as {chats:{messages:{text:string}[]}[]};expect(snapshot.chats[0].messages[0].text).toBe("Fixture reply <script>");
-  const html=await (await fetch(base,{headers:{cookie}})).text();expect(html).toContain("text.textContent=message.text");expect(html).not.toContain("innerHTML");
+  const html=await (await fetch(base,{headers:{cookie}})).text();expect(html).toMatch(/text\.textContent\s*=\s*message\.text/);expect(html).not.toContain("innerHTML");
   expect((await fetch(base,{headers:{cookie}})).headers.get("content-security-policy")).toContain("script-src 'sha256-");
   await page.close();page=undefined;
 });

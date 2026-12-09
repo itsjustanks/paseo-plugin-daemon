@@ -1,6 +1,6 @@
 # Guest conversation viewer
 
-The standalone guest listener now renders one selected shared conversation at a time, with a native chat selector, user/assistant message cards and loading, disconnected and empty states. The selector and message updates do not submit prompts or replace an unsent suggestion. Suggestions still require host approval. Published replies and approval status refresh on page navigation; this limitation is stated beside those controls.
+The standalone guest listener now renders one selected shared conversation at a time, with a native chat selector, user/assistant message cards and loading, disconnected and empty states. The selector and message updates do not submit prompts or replace an unsent suggestion. Suggestions still require host approval. Published replies and each signed-in guest’s own suggestion decisions poll live, including publish-only views. Unchanged responses leave those DOM nodes and their announcements untouched. Suggestion submission stays on the page, rejects double submission while pending, and preserves any newer draft edits.
 
 Presence and message pointers start off. Saving the presence preference allows an authenticated session to count as one viewer while it polls. The aggregate expires after 20 seconds without a heartbeat; it counts opted-in sessions, not distinct people or readers of a particular chat. `page.viewerCount()` exposes the same count for optional owner status integration. This change does not edit the owner RPC or UI.
 
@@ -10,4 +10,6 @@ Pointer posts are limited to four per second in the browser and five per second 
 
 Authentication, host/origin checks, CSRF, secure cookies, request limits, escaped HTML and hash-based script CSP remain in force. `guestPage(pin, expires, source?)` is unchanged and accepts `Infinity` for internal listeners. No remote scripts, fonts, tools, raw history or daemon routes are added.
 
-Checks: `tests/guest-page.test.ts`, `tests/guest-live.test.ts`, `tests/guest-presence.test.ts`; synthetic two-session browser evidence lives in the parent `workspace-sharing/proof/viewer` directory. The fixture uses two separate authenticated sessions through private loopback proxies solely to allow independent browser clients; it does not expose a public share.
+Checks: `tests/guest-page.test.ts`, `tests/guest-live.test.ts`, `tests/guest-presence.test.ts`, `tests/guest-updates.test.ts`; synthetic two-session browser evidence lives in the parent `workspace-sharing/proof/viewer` directory. The fixture uses two separate authenticated sessions through private loopback proxies solely to allow independent browser clients; it does not expose a public share.
+
+The parent’s Markdown insertion point is `renderMessageText(message)` in `server/guest-ui.ts`. It returns a separate body element for each user or assistant message; retain the surrounding article’s `data-message` anchor for pointers. CSS and browser functions remain standalone and require no external runtime dependencies.
