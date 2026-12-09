@@ -60,6 +60,6 @@ reader, guest page, contracts and owner UI. Including existing tunnel dependency
 additional check produces its unrelated AbortSignal.timeout declaration error; this was not weakened or patched
 here.
 
-Parent integration must refresh the bundled @superpowers/bots package to include the approved new guestReader
+Refresh the bundled @superpowers/bots package to include the current guestReader
 export. No new index entry registration is required: registerGuestViews now registers guest.targets; GuestPanel
 uses it directly. No shared dependencies were installed or changed.
