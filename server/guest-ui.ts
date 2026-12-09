@@ -77,7 +77,7 @@ a { color:var(--text); text-underline-offset:3px; }
 .formatted td,.formatted th { min-width:8ch; padding:6px 8px; border:1px solid var(--line); text-align:start; }
 .formatted blockquote { margin-inline:0; border-left:2px solid var(--line); padding-left:12px; }
 @media(max-width:600px) { header { padding:0 16px; }.chat-head { padding:6px 16px; }.timeline { padding:20px 16px; }.composer { padding:6px 12px 8px; }.message.user { margin-left:16px; }.sidebar { grid-template-columns:1fr; gap:20px; padding:8px 16px 20px; }.support>summary { padding:12px 16px; }.composer-actions small { max-width:130px; } }
-@media(prefers-reduced-motion:reduce) { * { animation:none!important; scroll-behavior:auto!important; } }
+@media(prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none!important; scroll-behavior:auto!important; } }
 `;
 
 export const guestScript = String.raw`
