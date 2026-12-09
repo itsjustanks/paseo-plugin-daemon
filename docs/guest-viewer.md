@@ -1,15 +1,44 @@
-# Guest conversation viewer
+# Sharing a conversation
 
-The standalone guest listener now renders one selected shared conversation at a time, with a native chat selector, user/assistant message cards and loading, disconnected and empty states. The selector and message updates do not submit prompts or replace an unsent suggestion. Suggestions still require host approval. Published replies and each signed-in guest’s own suggestion decisions poll live, including publish-only views. Unchanged responses leave those DOM nodes and their announcements untouched. Suggestion submission stays on the page, rejects double submission while pending, and preserves any newer draft edits.
+Right-click a workspace in the Superpowers **Chats** sidebar, or use the row’s actions button
+on a phone. Choose **Share workspace** and pick the primary chat. To start from a particular
+chat, choose **Share chat** on its row or enter `/guest` in its composer.
 
-Presence and message pointers start off. Saving the presence preference allows an authenticated session to count as one viewer while it polls. The aggregate expires after 20 seconds without a heartbeat; it counts opted-in sessions, not distinct people or readers of a particular chat. `page.viewerCount()` exposes the same count for optional owner status integration. This change does not edit the owner RPC or UI.
+## Invite someone
 
-Each guest separately opts into message pointers. Only other opted-in sessions receive them, anonymously labelled Guest N. The browser samples only shared message cards, or a card focused with the keyboard. It never samples the owner desktop, private app views, prompt text, or the rest of the guest page. The server accepts normalized coordinates only within a current shared chat/message snapshot. The receiver checks the same chat and snapshot before rendering; guests viewing different chats do not see each other's positions. There is no animation, so reduced-motion users get the same static marker.
+1. Choose what visitors can see. **Share live conversation** shows recent user and assistant
+   messages and new replies. You can include up to four additional workspace chats or subchats.
+   Leave live sharing off to publish individual replies yourself.
+2. Choose the expiry and set a PIN of 6–12 digits.
+3. Create the link. When it’s ready, copy it and give your guest the PIN. The guest can open it
+   in a browser without a Paseo account.
 
-Pointer posts are limited to four per second in the browser and five per second on the server. Polling is 750 ms while pointer sharing is enabled; source reads retain the existing four-second coalescing guard. Positions expire after three seconds. Hiding/leaving the page, leaving the message area (pointer input), switching chats or disabling sharing clears the position. Monotonic sequence numbers reject an older in-flight update after a clear. Positions are held only in memory, bounded by the existing 32-session limit. Source snapshots currently lack stable chat IDs; title plus occurrence identifies a chat, and a full message snapshot digest protects against replay on changed content. A content update invalidates its pointer until another position arrives.
+For a workspace with several chats, the primary chat receives approved prompts. The viewer
+includes only the additional conversations you selected. Opening the sharing menu by itself
+does not publish anything.
 
-Authentication, host/origin checks, CSRF, secure cookies, request limits, escaped HTML and hash-based script CSP remain in force. `guestPage(pin, expires, source?)` is unchanged and accepts `Infinity` for internal listeners. No remote scripts, fonts, tools, raw history or daemon routes are added.
+## Collaborate
 
-Checks: `tests/guest-page.test.ts`, `tests/guest-live.test.ts`, `tests/guest-presence.test.ts`, `tests/guest-updates.test.ts`; synthetic two-session browser evidence lives in the parent `workspace-sharing/proof/viewer` directory. The fixture uses two separate authenticated sessions through private loopback proxies solely to allow independent browser clients; it does not expose a public share.
+Guests can switch between shared conversations, read formatted assistant replies and propose
+a prompt. You can approve or dismiss proposals from the sharing controls. Each visitor sees the
+outcome of their own proposals, along with replies you publish for everyone.
 
-The parent’s Markdown insertion point is `renderMessageText(message)` in `server/guest-ui.ts`. It returns a separate body element for each user or assistant message; retain the surrounding article’s `data-message` anchor for pointers. CSS and browser functions remain standalone and require no external runtime dependencies.
+Visitors can turn on **Guest presence** to appear in the owner’s count. With message pointers on,
+people reading the same conversation can point to a shared message with the mouse or keyboard.
+Open the same guest link and enable pointers to join them. Pointers disappear when the visitor
+leaves the message, changes chats, or stops sharing their position.
+
+Guests see a browser timeline of the shared messages. Workspace files, tool traces, private
+reasoning and your desktop remain private. Review the conversation before sharing. Text masking
+is best-effort.
+
+## End access
+
+**End guest access** closes the link for everyone. Time-limited links expire after one, four
+or 24 hours. **Until revoked** has no clock deadline while the original host and tunnel keep
+running. Archiving the shared chat, stopping the plugin or restarting the tunnel ends the share.
+An idle guest may need to enter the PIN again after 24 hours.
+
+The plugin serves the page on the host through a Cloudflare Quick Tunnel. A URL that stays the
+same across host restarts requires a stable HTTPS hostname and persistent invitation state.
+[Cloudflare tunnel lifetimes](https://developers.cloudflare.com/tunnel/concepts/)

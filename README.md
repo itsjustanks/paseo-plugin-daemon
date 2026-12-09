@@ -67,7 +67,7 @@ any additional workspace chats or subchats you select in their browser. Visitors
 
 The host serves the guest page through its own Cloudflare Quick Tunnel. Keep the host and
 Superpowers running while people use the link. Restarting the host or tunnel requires a new
-link, including for a share with no scheduled expiry. [Cloudflare tunnel lifetimes](https://developers.cloudflare.com/tunnel/concepts/)
+link, including for a share with no scheduled expiry. [Guest sharing guide](docs/guest-viewer.md)
 
 ### Open a dev server in one press
 
