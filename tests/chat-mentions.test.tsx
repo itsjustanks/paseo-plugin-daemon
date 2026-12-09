@@ -9,9 +9,12 @@ const f = vi.hoisted(() => ({
 }));
 vi.mock("@getpaseo/plugin/client", () => ({
   useComposer: () => f.mine,
-  useComposers: () => [f.focused],
+  useComposers: (selector: any) => ["agentId" in selector ? f.mine : f.focused],
   useRpc: (contract: any) =>
     contract.name.includes("search") ? f.search : f.resolve,
+}));
+vi.mock("@getpaseo/plugin/client/ui", () => ({
+  ComposerPill: "ComposerPill",
 }));
 vi.mock("react-native", () => ({
   Pressable: "Pressable",
@@ -39,6 +42,7 @@ const item = {
 };
 let ui: ReactTestRenderer | undefined;
 let Component: any;
+let Discovery: any;
 let client: any;
 beforeEach(() => {
   vi.useFakeTimers();
@@ -61,6 +65,10 @@ beforeEach(() => {
           ? [f.mine]
           : []
         : [f.focused],
+    addComposerPillItem: vi.fn((entry: any) => {
+      Discovery = entry.Component;
+      return vi.fn();
+    }),
     addComposerItem: vi.fn((entry: any) => {
       Component = entry.Component;
       return vi.fn();
@@ -286,4 +294,65 @@ it("explains title-search limits only for incomplete results", async () => {
   );
   await loaded();
   expect(JSON.stringify(ui!.toJSON())).not.toContain("Enter the exact chat ID");
+});
+
+const discoveryProps = { agentId: "chat-current", host: { id: "host" }, theme: { colors: {} } };
+async function openDiscovery(prompt: string) {
+  f.mine.prompt = prompt;
+  const openPopover = vi.fn();
+  await act(async () => {
+    ui = create(<Discovery {...discoveryProps} openPopover={openPopover} />);
+  });
+  await loaded();
+  expect(f.search).not.toHaveBeenCalled();
+  expect(f.resolve).not.toHaveBeenCalled();
+  expect(f.mine.setPrompt).not.toHaveBeenCalled();
+  await act(async () => ui!.root.findByProps({ label: "Chats" }).props.onPress());
+  const Search = openPopover.mock.calls[0][0];
+  await act(async () => {
+    ui!.update(<Search {...discoveryProps} close={vi.fn()} />);
+  });
+  await loaded();
+}
+
+it("offers a quiet bare affordance and searches only on opening Chats", async () => {
+  f.search.mockResolvedValueOnce({ items: [] });
+  await openDiscovery("@");
+  expect(f.search).toHaveBeenCalledExactlyOnceWith({ query: "" });
+  expect(f.resolve).not.toHaveBeenCalled();
+  expect(f.mine.addAttachment).not.toHaveBeenCalled();
+});
+
+it("uses the normal title query and attaches only after selection without rewriting the token", async () => {
+  await openDiscovery("See @Expenses");
+  expect(f.search).toHaveBeenCalledExactlyOnceWith({ query: "Expenses" });
+  expect(f.resolve).not.toHaveBeenCalled();
+  await press("Attach chat: Chat two");
+  expect(f.mine.addAttachment).toHaveBeenCalledExactlyOnceWith({ sourceId: "hosts", item });
+  expect(f.mine.setPrompt).not.toHaveBeenCalled();
+});
+
+it("leaves an in-flight discovery selection behind when focus changes", async () => {
+  let finish!: (value: any) => void;
+  f.resolve.mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+  await openDiscovery("@Expenses");
+  await press("Attach chat: Chat two");
+  f.focused = { ...f.mine, addAttachment: vi.fn() };
+  await act(async () => finish({ item }));
+  expect(f.mine.addAttachment).not.toHaveBeenCalled();
+  expect(f.focused.addAttachment).not.toHaveBeenCalled();
+});
+
+it("does not show discovery on a different focused chat or after native file selection", async () => {
+  f.mine.prompt = "@Expenses";
+  f.focused = { ...f.mine };
+  await act(async () => {
+    ui = create(<Discovery {...discoveryProps} openPopover={vi.fn()} />);
+  });
+  expect(ui!.toJSON()).toBeNull();
+  f.focused = f.mine;
+  f.mine.prompt = 'See "README"';
+  await act(async () => ui!.update(<Discovery {...discoveryProps} openPopover={vi.fn()} />));
+  expect(ui!.toJSON()).toBeNull();
+  expect(f.search).not.toHaveBeenCalled();
 });

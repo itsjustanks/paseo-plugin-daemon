@@ -1,6 +1,7 @@
 import { expect, it, vi } from "vitest";
 import {
   attachChatReference,
+  normalChatQuery,
   threadMarker,
   type MentionComposer,
 } from "../client/chat-mentions-state";
@@ -99,4 +100,32 @@ it("deduplicates stable source/item ids and bounds text", () => {
   expect(
     vi.mocked(other.addAttachment).mock.calls[0][0].item.text
   ).toHaveLength(16000);
+});
+
+it.each([
+  ["@", ""],
+  ["Check @", ""],
+  ["Check @Expenses", "Expenses"],
+  ["Read @Dépenses-2026", "Dépenses-2026"],
+])("discovers chats for a standalone trailing token in %j", (prompt, query) => {
+  expect(normalChatQuery(prompt)).toBe(query);
+});
+
+it.each([
+  "person@example",
+  "person@example.test",
+  "path/@Expenses",
+  "path\\@Expenses",
+  "@file.ext",
+  "@src/file",
+  "@src\\file",
+  '"README"',
+  '"src/file.ts"',
+  "Read @Expenses ",
+  "Read @Expenses\n",
+  "@thread:Expenses",
+  "@@Expenses",
+  "@" + "a".repeat(201),
+])("leaves %j outside normal chat discovery", (prompt) => {
+  expect(normalChatQuery(prompt)).toBeUndefined();
 });

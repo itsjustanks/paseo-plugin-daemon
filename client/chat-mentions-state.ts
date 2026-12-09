@@ -18,6 +18,13 @@ export function threadMarker(prompt: string): MentionMarker | null {
     query: match[2].trim(),
   };
 }
+/** Normal discovery accepts a standalone trailing word, including an empty word.
+ * A literal end assertion also rejects a token followed by a final newline.
+ */
+export function normalChatQuery(prompt: string): string | undefined {
+  return /(?:^|\s)@([\p{L}\p{M}\p{N}_-]{0,200})(?![\s\S])/u.exec(prompt)?.[1];
+}
+
 /** All mutations are synchronous, guarded by a fresh public focused snapshot. */
 export function attachChatReference(
   read: () => MentionComposer | undefined,
