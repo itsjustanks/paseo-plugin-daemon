@@ -17,7 +17,7 @@ task-specific temporary file, without starting a dev server or installing anythi
 
 Guarded validation: 34 tests across project-browser, project-create-file,
 project-folder-form, project-explorer and project-native-files. Guarded repository
-TypeScript check passed. Parent owns combined release checks.
+TypeScript check passed.
 
 Source/registration/retirement notes: ../../client/explorer/host-sweep.md.
 Older screenshots in evidence/explorer belong to the earlier Explorer iteration.

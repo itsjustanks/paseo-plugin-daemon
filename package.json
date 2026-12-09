@@ -3,13 +3,13 @@
   "description": "Paseo tools for machines, workspaces, connectors, skills and memories.",
   "private": true,
   "type": "module",
-  "version": "0.25.3",
+  "version": "0.26.0",
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/itsjustanks/paseo-tools.git"
   },
-  "homepage": "https://github.com/itsjustanks/paseo-tools#readme",
+  "homepage": "https://itsjustanks.github.io/paseo-tools/",
   "bugs": {
     "url": "https://github.com/itsjustanks/paseo-tools/issues"
   },

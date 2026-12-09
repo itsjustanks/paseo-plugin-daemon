@@ -242,7 +242,7 @@ test("team catalogue: read from a file in the background, literal secrets refuse
   writeFileSync(
     teamFile,
     JSON.stringify([
-      { id: "ikit-metabase", name: "Metabase", publisher: "InvestorKit", transport: "http", url: "https://data.example.app/mcp", headers: { "x-api-key": "{METABASE_KEY}" }, inputs: [{ id: "METABASE_KEY", label: "Metabase key" }], auth: "header" },
+      { id: "team-metabase", name: "Metabase", publisher: "Example Team", transport: "http", url: "https://data.example.app/mcp", headers: { "x-api-key": "{METABASE_KEY}" }, inputs: [{ id: "METABASE_KEY", label: "Metabase key" }], auth: "header" },
       { id: "leaky", name: "Leaky", transport: "http", url: "https://n8n.example.com/mcp", headers: { Authorization: "Bearer sk_" + "live_51Habcdefghijklmnop" }, auth: "header" },
     ]),
   );
@@ -253,13 +253,13 @@ test("team catalogue: read from a file in the background, literal secrets refuse
   await catalogSettled();
   const second = await handleMcpCatalog({ query: "" }, context);
   assert.equal(second.team.state, "ready");
-  assert.deepEqual(second.cards.filter((card) => card.shelf === "team").map((card) => [card.entry.id, card.trust]), [["ikit-metabase", "team"]]);
+  assert.deepEqual(second.cards.filter((card) => card.shelf === "team").map((card) => [card.entry.id, card.trust]), [["team-metabase", "team"]]);
   assert.equal(second.team.refused[0]?.id, "leaky");
   assert.ok(!JSON.stringify(second).includes("sk_" + "live_51H"));
   // Installs from the team shelf like any other.
-  const plan = await handleMcpCatalogPlan({ key: "team:ikit-metabase", scope: "project", targets: [], projectPath: project, name: "metabase", values: {} }, context);
+  const plan = await handleMcpCatalogPlan({ key: "team:team-metabase", scope: "project", targets: [], projectPath: project, name: "metabase", values: {} }, context);
   assert.equal(plan.ok, true, plan.issues.join());
-  assert.match(plan.envToSet[0]?.name ?? "", /^MCP_TEAM__IKIT_METABASE__[0-9A-F]{6}__METABASE_KEY$/);
+  assert.match(plan.envToSet[0]?.name ?? "", /^MCP_TEAM__TEAM_METABASE__[0-9A-F]{6}__METABASE_KEY$/);
   assert.equal(plan.envToSet.length, 1);
 
   // A plain-http team URL is refused before anything is sent.

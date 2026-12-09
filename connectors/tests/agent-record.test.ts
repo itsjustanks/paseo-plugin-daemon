@@ -18,8 +18,8 @@ const AGENT = "504c9fa6-b3f0-44fe-b020-8b9d6b925b7c";
 // ------------------------------------------------------------------ record
 
 test("the daemon's project directory name for a cwd (agent-storage.js projectDirNameFromCwd)", () => {
-  assert.equal(agentProjectDir("/Users/ankit/Development/Sandbox"), "Users-ankit-Development-Sandbox");
-  assert.equal(agentProjectDir("/Users/ankit/Development/Sandbox/"), "Users-ankit-Development-Sandbox");
+  assert.equal(agentProjectDir("/Users/example/Development/Sandbox"), "Users-example-Development-Sandbox");
+  assert.equal(agentProjectDir("/Users/example/Development/Sandbox/"), "Users-example-Development-Sandbox");
   assert.equal(agentProjectDir("/"), "root");
   assert.equal(agentProjectDir("C:\\Users\\me\\code"), "C-Users-me-code");
   assert.equal(agentProjectDir("\\\\server\\share\\repo"), "server-share-repo");

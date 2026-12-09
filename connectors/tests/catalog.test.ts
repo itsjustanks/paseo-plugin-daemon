@@ -238,7 +238,7 @@ test("validation: plain http, credentials in the URL, literal keys and loose pla
 test("team catalogue: good entries show, literal secrets are refused by id", () => {
   const text = JSON.stringify({
     entries: [
-      { id: "n8n", name: "Team n8n", publisher: "InvestorKit", category: "automation", transport: "http", url: "https://n8n.example.ondigitalocean.app/mcp/abc", headers: { Authorization: "Bearer {N8N_TOKEN}" }, inputs: [{ id: "N8N_TOKEN", label: "n8n token" }], auth: "header" },
+      { id: "n8n", name: "Team n8n", publisher: "Example Team", category: "automation", transport: "http", url: "https://n8n.example.ondigitalocean.app/mcp/abc", headers: { Authorization: "Bearer {N8N_TOKEN}" }, inputs: [{ id: "N8N_TOKEN", label: "n8n token" }], auth: "header" },
       { id: "leaky", name: "Leaky", transport: "http", url: "https://mcp.example.com/mcp", headers: { Authorization: `Bearer ${["ey" + "JhbGciOiJIUzI1NiJ9", "ey" + "JzdWIiOiIxMjM0NTY3ODkwIn0", "abc"].join(".")}` }, auth: "header" },
       { id: "leaky-env", name: "Leaky env", transport: "stdio", command: "npx", args: ["x@1.0.0"], env: { API_KEY: "plaintext" }, auth: "env" },
       { id: "plain", name: "Plain http", transport: "http", url: "http://intranet/mcp", auth: "none" },

@@ -1,7 +1,43 @@
-# Feature sources and integration status
+# What comes with Superpowers
 
-Hosts uses these supplied references. A link does not mean the upstream plugin or runtime is
-installed, bundled, or fully reproduced.
+One Paseo installation registers the Superpowers client and server. Its manifest ID is `daemon-link` for compatibility
+with existing installs. The install runs npm to fetch runtime libraries and build the Secrets MCP. The feature pages
+have different relationships to their original plugins.
+
+## Included in this repository
+
+- **Connectors, Skills and Memories.** Superpowers registers their client screens and server handlers directly.
+  The MCP manager and memory/skill management code live under `client/`, `server/` and `shared/`. The
+  `connectors/` and `memories/` folders retain their licenses and test suites. The six guides in `skills/`
+  ship with the plugin. Your own skills and configured accounts stay on their owning host.
+- **Assistant bot.** The adapted Paseo Bots engine lives in [bots/](../bots/). npm installs that folder as
+  `@superpowers/bots` using `file:bots`. There is no separately published Bots npm package to install.
+  If standalone Bots still owns the host store, follow the [ownership handoff](bots.md).
+- **Chats, Projects and Secrets.** These are Superpowers implementations. Chats builds the tree, groups,
+  status badges and session actions from Paseo data. Explorer uses project-scoped file operations and
+  takes design cues from Folder. Secrets has its own encrypted store, import/export and consent broker.
+  Installing Superpowers does not import personal vault entries, machine connections or prompt text.
+- **Machines and host tools.** The machine picker, checkout review, Modal worker controls, resource tables
+  and storage browser live here. Modal is an SDK dependency. Pairing computers and deciding which can
+  run work are separate setup steps. Shared Browser and cross-daemon source adaptations are credited below.
+
+## Optional companion plugins
+
+- **ZeroSub** supplies account management. Superpowers links to its host settings.
+- **Prompt Suggestions** supplies suggested text. Superpowers can place the suggestion in an empty draft.
+- **Later**, **Usage Auto Resume** and **Generative UI** supply their own commands, retry behavior or chat
+  rendering when installed. Recommended plugins lists them separately.
+- **Folder**, **Tree Sidebar** and **Session IDs** remain optional. Superpowers covers project browsing,
+  chat hierarchy and session copying. Folder also supports specialist operations such as mounts and transfers.
+
+## Native Paseo services
+
+Chats, workspaces, provider sessions and schedules belong to the host daemon. Superpowers presents them via
+the plugin SDK. Replacing a feature page does not change who owns a chat or turn a registered machine into
+an authorized command destination.
+See [machine setup](thread-machine.md) and the [dependency manifest](../package.json).
+
+## Source credits
 
 - **[Shared browser][shared-browser]** — adapted a cohesive managed workspace subsystem for control,
   input, tabs, video/JPEG capture, display controls, private runtime and workspace MCP, alongside the
