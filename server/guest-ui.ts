@@ -1,3 +1,5 @@
+import { guestMarkupScript } from "./guest-markdown";
+
 /** Standalone guest assets. No remote dependencies or owner desktop access. */
 export const guestStyle = `
 :root {
@@ -298,6 +300,17 @@ li+li {
     scroll-behavior: auto!important;
   }
 }
+
+.formatted { overflow-wrap: anywhere; }
+.formatted ul, .formatted ol { padding-inline-start: 1.45em; margin-block: .6em; }
+.formatted li > p { margin-block: .2em; }
+.formatted pre { white-space: pre; overflow-x: auto; padding: .75em; border-radius: 6px; background: var(--tint); }
+.formatted code { font: .9em ui-monospace, monospace; }
+.formatted blockquote { margin-inline: 0; padding-inline-start: .75em; border-inline-start: 2px solid var(--line); }
+.formatted table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
+.formatted th, .formatted td { padding: .3em .6em; text-align: start; border: 1px solid var(--line); }
+.formatted > :first-child { margin-top: 0; }
+.formatted > :last-child { margin-bottom: 0; }
 `;
 
 export const guestScript = String.raw`
@@ -321,8 +334,13 @@ export const guestScript = String.raw`
             el.className = cls;
         return el;
     };
-    // Parent Markdown integration: format only this message body element.
+    ${guestMarkupScript}
     function renderMessageText(message) {
+        if (message.markup) {
+            const body = make("div", "", "formatted");
+            appendGuestMarkup(body, message.markup);
+            return body;
+        }
         const text = make("p", "");
         text.textContent = message.text;
         return text;

@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { createGate } from "../server/gate";
 import { callGate } from "./gate-request";
 import { guestPage } from "../server/guest-page";
@@ -38,6 +38,29 @@ it("carries a signed-in visitor from the shared URL to a live reply and an owner
       await gate.close();
     }
   } finally {
+    await page.close();
+  }
+});
+
+it("allows a visitor to sign in again to an ongoing share after a day away", async () => {
+  const clock = vi.spyOn(Date, "now");
+  const start = Date.now();
+  const page = await guestPage("123456", Infinity);
+  const base = "http://localhost:" + page.port;
+  async function signIn() {
+    const response = await fetch(base + "/login", { method: "POST", redirect: "manual",
+      headers: { origin: base }, body: new URLSearchParams({ pin: "123456" }) });
+    expect(response.status).toBe(303);
+    return response.headers.getSetCookie()[0]!.split(";")[0]!;
+  }
+  try {
+    const cookie = await signIn();
+    clock.mockReturnValue(start + 25 * 3600_000);
+    const read = (session: string) => fetch(base + "/updates", { headers: { cookie: session } });
+    expect((await read(cookie)).status).toBe(403);
+    expect((await read(await signIn())).status).toBe(200);
+  } finally {
+    clock.mockRestore();
     await page.close();
   }
 });

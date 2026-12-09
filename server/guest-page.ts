@@ -1,3 +1,4 @@
+import { guestMarkdown } from "./guest-markdown";
 import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -26,7 +27,9 @@ type Pointer = {
     y: number;
     at: number;
 };
+const SESSION_IDLE_MS = 24 * 60 * 60 * 1000;
 type GuestSession = {
+    lastRequestAt: number;
     csrf: string;
     lastPrompt: number;
     recent: Prompt[];
@@ -77,12 +80,27 @@ async function form(req: IncomingMessage) {
     }
     return new URLSearchParams(Buffer.concat(parts).toString("utf8"));
 }
+function prepareChats(chats: readonly GuestChat[]) {
+    const seen = new Map<string, number>();
+    return chats.map(chat => {
+        const index = seen.get(chat.title) ?? 0;
+        seen.set(chat.title, index + 1);
+        return {
+            ...chat,
+            key: digest(chat.title + "#" + index).toString("hex"),
+            version: digest(JSON.stringify(chat.messages)).toString("hex"),
+            messages: chat.messages.map(message => message.role === "assistant"
+                ? { ...message, markup: guestMarkdown(message.text) } : message),
+        };
+    });
+}
+
 /** One new loopback listener per share. It holds published text and has no Paseo or shell access. */
 export async function guestPage(pin: string, expires: number, source?: () => Promise<GuestChat[]>) {
     const pinHash = digest(pin);
     let snapshot: {
         state: "loading" | "live" | "unavailable";
-        chats: GuestChat[];
+        chats: ReturnType<typeof prepareChats>;
     } = { state: "loading", chats: [] };
     let refreshing = false, lastRead = 0;
     function refresh() {
@@ -91,7 +109,7 @@ export async function guestPage(pin: string, expires: number, source?: () => Pro
         refreshing = true;
         lastRead = Date.now();
         void source().then(chats => { if (!closed)
-            snapshot = { state: "live", chats }; }).catch(() => { if (!closed)
+            snapshot = { state: "live", chats: prepareChats(chats) }; }).catch(() => { if (!closed)
             snapshot = { state: "unavailable", chats: [] }; }).finally(() => { refreshing = false; });
     }
     const prompts: Prompt[] = [];
@@ -111,14 +129,19 @@ export async function guestPage(pin: string, expires: number, source?: () => Pro
         if (req.headers.host !== host || (req.headers.origin && req.headers.origin !== "http://" + host))
             return finish(res, 403, "Access denied.");
         const key = (req.headers.cookie || "").split(";").map(v => v.trim()).find(v => v.startsWith(cookie + "="))?.slice(cookie.length + 1);
+        const now = Date.now();
+        for (const [id, visitor] of sessions) {
+            if (now - visitor.lastRequestAt >= SESSION_IDLE_MS) sessions.delete(id);
+        }
         const session = key ? sessions.get(key) : undefined;
+        if (session) session.lastRequestAt = now;
         if (req.method === "GET" && req.url === "/updates") {
             if (!session)
                 return finish(res, 403, "Sign in to view this conversation.");
             if (session.presence)
                 session.lastSeen = Date.now();
             refresh();
-            const visible = sharedChats();
+            const visible = snapshot.chats;
             res.setHeader("Content-Type", "application/json; charset=utf-8");
             // The snapshot has already been projected and bounded by the owner source.
             res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
@@ -140,14 +163,14 @@ export async function guestPage(pin: string, expires: number, source?: () => Pro
                 since = Date.now();
                 attempts = 0;
             }
-            if (++attempts > 5 || sessions.size >= 32)
+            if (++attempts > 5 || (!session && sessions.size >= 32))
                 return finish(res, 429, "Too many sign-in attempts. Try again later.");
             if (!timingSafeEqual(digest(fields.get("pin") ?? ""), pinHash))
                 return finish(res, 403, "Incorrect PIN.");
             const token = randomBytes(32).toString("base64url");
             if (key)
                 sessions.delete(key);
-            sessions.set(token, { csrf: randomBytes(24).toString("base64url"), lastPrompt: 0, recent: [], presence: false, lastSeen: 0, pointers: false, label: "Guest " + (++guestNumber), lastPointer: 0, pointerSequence: 0 });
+            sessions.set(token, { lastRequestAt: now, csrf: randomBytes(24).toString("base64url"), lastPrompt: 0, recent: [], presence: false, lastSeen: 0, pointers: false, label: "Guest " + (++guestNumber), lastPointer: 0, pointerSequence: 0 });
             res.setHeader("Set-Cookie", cookie + "=" + token + "; Path=/; HttpOnly; Secure; SameSite=Strict");
         }
         else if (req.url === "/presence") {
@@ -177,7 +200,7 @@ export async function guestPage(pin: string, expires: number, source?: () => Pro
                 return finish(res, 403, "Enable message pointers first.");
             if (Date.now() - session.lastPointer < 200)
                 return finish(res, 429, "Please wait.");
-            const chat = sharedChats().find(c => c.key === fields.get("chat") && c.version === fields.get("version"));
+            const chat = snapshot.chats.find(c => c.key === fields.get("chat") && c.version === fields.get("version"));
             const x = Number(fields.get("x")), y = Number(fields.get("y")), message = Number(fields.get("message"));
             if (!chat || !fields.has("x") || !fields.has("y") || !fields.has("message") || !Number.isFinite(x) || !Number.isFinite(y) || x < 0 || x > 1 || y < 0 || y > 1 || !Number.isInteger(message) || message < 0 || message >= chat.messages.length)
                 return finish(res, 400, "Message position is unavailable.");
@@ -211,10 +234,6 @@ export async function guestPage(pin: string, expires: number, source?: () => Pro
     server.maxConnections = 32;
     await new Promise<void>((resolve, reject) => { server.once("error", reject); server.listen(0, "127.0.0.1", resolve); });
     port = (server.address() as AddressInfo).port;
-    function sharedChats() {
-        const seen = new Map<string, number>();
-        return snapshot.chats.map(chat => { const n = seen.get(chat.title) || 0; seen.set(chat.title, n + 1); return { ...chat, key: digest(chat.title + "#" + n).toString("hex"), version: digest(JSON.stringify(chat.messages)).toString("hex") }; });
-    }
     function viewerCount() { return [...sessions.values()].filter(session => session.presence && Date.now() - session.lastSeen < 20000).length; }
     return { port, prompts, viewerCount, active: () => !closed && server.listening && Date.now() < expires,
         publish(text: string) { replies.push(text); if (replies.length > 50)
