@@ -3,6 +3,7 @@ import { Platform, Pressable, ScrollView, Text, TextInput, View } from "react-na
 import { Icon } from "@getpaseo/plugin/client/react-native";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { Sheet } from "./feedback";
+import { normalChatQuery } from "./chat-mentions-state";
 import * as sdk from "@getpaseo/plugin/client";
 import * as ui from "@getpaseo/plugin/client/ui";
 import { listPeers } from "../shared/cross-daemon/cross-daemon.shared";
@@ -17,9 +18,22 @@ type Option = MachineOption;
 type Control = ComponentType<{ title: string; icon: string; value: Option | null;
   search(event: { query: string }): Promise<Option[]>;
   onSelect(event: { item: Option }): Promise<void> }>;
-type Composer = { context: string; agent: { metadata: Record<string, unknown> };
+type Composer = { context: string; prompt: string; agent: { metadata: Record<string, unknown> };
   setMetadata(patch: Record<string, MachineTarget | ModalTarget | null>): Promise<void> };
-const { useComposer } = sdk as unknown as { useComposer?: () => Composer };
+type ComposerAccess = (selector: { focused: true } | { agentId: string }) => readonly Composer[];
+type PickerActions = { openSetup(): void; openCopy?: () => void; openCheckout?: () => void };
+type DiscoveryProps = {
+  theme: PluginTheme;
+  agentId: string;
+  openPopover(Content: ComponentType<{ theme: PluginTheme; close(): void }>): void;
+};
+const { useComposer, useComposers } = sdk as unknown as {
+  useComposer?: () => Composer;
+  useComposers?: ComposerAccess;
+};
+const { ComposerPill } = ui as unknown as {
+  ComposerPill?: ComponentType<{ title: string; label: string; icon: string; onPress(): void }>;
+};
 const { Combobox } = ui as unknown as { Combobox?: Control };
 const Action = "Action" in ui ? (ui as unknown as {Action:ComponentType<{title:string;icon:string;onPress():void}>}).Action : undefined;
 const modal = { icon:"Cloud", id: "@modal", label: "Modal worker", description: "Cloud worker · Billed Linux compute; created when needed" };
@@ -30,6 +44,11 @@ const local = { icon:"Monitor", id: "@local", label: "This machine", description
 const copy = { icon:"Copy", id: "@copy", label: "Copy a project…", description: "Share committed files with a paired computer" };
 const matching = (rows: Option[], query: string) => rows.filter(row =>
   (row.label + " " + (row.description ?? "")).toLowerCase().includes(query.trim().toLowerCase()));
+
+export function machineMentionQuery(prompt: string): string | undefined {
+  const explicit = /(?:^|\s)@machine:([^\r\n]{0,200})(?![\s\S])/.exec(prompt);
+  return explicit ? explicit[1].trim() : normalChatQuery(prompt);
+}
 
 /** Combobox has text-only results. Conservative monochrome glyphs decorate
  * labels on older hosts; the full name/description remains searchable and usable
@@ -47,22 +66,22 @@ export function remoteMachineOption(id:string,label:string,status?:string,regist
 
 /** Action stays beside the composer (and in its compact overflow). The public
  * popover/menu API belongs to pills; an owned Sheet keeps draft access intact. */
-export function MachineChoiceSheet({open,close,theme,value,search,select}:{open:boolean;close():void;theme:PluginTheme;value:Option;search(query:string):Promise<Option[]>;select(item:Option):Promise<void>}) {
-  const [query,setQuery]=useState(""),[rows,setRows]=useState<Option[]>([]),[error,setError]=useState(""),[loading,setLoading]=useState(false),[saving,setSaving]=useState(false);
+export function MachineChoiceSheet({open,close,theme,value,search,select,initialQuery = "", embedded = false}:{open:boolean;close():void;theme:PluginTheme;value:Option;search(query:string):Promise<Option[]>;select(item:Option):Promise<void>;initialQuery?:string;embedded?:boolean}) {
+  const [query,setQuery]=useState(initialQuery),[rows,setRows]=useState<Option[]>([]),[error,setError]=useState(""),[loading,setLoading]=useState(false),[saving,setSaving]=useState(false);
   const callbacks=useRef({search,select});callbacks.current={search,select};
   const refs=useRef(new Map<string,{focus?():void}>()),busy=useRef(false);
-  useEffect(()=>{if(!open)return;let active=true;setLoading(true);setError("");
+  useEffect(()=>{if(!open)return;let active=true;setLoading(true);setRows([]);setError("");
     void callbacks.current.search(query).then(result=>{if(active)setRows(result);}).catch(()=>{if(active){setRows([]);setError("Could not load machines. Close and reopen to retry.");}}).finally(()=>{if(active)setLoading(false);});
     return()=>{active=false;};
   },[open,query]);
   const c=theme.colors;
-  return <Sheet open={open} title="Machine" onClose={close} busy={saving} colors={{surface:c.surface1,border:c.border,foreground:c.foreground}}>
-    <TextInput accessibilityLabel="Search machines" value={query} onChangeText={setQuery} autoFocus autoCorrect={false} autoCapitalize="none" placeholder="Search machines and actions" placeholderTextColor={c.foregroundMuted}
+  const content = <>
+    <TextInput accessibilityLabel="Search machines" value={query} onChangeText={next => { setRows([]); setQuery(next); }} autoFocus autoCorrect={false} autoCapitalize="none" placeholder="Search machines and actions" placeholderTextColor={c.foregroundMuted}
       style={{width:"100%",minHeight:44,color:c.foreground,borderWidth:1,borderColor:c.border,borderRadius:8,paddingHorizontal:12}}/>
     {loading && <Text accessibilityLiveRegion="polite" style={{color:c.foregroundMuted}}>Loading machines…</Text>}
     {!!error && <Text accessibilityRole="alert" style={{color:c.statusDanger}}>{error}</Text>}
     {!loading&&!error&&!rows.length && <Text style={{color:c.foregroundMuted}}>No matching machines.</Text>}
-    <ScrollView style={{maxHeight:420}} keyboardShouldPersistTaps="handled">
+    <ScrollView style={{maxHeight:embedded ? 280 : 420}} keyboardShouldPersistTaps="handled">
       {rows.map((row,index)=><Pressable key={row.id} ref={node=>{if(node)refs.current.set(row.id,node);else refs.current.delete(row.id);}}
         accessibilityRole="button" accessibilityLabel={[row.label,row.description,row.id===value.id?"Selected":""].filter(Boolean).join(", ")} accessibilityState={{selected:row.id===value.id,disabled:saving}} disabled={saving}
         {...(Platform.OS==="web"?{onKeyDown:(event:{key:string;preventDefault():void})=>{const offset=event.key==="ArrowDown"?1:event.key==="ArrowUp"?-1:0;if(offset){event.preventDefault();refs.current.get(rows[(index+offset+rows.length)%rows.length].id)?.focus?.();}if(event.key==="Escape"){event.preventDefault();close();}}}:{})}
@@ -74,13 +93,23 @@ export function MachineChoiceSheet({open,close,theme,value,search,select}:{open:
         {row.id===value.id&&<Icon name="Check" size={16} color={c.accent}/>}
       </Pressable>)}
     </ScrollView>
-  </Sheet>;
+  </>;
+  return embedded
+    ? <View style={{ padding: 12, gap: 8 }}>{content}</View>
+    : <Sheet open={open} title="Machine" onClose={close} busy={saving} colors={{surface:c.surface1,border:c.border,foreground:c.foreground}}>{content}</Sheet>;
 }
 
-function MachinePicker({ openSetup, openCopy, openCheckout, theme }: { theme?:PluginTheme; openSetup(): void; openCopy?: () => void; openCheckout?: () => void }) {
+function MachinePicker({
+  openSetup, openCopy, openCheckout, theme, composer, readFocused, active, discovery,
+}: PickerActions & {
+  theme?: PluginTheme;
+  composer: Composer;
+  readFocused?: () => Composer | undefined;
+  active(): boolean;
+  discovery?: { query: string; prompt: string; close(): void };
+}) {
   const hosts = useCrossDaemonHosts();
-  const [choosing,setChoosing]=useState(false);
-  const composer = useComposer!();
+  const [choosing, setChoosing] = useState<{ composer: Composer; prompt: string; query: string } | null>(null);
   const setup = sdk.useRpc(modalChoices);
   const peers = sdk.useRpc(listPeers);
   const workspaces = sdk.useRpc(machineWorkspaces);
@@ -91,7 +120,17 @@ function MachinePicker({ openSetup, openCopy, openCheckout, theme }: { theme?:Pl
     if (selected) { const machine=selected; value = "kind" in machine ? modal : remoteMachineOption(machine.serverId,machine.name,hosts?.find(host=>host.serverId===machine.serverId)?.status); }
   } catch { value = { id: "invalid", label: "Choose machine again",icon:"CircleHelp" }; }
   const Picker = Combobox!;
-  const save = (target: MachineTarget | ModalTarget | null) => composer.setMetadata({ [machineKey]: target });
+  function requireCurrent(origin: Composer, prompt: string) {
+    if (!active() || origin.prompt !== prompt ||
+        (origin.context === "agent" && readFocused && readFocused() !== origin)) {
+      throw Error("The composer changed. Reopen Machines in the intended chat.");
+    }
+  }
+  const prompt = discovery?.prompt ?? composer.prompt;
+  const save = (target: MachineTarget | ModalTarget | null) => {
+    requireCurrent(composer, prompt);
+    return composer.setMetadata({ [machineKey]: target });
+  };
   const cloud = selected && "kind" in selected ? selected : null;
   const target = selected && "serverId" in selected ? selected : null;
   const searchMachines=async ({ query }:{query:string}) => {
@@ -103,6 +142,7 @@ function MachinePicker({ openSetup, openCopy, openCheckout, theme }: { theme?:Pl
           ...(openCheckout ? [review] : []), add, ...(openCopy ? [copy] : [])], query);
       };
   const selectMachine=async ({ item }:{item:Option}) => {
+        requireCurrent(composer, prompt);
         if (item.id === review.id) return openCheckout?.();
         if (item.id.startsWith("@register/")) return openSetup();
         if (item.id === copy.id) return openCopy?.();
@@ -113,9 +153,20 @@ function MachinePicker({ openSetup, openCopy, openCheckout, theme }: { theme?:Pl
         // An unreachable machine stays selected, so a failed lookup cannot route work locally.
         await save({ serverId: item.id, name: item.canonicalLabel??item.label, workspace: null });
       };
+  if (discovery && theme) {
+    return <MachineChoiceSheet open embedded close={discovery.close} theme={theme} value={value}
+      initialQuery={discovery.query} search={query=>searchMachines({query})} select={item=>selectMachine({item})}/>;
+  }
   return <>
-    {Action && theme ? <><Action title={"Machine · "+value.label} icon={value.icon??"Monitor"} onPress={()=>setChoosing(true)}/>
-      {choosing&&<MachineChoiceSheet open close={()=>setChoosing(false)} theme={theme} value={value} search={query=>searchMachines({query})} select={item=>selectMachine({item})}/>}</>
+    {Action && theme ? <><Action title={"Machine · "+value.label} icon={value.icon??"Monitor"} onPress={() => setChoosing({ composer, prompt, query: machineMentionQuery(prompt ?? "") ?? "" })}/>
+      {choosing&&<MachineChoiceSheet open close={()=>setChoosing(null)} theme={theme} value={value}
+        initialQuery={choosing.query} search={query=>searchMachines({query})} select={async item => {
+          requireCurrent(choosing.composer, choosing.prompt);
+          if (composer.context === "agent" && choosing.composer !== composer) {
+            throw Error("The composer changed. Reopen Machines in the intended chat.");
+          }
+          await selectMachine({ item });
+        }}/>}</>
       : <Picker title="Machine" icon={value.icon??"Monitor"} value={value} search={async event=>(await searchMachines(event)).map(fallbackMachineOption)} onSelect={selectMachine}/>}
     {cloud && (["size", "image"] as const).map(key => <Picker key={key} title={key === "size" ? "Worker size" : "Worker image"} icon={key === "size" ? "Cpu" : "Box"}
       value={cloud[key] ? { id: "preset/" + cloud[key], label: cloud[key] } : useDefault}
@@ -131,7 +182,51 @@ function MachinePicker({ openSetup, openCopy, openCheckout, theme }: { theme?:Pl
   </>;
 }
 
+function MachineDiscovery({
+  agentId, openPopover, actions, readFocused, active,
+}: DiscoveryProps & { actions: PickerActions; readFocused(): Composer | undefined; active(): boolean }) {
+  const [composer] = useComposers!({ agentId });
+  const [focused] = useComposers!({ focused: true });
+  if (!ComposerPill || !composer || composer !== focused || composer.context !== "agent") return null;
+  const prompt = composer.prompt;
+  const query = machineMentionQuery(prompt);
+  if (query === undefined) return null;
+  return <ComposerPill title="Machines" label="Machines" icon="Monitor" onPress={() => {
+    if (!active() || readFocused() !== composer || composer.prompt !== prompt) return;
+    openPopover(function MachineSearch({ theme, close }) {
+      return <MachinePicker {...actions} composer={composer} theme={theme}
+        readFocused={readFocused} active={active} discovery={{ query, prompt, close }}/>;
+    });
+  }}/>;
+}
+
 export function registerMachinePicker(client: sdk.PluginClientContext, openSetup: () => void, openCopy?: () => void, openCheckout?: () => void) {
-  const modern = client as unknown as { addComposerItem?(item: { id: string; Component: ComponentType }): () => void };
-  if (useComposer && Combobox) return modern.addComposerItem?.({ id: "thread-machine", Component: (props:{theme?:PluginTheme}) => <MachinePicker theme={props?.theme} openSetup={openSetup} openCopy={openCopy} openCheckout={openCheckout} /> });
+  const modern = client as unknown as {
+    addComposerItem?(item: { id: string; Component: ComponentType<{ theme?: PluginTheme }> }): () => void;
+    addComposerPillItem?(item: { id: string; title: string; Component: ComponentType<DiscoveryProps> }): () => void;
+    composers?: ComposerAccess;
+  };
+  if (!useComposer || !Combobox || !modern.addComposerItem) return;
+  const actions = { openSetup, openCopy, openCheckout };
+  let disposed = false;
+  const active = () => !disposed;
+  const readFocused = modern.composers && (() => modern.composers!({ focused: true })[0]);
+  const removeControl = modern.addComposerItem({
+    id: "thread-machine",
+    Component: function MachineControl(props) {
+      const composer = useComposer!();
+      return <MachinePicker {...props} {...actions} composer={composer} readFocused={readFocused} active={active}/>;
+    },
+  });
+  const removeDiscovery = ComposerPill && useComposers && readFocused && modern.addComposerPillItem?.({
+    id: "thread-machine-discovery",
+    title: "Machines",
+    Component: props => <MachineDiscovery {...props} actions={actions} readFocused={readFocused} active={active}/>,
+  });
+  return () => {
+    if (disposed) return;
+    disposed = true;
+    removeDiscovery?.();
+    removeControl();
+  };
 }

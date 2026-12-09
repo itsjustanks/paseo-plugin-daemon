@@ -3,6 +3,17 @@
 Choose **Machine** beside the composer. You can choose it while drafting your first message.
 The first chat keeps that choice. Other chats have their own selection.
 
+In an existing chat, a trailing `@` or `@Mac` reveals **Machines** above the composer
+alongside **Chats**. Use `@machine:Mac mini` to prefill a multiword search. Open **Machines**
+and select a result. Paseo’s file suggestions keep their normal keyboard controls and may cover
+the pill. The **Machine** button beside the composer also prefills the search. On a phone,
+find it in the composer controls sheet.
+
+Typing and opening the list leave routing alone. Selecting a machine saves the destination
+for the current chat and keeps the draft text. A paired computer still needs an explicit
+**Chat checkout** before it can run work. If you change the draft or switch chats while the
+picker is open, reopen it in the intended chat.
+
 Open **Review machine setup** in the Command Center or type `/machine-setup` in the chat.
 Refresh to read its folder, branch, commit and working changes again.
 
