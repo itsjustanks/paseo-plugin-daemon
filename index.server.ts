@@ -26,6 +26,7 @@ import { createDiskBrowser } from "./server/disk-browser";
 import { diskBrowseRoots, diskBrowseList, diskBrowseMeasure, diskBrowseStatus, diskBrowseCancel } from "./shared/disk-browser";
 import { registerGuestViews } from "./server/guest";
 import { registerSecrets } from "./server/secrets-integration";
+import { registerVaultTransfers } from "./server/vault-transfer";
 import { registerEnvCatalogue } from "./server/env-catalog";
 import { registerSandboxes } from "./server/sandboxes";
 import { registerZeroSubUsage } from "./server/zerosub-usage";
@@ -208,6 +209,7 @@ export default function contribute(server: PluginServerContext) {
   registerProviderChildren(server);
   const closeBots = registerBots(server);
   registerEnvCatalogue(server);
+  registerVaultTransfers(server);
   const closeSecrets = registerSecrets(server);
   registerChatPages(server);
   registerChatMentions(server);

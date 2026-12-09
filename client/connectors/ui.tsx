@@ -659,6 +659,7 @@ export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
  * Ghost actions use the same target size as filled controls.
  */
 export function Button({
+  buttonRef,
   label,
   onPress,
   variant = "secondary",
@@ -667,6 +668,7 @@ export function Button({
   grow,
   icon: name,
 }: {
+  buttonRef?: React.Ref<View>;
   label: string;
   onPress: () => void;
   variant?: ButtonVariant;
@@ -688,6 +690,7 @@ export function Button({
   const fg = off ? t.color.disabled : palette.fg;
   return (
     <Pressable
+      ref={buttonRef}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: off, busy: Boolean(loading) }}

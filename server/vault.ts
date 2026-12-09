@@ -44,6 +44,10 @@ function loadKey(path: string, databaseExists: boolean) {
   return readKey(path);
 }
 
+function sensitiveValues(record: Credential) {
+  return [record.value, ...["password", "privateKey", "passphrase"].map(field => record.access?.[field])];
+}
+
 export class Vault {
   private constructor(private db: DatabaseSync, private key: Buffer) {}
   static open(paths = vaultPaths()): Vault {
@@ -135,7 +139,7 @@ export class Vault {
       }
       let safePurpose = purpose ? redactSecrets(purpose.trim()).slice(0, 240) : null;
       // Also remove this record's known secrets, regardless of their token shape.
-      for (const value of [record.value, ...["password", "privateKey", "passphrase"].map(key => record.access?.[key])])
+      for (const value of sensitiveValues(record))
         if (safePurpose && typeof value === "string" && value) safePurpose = safePurpose.split(value).join("[redacted]");
       this.audit("issue", name, safePurpose);
       return record;
@@ -146,9 +150,56 @@ export class Vault {
     this.transaction(() => {
       const current = this.lookup(item.name);
       if ((current?.updatedAt ?? null) !== revision) throw Error("Credential changed. Reopen it before saving.");
-      const timestamp = new Date(Math.max(Date.now(), (Date.parse(current?.updatedAt ?? "") || 0) + 1)).toISOString();
-      this.put({ ...item, createdAt: current?.createdAt ?? timestamp, updatedAt: timestamp });
-      this.audit("save", item.name);
+      this.writeEdit(item, current, "save");
+    });
+  }
+  private writeEdit(item: Credential, current: Credential | undefined, action: "save" | "import") {
+    const timestamp = new Date(Math.max(Date.now(), (Date.parse(current?.updatedAt ?? "") || 0) + 1)).toISOString();
+    this.put({ ...item, createdAt: current?.createdAt ?? timestamp, updatedAt: timestamp });
+    this.audit(action, item.name);
+  }
+  previewTransferImport(names: string[]) {
+    return this.transaction(() => names.map(name => this.ciphertextRevision(name)));
+  }
+  applyTransferImport(records: Credential[], overwrite: boolean, verify: (current: Array<string | null>) => void) {
+    return this.transaction(() => {
+      const revisions = records.map(record => this.ciphertextRevision(record.name));
+      verify(revisions);
+      let added = 0, skipped = 0, overwritten = 0;
+      for (const [index, record] of records.entries()) {
+        const exists = revisions[index] !== null;
+        if (exists && !overwrite) { skipped++; continue; }
+        this.writeEdit(record, exists ? this.lookup(record.name) : undefined, "import");
+        if (exists) overwritten++; else added++;
+      }
+      return { added, skipped, overwritten };
+    });
+  }
+  private transferExportRows() {
+    return this.db.prepare("SELECT id, box FROM credentials ORDER BY id").all()
+      .map(row => ({ id: String(row.id), box: row.box as Uint8Array }));
+  }
+  private transferExportRevision(rows: ReturnType<Vault["transferExportRows"]>) {
+    const hash = createHash("sha256");
+    for (const { id, box } of rows) hash.update(id).update(createHash("sha256").update(box).digest());
+    return hash.digest("hex");
+  }
+  previewTransferExport() {
+    const rows = this.transferExportRows();
+    return { revision: this.transferExportRevision(rows), count: rows.length };
+  }
+  issueTransferExport(purpose: string, verify: (current: string) => void, serialize: (records: Credential[]) => string) {
+    return this.transaction(() => {
+      const rows = this.transferExportRows();
+      verify(this.transferExportRevision(rows));
+      const records = rows.map(({ id, box }) => this.decode(id, box)).sort((a, b) => a.name.localeCompare(b.name));
+      const content = serialize(records);
+      const cleanPurpose = purpose.trim();
+      const containsSecret = records.some(record => sensitiveValues(record).some(value =>
+        typeof value === "string" && value && cleanPurpose.includes(value)));
+      const safePurpose = containsSecret ? "[redacted]" : redactSecrets(cleanPurpose).slice(0, 240);
+      for (const record of records) this.audit("issue", record.name, safePurpose);
+      return content;
     });
   }
   verify(records: Credential[]) {

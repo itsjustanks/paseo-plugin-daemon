@@ -7,16 +7,23 @@ export const Icon = ({name,...props}:any) => { const Component=(Lucide as any)[n
 export const calls: unknown[] = [];
 (window as any).__catalogueCalls = calls;
 const names = [ ['API_PLATFORM_KEY','secret'], ['BILLING_WEBHOOK_SECRET','secret'], ['DEPLOY_SERVER','ssh'], ['DESIGN_PORTAL','login'], ['PARTNER_FTP','ftp'], ['STATUS_API_KEY','secret'], ['STAGING_SSH','ssh'], ['SUPPORT_PORTAL','login'] ];
+export const FixtureHost = React.createContext("fixture-owner");
+const reviewExpiresAt = Date.now() + 60 * 60_000;
 export function useRpc(contract: {name: string}) {
+ const host = React.useContext(FixtureHost);
+ const owner = host === "fixture-owner";
  return async (input: any) => {
-  calls.push({method:contract.name,...(contract.name.endsWith('.issue') ? {name:input.name,purpose:input.purpose} : {})});
+  calls.push({host,method:contract.name,...(contract.name.endsWith('.issue') ? {name:input.name,purpose:input.purpose} : {})});
   const state = new URLSearchParams(location.search).get('state');
   if (contract.name === 'daemon-link.secrets.readiness') return { enabled: true, ready: state !== 'mcp-offline' };
-  if (contract.name === 'daemon-link.secrets.requests') return { requests: [] };
+  if (contract.name === 'daemon-link.secrets.requests') return { requests: owner ? [{
+    id: "a".repeat(64), name: "API_PLATFORM_KEY", kind: "secret", field: "value",
+    purpose: "Read the synthetic platform key", origin: "Synthetic agent", hostScope: host, expiresAt: reviewExpiresAt,
+  }] : [] };
   if (contract.name.endsWith('.list')) {
    if(state==='loading') await new Promise(()=>{});
    if(state==='error') throw Error('Synthetic offline state');
-   return {available:true,entries:state==='empty'?[]:names.map(([name,kind])=>({name,kind}))};
+   return {available:true,entries:state==='empty'?[]:(owner ? names : [["SECONDARY_FIXTURE_KEY", "secret"]]).map(([name,kind])=>({name,kind}))};
   }
   if (contract.name.endsWith('.issue')) { const kind=names.find(row=>row[0]===input.name)?.[1]??'secret'; return {name:input.name,kind,value:kind==='secret'?'synthetic-fixture-value':null,access:kind==='secret'?null:{host:'example.test',username:'fixture',password:'synthetic-fixture-password',privateKey:'synthetic-fixture-key',port:22,url:'https://example.test'},createdAt:'fixture',updatedAt:'fixture'}; }
   if (contract.name.endsWith('.history')) return [{at:'2026-12-08T10:00:00Z',action:'issued',purpose:'Synthetic UI review'}];

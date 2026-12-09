@@ -104,3 +104,23 @@ it("activates credential kind filters with Space and leaves the vault unopened",
  expect(ui.root.findByProps({accessibilityLabel:"SSH"}).props.accessibilityState.selected).toBe(true);
  expect(calls.issue).not.toHaveBeenCalled();
 });
+
+it("pages filtered metadata and clamps the last page after a refresh", async () => {
+ const entries=Array.from({length:41}, (_,i)=>({name:`SAMPLE_${String(i+1).padStart(2,"0")}`,kind:"secret"}));
+ calls.list.mockResolvedValueOnce({available:true,entries});
+ await mount();
+ expect(button("Previous").props.disabled).toBe(true);
+ await act(async()=>button("Next").props.onPress());
+ expect(JSON.stringify(ui.toJSON())).toContain("21–40 of 41");
+ expect(ui.root.findAllByProps({accessibilityLabel:"SAMPLE_01 · secret"})).toHaveLength(0);
+ await act(async()=>button("Next").props.onPress());
+ expect(button("Next").props.disabled).toBe(true);
+ await act(async () => {
+   cache.setQueryData(["daemon-link", "owner-one", "vault-labels"], { available: true, entries: entries.slice(0, 21) });
+ });
+ await tick();
+ expect(JSON.stringify(ui.toJSON())).toContain("Page 2 of 2");
+ await act(async()=>button("Search credentials").props.onChangeText("SAMPLE_01"));
+ expect(JSON.stringify(ui.toJSON())).toContain("Page 1 of 1");
+ expect(calls.issue).not.toHaveBeenCalled();
+});

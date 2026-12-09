@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import * as sdk from "@getpaseo/plugin/client";
+import * as hostUI from "@getpaseo/plugin/client/ui";
 import type { PluginTheme } from "@getpaseo/plugin";
 import { chatMentionSearch, chatMentionResolve } from "../shared/chat-mentions";
 import { Sheet } from "./feedback";
 import { Button, SPACE, TYPE } from "./kit";
 import {
   attachChatReference,
+  normalChatQuery,
   threadMarker,
   type MentionComposer,
   type MentionMarker,
@@ -17,36 +19,99 @@ type Access = (
 ) => readonly MentionComposer[];
 type Client = sdk.PluginClientContext & {
   composers?: Access;
+  addComposerPillItem?: (item: {
+    id: string;
+    title: string;
+    Component: ComponentType<DiscoveryProps>;
+  }) => () => void;
   addComposerItem?: (item: {
     id: string;
     Component: ComponentType<Props>;
   }) => () => void;
 };
 type Props = { theme: PluginTheme; host: { id: string } };
+type DiscoveryProps = Props & {
+  agentId: string;
+  openPopover(Content: ComponentType<Props & { close(): void }>): void;
+};
 type Hooks = {
   useComposer?: () => MentionComposer;
-  useComposers?: (selector: { focused: true }) => readonly MentionComposer[];
+  useComposers?: Access;
 };
 type Picker = {
   mode: "typed" | "manual";
   origin: MentionComposer;
   marker: MentionMarker | null;
   query: string;
+  prompt?: string;
 };
 type Row = { id: string; title: string; workspace?: string };
 const hooks = sdk as unknown as Hooks;
+const { ComposerPill } = hostUI as unknown as {
+  ComposerPill?: ComponentType<{
+    icon: string;
+    label: string;
+    title: string;
+    onPress(): void;
+  }>;
+};
 const registrations = new WeakMap<object, () => void>();
+
+type BoundProps = Props & { client: Client; isActive: () => boolean };
+
+function ChatDiscovery({ agentId, openPopover, ...props }: DiscoveryProps & BoundProps) {
+  const [composer] = hooks.useComposers!({ agentId });
+  const [focused] = hooks.useComposers!({ focused: true });
+  if (!ComposerPill || !composer || composer !== focused || composer.context !== "agent") return null;
+  const prompt = composer.prompt;
+  const query = normalChatQuery(prompt);
+  if (query === undefined) return null;
+
+  return (
+    <ComposerPill
+      icon="MessagesSquare"
+      label="Chats"
+      title="Search chats to reference"
+      onPress={() => {
+        if (!props.isActive() || props.client.composers!({ focused: true })[0] !== composer ||
+            composer.prompt !== prompt) return;
+        openPopover(function ChatSearch({ close, ...surface }) {
+          return (
+            <ChatMentions
+              {...props}
+              {...surface}
+              composer={composer}
+              initialPicker={{ mode: "manual", origin: composer, marker: null, query, prompt }}
+              closePopover={close}
+            />
+          );
+        });
+      }}
+    />
+  );
+}
+
+function ChatMentionControl(props: BoundProps) {
+  const composer = hooks.useComposer!();
+  return <ChatMentions {...props} composer={composer} />;
+}
 
 function ChatMentions({
   client,
   theme,
   isActive,
-}: Props & { client: Client; isActive: () => boolean }) {
-  const composer = hooks.useComposer!(),
-    [focused] = hooks.useComposers!({ focused: true });
+  composer,
+  initialPicker,
+  closePopover,
+}: BoundProps & {
+  composer: MentionComposer;
+  initialPicker?: Picker;
+  closePopover?: () => void;
+}) {
+  const [focused] = hooks.useComposers!({ focused: true });
   const search = sdk.useRpc(chatMentionSearch),
     resolve = sdk.useRpc(chatMentionResolve);
-  const [picker, setPicker] = useState<Picker | null>(null),
+  const [picker, setPicker] = useState<Picker | null>(initialPicker ?? null),
     [rows, setRows] = useState<Row[]>([]),
     [loading, setLoading] = useState(false),
     [error, setError] = useState("");
@@ -75,6 +140,10 @@ function ChatMentions({
     };
   }, []);
   useEffect(() => {
+    if (closePopover) {
+      if (composer !== focused || composer.prompt !== initialPicker?.prompt) closePopover();
+      return;
+    }
     if (composer !== focused || composer.context !== "agent") {
       setPicker(null);
       return;
@@ -87,13 +156,13 @@ function ChatMentions({
       if (previous?.origin === composer) return previous;
       return { mode: "typed", origin: composer, marker, query: marker.query };
     });
-  }, [composer, focused]);
+  }, [composer, focused, closePopover, initialPicker?.prompt]);
   useEffect(() => {
     const ticket = ++request.current;
     setRows([]);
     setIncomplete(false);
     setError("");
-    if (!picker) {
+    if (!picker || read() !== picker.origin) {
       setLoading(false);
       return;
     }
@@ -125,6 +194,7 @@ function ChatMentions({
     dismissed.current = latest.current.prompt;
     setPicker(null);
     setError("");
+    closePopover?.();
   };
   async function choose(row: Row, selection: Picker | null) {
     if (
@@ -132,7 +202,8 @@ function ChatMentions({
       !selection ||
       current.current !== selection ||
       busy.current ||
-      read() !== selection.origin
+      read() !== selection.origin ||
+      (selection.prompt !== undefined && selection.origin.prompt !== selection.prompt)
     )
       return;
     try {
@@ -154,7 +225,8 @@ function ChatMentions({
         !alive.current ||
         ticket !== request.current ||
         current.current !== selection ||
-        latest.current !== selection.origin
+        latest.current !== selection.origin ||
+        (selection.prompt !== undefined && selection.origin.prompt !== selection.prompt)
       )
         return;
       const outcome = attachChatReference(
@@ -169,6 +241,7 @@ function ChatMentions({
       }
       dismissed.current = latest.current.prompt;
       setPicker(null);
+      closePopover?.();
       setMessage(
         outcome === "duplicate"
           ? "This chat is already attached."
@@ -220,7 +293,7 @@ function ChatMentions({
           {error}
         </Text>
       )}
-      {!loading && !error && !rows.length && (
+      {!loading && !error && !rows.length && (!closePopover || !!picker?.query.trim()) && (
         <Text
           style={{ ...TYPE.secondary, color: theme.colors.foregroundMuted }}
         >
@@ -282,7 +355,13 @@ function ChatMentions({
       <Button theme={theme} label="Cancel chat reference" onPress={close} />
     </View>
   );
+  if (closePopover) {
+    return picker && composer === focused && composer.prompt === picker.prompt
+      ? <View style={{ padding: SPACE.sm }}>{content}</View>
+      : null;
+  }
   if (composer.context !== "agent") return null;
+  const normalQuery = normalChatQuery(composer.prompt);
   return (
     <View style={{ gap: SPACE.xs }}>
       <Pressable
@@ -293,16 +372,24 @@ function ChatMentions({
           if (origin !== latest.current) return;
           dismissed.current = null;
           setMessage("");
-          setPicker({ mode: "manual", origin, marker: null, query: "" });
+          setPicker({
+            mode: "manual",
+            origin,
+            marker: null,
+            query: normalChatQuery(origin.prompt) ?? "",
+          });
         }}
         style={{
           minWidth: 44,
           minHeight: 44,
+          paddingHorizontal: SPACE.xs,
           justifyContent: "center",
           alignItems: "center",
         }}
       >
-        <Text style={{ fontSize: 20, color: theme.colors.foreground }}>@</Text>
+        <Text style={{ fontSize: normalQuery === undefined ? 20 : 14, color: theme.colors.foreground }}>
+          {normalQuery === undefined ? "@" : "Chats"}
+        </Text>
       </Pressable>
       {!!message && (
         <Text
@@ -346,7 +433,7 @@ export function registerChatMentionComposer(
   const stop = client.addComposerItem({
     id: "chat-mentions",
     Component: (props) => (
-      <ChatMentions
+      <ChatMentionControl
         key={props.host.id}
         {...props}
         client={client}
@@ -354,10 +441,18 @@ export function registerChatMentionComposer(
       />
     ),
   });
+  const stopDiscovery = ComposerPill && client.addComposerPillItem?.({
+    id: "chat-mention-discovery",
+    title: "Chats",
+    Component: (props) => (
+      <ChatDiscovery {...props} client={client} isActive={() => !disposed} />
+    ),
+  });
   const cleanup = () => {
     if (disposed) return;
     disposed = true;
     registrations.delete(client);
+    stopDiscovery?.();
     stop();
   };
   registrations.set(client, cleanup);
