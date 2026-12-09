@@ -37,7 +37,8 @@ it.each([
   const badge = ui.root.findByProps({ testID: `chat-status-badge-${id}` });
   expect(badge.props).toMatchObject({ "aria-hidden": true, importantForAccessibility: "no-hide-descendants", pointerEvents: "none" });
   expect(badge.findByType("Text" as never).children).toEqual([status]);
-  expect(badge.findAllByType("View" as never).at(-1)?.props.style.backgroundColor).toBe(color);
+  const marker = badge.findAllByType("View" as never).at(-1)?.props.style;
+  expect(status === "Working" ? marker.borderColor : marker.backgroundColor).toBe(color);
   await act(async () => ui.unmount());
 });
 
@@ -58,8 +59,8 @@ it("animates only the web marker when motion is allowed and cancels on preferenc
   preference.matches = true;
   listener();
   expect(animate).toHaveBeenCalledExactlyOnceWith(
-    [{ opacity: 1 }, { opacity: 0.48 }, { opacity: 1 }],
-    { duration: 2400, easing: "ease-in-out", iterations: Infinity }
+    [{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }],
+    { duration: 900, easing: "linear", iterations: Infinity }
   );
   preference.matches = false;
   listener();
@@ -83,4 +84,22 @@ it("uses a static marker on native and when web motion support is unknown", asyn
   const web = await renderBadge("Working", () => ({ animate }));
   expect(animate).not.toHaveBeenCalled();
   await act(async () => web.unmount());
+});
+
+it.each(["Idle", "Finished", "Needs input", "Error"] as const)("stops rotation on transition to %s and starts fresh when working again", async status => {
+  const cancel = vi.fn();
+  const animate = vi.fn(() => ({ cancel }));
+  const preference = { matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() };
+  vi.stubGlobal("matchMedia", () => preference);
+  const ui = await renderBadge("Working", () => ({ animate }));
+  expect(animate).toHaveBeenCalledOnce();
+  await act(async () => ui.update(<ChatStatusBadge status={status} colors={colors} />));
+  expect(cancel).toHaveBeenCalledOnce();
+  expect(preference.removeEventListener).toHaveBeenCalledOnce();
+  expect(ui.root.findByType("Text" as never).children).toEqual([status]);
+  expect(ui.root.findAllByType("View" as never).at(-1)?.props.style).toMatchObject({ width: 6, height: 6 });
+  await act(async () => ui.update(<ChatStatusBadge status="Working" colors={colors} />));
+  expect(animate).toHaveBeenCalledTimes(2);
+  await act(async () => ui.unmount());
+  expect(cancel).toHaveBeenCalledTimes(2);
 });

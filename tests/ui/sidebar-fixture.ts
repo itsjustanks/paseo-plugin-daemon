@@ -76,6 +76,13 @@ function subscribe(listener: () => void) {
   return () => { listeners.delete(listener); };
 }
 function update() { version++; for (const listener of listeners) listener(); }
+// Synthetic transition control for rendered status-marker QA; no daemon writes.
+export function setFixtureChatStatus(id: string, status: "running" | "idle") {
+  const chat = agents.find(agent => agent.ref.id === id);
+  if (!chat) throw Error("Unknown fixture chat");
+  chat.status = status;
+  update();
+}
 export function renameFixtureChat(id:string,title:string) {
   const chat=agents.find(a=>a.ref.id===id);
   if(!chat) throw Error("Unknown chat");
