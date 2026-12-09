@@ -1,6 +1,6 @@
 ---
 name: tools-disk-review
-description: Review host disk use, Git worktree ownership and cleanup candidates in Paseo Tools.
+description: Review host disk use, Git worktree ownership and cleanup candidates in Superpowers for Paseo.
 ---
 
 1. Identify the daemon host, filesystem and available bytes. A temporary directory may be on a different

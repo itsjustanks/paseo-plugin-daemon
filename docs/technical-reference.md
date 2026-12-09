@@ -1,6 +1,6 @@
 # Superpowers host and private connection reference
 
-Superpowers requires Paseo 0.11.1 or newer. Its package name is `paseo-tools` and its runtime ID is
+Superpowers requires Paseo 0.11.1 or newer. Its package name is `paseo-superpowers` and its runtime ID is
 `daemon-link`. Use the [README](../README.md) for current sidebar destinations and installation.
 
 The sections below describe service discovery, localhost forwarding, resource monitoring and
@@ -139,10 +139,10 @@ What this means in practice:
 
 ## Install
 
-In **Settings → Plugins**, add `https://github.com/itsjustanks/paseo-tools`, or run:
+In **Settings → Plugins**, add `https://github.com/itsjustanks/paseo-superpowers`, or run:
 
 ```sh
-paseo plugin add git:itsjustanks/paseo-tools
+paseo plugin add git:itsjustanks/paseo-superpowers
 paseo plugin ls
 ```
 
@@ -226,8 +226,8 @@ The gate currently targets an HTTP upstream on IPv4 loopback.
 ## Development
 
 ```sh
-git clone https://github.com/itsjustanks/paseo-tools.git
-cd paseo-tools
+git clone https://github.com/itsjustanks/paseo-superpowers.git
+cd paseo-superpowers
 npm ci
 npm run typecheck
 npm test

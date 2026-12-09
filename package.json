@@ -1,5 +1,5 @@
 {
-  "name": "paseo-tools",
+  "name": "paseo-superpowers",
   "description": "Superpowers for Paseo adds guest chat sharing, scoped MCP inspection, skills, machine controls and a host credential vault.",
   "private": true,
   "type": "module",
@@ -7,11 +7,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/itsjustanks/paseo-tools.git"
+    "url": "git+https://github.com/itsjustanks/paseo-superpowers.git"
   },
-  "homepage": "https://itsjustanks.github.io/paseo-tools/",
+  "homepage": "https://itsjustanks.github.io/paseo-superpowers/",
   "bugs": {
-    "url": "https://github.com/itsjustanks/paseo-tools/issues"
+    "url": "https://github.com/itsjustanks/paseo-superpowers/issues"
   },
   "engines": {
     "node": ">=20.19.4"

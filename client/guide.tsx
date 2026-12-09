@@ -393,14 +393,14 @@ export function HelpTab({ theme, compact, go, minutes, shortcuts }: { theme: The
         <Meta theme={theme}>In a chat, run /tools-intro to send an introduction, or /burn to see its usage. Run /create-skill to open the skill editor.</Meta>
         <Row>
           <Button theme={theme} label="Write a skill" onPress={() => openSkillEditor()} />
-          <Link theme={theme} label="Skill creator guide" onPress={() => { void Linking.openURL("https://github.com/itsjustanks/paseo-tools/blob/main/skills/tools-skill-creator/SKILL.md"); }} />
-          <Link theme={theme} label="Plugin author guide" onPress={() => { void Linking.openURL("https://github.com/itsjustanks/paseo-tools/blob/main/skills/tools-plugin-author/SKILL.md"); }} />
+          <Link theme={theme} label="Skill creator guide" onPress={() => { void Linking.openURL("https://github.com/itsjustanks/paseo-superpowers/blob/main/skills/tools-skill-creator/SKILL.md"); }} />
+          <Link theme={theme} label="Plugin author guide" onPress={() => { void Linking.openURL("https://github.com/itsjustanks/paseo-superpowers/blob/main/skills/tools-plugin-author/SKILL.md"); }} />
         </Row>
       </AccordionItem>}
       {remote && <AccordionItem theme={theme} compact={compact} icon="LifeBuoy" title="How do I work with my laptop closed?" summary="Watch a remote browser, connect hosts, or recover an offline target">
         <Text style={{ ...TYPE.body, color: theme.colors.foreground }}>Select an always-on remote host in Paseo. Use Paseo’s browser or the Remote Browser plugin on that host. A sleeping laptop cannot keep its own local host running.</Text>
         <Text style={{ ...TYPE.body, color: theme.colors.foreground }}>Agent access under Machines shares full daemon authority only after explicit confirmation; it is separate from private app and file grants. For an offline target, select an online helper and open Recover another host. Saved SSH connections never run automatically.</Text>
-        <Row><Button theme={theme} label="Recover another host" onPress={() => go("connections", "recovery")} /><Link theme={theme} label="Headless setup guide" onPress={() => { void Linking.openURL("https://github.com/itsjustanks/paseo-tools/blob/main/docs/headless-setup.md").catch(() => undefined); }} /></Row>
+        <Row><Button theme={theme} label="Recover another host" onPress={() => go("connections", "recovery")} /><Link theme={theme} label="Headless setup guide" onPress={() => { void Linking.openURL("https://github.com/itsjustanks/paseo-superpowers/blob/main/docs/headless-setup.md").catch(() => undefined); }} /></Row>
       </AccordionItem>}
       {tour && <AccordionItem theme={theme} compact={compact} icon="BookOpen" title="How does Tools work?" summary="What it watches, what it does about it, and the words it uses">
         <WhatIs theme={theme} />

@@ -15,15 +15,15 @@
       <div class="nav-links">
         <a href="#features">Features</a>
         <a href="#install">Install</a>
-        <a href="https://github.com/itsjustanks/paseo-tools">GitHub</a>
+        <a href="https://github.com/itsjustanks/paseo-superpowers">GitHub</a>
       </div>
     </nav>
   </header>
   <main id="main" class="shell">
     <section class="hero" aria-labelledby="title">
       <div>
-        <h1 id="title">Superpowers<br>for Paseo.</h1>
-        <p class="lede">An optional Paseo plugin for sharing chats and managing your agent workspace.</p>
+        <h1 id="title">Superpowers <span>for Paseo</span></h1>
+        <p class="lede">Share a live chat, inspect its MCP tools, and choose the machine where it runs.</p>
         <a class="primary" href="#install">Install Superpowers</a>
       </div>
       <figure class="snapshot">
@@ -39,38 +39,38 @@
     <section id="features" class="section" aria-labelledby="features-title">
       <h2 id="features-title">What the plugin adds</h2>
       <div class="features">
-        <article><h3>Machines &amp; projects</h3><p>Inspect host resources, find dev servers, and browse projects. Open private app links between paired hosts.</p><a href="https://github.com/itsjustanks/paseo-tools/blob/main/OVERVIEW.md">Machine and workspace overview</a></article>
-        <article><h3>Guest sharing</h3><p>Share selected chat messages through a PIN-protected browser link. Review suggested prompts in Paseo before they run.</p><a href="https://github.com/itsjustanks/paseo-tools/blob/main/docs/guest-viewer.md">Guest sharing guide</a></article>
-        <article><h3>Connectors &amp; skills</h3><p>Inspect a chat’s MCP servers and reported tools from the composer. Browse host skills and use the bundled guides.</p><a href="https://github.com/itsjustanks/paseo-tools#inspect-mcp-from-a-chat">Composer MCP inspection</a> <span class="feature-link"><a href="https://github.com/itsjustanks/paseo-tools/tree/main/skills">Bundled guides</a></span></article>
-        <article><h3>Secrets</h3><p>Manage credentials on the selected host and review individual requests for agent access.</p><a href="https://github.com/itsjustanks/paseo-tools/blob/main/docs/vault/access.md">Secrets guide</a></article>
+        <article><h3>Machines &amp; projects</h3><p>Inspect host resources, find dev servers, and browse projects. Open private app links between paired hosts.</p><a href="https://github.com/itsjustanks/paseo-superpowers/blob/main/OVERVIEW.md">Machine and workspace overview</a></article>
+        <article><h3>Guest sharing</h3><p>Share selected chat messages through a PIN-protected browser link. Review suggested prompts in Paseo before they run.</p><a href="https://github.com/itsjustanks/paseo-superpowers/blob/main/docs/guest-viewer.md">Guest sharing guide</a></article>
+        <article><h3>Connectors &amp; skills</h3><p>Inspect a chat’s MCP servers and reported tools from the composer. Browse host skills and use the bundled guides.</p><a href="https://github.com/itsjustanks/paseo-superpowers#inspect-mcp-from-a-chat">Composer MCP inspection</a> <span class="feature-link"><a href="https://github.com/itsjustanks/paseo-superpowers/tree/main/skills">Bundled guides</a></span></article>
+        <article><h3>Secrets</h3><p>Manage credentials on the selected host and review individual requests for agent access.</p><a href="https://github.com/itsjustanks/paseo-superpowers/blob/main/docs/vault/access.md">Secrets guide</a></article>
       </div>
     </section>
     <section id="install" class="section install" aria-labelledby="install-title">
       <div><h2 id="install-title">Get started</h2><p>Requires Paseo 0.11.1 or newer.</p></div>
       <div class="setup">
         <ol>
-          <li>In Paseo, go to <strong>Settings → Plugins</strong> and add <code>https://github.com/itsjustanks/paseo-tools</code>. Or use the CLI:</li>
+          <li>In <strong>Settings → Plugins</strong>, paste the <a href="https://github.com/itsjustanks/paseo-superpowers">Superpowers repository URL</a>. You can also install from the CLI.</li>
         </ol>
-        <pre><code>paseo plugin add git:itsjustanks/paseo-tools</code></pre>
+        <pre><code>paseo plugin add git:itsjustanks/paseo-superpowers</code></pre>
         <ol start="2">
           <li>Enable <strong>Superpowers</strong> on the selected host. Its runtime ID is <code>daemon-link</code>.</li>
           <li>Open <strong>Tools</strong> from the sidebar or Command Center. The guide opens on your first visit after activation and can be reopened with <strong>Open setup guide</strong> in Tools Help or Settings.</li>
         </ol>
-        <p>This installs from GitHub. The <a href="https://paseo.sh/plugins/itsjustanks/daemon">Daemon registry entry</a> is pinned to an earlier reviewed version. Superpowers runs with the daemon user’s privileges.</p>
-        <a href="https://github.com/itsjustanks/paseo-tools#install">Installation and compatibility</a>
+        <p>This installs from GitHub. The <a href="https://paseo.sh/plugins/itsjustanks/daemon">Daemon registry entry</a> installs an earlier version. Follow the <a href="https://github.com/getpaseo/plugins/pull/5043">0.29.0 registry review</a> for the update. Superpowers runs with the daemon user’s privileges.</p>
+        <a href="https://github.com/itsjustanks/paseo-superpowers#install">Installation and compatibility</a>
       </div>
     </section>
     <section class="section next" aria-labelledby="machine-title">
       <h2 id="machine-title">Choose where a chat runs</h2>
       <p>In an existing chat, enter <code>/machine</code> to open the picker or <code>/machine Mac mini</code> to search by name. Select a result. You can also type <code>@</code> and choose <strong>Machines</strong>. For a remote machine, choose <strong>Chat checkout</strong> before sending your task. Superpowers saves the selection for that chat. The picker requires Paseo’s composer extension support.</p>
-      <a href="https://github.com/itsjustanks/paseo-tools/blob/main/docs/thread-machine.md">Machine setup guide</a>
+      <a href="https://github.com/itsjustanks/paseo-superpowers/blob/main/docs/thread-machine.md">Machine setup guide</a>
     </section>
   </main>
   <footer class="shell footer">
     <p>Superpowers for Paseo</p>
     <nav aria-label="Project links">
-      <a href="https://github.com/itsjustanks/paseo-tools/blob/main/docs/feature-sources.md">Sources and acknowledgments</a>
-      <a href="https://github.com/itsjustanks/paseo-tools/blob/main/LICENSE">MIT license</a>
+      <a href="https://github.com/itsjustanks/paseo-superpowers/blob/main/docs/feature-sources.md">Sources and acknowledgments</a>
+      <a href="https://github.com/itsjustanks/paseo-superpowers/blob/main/LICENSE">MIT license</a>
     </nav>
   </footer>
 </body>

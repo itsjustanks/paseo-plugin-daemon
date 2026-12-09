@@ -7,8 +7,8 @@ Changes to process control, credential issuance and sharing also need tests for 
 ## Setup
 
 ```sh
-git clone https://github.com/itsjustanks/paseo-tools.git
-cd paseo-tools
+git clone https://github.com/itsjustanks/paseo-superpowers.git
+cd paseo-superpowers
 npm install
 npm run typecheck
 npm test

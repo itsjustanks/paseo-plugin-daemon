@@ -47,7 +47,7 @@ configuration, exports and credential files outside the public repository.
 Please **do not** open a public GitHub issue for a security vulnerability.
 
 Report it privately through
-[GitHub Security Advisories](https://github.com/itsjustanks/paseo-tools/security/advisories/new)
+[GitHub Security Advisories](https://github.com/itsjustanks/paseo-superpowers/security/advisories/new)
 for this repository. Include:
 
 - What the issue is and why it matters (what can an attacker do, and under what conditions).
