@@ -84,7 +84,6 @@ defaulted `display` object.
 - Running-agent count opens agent picker. Missing running-only picker; existing chat/provider disclosure remains.
 - Jump to current / latest. Missing dedicated scroll-to controls; search and navigation are not equivalent.
 - Sticky headings. Implemented existing FlatList sticky headers plus Keep section headings visible switch.
-  Native/web layout still requires visual verification after parent integration.
 - Workspace menu copy path/branch, labels. Missing in Chats; rename, pin/unpin and archive already exist. Avatar
   actions are additional Superpowers behavior.
 - Project menu create workspace, move/style/copy/archive. Missing equivalent menu in Chats; Open workspace navigates

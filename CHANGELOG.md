@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.26.0
+
+- Find a machine from the chat composer with `@` and select where to run the task.
+- Open the setup guide for a tour of the host and its optional integrations.
+- Read the public installation guide and [feature ownership notes](docs/feature-sources.md).
+
 ## 0.23.0 — 2026-12-06
 
 Paseo Tools bundles Connectors, Memories and Skills. Requires Paseo 0.11.1 or newer.

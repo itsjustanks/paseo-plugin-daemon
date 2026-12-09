@@ -5,12 +5,9 @@ mount and makes no target connection until **Test SSH + status** or a confirmed 
 the existing Hosts theme, Sheet and default-focused CancelButton. There is no React Query cache for credentials,
 confirmation tokens or recovery results. Only non-secret profile details and file references are accepted.
 
-Keep this section reachable on the online helper's normal Hosts page/settings. When a selected target is offline,
-Paseo cannot obtain its bundle or run its RPCs. The person must use the existing host picker to select a reachable
-helper installation. Do not add silent fallback routing. If all helpers are down, point to provider-console recovery.
-
-Publish `docs/headless-setup.md` with the parent integration; the section links to its public main-branch location.
-That link will not resolve before the documentation is published. No entry or version changes were made here.
+Open Machines on a reachable helper. An offline target cannot serve its own plugin UI.
+Use the host picker to select a helper or use your provider's console if every helper is offline.
+See [headless setup and recovery](headless-setup.md).
 
 ## Contracts and persistence
 
