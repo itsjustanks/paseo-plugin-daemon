@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.35.0
+
+Requires Paseo 0.11.1 or newer. Interactive comparison cards require an app with HtmlFrame support.
+
+- Compare two review captures inside a chat using Wipe, Side by side, Overlay or Difference.
+  The message carries relative filenames. The viewer loads the images from that chat’s review folder.
+
 ## 0.34.0
 
 Requires Paseo 0.11.1 or newer.

@@ -60,6 +60,9 @@ jobs:
       - name: Test memory dialogs and scale
         run: HOME="$(mktemp -d)" npm run test:memory-native
 
+      - name: Verify chat-scoped comparison image reads
+        run: node --import tsx --test tests/visual-compare.native.ts
+
       - name: Test with coverage thresholds
         run: npm run test:coverage
 
@@ -88,3 +91,6 @@ jobs:
 
       - name: Test macOS adapter and real signals
         run: npx vitest run tests/darwin.test.ts tests/disposable-child.test.ts
+
+      - name: Verify chat-scoped comparison image reads
+        run: node --import tsx --test tests/visual-compare.native.ts

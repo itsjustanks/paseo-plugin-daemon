@@ -63,7 +63,9 @@ Choose **Review suggestions** to approve each prompt before it runs.
 ### Review a UI change
 
 The [visual design review skill](skills/visual-design-review/SKILL.md) pairs the current screen with the
-proposed design at the same viewport and state. Use it with Gen-UI for an inline **AS-IS / TO-BE** comparison.
+proposed design at the same viewport and state. With Gen-UI chat storage and an app that supports HtmlFrame,
+a review opens inline with a draggable wipe. Switch to side by side, adjust the overlay opacity or highlight
+pixel differences between equal-sized captures. PDF reviews use captures of the same page at the same scale.
 Superpowers folds anonymous local image previews into a row you can open. Captioned comparisons stay visible.
 
 ### Inspect MCP from a chat

@@ -1,3 +1,4 @@
+import { registerVisualComparison } from "./client/visual-comparison";
 import { registerMatchingClient } from "./client/request-matching";
 import { registerInspectionImages } from "./client/inspection-images";
 import { registerSetupGuideSettings } from "./client/setup-guide";
@@ -245,13 +246,14 @@ export default function contribute(client: PluginClientContext) {
   // popover; no sidebar footer item, since on every app that has one the row already shows the same thing.
   const removeChatMentions = typeof client.addAttachmentSource === "function" ? registerChatMentionComposer(client) : undefined;
   const removeInspectionImages = registerInspectionImages(client);
+  const removeVisualComparison = registerVisualComparison(client);
   const removePills = registerHealthPills(client);
   const closeSessionActions = registerSessionActions(client);
   const closeProviderNavigation = registerProviderNavigation(client);
   const frame = frameScreens(tab => openMainScreen(client, MAIN_SCREEN, tab === "overview" ? {} : { tab }), openDestination);
   const closeMemories = contributeMemories(client, frame);
   const closeConnectors = contributeConnectors(client, frame);
-  return () => { removeMatching(); removeInspectionImages(); closeSetupSettings?.(); removeChatMentions?.(); closeSessionActions(); closeProviderNavigation(); closeBots(); removeMachinePicker?.(); removeReplyDraft?.(); void removeNestedSidebar?.(); closeMemories(); closeConnectors(); stopCrossDaemonSync(); removePills(); void removeAttachments(); };
+  return () => { removeMatching(); removeVisualComparison(); removeInspectionImages(); closeSetupSettings?.(); removeChatMentions?.(); closeSessionActions(); closeProviderNavigation(); closeBots(); removeMachinePicker?.(); removeReplyDraft?.(); void removeNestedSidebar?.(); closeMemories(); closeConnectors(); stopCrossDaemonSync(); removePills(); void removeAttachments(); };
 }
 
 /** Asks the daemon for a fresh health check; the screen, panel and sidebar dot then read it. A failure just opens the page as it is. */
