@@ -57,8 +57,8 @@ per-field credential release have separate controls. See [platform support and l
 
 ![Guest view of a fictional shared conversation](assets/shared-conversation.png)
 
-Choose **Chat with agent** to let PIN holders message the existing agent and read its replies.
-Choose **Review suggestions** to approve each prompt before it runs.
+Choose **Share chat** or enter `/guest`, set a PIN and create the link. Guests can read the recent
+conversation and message the same agent from their browser. Its replies appear in both places.
 
 ### Review a UI change
 
@@ -90,10 +90,9 @@ In the **Chats** sidebar, right-click a workspace and choose **Share workspace**
 use the row’s actions menu. Choose the chat visitors should follow, set a PIN and an expiry,
 then copy the guest link. You can also open sharing from an existing chat with `/guest`.
 
-With **Share live conversation** on, guests can follow recent user and assistant messages and
-any additional workspace chats or subchats you select in their browser. Visitors can turn on
-message pointers to point to a specific message together. A suggested prompt waits for your
-approval in Paseo and runs in the primary chat.
+Guests can read recent messages and send a message to the primary agent. Both sides see its reply.
+Any additional chats you include open for reading. Visitors can turn on message pointers to point
+to a specific message together.
 **End guest access** closes the link for everyone.
 
 The host serves the guest page through its own Cloudflare Quick Tunnel. Keep the host and

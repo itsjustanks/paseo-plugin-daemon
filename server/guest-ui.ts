@@ -78,6 +78,46 @@ a { color:var(--text); text-underline-offset:3px; }
 .formatted td,.formatted th { min-width:8ch; padding:6px 8px; border:1px solid var(--line); text-align:start; }
 .formatted blockquote { margin-inline:0; border-left:2px solid var(--line); padding-left:12px; }
 @media(max-width:600px) { header { padding:0 16px; }.chat-head { padding:6px 16px; }.timeline { padding:20px 16px; }.composer { padding:6px 12px 8px; }.message.user { margin-left:16px; }.sidebar { grid-template-columns:1fr; gap:20px; padding:8px 16px 20px; }.support>summary { padding:12px 16px; }.composer-actions small { max-width:130px; } }
+/* Keep the shared conversation calm, readable and usable above the keyboard. */
+:root { --bubble:#f0f0ee; --panel:#fafaf9; --line:#e7e7e3; --muted:#66665f; }
+@media(prefers-color-scheme:dark) { :root { --bubble:#30302f; --panel:#20201f; --line:#383835; --muted:#b0b0a8; } }
+body { -webkit-text-size-adjust:100%; }
+main { height:100vh; height:100dvh; }
+header { height:60px; gap:12px; }
+.brand { display:grid; place-items:center; width:28px; height:28px; border:1px solid var(--line); border-radius:9px; font-size:18px; }
+header small { margin-left:auto; }
+.chat-head { border-bottom:0; padding-top:16px; padding-bottom:12px; }
+.chat-head select { width:100%; text-overflow:ellipsis; font-size:15px; }
+#chat-state { padding:4px 9px; background:var(--panel); border-radius:20px; }
+#chat-state:empty { display:none; }
+.timeline { padding-top:24px; padding-bottom:24px; overscroll-behavior:contain; }
+.message { line-height:1.65; margin-bottom:28px; }
+.message.user { margin-left:64px; padding:12px 18px; border-radius:18px 18px 5px 18px; }
+.speaker { font-weight:500; margin-bottom:7px; }
+.empty { min-height:190px; display:flex; flex-direction:column; justify-content:center; align-items:center; gap:8px; margin:0; padding:24px 8px; }
+.empty strong { font-size:22px; font-weight:500; letter-spacing:-.5px; color:var(--text); }
+.empty p { max-width:340px; font-size:14px; line-height:1.65; margin:0; }
+.composer { padding-bottom:max(16px,env(safe-area-inset-bottom)); }
+.composer form { padding:14px 16px; border-radius:20px; }
+.composer label { color:var(--text); font-weight:500; }
+textarea { font-size:16px; line-height:1.5; min-height:72px; }
+.composer-actions small { font-size:12px; line-height:1.5; max-width:360px; }
+button.primary { border-radius:12px; padding-inline:20px; }
+#prompt-feedback:empty { display:none; }
+#prompt-feedback { font-size:12px; color:var(--muted); margin:12px 0 0; }
+#prompt-feedback[data-tone=error] { color:var(--text); border-left:2px solid var(--muted); padding-left:10px; }
+#view-only { width:calc(100% - 48px); max-width:792px; margin:0 auto 18px; border:1px solid var(--line); border-radius:16px; padding:16px; font-size:13px; }
+#view-only strong { color:var(--text); font-weight:500; }
+#view-only p { margin:4px 0 12px; }
+.support>summary,.footer { padding-inline:max(24px,calc((100% - 792px)/2)); }
+.sidebar { max-width:840px; margin:auto; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); }
+.login { max-width:420px; padding:32px; }
+.login h2 { font-size:32px; letter-spacing:-1px; line-height:1.2; margin:10px 0 18px; }
+.login .muted { font-size:15px; line-height:1.7; }
+.eyebrow { color:var(--muted); font-size:12px; }
+.login-note { text-align:center; color:var(--muted); font-size:12px; margin-top:18px; }
+.login input { min-height:48px; font-size:18px; letter-spacing:4px; }
+@media(max-width:600px) { header { height:56px; }.chat-head { padding-top:10px; }.chat-head select { font-size:14px; }.message.user { margin-left:28px; }.composer-actions { align-items:flex-end; gap:16px; }.composer-actions small { max-width:220px; font-size:11px; }.composer form { padding:12px 14px; }.composer { padding-bottom:max(10px,env(safe-area-inset-bottom)); }.support>summary { padding:10px 16px; }#view-only { width:calc(100% - 24px); }.login { padding:28px; }.empty { min-height:180px; }.empty strong { font-size:21px; } }
 @media(prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none!important; scroll-behavior:auto!important; } }
 `;
 
@@ -154,6 +194,8 @@ export const guestScript = String.raw`
             const readOnly = !chat || chat !== chats[0];
             ticket.form.hidden = readOnly;
             document.getElementById("view-only").hidden = !chat || !readOnly;
+            const busy = chats[0]?.status === "running" || chats[0]?.status === "initializing";
+            setText(document.getElementById("composer-hint"), busy ? "The same agent is working. Your message will join its queue." : "You’re replying to the same agent in this conversation.");
         }
         const next = chat ? JSON.stringify([chat.key, chat.status, chat.version || chat.messages]) : "empty";
         if (next === signature) return;
@@ -161,14 +203,19 @@ export const guestScript = String.raw`
         const scroll = timeline.scrollTop;
         const bottom = timeline.scrollHeight - scroll - timeline.clientHeight < 50;
         setText(heading, chat ? chat.title : "Shared conversation");
-        setText(activity, chat ? ({ running:"Working", initializing:"Starting", completed:"Finished", failed:"Stopped", error:"Stopped", canceled:"Stopped", closed:"Closed", idle:"Idle" }[chat.status] || "Shared") : "");
-        activity.dataset.running = String(chat?.status === "running");
+        setText(activity, chat ? ({ running:"Working", initializing:"Starting", completed:"Ready", failed:"Needs attention", error:"Needs attention", canceled:"Stopped", closed:"Closed", idle:"Ready" }[chat.status] || "Shared") : "");
+        activity.dataset.running = String(chat?.status === "running" || chat?.status === "initializing");
         if (renderedChat !== selected) {
             timeline.replaceChildren();
             renderedChat = selected;
         }
         if (!chat || !chat.messages.length) {
-            if (!timeline.querySelector(".empty")) timeline.replaceChildren(make("p", chat ? "No messages shared in this chat yet." : "No conversations are shared yet.", "empty"));
+            if (timeline.querySelector(".empty")?.dataset.chat !== (selected || "none")) {
+                const empty = make("div", "", "empty");
+                empty.dataset.chat = selected || "none";
+                empty.append(make("strong", chat ? "A little room to begin." : "Waiting for a conversation"), make("p", chat ? (ticket && chat === chats[0] ? "Send a message to continue with the shared agent. Your host can follow along here." : "Messages will appear here when they’re shared.") : "Your host’s shared messages will appear here when they’re available."));
+                timeline.replaceChildren(empty);
+            }
         } else {
             timeline.querySelector(".empty")?.remove();
             const existing = [...timeline.children];
@@ -177,7 +224,7 @@ export const guestScript = String.raw`
                 const previous = article && rowMessages.get(article);
                 if (!article) {
                     article = make("article", "", "message " + (message.role === "user" ? "user" : "assistant"));
-                    article.append(make("div", message.role === "user" ? "User" : "Assistant", "speaker"), renderMessageText(message));
+                    article.append(make("div", message.role === "user" ? "Participant" : "Agent", "speaker"), renderMessageText(message));
                     timeline.append(article);
                 } else if (!previous || previous.text !== message.text || previous.role !== message.role || previous.draft !== message.draft) {
                     // Keep the row and unchanged body nodes. Plain streaming suffixes retain text selection.
@@ -188,7 +235,7 @@ export const guestScript = String.raw`
                         body.replaceWith(renderMessageText(message));
                     }
                     article.className = "message " + (message.role === "user" ? "user" : "assistant");
-                    setText(article.firstChild, message.role === "user" ? "User" : "Assistant");
+                    setText(article.firstChild, message.role === "user" ? "Participant" : "Agent");
                 }
                 rowMessages.set(article, message);
                 article.dataset.message = String(index);
@@ -213,6 +260,12 @@ export const guestScript = String.raw`
             timeline.scrollTop = timeline.scrollHeight;
             more.hidden = true;
         });
+    document.getElementById("return-primary")?.addEventListener("click", () => {
+        if (!chats[0]) return;
+        selector.value = chats[0].key;
+        selector.dispatchEvent(new Event("change"));
+        document.getElementById("prompt")?.focus();
+    });
     let liveState = "loading";
     function showConnection() {
         status.hidden = liveState === "live";
@@ -295,6 +348,12 @@ export const guestScript = String.raw`
         }
     }
     const promptForm = document.querySelector("form[action=\"/prompt\"]");
+    document.getElementById("prompt")?.addEventListener("keydown", event => {
+        if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && !event.isComposing && !promptForm.hidden) {
+            event.preventDefault();
+            promptForm.requestSubmit();
+        }
+    });
     if (promptForm)
         promptForm.addEventListener("submit", async (event) => {
             event.preventDefault();
@@ -305,6 +364,11 @@ export const guestScript = String.raw`
             const input = document.getElementById("prompt");
             const text = input.value;
             const feedback = document.getElementById("prompt-feedback");
+            const label = button.textContent;
+            button.textContent = "Sending…";
+            promptForm.setAttribute("aria-busy", "true");
+            feedback.dataset.tone = "pending";
+            setText(feedback, ticket ? "Sending your message to the shared agent…" : "Sending your suggestion for review…");
             try {
                 const fields = new URLSearchParams({ csrf, text });
                 if (ticket) fields.set("messageId", ticket.value);
@@ -313,6 +377,7 @@ export const guestScript = String.raw`
                     const message = res.status === 429 ? "Please wait before sending another message." :
                         res.status === 410 || res.status === 403 ? "This chat is unavailable. Check with the host." :
                         "Check the chat before resending. Refresh to get a new message form.";
+                    feedback.dataset.tone = "error";
                     setText(feedback, message);
                     return;
                 }
@@ -325,14 +390,18 @@ export const guestScript = String.raw`
                     throw Error();
                 if (input.value === text)
                     input.value = "";
-                setText(feedback, ticket ? "Message accepted by Paseo." : "Your suggestion is with the host for review.");
+                feedback.dataset.tone = "success";
+                setText(feedback, ticket ? "Message accepted by the shared agent. It will appear in the conversation." : "Your suggestion is with the host for review.");
                 await tick(true);
             }
             catch {
+                feedback.dataset.tone = "error";
                 setText(feedback, ticket ? "Connection lost. Check the shared chat for your message." : "Could not submit your suggestion. Your draft is unchanged. Try again.");
             }
             finally {
                 button.disabled = false;
+                button.textContent = label;
+                promptForm.removeAttribute("aria-busy");
             }
         });
     const form = document.getElementById("presence-form");

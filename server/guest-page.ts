@@ -54,7 +54,17 @@ const promptStatus = {
     pending: "Awaiting host approval", sending: "Approved · Sending to chat",
     sent: "Sent to chat", unknown: "Delivery unconfirmed",
 };
-const login = '<section class="card login"><h2>Join the shared view</h2><p class="muted">Enter the PIN provided by your host. Only conversations they choose to share appear here.</p><form method="post" action="/login"><label>Guest PIN <input name="pin" type="password" inputmode="numeric" required maxlength="12" autocomplete="off"></label><button class="primary">Sign in</button></form></section>';
+function login(issue?: "incorrect" | "limited") {
+    const message = issue === "incorrect" ? "Incorrect PIN. Check the PIN from your host and try again."
+        : issue === "limited" ? "Sign-in is temporarily unavailable. Wait a minute before trying again." : "";
+    const feedback = message ? `<p id="pin-feedback" role="alert">${message}</p>` : "";
+    const invalid = issue === "incorrect" ? ' aria-invalid="true"' : "";
+    const describedBy = issue ? ' aria-describedby="pin-feedback"' : "";
+    return `<section class="card login"><p class="eyebrow">A shared conversation</p><h2>You’re invited in.</h2>
+<p class="muted">Follow the conversation with your host’s agent. Enter the PIN your host shared to continue.</p>
+<form method="post" action="/login"><label>Guest PIN <input name="pin" type="password" inputmode="numeric" required maxlength="12" autocomplete="off"${invalid}${describedBy}></label>
+${feedback}<button class="primary">Open conversation</button><p class="login-note">Only chats your host chooses to share appear here.</p></form></section>`;
+}
 const page = (content: string) => '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Shared view · Paseo</title><style>' + style + '</style><main><header><span class="brand" aria-hidden="true">P</span><h1>Paseo</h1><small>Shared conversation</small></header>' + content + '</main></html>';
 // Only this authenticated session's suggestions ever reach its page or updates.
 function recentFor(session: GuestSession, queue: readonly Prompt[]) {
@@ -71,12 +81,12 @@ function conversation(session: GuestSession, queue: readonly Prompt[], replies: 
     const published = replies.map(text => `<article class="reply">${escape(text)}</article>`).join("");
     const hostReplies = `<div id="host-replies" data-signature="${escape(JSON.stringify(replies))}">${published || '<p class="muted">No replies published yet.</p>'}</div>`;
     const controls = direct
-        ? `<input type="hidden" name="messageId" value="${session.nextMessage}"><label for="prompt">Message the agent</label><textarea id="prompt" name="text" required maxlength="4000" placeholder="Message the agent…"></textarea><div class="composer-actions"><small>Your message goes to the primary chat. If the agent is working, it joins the queue.</small><button class="primary">Send</button></div>`
-        : '<label for="prompt">Suggest a prompt</label><textarea id="prompt" name="text" required maxlength="4000" placeholder="Suggest a message for the agent…"></textarea><div class="composer-actions"><small>Your host reviews suggestions before sending.</small><button class="primary">Send for review</button></div>';
+        ? `<input type="hidden" name="messageId" value="${session.nextMessage}"><label for="prompt">Reply to the shared agent</label><textarea id="prompt" name="text" required maxlength="4000" aria-describedby="composer-hint" placeholder="Write a message…"></textarea><div class="composer-actions"><small id="composer-hint">You’re replying to the same agent in this conversation.</small><button class="primary">Send</button></div>`
+        : '<label for="prompt">Suggest a prompt</label><textarea id="prompt" name="text" required maxlength="4000" aria-describedby="composer-hint" placeholder="Suggest a message for the agent…"></textarea><div class="composer-actions"><small id="composer-hint">Your host reviews suggestions before sending.</small><button class="primary">Send for review</button></div>';
     return `<p id="connection" role="status">${live ? 'Loading shared conversation…' : 'Connected to host'}</p>
     <noscript><p class="footer">Live updates need JavaScript. You can still submit the form below.</p></noscript><div class="layout"><section class="conversation" ${live ? 'id="live-chat"' : ''}>
     ${live ? '<div class="chat-head"><div><label for="chat-select">Shared chats</label><select id="chat-select" aria-label="Shared chats"><option>Loading…</option></select><h2 id="chat-title">Shared conversation</h2></div><span id="chat-state" role="status"></span></div><div id="timeline" class="timeline" role="region" aria-label="Shared messages" tabindex="0"><p class="empty">Loading shared conversation…</p></div><button id="new-messages" hidden>Show latest messages</button>' : `<div class="timeline" role="region" aria-label="Published replies" tabindex="0"><h2>Updates from your host</h2>${hostReplies}</div>`}
-    <p id="view-only" hidden>View only. Select the primary chat to message the agent.</p><div class="composer"><form method="post" action="/prompt"><input type="hidden" name="csrf" value="${session.csrf}">${controls}<p id="prompt-feedback" role="status"></p></form></div></section>
+    <div id="view-only" hidden><strong>View-only conversation</strong><p>You can read this chat. Replies go to the main shared conversation.</p><button id="return-primary" type="button">Back to conversation</button></div><div class="composer"><form method="post" action="/prompt"><input type="hidden" name="csrf" value="${session.csrf}">${controls}<p id="prompt-feedback" role="status"></p></form></div></section>
     <details class="support"><summary>Sharing details</summary><div class="sidebar">
     ${live && !direct ? `<section class="card"><h2>Host replies</h2>${hostReplies}</section>` : ""}
     ${direct ? "" : `<section class="card"><h2>Your recent suggestions</h2><div id="recent-prompts" data-signature="${escape(JSON.stringify(ownRecent))}">${recent.length ? `<ol>${recent.join("")}</ol>` : '<p class="muted">No suggestions yet.</p>'}</div></section>`}
@@ -314,7 +324,7 @@ export async function guestPage(pin: string, expires: number, source?: () => Pro
             return updates(req, res, session, new URL(req.url, "http://" + host));
         }
         if (req.method === "GET" && req.url === "/") {
-            const view = session ? conversation(session, prompts, replies, !!source, !!sendMessage) : login;
+            const view = session ? conversation(session, prompts, replies, !!source, !!sendMessage) : login();
             return finish(res, 200, page(view), true);
         }
         if (req.method !== "POST" || !["/login", "/prompt", "/presence", "/pointer"].includes(req.url || ""))
@@ -330,9 +340,9 @@ export async function guestPage(pin: string, expires: number, source?: () => Pro
                 attempts = 0;
             }
             if (++attempts > 5 || (!session && sessions.size >= 32))
-                return finish(res, 429, "Too many sign-in attempts. Try again later.");
+                return finish(res, 429, page(login("limited")), true);
             if (!timingSafeEqual(digest(fields.get("pin") ?? ""), pinHash))
-                return finish(res, 403, "Incorrect PIN.");
+                return finish(res, 403, page(login("incorrect")), true);
             const token = randomBytes(32).toString("base64url");
             if (key)
                 sessions.delete(key);

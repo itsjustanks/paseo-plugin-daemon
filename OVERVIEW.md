@@ -19,9 +19,8 @@ and existing keys.
 
 The optional Chats sidebar groups workspaces and nested chats. Open **Share chat** from a
 chat row or with `/guest`, or use **Share workspace** and choose the primary chat. Create a
-PIN-protected guest link and choose whether to share recent conversation messages, new replies,
-and selected additional chats. Guests can suggest prompts. The owner approves a suggestion
-before it runs in the primary chat.
+PIN-protected guest link to let visitors read and message that agent. They see the same replies
+as the host. Optionally include related chats for reading.
 
 The guest page is served from the host through a Cloudflare Quick Tunnel. It needs the host and
 plugin to keep running and needs `cloudflared` on the host. The link can expire or be revoked.

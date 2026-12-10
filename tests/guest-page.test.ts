@@ -12,7 +12,14 @@ it("requires the per-view PIN and accepts only a signed-in guest's form for the 
   const welcome = await (await fetch(base, {headers:{ host }})).text();
   expect(welcome).toContain("Guest PIN");
   expect(welcome).not.toContain("Owner reply");
-  expect((await send("/login", {pin:"222222"})).status).toBe(403);
+  const denied = await send("/login", {pin:"222222"});
+  expect(denied.status).toBe(403);
+  expect(denied.headers.get("set-cookie")).toBeNull();
+  const retry = await denied.text();
+  expect(retry).toContain('aria-describedby="pin-feedback"');
+  expect(retry).toContain('role="alert">Incorrect PIN.');
+  expect(retry).toContain('action="/login"');
+  expect(retry).not.toContain("222222");
   const login = await send("/login", {pin:"123456"});
   expect(login.status).toBe(303);
   const cookie = login.headers.get("set-cookie")!.split(";")[0]!;

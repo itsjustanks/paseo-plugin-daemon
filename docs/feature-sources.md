@@ -19,8 +19,8 @@ have different relationships to their original plugins.
   takes design cues from Folder. Secrets has its own encrypted store, import/export and consent broker.
   Installing Superpowers does not import personal vault entries, machine connections or prompt text.
 - **Guest sharing.** Superpowers serves the PIN-protected guest viewer through a Cloudflare
-  Quick Tunnel. Visitors read shared messages and either propose a prompt for approval or send it
-  to the existing agent when the owner enables direct chat.
+  Quick Tunnel. Visitors can read the conversation and send messages to the primary agent.
+  Existing review links keep the owner’s approval flow.
   The original chat, agent runtime and pairing controls remain Paseo's.
   See the [guest sharing guide](guest-viewer.md).
 - **Machines and host tools.** The machine picker, checkout review, Modal worker controls, resource tables

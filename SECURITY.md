@@ -29,9 +29,11 @@ within the current user's plugin state directory. It never uses sudo or starts a
 ## Guest invitations
 
 The temporary HTTPS link connects to a dedicated guest listener. Visitors enter the share PIN.
-The listener serves the owner's selected messages, published replies and the visitor's own
-suggestion history. Each guest prompt requires the owner's approval in Paseo. Ending the share
-closes the listener and its tunnel. Treat both the invitation URL and PIN as private.
+On a new link, PIN holders can read recent user and assistant messages and send prompts to the
+primary agent without per-message owner approval. Prompts use that agent’s current permissions,
+tools and account. Additional selected chats are read-only. Existing review links retain their
+approval requirement. Ending the share closes the listener and its tunnel.
+Treat both the invitation URL and PIN as private.
 
 ## Secrets and connectors
 
