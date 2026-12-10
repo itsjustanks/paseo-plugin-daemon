@@ -47,6 +47,9 @@ no parent is replaced, and no profile setup runs on activation. Edit profiles in
 concurrency instructions on future launches. It is disabled by default and adds nothing when settings
 cannot be read. Disabling it does not erase saved prompts or rewrite already-open sessions.
 
+Suggested replies use manual acceptance until a host saves a different mode under **Composer predictions**.
+An upgrade preserves saved Automatic, Manual and Off settings.
+
 Manual skill matching is disabled by default. Enable it under **Tools Settings → Skill matching**,
 request a preview, review the matches and explicitly apply references to the focused draft. The public
 matcher supports Matt-style discover, read and invoke workflows without bundling Matt's or a host's

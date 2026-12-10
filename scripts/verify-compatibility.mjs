@@ -69,19 +69,32 @@ async function checkServer(bundle, version) {
     agents: { list: async () => ({ entries: [], pageInfo: { hasMore: false, nextCursor: null } }) },
   } };
   const contribute = evaluate(bundle, "server");
-  const cleanup = contribute({ registerSettings() {}, before(name, handler) { if (name === "agent.create") creationHooks.push(handler); return () => {}; }, on() { return () => {}; }, handle(contract, handler) {
+  let resourcePreferences = {};
+  const cleanup = contribute({ registerSettings(definition) {
+    if (definition.id === "resource-guidance") {
+      return { read: async () => ({ status: "ready", values: definition.schema.parse(resourcePreferences) }) };
+    }
+  }, before(name, handler) { if (name === "agent.create") creationHooks.push(handler); return () => {}; }, on() { return () => {}; }, handle(contract, handler) {
     assert(!handlers.has(contract.name), `Duplicate RPC: ${contract.name}`);
     handlers.set(contract.name, { contract, handler });
   } });
   assert.equal(typeof cleanup, "function");
   try {
-    let request = { config: { provider: "codex", cwd: projectPath, systemPrompt: "Keep existing instructions", mcpServers: {} }, env: { FIXTURE: "unchanged" } };
-    for (const hook of creationHooks) request = await hook({ request }, { ...context, signal: new AbortController().signal }) ?? request;
-    assert(request.config.systemPrompt.startsWith("Keep existing instructions\n\n<hosts-resource-guidance>"));
-    assert(request.config.systemPrompt.includes("git ls-files or rg --files"));
-    assert.deepEqual(request.env, { FIXTURE: "unchanged" });
-    assert.deepEqual(request.config.mcpServers, {});
-    console.log(`${version}: compiled agent-create hook preserves instructions and adds resource guidance`);
+    async function startWithHostPreferences() {
+      let request = { config: { provider: "codex", cwd: projectPath, systemPrompt: "Keep existing instructions", mcpServers: {} }, env: { FIXTURE: "unchanged" } };
+      for (const hook of creationHooks) request = await hook({ request }, { ...context, signal: new AbortController().signal }) ?? request;
+      assert.deepEqual(request.env, { FIXTURE: "unchanged" });
+      assert.deepEqual(request.config.mcpServers, {});
+      return request.config.systemPrompt;
+    }
+    const freshPrompt = await startWithHostPreferences();
+    assert(freshPrompt.startsWith("Keep existing instructions"));
+    assert(!freshPrompt.includes("<hosts-resource-guidance>"));
+    resourcePreferences = { enabled: true };
+    const optedInPrompt = await startWithHostPreferences();
+    assert(optedInPrompt.startsWith("Keep existing instructions\n\n<hosts-resource-guidance>"));
+    assert(optedInPrompt.includes("git ls-files or rg --files"));
+    console.log(`${version}: compiled launch hook honors fresh and opted-in host settings`);
     assert(handlers.size >= 25, "The supported runtime must register the existing core RPCs");
     for (const name of ["daemon-link.status", "daemon-link.peers.status", "daemon-link.sync.status"]) {
       const { contract, handler } = handlers.get(name);

@@ -8,7 +8,7 @@ Requires Paseo 0.11.1 or newer. Guest queue receipts require a host with native 
   keeps the conversation visible. Hosts can participate from the native chat in the active sharing panel.
 
 - Shared-computer launch guidance is opt-in. Worker setup preserves customized profiles and existing
-  host instructions. New installs require a tap to insert suggested replies.
+  host instructions. Hosts without a saved reply-draft preference now use manual acceptance.
   Skills offers pinned previews for Matt Pocock’s TDD and code review workflows.
 
 ## 0.36.0
