@@ -14,7 +14,7 @@ import { join } from "node:path";
 import { test, afterAll as after } from "vitest";
 
 const home = mkdtempSync(join(tmpdir(), "paseo-mcp-scope-"));
-const project = join(home, "code", "data-glue");
+const project = join(home, "code", "sample-app");
 process.env.HOME = home;
 process.env.PASEO_HOME = join(home, ".paseo");
 delete process.env.AGENT_LINK_HOME;
@@ -37,8 +37,8 @@ writeFileSync(join(project, ".mcp.json"), JSON.stringify({ mcpServers: { acme: {
 
 const paseo = {
   config: { get: async () => ({ config: { providers: {} } }), patch: async () => ({}) },
-  workspaces: { list: async () => ({ entries: [{ id: "ws", name: "data-glue", workspaceDirectory: project, projectRootPath: project }] }) },
-  projects: { list: async () => ({ entries: [{ name: "data-glue", path: project }] }) },
+  workspaces: { list: async () => ({ entries: [{ id: "ws", name: "sample-app", workspaceDirectory: project, projectRootPath: project }] }) },
+  projects: { list: async () => ({ entries: [{ name: "sample-app", path: project }] }) },
 } as never;
 const context = { paseo } as never;
 
@@ -53,8 +53,8 @@ test("Claude: everywhere, just for you and this project, each from its own file;
   assert.equal(byName.team.scope, "project");
   assert.equal(byName.acme.scope, "project", "Claude Code: project beats user");
   assert.deepEqual(byName.acme.shadows, ["user"]);
-  assert.equal(scopeLabel(byName.acme.scope, "data-glue"), "This project · data-glue");
-  assert.equal(sourceLabel(byName.acme.scope, byName.acme.configPath), "data-glue · .mcp.json");
+  assert.equal(scopeLabel(byName.acme.scope, "sample-app"), "This project · sample-app");
+  assert.equal(sourceLabel(byName.acme.scope, byName.acme.configPath), "sample-app · .mcp.json");
   assert.equal(sourceLabel(byName.docs.scope, byName.docs.configPath), "Claude Code settings");
   assert.equal(sourceLabel(byName.solo.scope, byName.solo.configPath), "Claude Code · just for you");
   assert.equal(byName.solo.enabled.writable, false, "Claude's just-for-you copy is read only here");

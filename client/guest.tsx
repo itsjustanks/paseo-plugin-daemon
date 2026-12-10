@@ -15,7 +15,7 @@ import { sidebarHostClient, useSidebarHostClient } from "./provider-subagents";
 
 // Public in Paseo 0.20; older clients omit this component.
 const AgentChat = "AgentChat" in HostUI
-  ? (HostUI as { AgentChat: React.ComponentType<{ agentId: string; hostId: string; composer: false }> }).AgentChat
+  ? (HostUI as { AgentChat: React.ComponentType<{ agentId: string; hostId: string; composer?: false }> }).AgentChat
   : undefined;
 
 const lifetimeLabels: Record<GuestLifetime, string> = {
@@ -165,8 +165,8 @@ function GuestChat({ agentId, host, theme, embedded, rpc, validate, primaryTitle
     {view.data && (view.data.active ? <>
       <Meta theme={theme}>{view.data.direct ? directLabel : reviewLabel} · Primary chat: {primaryTitle ?? "This chat"}</Meta>
       {view.data.direct && <Meta theme={theme}>Other included chats are view-only.</Meta>}
-      {AgentChat && <Button theme={theme} label={showChat ? "Hide original chat" : "View original chat in Paseo"} onPress={() => setShowChat(!showChat)} />}
-      {showChat && AgentChat && <View style={{ height: 400 }}><AgentChat agentId={agentId} hostId={host.id} composer={false} /></View>}
+      {AgentChat && <Button theme={theme} label={showChat ? "Hide original chat" : view.data.direct ? "Chat alongside guests in Paseo" : "View original chat in Paseo"} onPress={() => setShowChat(!showChat)} />}
+      {showChat && AgentChat && <View style={{ height: 400 }}><AgentChat agentId={agentId} hostId={host.id} composer={view.data.direct ? undefined : false} /></View>}
       <Meta theme={theme}>{view.data.live ? "Live conversation shared · " : "Published replies only · "}{view.data.state} · {view.data.expires ? "Expires " + new Date(view.data.expires).toLocaleString() : "Until revoked"}</Meta>
       {!url && <Meta theme={theme}>{view.data.state === "error" || view.data.state === "stopped"
         ? "The public link is unavailable. End guest access, then create a fresh link."

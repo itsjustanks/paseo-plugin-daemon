@@ -21,7 +21,7 @@ after(() => rmSync(home, { recursive: true, force: true }));
 
 const claudeJson = join(home, ".claude.json");
 const pristine = JSON.stringify({ oauthAccount: { emailAddress: "me@example.com" }, mcpServers: {}, projects: {} });
-writeFileSync(join(project, ".mcp.json"), JSON.stringify({ mcpServers: { "ikit.attio": { command: "node" }, linear: { command: "node" }, supabase: { command: "node" } } }));
+writeFileSync(join(project, ".mcp.json"), JSON.stringify({ mcpServers: { "team.attio": { command: "node" }, linear: { command: "node" }, supabase: { command: "node" } } }));
 
 const { handleMcpAgentChat, handleMcpTurnOffUnused, chatSettled, resetChat, TURN_OFF_CHANGED, TURN_OFF_TOO_LONG, TURN_OFF_UNREADABLE } = await import("../../server/connectors/chat");
 const { configureAddedProbe, addedProbesSettled } = await import("../../server/connectors/agent-record");
@@ -89,7 +89,7 @@ test("P1: a chat longer than the cap, with linear used only in the older part, s
   assert.equal(read.chat?.complete, false, "the panel is told the read stopped at the cap");
   assert.equal(read.chat?.truncated, true);
   // Even a client that sends the list it would have shown gets a refusal.
-  const result = await handleMcpTurnOffUnused(turnOffInput("p1", ["ikit.attio", "linear"]), fake.context);
+  const result = await handleMcpTurnOffUnused(turnOffInput("p1", ["team.attio", "linear"]), fake.context);
   assert.equal(result.ok, false);
   assert.equal(result.refused, "too-long");
   assert.equal(result.message, TURN_OFF_TOO_LONG);
@@ -120,7 +120,7 @@ test("P2: a failed read after a good one is served as stale, and turning off swi
   } finally {
     Date.now = realNow;
   }
-  const result = await handleMcpTurnOffUnused(turnOffInput("p2", ["ikit.attio", "linear"]), fake.context);
+  const result = await handleMcpTurnOffUnused(turnOffInput("p2", ["team.attio", "linear"]), fake.context);
   assert.equal(result.refused, "unreadable");
   assert.equal(result.message, TURN_OFF_UNREADABLE);
   assert.deepEqual(disabledHere(), []);
@@ -129,18 +129,18 @@ test("P2: a failed read after a good one is served as stale, and turning off swi
 test("a plan that changed between review and confirm is refused, with the new plan", async () => {
   let timeline = [call("mcp__supabase__execute_sql")];
   const fake = fakePaseo({ timeline: () => timeline });
-  // Reviewed: ikit.attio and linear unused. Then the chat calls linear.
+  // Reviewed: team.attio and linear unused. Then the chat calls linear.
   timeline = [...timeline, call("mcp__linear__create_issue")];
-  const result = await handleMcpTurnOffUnused(turnOffInput("changed", ["ikit.attio", "linear"]), fake.context);
+  const result = await handleMcpTurnOffUnused(turnOffInput("changed", ["team.attio", "linear"]), fake.context);
   assert.equal(result.ok, false);
   assert.equal(result.refused, "changed");
   assert.equal(result.message, TURN_OFF_CHANGED);
-  assert.deepEqual(result.plan?.off, ["ikit.attio"]);
+  assert.deepEqual(result.plan?.off, ["team.attio"]);
   assert.deepEqual(disabledHere(), [], "not even the server both lists agree on");
 });
 
 test("a plan that still matches is carried out through the per-workspace switch, from a fresh read", async () => {
-  const fake = fakePaseo({ timeline: () => [call("mcp__supabase__execute_sql"), call("mcp__ikit_attio__search_records")] });
+  const fake = fakePaseo({ timeline: () => [call("mcp__supabase__execute_sql"), call("mcp__team_attio__search_records")] });
   const before = fake.reads();
   const result = await handleMcpTurnOffUnused(turnOffInput("same", ["linear"]), fake.context);
   assert.ok(fake.reads() > before, "the timeline was read for this decision");
@@ -152,7 +152,7 @@ test("a plan that still matches is carried out through the per-workspace switch,
 test("P3: with the server list failed, the chat read fails too and no verdict is given", async () => {
   let first = true;
   const fake = fakePaseo({
-    timeline: () => [call("mcp__ikit_attio__search_records"), call("mcp__supabase__execute_sql")],
+    timeline: () => [call("mcp__team_attio__search_records"), call("mcp__supabase__execute_sql")],
     failWorkspaces: () => {
       const fail = first;
       first = false;

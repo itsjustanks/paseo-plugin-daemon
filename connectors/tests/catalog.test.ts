@@ -419,18 +419,18 @@ test("added: matched on the endpoint, not the name", () => {
   assert.equal(endpointKey({ command: "node", args: ["server.js"] }), "");
 
   const index = buildAddedIndex([
-    { place: { kind: "editor", id: "/h/.claude.json", label: "Claude" }, defs: { "ikit-notion": { url: "https://mcp.notion.com/sse" }, playwright: { command: "npx", args: ["@playwright/mcp@latest"] } } },
+    { place: { kind: "editor", id: "/h/.claude.json", label: "Claude" }, defs: { "team-notion": { url: "https://mcp.notion.com/sse" }, playwright: { command: "npx", args: ["@playwright/mcp@latest"] } } },
     { place: { kind: "editor", id: "/h/.codex/config.toml", label: "Codex" }, defs: { notion: { url: "https://mcp.notion.com/mcp" } } },
     { place: { kind: "editor", id: "/h/.kimi/mcp.json", label: "Kimi" }, defs: {} },
-    { place: { kind: "project", id: "/code/data-glue", label: "data-glue" }, defs: { n: { url: "https://mcp.notion.com/mcp/" } } },
+    { place: { kind: "project", id: "/code/sample-app", label: "sample-app" }, defs: { n: { url: "https://mcp.notion.com/mcp/" } } },
   ]);
   const card = (id: string) => CURATED_CATALOG.find((entry) => entry.id === id)!;
   const notionAdded = addedFor(card("notion"), index, 3);
   assert.deepEqual(notionAdded, {
-    label: "in 2 of 3 editors and data-glue",
-    name: "ikit-notion",
+    label: "in 2 of 3 editors and sample-app",
+    name: "team-notion",
     editors: ["/h/.claude.json", "/h/.codex/config.toml"],
-    projects: ["/code/data-glue"],
+    projects: ["/code/sample-app"],
   });
   assert.equal(addedFor(card("playwright"), index, 3)?.label, "in 1 of 3 editors");
   assert.equal(addedFor(card("linear"), index, 3), undefined);
@@ -438,8 +438,8 @@ test("added: matched on the endpoint, not the name", () => {
   const solo = buildAddedIndex([{ place: { kind: "editor", id: "c", label: "Claude" }, defs: { x: { url: "https://mcp.linear.app/mcp" } } }]);
   assert.equal(addedFor(card("linear"), solo, 1)?.label, "in Claude");
   const projects = buildAddedIndex([
-    { place: { kind: "project", id: "/a", label: "data-glue" }, defs: { l: { url: "https://mcp.linear.app/mcp" } } },
+    { place: { kind: "project", id: "/a", label: "sample-app" }, defs: { l: { url: "https://mcp.linear.app/mcp" } } },
     { place: { kind: "project", id: "/b", label: "portal" }, defs: { l: { url: "https://mcp.linear.app/mcp" } } },
   ]);
-  assert.equal(addedFor(card("linear"), projects, 4)?.label, "in data-glue and portal");
+  assert.equal(addedFor(card("linear"), projects, 4)?.label, "in sample-app and portal");
 });

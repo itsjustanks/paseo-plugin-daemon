@@ -20,7 +20,8 @@ does not publish anything.
 ## Collaborate
 
 The guest types in the primary chat. If the agent is busy, Paseo queues the message for its next turn.
-Both you and the guest see the message
+A host with native queue subscriptions shows each visitor the state of their own latest queued message,
+including when the host pauses delivery. Both you and the guest see the message
 and the agent’s response in that conversation. Other shared chats are view-only. If delivery is uncertain,
 check the conversation before resending. Ending the link stops further submissions. Messages Paseo has
 already accepted remain part of the chat.
@@ -42,7 +43,7 @@ Guests see a browser timeline of the shared messages. Workspace files, tool trac
 reasoning and your desktop remain private. Review the conversation before sharing. Text masking
 is best-effort.
 
-Use **View original chat in Paseo** in the owner's sharing panel to see the native timeline.
+Use **Chat alongside guests in Paseo** in an active direct share to open the native timeline and composer.
 Use **Open guest view** to see exactly what the invitation shows. The invitation opens in a browser
 and signs the visitor into this share with its PIN. Paseo's native chat runs on a paired host and
 can show tool calls and permission prompts. The public plugin SDK has no pairing grant scoped to a single chat.

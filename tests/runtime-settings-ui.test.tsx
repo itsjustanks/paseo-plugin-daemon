@@ -17,7 +17,7 @@ const theme = {colors: {}} as any;
 it("opens the supported native host picker and checks instruction setup without saving", async () => {
   fixture.rpc.mockResolvedValue({defaultChars: 0, appendedChars: 3379, profiles: 14, profilesWithPrompts: 2});
   let ui!: ReactTestRenderer;
-  await act(async () => {ui = create(<AgentInstructions hostId="host" hostLabel="OVH" theme={theme} compact />);});
+  await act(async () => {ui = create(<AgentInstructions hostId="host" hostLabel="Test host" theme={theme} compact />);});
   expect(ui.root.findByType("ExternalLink" as never).props.href).toBe("paseo://settings/hosts");
   await act(async () => ui.root.findByProps({label: "Check instruction setup"}).props.onPress());
   const notice = ui.root.findByProps({accessibilityLiveRegion: "polite"});

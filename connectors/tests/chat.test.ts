@@ -110,16 +110,16 @@ test("turning off the unused ones lists only servers with a switch for this prov
 });
 
 test("P3: a server an unknown call could belong to counts as used, in Claude's and Codex's spelling", () => {
-  const servers = [server("ikit.attio", {}), server("linear", {}), server("supabase", {})];
+  const servers = [server("team.attio", {}), server("linear", {}), server("supabase", {})];
   // With no known list at all, as after a failed server read.
-  const claude = countCalls([call("mcp__ikit_attio__search_records"), call("mcp__supabase__execute_sql")], []);
-  assert.ok(!planTurnOffUnused(servers, claude).off.includes("ikit.attio"), "mcp__ikit_attio__… is ikit.attio's");
+  const claude = countCalls([call("mcp__team_attio__search_records"), call("mcp__supabase__execute_sql")], []);
+  assert.ok(!planTurnOffUnused(servers, claude).off.includes("team.attio"), "mcp__team_attio__… is team.attio's");
   assert.deepEqual(planTurnOffUnused(servers, claude).off, ["linear"]);
-  const codex = countCalls([call("ikit.attio.search_records")], []);
-  assert.deepEqual(codex, [{ server: "ikit", calls: 1, known: false }], "Codex's name splits at the first dot");
-  assert.ok(!planTurnOffUnused(servers, codex).off.includes("ikit.attio"), "ikit is a prefix of ikit.attio");
-  assert.equal(usedUnused(["ikit.attio", "linear"], codex).unused.includes("ikit.attio"), false, "and the panel does not list it as unused");
-  assert.deepEqual(planTurnOffUnused(servers, countCalls([call("mcp__lin__x")], [])).off, ["ikit.attio", "linear", "supabase"], "a prefix inside a word is not a match");
+  const codex = countCalls([call("team.attio.search_records")], []);
+  assert.deepEqual(codex, [{ server: "team", calls: 1, known: false }], "Codex's name splits at the first dot");
+  assert.ok(!planTurnOffUnused(servers, codex).off.includes("team.attio"), "team is a prefix of team.attio");
+  assert.equal(usedUnused(["team.attio", "linear"], codex).unused.includes("team.attio"), false, "and the panel does not list it as unused");
+  assert.deepEqual(planTurnOffUnused(servers, countCalls([call("mcp__lin__x")], [])).off, ["team.attio", "linear", "supabase"], "a prefix inside a word is not a match");
 });
 
 // ------------------------------------------------------------- auth failures

@@ -103,6 +103,8 @@ header small { margin-left:auto; }
 textarea { font-size:16px; line-height:1.5; min-height:72px; }
 .composer-actions small { font-size:12px; line-height:1.5; max-width:360px; }
 button.primary { border-radius:12px; padding-inline:20px; }
+#guest-queue { color:var(--text); font-size:12px; margin:10px 0 0; }
+#guest-queue:not([hidden]) + #prompt-feedback[data-tone=success] { display:none; }
 #prompt-feedback:empty { display:none; }
 #prompt-feedback { font-size:12px; color:var(--muted); margin:12px 0 0; }
 #prompt-feedback[data-tone=error] { color:var(--text); border-left:2px solid var(--muted); padding-left:10px; }
@@ -195,7 +197,7 @@ export const guestScript = String.raw`
             ticket.form.hidden = readOnly;
             document.getElementById("view-only").hidden = !chat || !readOnly;
             const busy = chats[0]?.status === "running" || chats[0]?.status === "initializing";
-            setText(document.getElementById("composer-hint"), busy ? "The same agent is working. Your message will join its queue." : "You’re replying to the same agent in this conversation.");
+            setText(document.getElementById("composer-hint"), busy ? "The agent is working. You can send another message." : "You’re replying to the same agent in this conversation.");
         }
         const next = chat ? JSON.stringify([chat.key, chat.status, chat.version || chat.messages]) : "empty";
         if (next === signature) return;
@@ -273,6 +275,13 @@ export const guestScript = String.raw`
     }
     function update(data) {
         renderHostUpdates(data);
+        const receipt = document.getElementById("guest-queue");
+        if (receipt) {
+            const labels = { queued: "Your message is queued for the next turn.", held: "Your message is queued. The host has paused delivery.", dispatching: "Paseo is delivering your message to the agent." };
+            const label = labels[data.queue] || "";
+            setText(receipt, label);
+            receipt.hidden = !label;
+        }
         liveState = data.state;
         showConnection();
         setText(presence, data.viewers === 1 ? "1 guest sharing presence" : data.viewers + " guests sharing presence");

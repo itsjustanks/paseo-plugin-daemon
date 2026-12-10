@@ -12,9 +12,9 @@ import { EVERYWHERE, JUST_FOR_YOU, homeRelative, scopeLabel, scopeOrder, shadowL
 import { alsoInProjects } from "../../shared/connectors/servers";
 
 test("two plain labels, and a third for Claude's just-for-you entries", () => {
-  assert.equal(scopeLabel("user", "data-glue"), "Everywhere");
-  assert.equal(scopeLabel("project", "data-glue"), "This project · data-glue");
-  assert.equal(scopeLabel("local", "data-glue"), "This project, just for you");
+  assert.equal(scopeLabel("user", "sample-app"), "Everywhere");
+  assert.equal(scopeLabel("project", "sample-app"), "This project · sample-app");
+  assert.equal(scopeLabel("local", "sample-app"), "This project, just for you");
   assert.equal(thisProject(""), "This project");
   assert.deepEqual(["user", "project", "local"].sort((a, b) => scopeOrder(a as never) - scopeOrder(b as never)), ["local", "project", "user"], "this project first, then everywhere");
   assert.equal(EVERYWHERE, "Everywhere");
@@ -44,7 +44,7 @@ test("shadowing: one short line saying which copy is used here (Claude Code's do
 
 const profile: WorkspaceProfile = {
   project: [{ name: "acme", transport: "http" }, { name: "team", transport: "http" }],
-  projectConfigPath: "/home/demo/code/data-glue/.mcp.json",
+  projectConfigPath: "/home/demo/code/sample-app/.mcp.json",
   scopes: [
     { id: "c", label: "Claude", provider: "claude", providerId: "claude", configPath: "/home/demo/.claude.json", servers: [{ name: "acme", transport: "http" }, { name: "docs", transport: "http" }], local: [{ name: "acme", transport: "http" }, { name: "solo", transport: "stdio" }] },
     { id: "x", label: "Codex", provider: "codex", providerId: "codex", configPath: "/home/demo/.codex/config.toml", servers: [{ name: "acme", transport: "http" }], local: [] },
@@ -72,8 +72,8 @@ test("Codex: the project's copy only counts when the plugin adds .mcp.json; then
 });
 
 test("the sidebar popover names each connector's scope", () => {
-  assert.equal(whereLabel([{ level: "user", label: "Claude" }, { level: "project", label: "data-glue" }]), "Everywhere");
-  assert.equal(whereLabel([{ level: "project", label: "data-glue" }]), "This project · data-glue");
+  assert.equal(whereLabel([{ level: "user", label: "Claude" }, { level: "project", label: "sample-app" }]), "Everywhere");
+  assert.equal(whereLabel([{ level: "project", label: "sample-app" }]), "This project · sample-app");
   assert.equal(whereLabel([{ level: "project", label: "a" }, { level: "project", label: "b" }]), "2 projects");
 });
 
@@ -88,6 +88,6 @@ test("Add starts on the scope being browsed, and only where the connector can go
 
 test("a connector set up everywhere and in a project says so on its card", () => {
   assert.equal(alsoInProjects([]), "");
-  assert.equal(alsoInProjects(["data-glue"]), "Also in data-glue · .mcp.json; Claude Code uses that project's own copy there.");
+  assert.equal(alsoInProjects(["sample-app"]), "Also in sample-app · .mcp.json; Claude Code uses that project's own copy there.");
   assert.equal(alsoInProjects(["a", "b", "a"]), "Also in 2 projects' .mcp.json; Claude Code uses each project's own copy there.");
 });

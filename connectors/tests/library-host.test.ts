@@ -215,11 +215,11 @@ test("each library's key goes only to its own site; a 0.12.0 settings file is re
   // 0.12.0's document: version 1, one team catalogue. The host reads it as the Team library.
   resetCatalogCaches();
   const teamFile = join(home, "team.json");
-  writeFileSync(teamFile, JSON.stringify([{ id: "ikit-n8n", name: "n8n", transport: "http", url: "https://n8n.example.com/mcp", headers: { Authorization: "Bearer {N8N}" }, inputs: [{ id: "N8N", label: "Token" }], auth: "header" }]));
+  writeFileSync(teamFile, JSON.stringify([{ id: "team-n8n", name: "n8n", transport: "http", url: "https://n8n.example.com/mcp", headers: { Authorization: "Bearer {N8N}" }, inputs: [{ id: "N8N", label: "Token" }], auth: "header" }]));
   writeFileSync(settingsFile, JSON.stringify({ version: 1, values: { teamSource: teamFile, teamHeaderName: "" } }));
   const migrated = await read();
   assert.deepEqual(migrated.libraries.map((library) => library.id), ["team", "mcp-gallery", "mcp-registry"]);
   assert.equal(migrated.team.state, "ready");
-  assert.deepEqual(migrated.cards.filter((card) => card.shelf === "team").map((card) => [card.key, card.trust]), [["team:ikit-n8n", "team"]]);
+  assert.deepEqual(migrated.cards.filter((card) => card.shelf === "team").map((card) => [card.key, card.trust]), [["team:team-n8n", "team"]]);
   assert.equal(JSON.parse(readFileSync(settingsFile, "utf8")).version, 1, "the host never rewrites the document; Paseo does when it migrates");
 });

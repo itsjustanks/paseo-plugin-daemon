@@ -1,3 +1,4 @@
+import { resourceGuidanceSettings } from "../shared/resource-guidance";
 import { WorkerProfileAction } from "./worker-profile-action";
 import React, { useState } from "react";
 import { ScrollView, Text, TextInput } from "react-native";
@@ -17,6 +18,7 @@ export function AgentInstructions({ hostId, hostLabel, theme, compact }: {
 }) {
   const tokens = useUi(theme, compact);
   const settings = useSettings(agentInstructions);
+  const resources = useSettings(resourceGuidanceSettings);
   const [draft, setDraft] = useState<{ text: string; revision: string } | null>(null);
   const [notice, setNotice] = useState("");
   const ready = settings.status === "ready";
@@ -46,6 +48,15 @@ export function AgentInstructions({ hostId, hostLabel, theme, compact }: {
       <Button theme={theme} label="Retry host settings" onPress={() => void settings.reload()} />}
     <Text accessibilityRole="header" style={title}>Appended instructions</Text>
     <TokensProvider value={tokens}><ModeProvider><PromptEditor hostId={hostId} /></ModeProvider></TokensProvider>
+    <Text accessibilityRole="header" style={title}>Shared computer guidance</Text>
+    <Meta theme={theme}>Optional launch instructions for checking capacity, reusing services and limiting concurrent heavy jobs. Off by default; existing host prompts are preserved.</Meta>
+    {resources.status === "ready" && <Button theme={theme}
+      label={resources.values.enabled ? "Disable resource guidance" : "Enable resource guidance"}
+      disabled={resources.saving} onPress={async () => {
+        try {
+          if (!await resources.save({ enabled: !resources.values.enabled }, resources.revision)) setNotice("Could not save resource guidance. Reload the latest settings.");
+        } catch { setNotice("Could not save resource guidance. Check this host and retry."); }
+      }} />}
     <Text accessibilityRole="header" style={title}>Agent profiles</Text>
     <Meta theme={theme}>Give a profile a task name, select its provider and model, and add instructions for chats started with that profile.</Meta>
     <WorkerProfileAction key={hostId} theme={theme} />

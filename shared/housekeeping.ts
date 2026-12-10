@@ -162,7 +162,7 @@ export const HEAVY_RUN_SH = `#!/bin/bash
 # with \`GATE_NOT_TSC=1 bash /tmp/gate.sh && <cmd>\`.
 # -o (--close): the lock fd is closed before the command runs, so a server or other background child can never
 # inherit it and keep the lock after this chain exits.
-# Usage: /tmp/heavy-run.sh pnpm --filter @ikit/studio type-check
+# Usage: /tmp/heavy-run.sh pnpm --filter @team/studio type-check
 exec flock -o /tmp/heavy-chain.lock bash -c 'bash /tmp/gate.sh && exec "$@"' _ "$@"
 `;
 

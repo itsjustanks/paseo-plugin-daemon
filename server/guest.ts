@@ -4,7 +4,7 @@ import { GUEST_LIFETIME_DEFAULT, guestApprove, guestCreate, guestDismiss, guestP
 import { redactSecrets } from "../shared/redaction";
 import { join } from "node:path";
 import { homedir } from "node:os";
-import { guestPage, type GuestChat, type ObserveGuestChanges } from "./guest-page";
+import { guestPage, type GuestChat, type GuestQueueState, type ObserveGuestChanges } from "./guest-page";
 import { runningPaseoVersion } from "./connectors/paseo-version";
 import { GuestTunnel } from "./tunnels";
 
@@ -50,9 +50,21 @@ function safeDraft(text: string, limit: number) {
 
 function observeGuestChanges(paseo: PluginHandlerContext["paseo"], root: string, targets: readonly GuestTarget[]): ObserveGuestChanges {
   const ids = new Set([root, ...targets.flatMap(target => target.kind === "provider" ? [] : [target.id])]);
-  return invalidate => {
+  return (invalidate, queueChanged) => {
     let active = true;
     const subscriptions: (() => void)[] = [];
+    if (queueChanged) {
+      try {
+        // queue.subscribe is present on newer public SDKs. The PIN holder only sees
+        // the state of their own server-issued message ID, never the host queue.
+        type Queue = { subscribe(fn: (q: GuestQueueState) => void, options: { onError(): void }): () => void };
+        const queue = (paseo.agents.ref(root) as { queue?: Queue }).queue;
+        if (typeof queue?.subscribe === "function") {
+          subscriptions.push(queue.subscribe(q => { if (active) queueChanged(q); },
+            { onError() { if (active) queueChanged(undefined); } }));
+        }
+      } catch { /* Older hosts can still queue the message and stream the conversation. */ }
+    }
     for (const id of ids) {
       try {
         const timeline = paseo.agents.ref(id).timeline;
@@ -62,9 +74,9 @@ function observeGuestChanges(paseo: PluginHandlerContext["paseo"], root: string,
           const { event } = message;
           if (event.type === "timeline") {
             if (event.item.type === "assistant_message" || event.item.type === "user_message") invalidate();
-          } else if (["replacement", "rewind", "subscription_restored", "error", "turn_started"].includes(event.type)) {
+          } else if (["replacement", "rewind", "subscription_restored", "error"].includes(event.type)) {
             invalidate(true);
-          } else if (["turn_completed", "turn_failed", "turn_canceled"].includes(event.type)) {
+          } else if (["turn_started", "turn_completed", "turn_failed", "turn_canceled"].includes(event.type)) {
             invalidate();
           }
         });

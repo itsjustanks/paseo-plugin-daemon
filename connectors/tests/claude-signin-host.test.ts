@@ -1,5 +1,5 @@
 /**
- * 0.20.1, the paseo-ankit case: Claude runs through a router, so ~/.claude.json
+ * 0.20.1, the custom-provider case: Claude runs through a router, so ~/.claude.json
  * has no Anthropic account, and Supercut is signed in on Codex only. Claude
  * must still be listed for connector sign-in, with Supercut as "needs sign-in",
  * and a Claude sign-in it started but never finished counts as not signed in.

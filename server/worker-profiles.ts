@@ -37,14 +37,10 @@ const specialistRoles: Role[] = [
 ];
 
 const specialistMarker = "[Superpowers specialist routing]";
-const legacySpecialistGuidance = specialistMarker + "\nUse one coordinator. Choose Orchestration & design for complex planning or design; when already in Fable, do that work here. Use Research at medium effort for discovery and Implementation at high effort for everyday code. Use Review at high effort for independent review, difficult implementations or research synthesis. Pick one suitable worker, copy its settings explicitly and keep its context scoped. Routine work does not need a second coordinator.";
-const specialistGuidance = legacySpecialistGuidance.replace(
-  "Use Research at medium effort for discovery and Implementation at high effort for everyday code.",
-  "Use Research for discovery and Implementation for everyday code, at the effort saved in each profile.",
-);
+const specialistGuidance = specialistMarker + "\nUse the saved specialist profiles when the user requests delegation. Keep the current owner and respect explicit provider, model, effort and workflow choices.";
 
 const marker = "[Superpowers worker profiles]";
-export const routingPolicy = marker + "\nKeep the selected chat and model in charge. Do small tasks directly. For an independent assignment, use the available Paseo orchestration tools and the paseo skill: read list_profiles and its notes, then explicitly pass the chosen provider, model, thinking level and options to create_agent. Use Research for lookup, Implementation for code and UI, and Review for a focused second read. Start one worker unless parallel tasks clearly save work. Give it a short brief, relevant files and project skills, and request a concise result. Use paseo-handoff for a real transfer and paseo-advisor for a second opinion. Never inherit Fable or escalate to Fable, Opus, Astra, fast tiers or large context for routine work. Respect an explicit user choice. If no suitable profile, tool or quota is available, do the work locally or explain the fallback before starting an expensive turn.";
+export const routingPolicy = marker + "\nKeep the selected chat and model in charge. Follow the user and project's delegation policy. When delegation is authorized, read the host's available profiles and copy the chosen provider, model, reasoning level and launch options explicitly. Give each worker a scoped brief and request evidence. Preserve existing ownership and explicit user choices.";
 
 function pickModel(catalog: Catalog, family: Family) {
   const { provider, pattern } = families[family];
@@ -74,6 +70,11 @@ function matchesLaunch(profile: Profile, desired: Profile) {
 
 function updateManaged(saved: Profile, desired: Profile, legacy: Role | undefined, specialist: boolean) {
   if (!saved.model || saved.model !== saved.superpowersSeedModel) return saved;
+  // A seed marker does not make later owner edits ours to update.
+  if (saved.name !== desired.name || (saved.notes !== desired.notes && saved.notes !== legacy?.notes) ||
+    saved.modeId || saved.systemPrompt !== undefined ||
+    !onlyDefaultOptions(saved.options, launchOptions(saved.provider)) ||
+    !onlyDefaultOptions(saved.featureValues, launchOptions(saved.provider))) return saved;
   const previousRole = legacy && legacy.families.some(family =>
     families[family].provider === saved.provider && families[family].pattern.test(saved.model!));
   const sameProvider = saved.provider === desired.provider;
@@ -147,9 +148,8 @@ export async function syncProfiles(paseo: Paseo, enableSpecialists = false) {
   const additions = [];
   if (!text.includes(marker)) additions.push(routingPolicy);
   if (specialist && !text.includes(specialistMarker)) additions.push(specialistGuidance);
-  // Replace only the stock 0.31.0 guidance; preserve host-authored routing text.
-  const updated = text.replace(legacySpecialistGuidance, specialistGuidance);
-  const prompt = [updated, ...additions].filter(Boolean).join("\n\n");
+  // Existing host text belongs to its owner, including earlier preset guidance.
+  const prompt = [text, ...additions].filter(Boolean).join("\n\n");
   if (plan.added || plan.upgraded || prompt !== text) {
     await paseo.config.patch({
       ...(plan.added || plan.upgraded ? { agentProfiles: plan.profiles } : {}),

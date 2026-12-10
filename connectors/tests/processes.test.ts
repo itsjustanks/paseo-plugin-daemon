@@ -3,8 +3,8 @@ import { test } from "vitest";
 import { buildProcessTree, descendantsOf, formatMemory, observeWorkspace, parseProcessTable, processKey } from "../../shared/connectors/processes";
 
 // A trimmed copy of a real `ps -eo pid=,ppid=,rss=,args=` from a Paseo host:
-// the daemon (2), a Claude agent in data-glue running @digitalocean/mcp, a
-// Codex agent whose own cwd is $HOME but whose server runs in data-glue, and a
+// the daemon (2), a Claude agent in sample-app running @digitalocean/mcp, a
+// Codex agent whose own cwd is $HOME but whose server runs in sample-app, and a
 // Claude agent in another project running the same server.
 const TABLE = `
       2       1  55268 Paseo Daemon
@@ -23,10 +23,10 @@ const TABLE = `
 `;
 
 const CWD: Record<number, string> = {
-  100: "/home/demo/projects/data-glue",
-  101: "/home/demo/projects/data-glue",
+  100: "/home/demo/projects/sample-app",
+  101: "/home/demo/projects/sample-app",
   200: "/home/demo",
-  201: "/home/demo/projects/data-glue",
+  201: "/home/demo/projects/sample-app",
   300: "/home/demo/projects/other",
   301: "/home/demo/projects/other",
   400: "/home/demo",
@@ -60,7 +60,7 @@ test("attributes server processes to the workspace by agent cwd or server cwd", 
   const observed = observeWorkspace({
     tree,
     roots: [100, 200, 300, 400],
-    directory: "/home/demo/projects/data-glue",
+    directory: "/home/demo/projects/sample-app",
     cwdOf: (pid) => CWD[pid] ?? null,
     servers: [
       { name: "digitalocean", command: "npx", args: ["-y", "@digitalocean/mcp"] },

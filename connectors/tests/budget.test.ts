@@ -39,7 +39,7 @@ const slot: ProfileScope = { ...claude, id: "/home/demo/.agent-link/claude/work/
 
 const profile: WorkspaceProfile = {
   project: [stdio("supabase"), http("jam")],
-  projectConfigPath: "/home/demo/projects/data-glue/.mcp.json",
+  projectConfigPath: "/home/demo/projects/sample-app/.mcp.json",
   scopes: [claude, codex, slot],
 };
 

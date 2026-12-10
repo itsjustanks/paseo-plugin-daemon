@@ -22,16 +22,16 @@ it("opens the selected host's chat and creates one empty child only on explicit 
   const query = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   let renderer!: ReactTestRenderer;
   try {
-    await act(async () => { renderer = create(<QueryClientProvider client={query}><WorkspaceTree host={{ id: "ovh" } as never} theme={theme} navigation={navigation} /></QueryClientProvider>); });
+    await act(async () => { renderer = create(<QueryClientProvider client={query}><WorkspaceTree host={{ id: "test-host" } as never} theme={theme} navigation={navigation} /></QueryClientProvider>); });
     await act(flush);
     const press = (label: string) => renderer.root.findAll(node => node.type as unknown === "Pressable" && node.props.accessibilityLabel === label)[0].props.onPress();
     for (const label of ["Project Project", "Workspace Docs", "Chat Review", "Open chat"]) await act(async () => press(label));
     expect(child).not.toHaveBeenCalled();
-    expect(navigation.openAgent).toHaveBeenCalledWith({ serverId: "ovh", agentId: "a" });
+    expect(navigation.openAgent).toHaveBeenCalledWith({ serverId: "test-host", agentId: "a" });
     await act(async () => { press("New subthread"); press("New subthread"); await flush(); });
     expect(api.workspaces.ref).toHaveBeenCalledWith("w");
     expect(child).toHaveBeenCalledExactlyOnceWith({ parent: "a", config: { provider: "codex/example" } });
-    expect(navigation.openAgent).toHaveBeenCalledWith({ serverId: "ovh", agentId: "child" });
+    expect(navigation.openAgent).toHaveBeenCalledWith({ serverId: "test-host", agentId: "child" });
   } finally {
     if (renderer) await act(async () => renderer.unmount());
     query.clear();

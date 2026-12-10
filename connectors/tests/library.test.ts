@@ -175,10 +175,10 @@ test("validation: size and count caps, errors that never quote the text", () => 
 });
 
 test("parse: a 0.12.0 team catalogue file still reads, by entry id", () => {
-  const parsed = parseLibrary(JSON.stringify([{ id: "ikit-n8n", name: "n8n", transport: "http", url: "https://n8n.example.com/mcp", headers: { Authorization: "Bearer {N8N}" }, inputs: [{ id: "N8N", label: "Token" }], auth: "header" }]));
-  assert.deepEqual(parsed.items.map((entry) => [entry.name, entry.entry.id]), [["ikit-n8n", "ikit-n8n"]]);
+  const parsed = parseLibrary(JSON.stringify([{ id: "team-n8n", name: "n8n", transport: "http", url: "https://n8n.example.com/mcp", headers: { Authorization: "Bearer {N8N}" }, inputs: [{ id: "N8N", label: "Token" }], auth: "header" }]));
+  assert.deepEqual(parsed.items.map((entry) => [entry.name, entry.entry.id]), [["team-n8n", "team-n8n"]]);
   const card = libraryCard(parsed.items[0]!, { id: "team", name: "Team", label: "team.json" });
-  assert.deepEqual([card.key, card.shelf, card.trust], ["team:ikit-n8n", "team", "team"]);
+  assert.deepEqual([card.key, card.shelf, card.trust], ["team:team-n8n", "team", "team"]);
 });
 
 // ---------------------------------------------------------------- pagination

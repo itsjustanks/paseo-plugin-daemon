@@ -151,3 +151,11 @@ it("does not clear a new human edit when a changed conversation hydrates slowly 
   await act(async () => slow.resolve({ entries: [{ item: { type: "assistant_message", id: "reply-2" } }, { item: { ...ready, id: "prediction-2" } }] }));
   expect(state.mine.setPrompt).toHaveBeenCalledTimes(1);
 });
+
+it("defaults to manual acceptance while retaining saved insertion choices", async () => {
+  const { composerPredictionsSettings } = await import("../shared/composer-predictions");
+  expect(composerPredictionsSettings.schema.parse({}).mode).toBe("manual");
+  for (const mode of ["automatic", "manual", "off"]) {
+    expect(composerPredictionsSettings.schema.parse({mode}).mode).toBe(mode);
+  }
+});

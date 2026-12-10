@@ -20,7 +20,7 @@ const FIXTURE = {
   },
   projects: {
     "/home/demo": { allowedTools: [], mcpServers: {}, enabledMcpjsonServers: [], disabledMcpjsonServers: [], hasTrustDialogAccepted: true },
-    "/home/demo/projects/data-glue": {
+    "/home/demo/projects/sample-app": {
       allowedTools: ["Bash(npm test)"],
       mcpServers: { zapier: { type: "http", url: "https://mcp.zapier.com/x" } },
       enabledMcpjsonServers: [],
@@ -45,7 +45,7 @@ function withConfig<T>(run: (configPath: string, dir: string) => T): T {
   }
 }
 
-const PROJECT = "/home/demo/projects/data-glue";
+const PROJECT = "/home/demo/projects/sample-app";
 
 test("turning a user-level server off writes disabledMcpServers for that directory and nothing else changes", () => {
   withConfig((configPath, dir) => {
@@ -87,7 +87,7 @@ test("turning it back on empties the list; a no-op write touches nothing and tak
 
 test("a worktree directory with no project entry gains a minimal one beside its siblings", () => {
   withConfig((configPath) => {
-    const worktree = "/home/demo/.paseo/worktrees/data-glue/feature-x";
+    const worktree = "/home/demo/.paseo/worktrees/sample-app/feature-x";
     writeClaudeEnabled(configPath, worktree, "disabledMcpServers", "attio", false);
     const after = readClaudeConfig(configPath);
     assert.deepEqual(after.projects?.[worktree], { disabledMcpServers: ["attio"] });

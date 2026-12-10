@@ -1,4 +1,5 @@
-import type { PluginLifecycleRegistration } from "@getpaseo/plugin/server";
+import { resourceGuidanceSettings } from "../shared/resource-guidance";
+import type { PluginServerContext } from "@getpaseo/plugin/server";
 
 /** Static instructions only: no probes, process actions, permissions or startup I/O. */
 export const RESOURCE_GUIDANCE = `<hosts-resource-guidance>
@@ -12,14 +13,14 @@ This computer may run other Paseo chats and workspaces. Keep the daemon responsi
 These are operating instructions, not an enforced resource cap or permission to change host settings.
 </hosts-resource-guidance>`;
 
-export function registerResourceGuidance(server: PluginLifecycleRegistration): () => void {
-  return server.before("agent.create", ({ request }, context) => {
+export function registerResourceGuidance(server: PluginServerContext): () => void {
+  const settings = server.registerSettings(resourceGuidanceSettings);
+  return server.before("agent.create", async ({ request }, context) => {
     if (request.config.internal || context.signal.aborted) return request;
-    const supplied = request.config.systemPrompt ?? "";
-    // Upgraded/forked profiles may include the exact guidance this plugin previously appended.
-    const original = supplied.replace(/(<hosts-resource-guidance>[^]*?)(?:^)- When Hosts browser tools are available, prefer the workspace's Tools Browser[^\n]*\n(?=[^]*?<\/hosts-resource-guidance>)/m, "$1");
-    if (original.includes(RESOURCE_GUIDANCE)) return original === supplied ? request :
-      { ...request, config: { ...request.config, systemPrompt: original } };
+    const saved = await settings?.read?.().catch(() => undefined);
+    if (saved?.status !== "ready" || !saved.values.enabled || context.signal.aborted) return request;
+    const original = request.config.systemPrompt ?? "";
+    if (original.includes(RESOURCE_GUIDANCE)) return request;
     return { ...request, config: { ...request.config,
       systemPrompt: original ? `${original}\n\n${RESOURCE_GUIDANCE}` : RESOURCE_GUIDANCE,
     } };

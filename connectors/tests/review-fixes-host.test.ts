@@ -413,8 +413,8 @@ test("fix 9: names match exactly (after a prefix you use and -mcp), runners and 
   assert.equal(have("notion", [{ name: "notion-archive", command: "node" }]), null);
   assert.equal(have("linear", [{ name: "my-linear-notes", command: "node" }]), null);
   // 0.15.1: an exact name is a note (similarName), not a hide.
-  assert.equal(have("notion", [{ name: "ikit-notion", command: "node" }, { name: "ikit-wiki", command: "node" }]), null);
-  assert.equal(similarName(card("notion"), [{ name: "ikit-notion", command: "node" }, { name: "ikit-wiki", command: "node" }]), "ikit-notion");
+  assert.equal(have("notion", [{ name: "team-notion", command: "node" }, { name: "team-wiki", command: "node" }]), null);
+  assert.equal(similarName(card("notion"), [{ name: "team-notion", command: "node" }, { name: "team-wiki", command: "node" }]), "team-notion");
   assert.equal(similarName(card("notion"), [{ name: "notion-mcp", command: "node" }]), "notion-mcp");
   assert.equal(similarName(card("github"), [{ name: "old-github", command: "node" }]), null);
   // Generic runners: two different servers behind mcp-remote are not one package.

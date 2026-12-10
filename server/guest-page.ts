@@ -14,7 +14,15 @@ export type GuestChat = {
         draft?: boolean;
     }[];
 };
-export type ObserveGuestChanges = (invalidate: (discard?: boolean) => void) => () => void;
+export type GuestQueueState = {
+    held: boolean;
+    items: readonly { id: string; state: "queued" | "dispatching"; held: boolean }[];
+};
+type Receipt = "queued" | "held" | "dispatching";
+export type ObserveGuestChanges = (
+    invalidate: (discard?: boolean) => void,
+    queueChanged?: (queue: GuestQueueState | undefined) => void,
+) => () => void;
 const REFRESH_MIN_MS = 750;
 const REFRESH_FALLBACK_MS = 5000;
 const LONG_POLL_MS = 15_000;
@@ -41,7 +49,7 @@ type GuestSession = {
     lastPrompt: number;
     recent: Prompt[];
     nextMessage: string;
-    delivery?: { id: string; text: string; state: "sending" | "sent" | "unknown" | "unavailable" };
+    delivery?: { id: string; text: string; queue?: Receipt; state: "sending" | "sent" | "unknown" | "unavailable" };
     presence: boolean;
     lastSeen: number;
     pointers: boolean;
@@ -86,7 +94,7 @@ function conversation(session: GuestSession, queue: readonly Prompt[], replies: 
     return `<p id="connection" role="status">${live ? 'Loading shared conversation…' : 'Connected to host'}</p>
     <noscript><p class="footer">Live updates need JavaScript. You can still submit the form below.</p></noscript><div class="layout"><section class="conversation" ${live ? 'id="live-chat"' : ''}>
     ${live ? '<div class="chat-head"><div><label for="chat-select">Shared chats</label><select id="chat-select" aria-label="Shared chats"><option>Loading…</option></select><h2 id="chat-title">Shared conversation</h2></div><span id="chat-state" role="status"></span></div><div id="timeline" class="timeline" role="region" aria-label="Shared messages" tabindex="0"><p class="empty">Loading shared conversation…</p></div><button id="new-messages" hidden>Show latest messages</button>' : `<div class="timeline" role="region" aria-label="Published replies" tabindex="0"><h2>Updates from your host</h2>${hostReplies}</div>`}
-    <div id="view-only" hidden><strong>View-only conversation</strong><p>You can read this chat. Replies go to the main shared conversation.</p><button id="return-primary" type="button">Back to conversation</button></div><div class="composer"><form method="post" action="/prompt"><input type="hidden" name="csrf" value="${session.csrf}">${controls}<p id="prompt-feedback" role="status"></p></form></div></section>
+    <div id="view-only" hidden><strong>View-only conversation</strong><p>You can read this chat. Replies go to the main shared conversation.</p><button id="return-primary" type="button">Back to conversation</button></div><div class="composer"><form method="post" action="/prompt"><input type="hidden" name="csrf" value="${session.csrf}">${controls}${direct ? '<p id="guest-queue" role="status" hidden></p>' : ""}<p id="prompt-feedback" role="status"></p></form></div></section>
     <details class="support"><summary>Sharing details</summary><div class="sidebar">
     ${live && !direct ? `<section class="card"><h2>Host replies</h2>${hostReplies}</section>` : ""}
     ${direct ? "" : `<section class="card"><h2>Your recent suggestions</h2><div id="recent-prompts" data-signature="${escape(JSON.stringify(ownRecent))}">${recent.length ? `<ol>${recent.join("")}</ol>` : '<p class="muted">No suggestions yet.</p>'}</div></section>`}
@@ -172,6 +180,19 @@ export async function guestPage(pin: string, expires: number, source?: () => Pro
             schedule();
         });
     }
+    function updateQueue(queue?: GuestQueueState) {
+        let changed = false;
+        for (const session of sessions.values()) {
+            const delivery = session.delivery;
+            if (!delivery) continue;
+            const match = queue?.items.find(item => item.id === delivery.id);
+            const state = match?.state === "queued" && (queue?.held || match.held) ? "held" : match?.state;
+            if (delivery.queue === state) continue;
+            delivery.queue = state;
+            changed = true;
+        }
+        if (changed) notifyUpdates();
+    }
     function stopObserving() {
         hasReaders = false;
         clearTimeout(refreshTimer);
@@ -179,6 +200,7 @@ export async function guestPage(pin: string, expires: number, source?: () => Pro
         const remove = unobserve;
         unobserve = undefined;
         remove?.();
+        updateQueue();
     }
     function readLive() {
         if (!source) return;
@@ -195,7 +217,7 @@ export async function guestPage(pin: string, expires: number, source?: () => Pro
                 if (reset) discard("loading");
                 dirty = true;
                 schedule();
-            });
+            }, sendMessage ? updateQueue : undefined);
         }
         schedule();
     }
@@ -237,6 +259,8 @@ export async function guestPage(pin: string, expires: number, source?: () => Pro
             const data = {
                 state: source ? fresh ? snapshot.state : "unavailable" : "live", chats, viewers: viewerCount(), replies,
                 recent: recentFor(session, prompts), pointers,
+                ...(fresh && snapshot.state === "live" && session.delivery?.state === "sent" && session.delivery.queue
+                    ? { queue: session.delivery.queue } : {}),
             };
             // Keep the cursor scoped to the authenticated projection. A pointer's
             // decreasing TTL does not count as an update.
@@ -299,6 +323,7 @@ export async function guestPage(pin: string, expires: number, source?: () => Pro
                 ? "Delivery unconfirmed. Check the chat before sending again." : "The shared chat is unavailable.");
         }
         res.setHeader("X-Guest-Next-Message", session.nextMessage);
+        notifyUpdates();
         dirty = true;
         schedule();
         return finish(res, 200, page('<p>Message accepted by Paseo.</p><a href="/">Back to conversation</a>'), true);

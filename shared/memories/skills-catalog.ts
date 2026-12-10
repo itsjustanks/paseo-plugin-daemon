@@ -31,10 +31,25 @@ export type CatalogEntry = {
   scripts: boolean;
 };
 
+const MATT_POCOCK = {
+  publisher: "Matt Pocock", owner: "mattpocock", repo: "skills",
+  commit: "255351f0a1d3a3a1b6fcf87200c1110f5e8c5777", license: "MIT",
+} as const;
 const ANTHROPIC = { publisher: "Anthropic", owner: "anthropics", repo: "skills", commit: "8a1541c4a3ffa5a20a5a91de0dcf3f0bab1d1ef4", license: "Apache-2.0" } as const;
 const SUPERPOWERS = { publisher: "Superpowers (Jesse Vincent)", owner: "obra", repo: "superpowers", commit: "8ca22dba9a94f28898bbce59f2537ff4d87c747d", license: "MIT" } as const;
 
 export const CATALOG: readonly CatalogEntry[] = [
+  // Both include agents/openai.yaml. The existing preview requires confirmation for non-prose files.
+  {
+    id: "tdd", title: "Test-driven development", ...MATT_POCOCK,
+    blurb: "Agree on a public interface to test, then implement one behavior at a time.",
+    path: "skills/engineering/tdd", tree: "667dbdd00c09d0e2189e082986e6a4d61a67c2a6", files: 4, scripts: true,
+  },
+  {
+    id: "code-review", title: "Review against standards and spec", ...MATT_POCOCK,
+    blurb: "Review a change against the project’s documented standards and its original specification.",
+    path: "skills/engineering/code-review", tree: "a8ef561571acbb611de8ff19ba6da75b197c63a8", files: 2, scripts: true,
+  },
   // Selected from skills.sh and reviewed on 2026-12-08: one non-executable Markdown file.
   { id: "find-skills", title: "Find agent skills", blurb: "Discover relevant agent skills and review their sources before installing.", publisher: "Vercel", owner: "vercel-labs", repo: "skills", commit: "fc1cc73bceaeba2ffa1d1d8f8a0096663f504c6b", path: "skills/find-skills", tree: "76a98a285cb0434f3d39e1a873823556330e398b", license: "MIT", files: 1, scripts: false },
   { id: "test-driven-development", title: "Test first", blurb: "Writes a failing test first, then the code that makes it pass, for every feature and fix.", ...SUPERPOWERS, path: "skills/test-driven-development", tree: "847144cf0824095922c0d4875648b9fa74877e1a", files: 2, scripts: false },

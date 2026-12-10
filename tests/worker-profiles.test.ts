@@ -23,8 +23,8 @@ describe("native worker profiles", () => {
     const first=planWorkerProfiles([],catalog).profiles;
     first[2]!.notes="Custom notes";
     const next=planWorkerProfiles(first,{...catalog,claude:[model("claude-sonnet-5-12"),model("claude-haiku-5-5")]});
-    expect(next.upgraded).toBe(1);
-    expect(next.profiles[2]).toMatchObject({model:"claude-sonnet-5-12",notes:"Custom notes"});
+    expect(next.upgraded).toBe(0);
+    expect(next.profiles[2]).toEqual(first[2]);
     expect(planWorkerProfiles(next.profiles,catalog).upgraded).toBe(0);
   });
   it("coalesces simultaneous requests, keeps existing host policy and avoids a second write", async () => {
@@ -67,7 +67,7 @@ describe("specialist routing", () => {
     expect(planWorkerProfiles(next.profiles,host,true)).toEqual({...next,added:0,upgraded:0});
   });
 
-  it("refreshes a 0.31 specialist host once and keeps surrounding instructions intact", async () => {
+  it("refreshes profiles but preserves the complete existing host prompt", async () => {
     const profiles = planWorkerProfiles([], host, true).profiles;
     const research = profiles[0]!;
     research.thinkingOptionId = research.superpowersSeedEffort = "medium";
@@ -83,10 +83,7 @@ describe("specialist routing", () => {
     expect(await run({}, ctx)).toEqual({added:0,upgraded:1,available:4});
     expect(config.agentProfiles[0]).toMatchObject({id:research.id,model:research.model,thinkingOptionId:"high"});
     expect(config.agentProfiles.slice(1)).toEqual(profiles.slice(1));
-    expect(config.appendSystemPrompt).toBe(original.replace(
-      "Use Research at medium effort for discovery and Implementation at high effort for everyday code.",
-      "Use Research for discovery and Implementation for everyday code, at the effort saved in each profile.",
-    ));
+    expect(config.appendSystemPrompt).toBe(original);
     await run({}, ctx);
     expect(patch).toHaveBeenCalledTimes(1);
   });
@@ -106,7 +103,7 @@ describe("specialist routing", () => {
     }
     const review = {...old[2]!, name:"Peer",notes:"My own notes"};
     expect(planWorkerProfiles([...old.slice(0,2),review],host,true).profiles[2]).toMatchObject({
-      name:"Peer",notes:"My own notes",model:"gpt-6.2-astra"});
+      name:"Peer",notes:"My own notes",model:review.model});
     const manual={id:"custom",name:"My Astra",model:"gpt-6.2-astra",provider:"codex",thinkingOptionId:"high"};
     const merged=planWorkerProfiles([...old,manual],host,true);
     expect(merged.profiles.filter(p=>p.model===manual.model)).toEqual([manual]);

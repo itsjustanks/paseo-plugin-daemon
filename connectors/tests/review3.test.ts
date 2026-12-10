@@ -81,13 +81,13 @@ const dest = (id: string, label: string): Destination => ({ id, label, provider:
 const claude = dest("/h/.claude.json", "Claude");
 
 test("Claude's \"just for you\" copy is never removed here: the plan says it stays and gives the command", () => {
-  const server = { name: "acme", presentIn: [claude.id], inlineCredentialsIn: [], localIn: [{ destId: claude.id, project: "/h/code/data-glue" }] };
-  const everywhere = removePlan(server, [claude], "everywhere", undefined, [{ project: "data-glue", path: "/h/code/data-glue/.mcp.json" }]);
+  const server = { name: "acme", presentIn: [claude.id], inlineCredentialsIn: [], localIn: [{ destId: claude.id, project: "/h/code/sample-app" }] };
+  const everywhere = removePlan(server, [claude], "everywhere", undefined, [{ project: "sample-app", path: "/h/code/sample-app/.mcp.json" }]);
   assert.ok(everywhere);
   assert.equal(everywhere.confirmLabel, "Remove from 1 app and 1 project file", "promises only what it does");
-  assert.ok(everywhere.lines.some((line) => line === `Claude Code's "just for you" copy in data-glue stays. Remove it in Claude Code with: claude mcp remove acme -s local`));
+  assert.ok(everywhere.lines.some((line) => line === `Claude Code's "just for you" copy in sample-app stays. Remove it in Claude Code with: claude mcp remove acme -s local`));
   assert.equal(removePlan({ ...server, presentIn: [] }, [claude], "everywhere"), null, "a just-for-you copy alone has nothing this plugin removes");
-  assert.equal(localRemoveCommand("acme", "/h/code/data-glue"), "cd '/h/code/data-glue' && claude mcp remove acme -s local");
+  assert.equal(localRemoveCommand("acme", "/h/code/sample-app"), "cd '/h/code/sample-app' && claude mcp remove acme -s local");
   assert.equal(localRemoveCommand("odd name"), "claude mcp remove 'odd name' -s local");
   const panel = client("mcp.tsx");
   assert.match(panel, /From all apps and project files \(/);

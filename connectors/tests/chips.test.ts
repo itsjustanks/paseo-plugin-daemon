@@ -16,7 +16,7 @@ import { canObserveAgents, supportsButtonPills } from "../../shared/connectors/h
 const HOME = "/home/demo";
 const claudeScope = { level: "user", label: "Claude · demo (primary)", configPath: `${HOME}/.claude.json`, providerId: "claude" };
 const codexScope = { level: "user", label: "Codex · demo (primary)", configPath: `${HOME}/.codex/config.toml`, providerId: "codex" };
-const projectScope = { level: "project", label: "data-glue", configPath: `${HOME}/projects/data-glue/.mcp.json` };
+const projectScope = { level: "project", label: "sample-app", configPath: `${HOME}/projects/sample-app/.mcp.json` };
 
 type Entry = { name: string; status: string; scopes?: object[] };
 const report = (entries: Entry[]): McpHealthReport =>
@@ -143,7 +143,7 @@ test("a failing connector belongs to the chats that load it: its provider's conf
       { name: "project-db", status: "warn", scopes: [projectScope] },
     ]),
   });
-  h.registry.replaceAll([agent("claude-elsewhere"), agent("codex-elsewhere", "codex"), agent("claude-in-project", "claude", `${HOME}/projects/data-glue/src`)]);
+  h.registry.replaceAll([agent("claude-elsewhere"), agent("codex-elsewhere", "codex"), agent("claude-in-project", "claude", `${HOME}/projects/sample-app/src`)]);
   await h.settle();
   assert.deepEqual(h.registry.shown().sort(), ["claude-in-project", "codex-elsewhere"]);
   assert.deepEqual(last(h, "codex-elsewhere"), { label: "1 broken", icon: "Plug" });

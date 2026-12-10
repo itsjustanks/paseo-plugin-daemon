@@ -158,8 +158,8 @@ test("the stamp hashes the file's bytes, so a byte-level change is seen", () => 
 // ----------------------------------------------------------------------- wording
 
 test("the gallery's precedence line follows Claude Code's order: just for you, then the project, then everywhere", () => {
-  assert.equal(alsoInProjects(["data-glue"]), "Also in data-glue · .mcp.json; Claude Code uses that project's own copy there.");
-  assert.equal(alsoInProjects(["data-glue"], ["data-glue"]), 'Also in data-glue · .mcp.json; there Claude Code uses your own "just for you" copy first, then the project\'s.');
+  assert.equal(alsoInProjects(["sample-app"]), "Also in sample-app · .mcp.json; Claude Code uses that project's own copy there.");
+  assert.equal(alsoInProjects(["sample-app"], ["sample-app"]), 'Also in sample-app · .mcp.json; there Claude Code uses your own "just for you" copy first, then the project\'s.');
   assert.equal(alsoInProjects(["a", "b"], ["b"]), 'Also in 2 projects\' .mcp.json; in each, Claude Code uses your own "just for you" copy if you have one there, then the project\'s.');
-  assert.equal(alsoInProjects(["data-glue"], ["elsewhere"]), "Also in data-glue · .mcp.json; Claude Code uses that project's own copy there.");
+  assert.equal(alsoInProjects(["sample-app"], ["elsewhere"]), "Also in sample-app · .mcp.json; Claude Code uses that project's own copy there.");
 });
