@@ -149,8 +149,8 @@ function prefixAtBoundary(a: string, b: string): boolean {
 /**
  * Whether a call this chat made to a server outside the known list could have
  * been this server's: the same name, Claude's `_`-for-`.` spelling of it, or
- * either name a prefix of the other (`ikit` from Codex's
- * `ikit.attio.search_records` against `ikit.attio`). Errs towards yes.
+ * either name a prefix of the other (`team` from Codex's
+ * `team.attio.search_records` against `team.attio`). Errs towards yes.
  */
 export function unknownCouldBe(unknownServer: string, server: string): boolean {
   const unknown = unknownServer.toLowerCase();

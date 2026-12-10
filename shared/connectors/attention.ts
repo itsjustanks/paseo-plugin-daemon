@@ -28,7 +28,7 @@ export type AttentionAgent = { provider: string; cwd: string };
 /** A connector some account still has to sign in to, and the Paseo provider ids whose agents use that account. */
 export type SignInNeed = { name: string; providerIds: string[] };
 
-/** `where` (0.20.0, the sidebar popover only): each name's scope in plain words, "Everywhere" or "This project · data-glue". */
+/** `where` (0.20.0, the sidebar popover only): each name's scope in plain words, "Everywhere" or "This project · sample-app". */
 export type ChatAttention = { failing: string[]; signIn: string[]; where?: Record<string, string> };
 
 /** Where a connector the report knows is set up: Everywhere when any app's own settings have it, else its project(s). */

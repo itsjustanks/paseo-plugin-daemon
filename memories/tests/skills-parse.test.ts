@@ -139,7 +139,7 @@ test("file kinds, safe paths, plan hashes and cleaned text", () => {
 });
 
 test("the curated list is pinned and consistent", () => {
-  assert.equal(CATALOG.length, 11);
+  assert.equal(CATALOG.length, 13);
   const ids = new Set<string>();
   for (const entry of CATALOG) {
     assert.match(entry.commit, /^[0-9a-f]{40}$/);
@@ -149,7 +149,7 @@ test("the curated list is pinned and consistent", () => {
     assert.ok(!ids.has(entry.id));
     ids.add(entry.id);
   }
-  assert.deepEqual(CATALOG.filter((entry) => entry.scripts).map((entry) => entry.id).sort(), ["systematic-debugging", "webapp-testing"]);
+  assert.deepEqual(CATALOG.filter((entry) => entry.scripts).map((entry) => entry.id).sort(), ["code-review", "systematic-debugging", "tdd", "webapp-testing"]);
 });
 
 test("Claude log lines: the model's Skill calls and typed /commands", () => {

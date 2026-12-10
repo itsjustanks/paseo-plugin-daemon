@@ -197,14 +197,14 @@ test("already have: the same package, any version", () => {
 });
 
 test("a server named after the card is NOT hidden (0.15.1): it gets a note instead; exact names only", () => {
-  const ikitOther = { name: "ikit-docs", command: "node" };
-  // The user's report: their own ikit-attio (self-hosted) hid Attio's official card.
-  const attio = [{ name: "ikit-attio", url: "https://attio-mcp-server.selfhosted.example/mcp" }, { name: "ikit-n8n", url: "https://n8n.selfhosted.example/mcp" }];
+  const teamOther = { name: "team-docs", command: "node" };
+  // The user's report: their own team-attio (self-hosted) hid Attio's official card.
+  const attio = [{ name: "team-attio", url: "https://attio-mcp-server.selfhosted.example/mcp" }, { name: "team-n8n", url: "https://n8n.selfhosted.example/mcp" }];
   assert.equal(have("attio", attio), null, "a name alone doesn't make it the same service");
-  assert.equal(similar("attio", attio), "ikit-attio");
-  assert.equal(similarNameLine(card("attio"), "ikit-attio"), "You have your own connector called ikit-attio; this is Attio's official one.");
-  assert.equal(similar("notion", [{ name: "ikit-notion", url: "https://notion-proxy.internal.example/mcp" }, ikitOther]), "ikit-notion");
-  assert.equal(similar("notion", [{ name: "ikit-notion", url: "https://notion-proxy.internal.example/mcp" }]), null, "a prefix only one server has isn't one you use");
+  assert.equal(similar("attio", attio), "team-attio");
+  assert.equal(similarNameLine(card("attio"), "team-attio"), "You have your own connector called team-attio; this is Attio's official one.");
+  assert.equal(similar("notion", [{ name: "team-notion", url: "https://notion-proxy.internal.example/mcp" }, teamOther]), "team-notion");
+  assert.equal(similar("notion", [{ name: "team-notion", url: "https://notion-proxy.internal.example/mcp" }]), null, "a prefix only one server has isn't one you use");
   assert.equal(similar("notion", [{ name: "Notion", command: "node", args: ["notion.js"] }]), "Notion");
   assert.equal(similar("notion", [{ name: "notion_mcp", command: "node" }]), "notion_mcp");
   assert.equal(similar("heroui-pro", [{ name: "team-heroui-pro", command: "node" }, { name: "team-wiki", command: "node" }]), "team-heroui-pro", "by the card's id");
@@ -214,7 +214,7 @@ test("a server named after the card is NOT hidden (0.15.1): it gets a note inste
   assert.equal(similar("notion", [{ name: "notion-calendar-sync", command: "node" }]), null);
   assert.equal(similar("jam", [{ name: "jamf", command: "node" }]), null);
   // The same service by host still hides it, and then there is no note.
-  const onHost = [{ name: "ikit-notion", url: "https://mcp.notion.com/v2/workspace-mcp" }, ikitOther];
+  const onHost = [{ name: "team-notion", url: "https://mcp.notion.com/v2/workspace-mcp" }, teamOther];
   assert.equal(have("notion", onHost)?.how, "host");
   assert.equal(similar("notion", onHost), null);
 });
@@ -222,19 +222,19 @@ test("a server named after the card is NOT hidden (0.15.1): it gets a note inste
 test("already have: hidden by default, counted, and the toggle shows each with a line naming yours", () => {
   const cards = ["linear", "zapier", "notion", "playwright", "stripe"].map(card);
   const owned: OwnedServer[] = [
-    ownedFromRow({ name: "ikit-notion", transport: "http", detail: "https://notion-proxy.internal.example/mcp" }),
-    ownedFromRow({ name: "ikit-wiki", transport: "http", detail: "https://wiki.internal.example/mcp" }),
+    ownedFromRow({ name: "team-notion", transport: "http", detail: "https://notion-proxy.internal.example/mcp" }),
+    ownedFromRow({ name: "team-wiki", transport: "http", detail: "https://wiki.internal.example/mcp" }),
     ownedFromRow({ name: "automations", transport: "http", detail: "https://mcp.zapier.com/api/mcp/s/Zm9v/mcp?…" }),
     ownedFromRow({ name: "linear", transport: "http", detail: "https://mcp.linear.app/mcp" }),
   ];
   const owns = (entry: CatalogCard) => Boolean(alreadyHave(entry, owned));
   const hiddenView = hideAdded(cards, false, owns);
-  // ikit-notion runs on the user's own proxy host: a similar name, not the same service, so Notion stays.
+  // team-notion runs on the user's own proxy host: a similar name, not the same service, so Notion stays.
   assert.deepEqual(hiddenView.shown.map((entry) => entry.entry.id), ["notion", "playwright", "stripe"]);
   assert.equal(hiddenView.hidden, 2);
   assert.equal(hiddenLine(hiddenView.hidden), "2 you already have are hidden.");
   assert.equal(hideAdded(cards, true, owns).shown.length, 5);
   assert.equal(alreadyHaveLine(card("zapier"), { name: "automations" }), "You have a Zapier connector already, called automations.");
   assert.equal(alreadyHaveLine(card("linear"), { name: "linear" }), "You have a Linear connector already.");
-  assert.equal(alreadyHaveLine(card("notion"), { name: "ikit-notion" }), "You have a Notion connector already, called ikit-notion.");
+  assert.equal(alreadyHaveLine(card("notion"), { name: "team-notion" }), "You have a Notion connector already, called team-notion.");
 });

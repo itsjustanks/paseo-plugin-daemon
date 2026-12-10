@@ -60,7 +60,7 @@ function AttentionDot({ kind, colors, onPress }: { kind: "failing" | "sign-in"; 
 export type PopoverProps = { theme: PluginTheme; close(): void; openScreen: OpenScreen };
 export type OpenPopover = (Content: ComponentType<PopoverProps>) => void;
 
-/** "a (Everywhere), b (This project · data-glue) and 2 more". */
+/** "a (Everywhere), b (This project · sample-app) and 2 more". */
 function names(list: readonly string[], where: Readonly<Record<string, string>> = {}): string {
   const head = list.slice(0, 3).map((name) => (where[name] ? `${name} (${where[name]})` : name)).join(", ");
   return list.length > 3 ? `${head} and ${list.length - 3} more` : head;

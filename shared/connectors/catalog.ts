@@ -1009,7 +1009,7 @@ function slug(text: string): string {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 }
 
-/** Prefixes the user demonstrably names servers with: a first word (`ikit-`) that two or more of their servers share. */
+/** Prefixes the user demonstrably names servers with: a first word (`team-`) that two or more of their servers share. */
 function ownPrefixes(owned: readonly OwnedServer[]): Set<string> {
   const counts = new Map<string, number>();
   for (const server of owned) {
@@ -1022,7 +1022,7 @@ function ownPrefixes(owned: readonly OwnedServer[]): Set<string> {
   return new Set([...counts].filter(([, count]) => count >= 2).map(([prefix]) => prefix));
 }
 
-/** A user's server name against a card's id or name: EXACTLY the same, once a prefix they use (`ikit-`) and an `-mcp` ending are taken off. `old-github` is not GitHub. */
+/** A user's server name against a card's id or name: EXACTLY the same, once a prefix they use (`team-`) and an `-mcp` ending are taken off. `old-github` is not GitHub. */
 function nameMatches(owned: string, card: CatalogEntry, prefixes: ReadonlySet<string>): boolean {
   let mine = slug(owned);
   for (const prefix of prefixes) {
@@ -1045,7 +1045,7 @@ function nameMatches(owned: string, card: CatalogEntry, prefixes: ReadonlySet<st
  *   alone rarely matches; not `vercel.app` or `localhost`), or
  * - runs the same package (npm, PyPI, OCI; any version), not a generic
  *   runner like `mcp-remote`.
- * A matching NAME alone is not enough (0.15.1): `ikit-attio` on the user's own
+ * A matching NAME alone is not enough (0.15.1): `team-attio` on the user's own
  * host is their own Attio server, not Attio's, and hiding the official card
  * for it hid the one they were looking for. See `similarName` for the note.
  * Returns the first of your servers that matches, or null.
@@ -1064,7 +1064,7 @@ export function alreadyHave(card: Pick<CatalogCard, "added" | "entry">, owned: r
 }
 
 /**
- * A server of yours NAMED after this card (`ikit-attio` for Attio) that is not
+ * A server of yours NAMED after this card (`team-attio` for Attio) that is not
  * the same service by address, host or package: the card stays in the
  * gallery with a note, since it is most likely your own or a third party's
  * server for that app. Exact name after a prefix two or more of your servers
@@ -1076,7 +1076,7 @@ export function similarName(card: Pick<CatalogCard, "added" | "entry">, owned: r
   return owned.find((server) => nameMatches(server.name, card.entry, prefixes))?.name ?? null;
 }
 
-/** "You have your own connector called ikit-attio; this is Attio's official one." */
+/** "You have your own connector called team-attio; this is Attio's official one." */
 export function similarNameLine(card: Pick<CatalogCard, "entry" | "trust">, name: string): string {
   const vendor = card.entry.name || card.entry.id;
   return card.trust === "official"
@@ -1084,7 +1084,7 @@ export function similarNameLine(card: Pick<CatalogCard, "entry" | "trust">, name
     : `You have a connector called ${name}; this one is from another source.`;
 }
 
-/** On a card shown through "Show ones I already have": "You have a Zapier connector already, called ikit-zapier." */
+/** On a card shown through "Show ones I already have": "You have a Zapier connector already, called team-zapier." */
 export function alreadyHaveLine(card: Pick<CatalogCard, "entry">, have: { name: string }): string {
   const vendor = card.entry.name || card.entry.id;
   return slug(have.name) === slug(vendor) || slug(have.name) === slug(card.entry.id)
@@ -1577,7 +1577,7 @@ export function buildAddedIndex(sources: Array<{ place: AddedPlace; defs: Record
 
 /**
  * Where a card's endpoint is already defined: "in 3 of 4 editors",
- * "in data-glue", "in 2 of 4 editors, data-glue and portal". Undefined when nowhere.
+ * "in sample-app", "in 2 of 4 editors, sample-app and portal". Undefined when nowhere.
  * `name` is what the first place calls it, so adding it to more places can
  * keep the same name.
  */

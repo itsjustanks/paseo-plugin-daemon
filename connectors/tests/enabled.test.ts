@@ -134,14 +134,14 @@ const CONFIG: ClaudeConfig = {
   mcpServers: { jam: { type: "http", url: "https://mcp.jam.dev/mcp" }, linear: { type: "http", url: "https://mcp.linear.app/mcp" } },
   projects: {
     "/home/demo": { allowedTools: [], mcpServers: {}, enabledMcpjsonServers: [], disabledMcpjsonServers: [] },
-    "/home/demo/projects/data-glue": { allowedTools: ["Bash"], mcpServers: { zapier: { url: "x" } }, enabledMcpjsonServers: [], disabledMcpjsonServers: [], lastCost: 3.5 },
+    "/home/demo/projects/sample-app": { allowedTools: ["Bash"], mcpServers: { zapier: { url: "x" } }, enabledMcpjsonServers: [], disabledMcpjsonServers: [], lastCost: 3.5 },
   },
   tipsHistory: { "new-user-warmup": 1 },
   userID: "u-1",
 };
 
 test("setClaudeEnabled touches exactly one project entry and creates a missing one minimally", () => {
-  const dir = "/home/demo/projects/data-glue";
+  const dir = "/home/demo/projects/sample-app";
   const next = setClaudeEnabled(CONFIG, dir, "disabledMcpServers", "jam", false);
   assert.equal(readClaudeEnabled(next, dir, "disabledMcpServers", "jam"), "disabled");
   assert.equal(readClaudeEnabled(next, "/home/demo", "disabledMcpServers", "jam"), "enabled");
@@ -154,7 +154,7 @@ test("setClaudeEnabled touches exactly one project entry and creates a missing o
   assert.deepEqual(Object.keys(next.projects ?? {}), Object.keys(CONFIG.projects ?? {}));
 
   // A worktree directory with no entry yet gains one holding only the list.
-  const worktree = "/home/demo/.paseo/worktrees/data-glue/feature-x";
+  const worktree = "/home/demo/.paseo/worktrees/sample-app/feature-x";
   const fresh = setClaudeEnabled(CONFIG, worktree, "disabledMcpServers", "jam", false);
   assert.deepEqual(fresh.projects?.[worktree], { disabledMcpServers: ["jam"] });
   assert.doesNotThrow(() => assertUnrelatedKeysKept(CONFIG, fresh, worktree));
@@ -164,7 +164,7 @@ test("setClaudeEnabled touches exactly one project entry and creates a missing o
 });
 
 test("assertUnrelatedKeysKept refuses a write that changes anything outside the one entry", () => {
-  const dir = "/home/demo/projects/data-glue";
+  const dir = "/home/demo/projects/sample-app";
   assert.throws(() => assertUnrelatedKeysKept(CONFIG, { ...CONFIG, userID: "other" }, dir), /'userID' would change/);
   const { tipsHistory: _dropped, ...missing } = CONFIG;
   assert.throws(() => assertUnrelatedKeysKept(CONFIG, missing, dir), /top-level keys/);

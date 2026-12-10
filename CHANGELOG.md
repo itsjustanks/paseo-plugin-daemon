@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.37.0
+
+Requires Paseo 0.11.1 or newer. Guest queue receipts require a host with native queue subscriptions.
+
+- Guests can see when their own latest message is queued, paused or being delivered. Starting a turn
+  keeps the conversation visible. Hosts can participate from the native chat in the active sharing panel.
+
+- Shared-computer launch guidance is opt-in. Worker setup preserves customized profiles and existing
+  host instructions. Hosts without a saved reply-draft preference now use manual acceptance.
+  Skills offers pinned previews for Matt Pocock’s TDD and code review workflows.
+
 ## 0.36.0
 
 Requires Paseo 0.11.1 or newer. Creating a guest link requires Paseo 0.18.2 or later.

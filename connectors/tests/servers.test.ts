@@ -96,16 +96,16 @@ test("remove plan is null when there is nothing to remove", () => {
 });
 
 const projectServers = [
-  { project: "data-glue", name: "jam", path: `${HOME}/projects/data-glue/.mcp.json` },
-  { project: "unfold", name: "jam", path: `${HOME}/projects/unfold/.mcp.json` },
-  { project: "unfold", name: "expo", path: `${HOME}/projects/unfold/.mcp.json` },
+  { project: "sample-app", name: "jam", path: `${HOME}/projects/sample-app/.mcp.json` },
+  { project: "demo-web", name: "jam", path: `${HOME}/projects/demo-web/.mcp.json` },
+  { project: "demo-web", name: "expo", path: `${HOME}/projects/demo-web/.mcp.json` },
   { project: "legacy-host", name: "jam" }, // no path: an older host; cannot be a removal target
 ];
 
 test("projectFilesFor keeps only the files that define the server and carry a path", () => {
   assert.deepEqual(projectFilesFor("jam", projectServers), [
-    { project: "data-glue", path: `${HOME}/projects/data-glue/.mcp.json` },
-    { project: "unfold", path: `${HOME}/projects/unfold/.mcp.json` },
+    { project: "sample-app", path: `${HOME}/projects/sample-app/.mcp.json` },
+    { project: "demo-web", path: `${HOME}/projects/demo-web/.mcp.json` },
   ]);
   assert.deepEqual(projectFilesFor("ghost", projectServers), []);
 });
@@ -116,9 +116,9 @@ test("remove plan for everywhere names every project file, counts them, and warn
   assert.ok(plan);
   assert.equal(plan.title, "Remove jam from everywhere?");
   assert.deepEqual(plan.targets, [claude.id, codex.id]);
-  assert.deepEqual(plan.projectFiles, [`${HOME}/projects/data-glue/.mcp.json`, `${HOME}/projects/unfold/.mcp.json`]);
+  assert.deepEqual(plan.projectFiles, [`${HOME}/projects/sample-app/.mcp.json`, `${HOME}/projects/demo-web/.mcp.json`]);
   assert.equal(plan.lines[0], `Everywhere: it will be deleted from 2 apps: ${claude.label}, ${codex.label}.`);
-  assert.match(plan.lines[1], /^2 projects: their \.mcp\.json will lose it too \(data-glue · \.mcp\.json, unfold · \.mcp\.json\)\. .*git status/);
+  assert.match(plan.lines[1], /^2 projects: their \.mcp\.json will lose it too \(sample-app · \.mcp\.json, demo-web · \.mcp\.json\)\. .*git status/);
   assert.doesNotMatch(plan.lines[1], /\//, "friendly names, no paths (0.20.0)");
   assert.match(plan.lines.at(-1)!, /backed up.*no undo/i);
   assert.equal(plan.confirmLabel, "Remove from 2 apps and 2 project files");
@@ -139,7 +139,7 @@ test("remove plan for one or all editors warns when a project file would bring t
   const all = removePlan(server("jam", [claude.id, codex.id]), destinations, "all", undefined, files);
   assert.ok(all);
   assert.deepEqual(all.projectFiles, []);
-  assert.match(all.lines[1], /^2 projects still list it in \.mcp\.json \(data-glue, unfold\), and Claude Code picks it up again in those projects.*From all apps and project files/);
+  assert.match(all.lines[1], /^2 projects still list it in \.mcp\.json \(sample-app, demo-web\), and Claude Code picks it up again in those projects.*From all apps and project files/);
   const one = removePlan(server("jam", [claude.id, codex.id]), destinations, "one", claude.id, files);
   assert.ok(one);
   assert.match(one.lines[1], /still list it/);

@@ -139,3 +139,6 @@ candidates require the live provider to report them as loaded skills. Count and 
 added references. Paseo 0.20.2 has no prompt-transform hook: matching is manual and does not reduce
 provider-native skill catalogues. Private Tools session guidance no longer lists every skill. See [runtime
 limits](docs/skill-matching.md).
+
+For shipped defaults, optional presets and host-private skills, see
+[Public defaults and host-owned preferences](docs/public-defaults.md).

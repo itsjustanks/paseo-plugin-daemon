@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { test, afterAll as after } from "vitest";
 
 const home = mkdtempSync(join(tmpdir(), "paseo-mcp-final-"));
-const project = join(home, "code", "data-glue");
+const project = join(home, "code", "sample-app");
 process.env.HOME = home;
 process.env.PASEO_HOME = join(home, ".paseo");
 delete process.env.AGENT_LINK_HOME;
@@ -36,7 +36,7 @@ writeFileSync(claudePath, JSON.stringify(config, null, 2));
 
 const paseo = {
   config: { get: async () => ({ config: { providers: {} } }), patch: async () => ({}) },
-  projects: { list: async () => [{ name: "data-glue", path: project }] },
+  projects: { list: async () => [{ name: "sample-app", path: project }] },
 } as never;
 const context = { paseo } as never;
 const { backupFile, handleMcpDefAll, handleMcpEditOne, handleMcpMatrix, handleMcpRemove, jsonLike } = await import("../../server/connectors/handlers");

@@ -15,8 +15,16 @@ The readback prints counts and whether the policy reaches the native composition
 Agent profiles open through Paseo's native host picker. Select the host, then **Agent profiles**.
 
 **Tools → Settings → Composer predictions** uses the stock Prompt Suggestions generator.
+Clean activation uses manual acceptance. Saved automatic/manual/off choices are preserved.
 Automatic mode inserts an available suggestion into the focused empty composer. The draft remains editable.
 Setup checks report generation dependencies separately from insertion mode.
+
+## Optional resource guidance
+
+Shared computer guidance is disabled by default. Enable it in **Tools → Agent instructions** to append
+capacity checks, service reuse and bounded concurrency instructions on future launches. Turning it off
+stops adding the block; it does not edit saved host prompts or existing sessions. The host-scoped
+`resource-guidance` settings document stores `enabled: false` by default. Missing or invalid settings add nothing.
 
 ## Worker profiles
 
@@ -33,7 +41,8 @@ Sol handles everyday implementation. Astra handles consequential review, researc
 Fable handles orchestration and design. A Fable coordinator can delegate to the other profiles directly.
 The catalog must advertise the model and reasoning level. Setup selects the newest version within each supported
 family. On a host without Astra, Review can use Sonnet or Sol. Without Fable, the design preset is omitted.
-Future refreshes remember this choice in the specialist section of the host prompt. Setup preserves manual
+Future explicit setup actions remember this choice in the specialist section of the host prompt.
+Existing prompt blocks are preserved verbatim. Setup preserves manual
 model and effort choices and upgrades existing managed roles in place.
 
 Setup also appends delegation guidance to the native host prompt. With Paseo's orchestration tools

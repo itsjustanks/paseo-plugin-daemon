@@ -60,7 +60,7 @@ const APP_FILES: Array<[RegExp, string]> = [
 
 /**
  * Where an entry comes from, without a path, for the row itself:
- * "data-glue · .mcp.json", "Claude Code settings", "Claude Code settings · just for you".
+ * "sample-app · .mcp.json", "Claude Code settings", "Claude Code settings · just for you".
  */
 export function sourceLabel(scope: ConnectorScope, configPath: string): string {
   if (scope === "project") {

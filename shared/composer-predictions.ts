@@ -5,5 +5,5 @@ export const composerPredictionsSettings = defineSettings({
   id: "composer-predictions",
   scope: "host",
   version: 1,
-  schema: z.object({ mode: z.enum(["automatic", "manual", "off"]).default("automatic") }),
+  schema: z.object({ mode: z.enum(["automatic", "manual", "off"]).default("manual") }),
 });

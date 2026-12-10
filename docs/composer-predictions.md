@@ -4,7 +4,7 @@ Open **Tools → Settings → Composer predictions** to choose a mode for this h
 Paseo’s plugin settings screen opens the same editor. Prompt Suggestions supplies the predictions.
 
 - **Automatic** fills the editable composer when you open an existing chat with an available prediction.
-- **Manual** lets you tap a prediction to insert it.
+- **Manual** is the default on a new installation. Tap a prediction to insert it.
 - **Off** disables Superpowers’ insertion.
 
 Before inserting, Superpowers uses Paseo’s public composer selectors to check the focused chat and read its current

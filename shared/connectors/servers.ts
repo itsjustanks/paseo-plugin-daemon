@@ -215,7 +215,7 @@ export type ServerCardModel = {
   missing: number;
   signIn: SignIn;
   signInText: string;
-  /** 0.20.0: "" unless a project also sets it up: "Also in data-glue · .mcp.json; that project uses its own copy". */
+  /** 0.20.0: "" unless a project also sets it up: "Also in sample-app · .mcp.json; that project uses its own copy". */
   alsoIn: string;
 };
 

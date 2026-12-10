@@ -37,16 +37,17 @@ it("loads actual monitoring controls only on expand, saves with revision and ret
 it("saves real prediction controls, navigates to existing editors and resets disclosure on host change",async()=>{
  await act(async()=>{ui=create(<ContextSettings {...props()} surface="usage"/>);});
  await press("Reply draft settings");
- await act(async()=>ui.root.findByProps({label:"Reply drafts"}).props.onValueChange("manual"));
- expect(fixture.writes).toHaveBeenCalledWith("alpha:composer-predictions",{mode:"manual"},1);
- await press("Reply draft settings");await press("Reply draft settings");
  expect(ui.root.findByProps({label:"Reply drafts"}).props.value).toBe("manual");
+ await act(async()=>ui.root.findByProps({label:"Reply drafts"}).props.onValueChange("automatic"));
+ expect(fixture.writes).toHaveBeenCalledWith("alpha:composer-predictions",{mode:"automatic"},1);
+ await press("Reply draft settings");await press("Reply draft settings");
+ expect(ui.root.findByProps({label:"Reply drafts"}).props.value).toBe("automatic");
  await press("Open prediction settings");expect(go).toHaveBeenCalledWith("settings","composer-predictions");
  await press("Chat list settings");await press("Open chat list settings");expect(go).toHaveBeenCalledWith("settings","chat-sidebar");
  fixture.host="beta";await act(async()=>ui.update(<ContextSettings {...props()} surface="usage"/>));
  expect(ui.root.findByProps({accessibilityLabel:"Reply draft settings"}).props['aria-expanded']).toBe(false);
  await press("Reply draft settings");
- expect(ui.root.findByProps({label:"Reply drafts"}).props.value).toBe("automatic");
- expect(fixture.docs.get("alpha:composer-predictions").values.mode).toBe("manual");
+ expect(ui.root.findByProps({label:"Reply drafts"}).props.value).toBe("manual");
+ expect(fixture.docs.get("alpha:composer-predictions").values.mode).toBe("automatic");
  expect(fixture.writes).toHaveBeenCalledTimes(1);
 });
