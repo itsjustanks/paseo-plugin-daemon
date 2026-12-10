@@ -130,4 +130,11 @@ and the [Project Sync reference](https://github.com/itsjustanks/paseo-plugin-syn
 See [Contributing](CONTRIBUTING.md), [Validation](VALIDATION.md), and [Security](SECURITY.md).
 [MIT license](LICENSE).
 
-Skill matching is available under **Tools Settings → Skill matching**, the chat Command Center’s **Match skills for this draft**, and `/match-skills <request>`. Enable manual preview, review matches, then add selected file references to the unsent composer. Ranking uses installed skill headers, with no model calls. It supports Claude/Codex user and current-checkout metadata plus private Tools imports; provider-folder candidates require the live provider to report them as loaded skills. Count and UTF-8 byte limits bound added references. Paseo 0.20.2 has no prompt-transform hook: matching is manual and does not reduce provider-native skill catalogues. Private Tools session guidance no longer lists every skill. See [runtime limits](docs/skill-matching.md).
+Skill matching is available under **Tools Settings → Skill matching**, the chat Command Center’s **Match
+skills for this draft**, and `/match-skills <request>`. Enable manual preview, review matches, then add
+selected file references to the unsent composer. Ranking uses installed skill headers, with no model calls.
+It supports Claude/Codex user and current-checkout metadata plus private Tools imports; provider-folder
+candidates require the live provider to report them as loaded skills. Count and UTF-8 byte limits bound
+added references. Paseo 0.20.2 has no prompt-transform hook: matching is manual and does not reduce
+provider-native skill catalogues. Private Tools session guidance no longer lists every skill. See [runtime
+limits](docs/skill-matching.md).
