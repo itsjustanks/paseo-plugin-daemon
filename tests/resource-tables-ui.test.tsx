@@ -506,3 +506,16 @@ it("shares a labelled compact Plugins picker and selected desktop navigation",as
  await act(async()=>renderer.update(<DestinationNavigation title="Plugins" theme={theme} rail active="Skill" groups={groups} onSelect={select}/>));
  expect(buttons(renderer,"Skills")[0].props.accessibilityState.selected).toBe(true);
 });
+
+it("opens the host’s router from Provider routing without installing or changing accounts", async () => {
+  const { ZeroSub } = await import("../client/zerosub");
+  catalog.list.mockResolvedValue([
+    { id: "zerosub", state: "running" },
+    { id: "ai-router", state: "running", installedId: "router-alias" },
+  ]);
+  const { renderer } = await mount(<ZeroSub hostId="host/one" theme={theme} compact browse={vi.fn()} />);
+  await rendered(() => expect(buttons(renderer, "Open AI Router")).toHaveLength(1));
+  expect(buttons(renderer, "Open AI Router")[0].props.href).toBe("/h/host%2Fone/plugin/router-alias/surface/ai-router");
+  expect(buttons(renderer, "Provider accounts")[0].props.href).toBe("/h/host%2Fone/plugin/zerosub/surface/accounts");
+  expect(catalog.install).not.toHaveBeenCalled();
+});

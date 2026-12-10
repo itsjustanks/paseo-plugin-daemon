@@ -107,7 +107,7 @@ export default function contribute(server: PluginServerContext) {
   adoptToolSettings();
   const catalog = createRecommendations();
   server.handle(installedPlugins, () => catalog.installed());
-  server.handle(recommendedPlugins, ({ includeLater }) => catalog.list(includeLater));
+  server.handle(recommendedPlugins, ({ includeLater, includeAiRouter }) => catalog.list(includeLater, includeAiRouter));
   server.handle(installRecommendation, ({ id }) => catalog.install(id));
   const diskBrowser = createDiskBrowser();
   server.handle(diskBrowseRoots, () => diskBrowser.roots());

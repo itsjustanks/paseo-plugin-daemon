@@ -21,5 +21,10 @@ Put the pair directly in the reply using this fence. Replace the example paths w
 
 The card opens in Wipe mode. The reader can also select Side by side, Overlay or Difference. Put any
 caption or decision in plain Markdown alongside the fence. Keep other interactive blocks in a separate
-message. Use captioned images on clients without an HTML frame. Read other design skills only when
-needed for the review.
+message.
+
+For a single screenshot in Gen-UI, use
+`Image("$PASEO_THREAD_STORAGE/reviews/<round>/<name>.jpg", "Caption")`.
+For native Markdown, link to the capture using its absolute path or a path relative to the chat
+workspace. Verify it with the host file reader before posting. Use captioned native images on clients
+without an HTML frame. Read other design skills only when needed for the review.

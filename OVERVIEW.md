@@ -36,6 +36,15 @@ the selected host. Superpowers includes guides for authoring skills and plugins,
 and memory use, running Modal workers, and creating chat pages.
 [Bundled skills](https://github.com/itsjustanks/paseo-superpowers/tree/main/skills)
 
+### Choose where a chat runs
+
+Open **Tools → Provider routing** on the host where the chat will run. ZeroSub manages signed-in provider
+accounts. AI Router connects to an OmniRoute endpoint and adds a dedicated provider to Paseo’s new-chat picker
+after model sync. Install either companion from **Recommended plugins**. To keep both routes available, leave AI
+Router’s built-in Claude and Codex routing switches off. Choose **Claude** or **Codex** for a ZeroSub-managed
+chat, or **AI Router** for an OmniRoute chat. The host running OmniRoute receives prompts sent through that
+provider.
+
 ## Hosts, storage and workspaces
 
 Tools displays CPU, memory, storage, running processes, and detected dev servers. Review a
