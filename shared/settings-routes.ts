@@ -1,4 +1,5 @@
 export const SETTINGS_ROUTES = {
+  "skill-matching": "Skill matching",
   "agent-controls": "Agent controls and skill classifier",
   "composer-predictions": "Composer predictions",
   "chat-sidebar": "Chats sidebar",

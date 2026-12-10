@@ -1,3 +1,4 @@
+import { registerRequestMatching } from "./server/request-matching";
 import { superpowersSetupSettings } from "./shared/setup-guide";
 import { composerPredictionsSettings } from "./shared/composer-predictions";
 import { join } from "node:path";
@@ -203,6 +204,7 @@ export default function contribute(server: PluginServerContext) {
   registerManagedFolders(server, join(paseoHome(), "managed-projects"));
   registerPredictionDiagnostics(server);
   const closeAgentControls = registerAgentControls(server);
+  const closeMatching = registerRequestMatching(server);
   registerProjects(server);
   registerProjectReadme(server);
   registerProjectFileActions(server);
@@ -226,7 +228,7 @@ export default function contribute(server: PluginServerContext) {
   return () => stopActiveWork({
     cross: stopCrossDaemon, recovery: closeRecovery,
     housekeeping: () => runtime.housekeeper.close(),
-    cancel: [closeSecrets, closeAgentControls, closeBots, () => closeOperations?.(), () => diskBrowser.close(), closeGuests, closeMemories, closeConnectors, removeHooks, removeDefaultInstructions, removeResourceGuidance, () => { if (typeof offArchived === "function") offArchived(); }, unsubscribe,
+    cancel: [closeMatching, closeSecrets, closeAgentControls, closeBots, () => closeOperations?.(), () => diskBrowser.close(), closeGuests, closeMemories, closeConnectors, removeHooks, removeDefaultInstructions, removeResourceGuidance, () => { if (typeof offArchived === "function") offArchived(); }, unsubscribe,
       () => health.close(), () => runtime.guard?.close(), () => runtime.processes.close()],
     close: [ () => runtime.disk.close(), () => runtime.links.close(), () => runtime.peers.close(), () => runtime.transfers.close()],
   }).then(() => undefined);

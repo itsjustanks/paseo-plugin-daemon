@@ -1,3 +1,4 @@
+import { SkillMatchingSettings } from "./request-matching";
 import { useQuery } from "@tanstack/react-query";
 import { useRpc, type PluginSurfaceProps } from "@getpaseo/plugin/client";
 import { SettingsCard, SettingsSection } from "@getpaseo/plugin/client/ui";
@@ -19,10 +20,11 @@ import { SetupGuideAction } from "./setup-guide";
 const sections: ReadonlyArray<{ label: string; routes: readonly SettingsRoute[] }> = [
   { label: "Chats", routes: ["composer-predictions", "agent-controls", "chat-sidebar", "bot-approvals"] },
   { label: "Host", routes: ["host-workspace", "host-processes", "disk-preferences", "worker-preferences"] },
-  { label: "Knowledge and connections", routes: ["skills-preferences", "connector-injection", "connector-health"] },
+  { label: "Knowledge and connections", routes: ["skill-matching", "skills-preferences", "connector-injection", "connector-health"] },
 ];
 
 const settingIcons: Record<SettingsRoute, string> = {
+  "skill-matching": "Sparkles",
   "agent-controls": "SlidersHorizontal", "composer-predictions": "Sparkles", "chat-sidebar": "PanelLeft", "host-workspace": "Server",
   "host-processes": "Activity", "disk-preferences": "HardDrive", "worker-preferences": "Network",
   "skills-preferences": "Brain", "connector-injection": "Plug", "connector-health": "HeartPulse",
@@ -62,6 +64,7 @@ export function ToolsSettings({ selected, go, ...props }: Props) {
         </>}
       </View></SettingsCard></SettingsSection>)}
       {hostEditor && <HostsSettings {...props} category={hostEditor} openModal={() => go("connections", "sandboxes")} />}
+      {route === "skill-matching" && <SkillMatchingSettings {...props} />}
       {route === "agent-controls" && <AgentControlsSettings {...props} />}
       {route === "composer-predictions" && <ComposerPredictionsSettings {...props} />}
       {route === "bot-approvals" && <BotApprovals {...props} />}

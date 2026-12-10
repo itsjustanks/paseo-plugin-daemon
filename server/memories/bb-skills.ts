@@ -75,10 +75,8 @@ export function registerBbSkillHints(server: object) {
   return (server as HookHost).addHook?.("agent.open.before", async ({ request }) => {
     if (request.purpose === "history" || !["claude", "codex", "opencode", "pi"].includes(request.provider)) return;
     const root = toolsSkillsDir();
-    const entries = await fs.readdir(root, { withFileTypes: true }).catch(() => []);
-    const names = entries.filter(e => e.isDirectory() && skillNameOk(e.name)).map(e => e.name).sort();
-    if (!names.length) return;
-    const hint = `Tools skills on this host: ${names.join(", ")}. When asked to use one, read ${root}/<name>/SKILL.md. Follow its invocation rules and resolve references inside that skill's folder.`;
+    if (root.length > 2048 || !(await fs.stat(root).catch(() => null))?.isDirectory()) return;
+    const hint = `Private Tools skills are installed in ${JSON.stringify(root)}. When explicitly asked to use a skill, discover its folder there and read <name>/SKILL.md. Follow its invocation rules and resolve references inside that folder. Use Tools Skill matching for a scoped preview; do not load the whole library.`;
     const prior = request.appendSystemPrompt ?? [];
     if (!prior.includes(hint)) return { ...request, appendSystemPrompt: [...prior, hint] };
   });

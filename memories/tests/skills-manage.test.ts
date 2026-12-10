@@ -424,7 +424,8 @@ test("BB user skills preserve references, check the reviewed bytes and reject li
   const request = { provider: "codex", purpose: "interactive", appendSystemPrompt: ["Prior instructions"] };
   const launch = await open({ request });
   assert.equal(launch?.appendSystemPrompt?.[0], "Prior instructions");
-  assert.ok(launch?.appendSystemPrompt?.[1]?.includes(name));
+  assert.ok(launch?.appendSystemPrompt?.[1]?.includes("Private Tools skills"));
+  assert.ok(!launch?.appendSystemPrompt?.[1]?.includes(name));
   assert.equal(await open({ request: launch! }), undefined);
   assert.equal(await open({ request: { ...request, provider: "hoplite" } }), undefined);
   assert.equal(await open({ request: { ...request, purpose: "history" } }), undefined);
