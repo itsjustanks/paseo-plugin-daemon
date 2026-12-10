@@ -1,3 +1,4 @@
+import { registerVisualCompare } from "./server/visual-compare";
 import { registerRequestMatching } from "./server/request-matching";
 import { superpowersSetupSettings } from "./shared/setup-guide";
 import { composerPredictionsSettings } from "./shared/composer-predictions";
@@ -218,6 +219,7 @@ export default function contribute(server: PluginServerContext) {
   registerVaultTransfers(server);
   const closeSecrets = registerSecrets(server);
   registerChatPages(server);
+  registerVisualCompare(server);
   registerChatMentions(server);
   const closeGuests = registerGuestViews(server);
   const boxes = registerSandboxes(server);
