@@ -54,7 +54,17 @@ const promptStatus = {
     pending: "Awaiting host approval", sending: "Approved · Sending to chat",
     sent: "Sent to chat", unknown: "Delivery unconfirmed",
 };
-const login = '<section class="card login"><p class="eyebrow">A shared conversation</p><h2>You’re invited in.</h2><p class="muted">Follow the conversation with your host’s agent. Enter the PIN your host shared to continue.</p><form method="post" action="/login"><label>Guest PIN <input name="pin" type="password" inputmode="numeric" required maxlength="12" autocomplete="off"></label><button class="primary">Open conversation</button><p class="login-note">Only chats your host chooses to share appear here.</p></form></section>';
+function login(issue?: "incorrect" | "limited") {
+    const message = issue === "incorrect" ? "Incorrect PIN. Check the PIN from your host and try again."
+        : issue === "limited" ? "Sign-in is temporarily unavailable. Wait a minute before trying again." : "";
+    const feedback = message ? `<p id="pin-feedback" role="alert">${message}</p>` : "";
+    const invalid = issue === "incorrect" ? ' aria-invalid="true"' : "";
+    const describedBy = issue ? ' aria-describedby="pin-feedback"' : "";
+    return `<section class="card login"><p class="eyebrow">A shared conversation</p><h2>You’re invited in.</h2>
+<p class="muted">Follow the conversation with your host’s agent. Enter the PIN your host shared to continue.</p>
+<form method="post" action="/login"><label>Guest PIN <input name="pin" type="password" inputmode="numeric" required maxlength="12" autocomplete="off"${invalid}${describedBy}></label>
+${feedback}<button class="primary">Open conversation</button><p class="login-note">Only chats your host chooses to share appear here.</p></form></section>`;
+}
 const page = (content: string) => '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Shared view · Paseo</title><style>' + style + '</style><main><header><span class="brand" aria-hidden="true">P</span><h1>Paseo</h1><small>Shared conversation</small></header>' + content + '</main></html>';
 // Only this authenticated session's suggestions ever reach its page or updates.
 function recentFor(session: GuestSession, queue: readonly Prompt[]) {
@@ -314,7 +324,7 @@ export async function guestPage(pin: string, expires: number, source?: () => Pro
             return updates(req, res, session, new URL(req.url, "http://" + host));
         }
         if (req.method === "GET" && req.url === "/") {
-            const view = session ? conversation(session, prompts, replies, !!source, !!sendMessage) : login;
+            const view = session ? conversation(session, prompts, replies, !!source, !!sendMessage) : login();
             return finish(res, 200, page(view), true);
         }
         if (req.method !== "POST" || !["/login", "/prompt", "/presence", "/pointer"].includes(req.url || ""))
@@ -330,9 +340,9 @@ export async function guestPage(pin: string, expires: number, source?: () => Pro
                 attempts = 0;
             }
             if (++attempts > 5 || (!session && sessions.size >= 32))
-                return finish(res, 429, "Too many sign-in attempts. Try again later.");
+                return finish(res, 429, page(login("limited")), true);
             if (!timingSafeEqual(digest(fields.get("pin") ?? ""), pinHash))
-                return finish(res, 403, "Incorrect PIN.");
+                return finish(res, 403, page(login("incorrect")), true);
             const token = randomBytes(32).toString("base64url");
             if (key)
                 sessions.delete(key);
