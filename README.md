@@ -60,6 +60,12 @@ per-field credential release have separate controls. See [platform support and l
 Choose **Chat with agent** to let PIN holders message the existing agent and read its replies.
 Choose **Review suggestions** to approve each prompt before it runs.
 
+### Review a UI change
+
+The [visual design review skill](skills/visual-design-review/SKILL.md) pairs the current screen with the
+proposed design at the same viewport and state. Use it with Gen-UI for an inline **AS-IS / TO-BE** comparison.
+Superpowers folds anonymous local image previews into a row you can open. Captioned comparisons stay visible.
+
 ### Inspect MCP from a chat
 
 Open **Tools** beside **Machine** or use `/connectors` in an existing chat. Expand **Advertised tools** under a server
