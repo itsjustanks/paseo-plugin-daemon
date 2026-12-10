@@ -4,8 +4,8 @@ import { expect, it, vi } from "vitest";
 import { SkillSchema } from "../shared/memories/skill-contracts";
 import { FindingSchema } from "../shared/memories/contracts";
 (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
-const state = vi.hoisted(() => ({ inventory: {} as any, detail: vi.fn(), rpc: vi.fn() }));
-vi.mock("@getpaseo/plugin/client", () => ({ useRpc: () => state.rpc }));
+const state = vi.hoisted(() => ({ inventory: {} as any, detail: vi.fn(), rpc: vi.fn(), settings: { status: "error" } as any, native: false, openCategories: vi.fn() }));
+vi.mock("@getpaseo/plugin/client", () => ({ useRpc: () => state.rpc, useSettings: () => state.settings }));
 vi.mock("react-native", () => Object.fromEntries(["View", "Text"].map(name => [name, (p: any) => React.createElement(name, p, p.children)])));
 vi.mock("../client/memories/ui", () => {
   const box = (p: any) => <div>{p.title}{p.children}</div>;
@@ -35,7 +35,7 @@ vi.mock("../client/memories/skills-usage", () => ({ SkillsUsage: () => null }));
 vi.mock("../client/memories/skills-add", () => ({ AddSkill: ({ mode }: any) => <p>Existing catalog: {mode}</p> }));
 vi.mock("../client/memories/skills-report", () => ({ SkillsResult: () => null }));
 vi.mock("../client/memories/markdown", () => ({ Markdown: () => null }));
-vi.mock("../client/memories/screens", () => ({ canOpenScreen: () => false, screenParamsOn: () => false, openScreenById: vi.fn() }));
+vi.mock("../client/memories/screens", () => ({ canOpenScreen: () => false, screenParamsOn: () => state.native, openSkillCategorySettings: () => state.openCategories(), openScreenById: vi.fn() }));
 vi.mock("../client/memories/finding-groups", () => ({ GroupedFindings: ({ findings, renderRow }: any) => <>{findings.map((f: any) => <div key={f.id}>{renderRow(f, { grouped: true, first: false })}</div>)}</> }));
 import { SkillsSurface } from "../client/memories/skills-surface";
 
@@ -48,7 +48,8 @@ it("navigates installed user skills, project filter, Sections and existing Catal
   state.inventory = fixture(); state.detail.mockClear(); state.rpc.mockClear();
   const routes: any[] = []; let ui!: ReactTestRenderer;
   await act(async () => { ui = create(<SkillsSurface {...props} params={{ tab: "sections" }} onRoute={p => routes.push(p)}/>); });
-  expect(JSON.stringify(ui.toJSON())).toContain("Topic sections are not supplied");
+  expect(JSON.stringify(ui.toJSON())).toContain("Saved sections are unavailable");
+  expect(JSON.stringify(ui.toJSON())).toContain("Unclassified");
   await press(ui, "Installed user skills");
   expect(routes.at(-1)).toEqual({ tab: "skills", scope: "user" });
   expect(JSON.stringify(ui.toJSON())).toContain("user-skill");
@@ -57,8 +58,10 @@ it("navigates installed user skills, project filter, Sections and existing Catal
   expect(routes.at(-1)).toEqual({ tab: "skills", scope: "project" });
   expect(JSON.stringify(ui.toJSON())).toContain("project-skill");
   expect(JSON.stringify(ui.toJSON())).not.toContain("user-skill");
-  await press(ui, "Sections"); await press(ui, "Managed and plugin skills (1)");
-  expect(routes.at(-1)).toEqual({ tab: "skills", scope: "other" });
+  await press(ui, "Sections");
+  await act(async () => { ui.root.findByType("select").props.onChange({ target: { value: "other" } }); });
+  expect(routes.at(-1)).toEqual({ tab: "sections", scope: "other" });
+  expect(JSON.stringify(ui.toJSON())).toContain("managed-skill");
   await press(ui, "Addable skills");
   expect(routes.at(-1)).toEqual({ tab: "add", add: "catalog" });
   expect(JSON.stringify(ui.toJSON())).toContain("Existing catalog");
@@ -79,6 +82,47 @@ it("Problems exposes reasons and paths, filters by scope, and opens the affected
   expect(JSON.stringify(ui.toJSON())).not.toContain("Link target no longer exists");
   expect(state.detail).not.toHaveBeenCalled();
   await press(ui, "Open skill");
-  expect(routes.at(-1)).toEqual({ tab: "skills", skill: "u" });
+  expect(routes.at(-1)).toEqual({ tab: "skills", skill: "u", scope: "user" });
   await act(async () => ui.unmount());
+});
+
+it("saved topic subsections show duplicate names at exact account locations and preserve context on detail/back", async () => {
+  state.settings = { status: "ready", values: { categories: { deploy: { section: "Development", subsection: "Delivery" } } } };
+  state.native = true; state.openCategories.mockClear(); state.detail.mockClear(); state.rpc.mockClear();
+  const user = skill("u", "user"); user.name = "deploy";
+  user.locations = [
+    { path: "/accounts/a/skills/deploy", root: "claude-user", accountId: "a", link: true },
+    { path: "/accounts/b/skills/deploy", root: "claude-user", accountId: "b", link: true },
+  ];
+  const duplicate = { ...user, id: "second", path: "/skills/second", locations: [] };
+  state.inventory = { ...fixture(), skills: [user, duplicate, skill("unknown", "user")] };
+  const routes: any[] = []; let ui!: ReactTestRenderer;
+  await act(async () => { ui = create(<SkillsSurface {...props} params={{ tab: "sections", scope: "user", search: "deploy" }} onRoute={p => routes.push(p)}/>); });
+  const rendered = JSON.stringify(ui.toJSON());
+  expect(rendered).toContain("Development (2)"); expect(rendered).toContain("Delivery (2)");
+  expect(rendered).toContain("/accounts/a/skills/deploy"); expect(rendered).toContain("/accounts/b/skills/deploy");
+  expect(rendered).toContain("/skills/second"); expect(rendered).not.toContain("user-skill");
+  expect(state.detail).not.toHaveBeenCalled(); expect(state.rpc).not.toHaveBeenCalled();
+  await press(ui, "Open category classifier"); expect(state.openCategories).toHaveBeenCalledOnce();
+  const target = ui.root.findAllByType("article").find(n => n.children.includes("/skills/second"))!;
+  await act(async () => target.findByType("button").props.onPress());
+  expect(routes.at(-1)).toEqual({ tab: "skills", skill: "second", scope: "user", search: "deploy", from: "sections" });
+  const back = ui.root.findAll(n => n.type === "button" && String(n.props.label).startsWith("Back"))[0];
+  await act(async () => back.props.onPress());
+  expect(routes.at(-1)).toMatchObject({ tab: "sections", scope: "user", search: "deploy" });
+  await act(async () => { ui.root.findByType("input").props.onChangeText(""); });
+  expect(JSON.stringify(ui.toJSON())).toContain("Unclassified");
+  await act(async () => ui.unmount());
+  state.native = false; state.settings = { status: "error" };
+});
+
+it("ready older settings without categories still expose Unclassified without body reads", async () => {
+  state.settings = { status: "ready", values: {} }; state.inventory = fixture(); state.detail.mockClear(); state.rpc.mockClear();
+  let ui!: ReactTestRenderer;
+  await act(async () => { ui = create(<SkillsSurface {...props} params={{ tab: "sections" }}/>); });
+  const rendered = JSON.stringify(ui.toJSON());
+  expect(rendered).toContain("Saved sections are unavailable"); expect(rendered).toContain("Unclassified");
+  expect(rendered).not.toContain("Open category classifier");
+  expect(state.detail).not.toHaveBeenCalled(); expect(state.rpc).not.toHaveBeenCalled();
+  await act(async () => ui.unmount()); state.settings = { status: "error" };
 });

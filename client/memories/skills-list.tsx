@@ -74,11 +74,13 @@ function SkillRow({ skill, first, onOpen, shadows }: { skill: Skill; first: bool
   );
 }
 
-export function SkillsList({ hostId, skillId, onOpen, onGo, scope = "all", onScope }: { scope?: SkillLibraryScope; onScope?: (scope: SkillLibraryScope) => void; hostId: string; skillId: string | null; onOpen: (skillId: string | null) => void; onGo: (place: SkillsPlace) => void }) {
+export function SkillsList({ hostId, skillId, onOpen, onGo, scope = "all", onScope, search, onSearch }: { search?: string; onSearch?: (search: string) => void; scope?: SkillLibraryScope; onScope?: (scope: SkillLibraryScope) => void; hostId: string; skillId: string | null; onOpen: (skillId: string | null) => void; onGo: (place: SkillsPlace) => void }) {
   const t = useTokens();
   const inventory = useSkillsInventory(hostId);
   const [filter, setFilter] = useState<Filter>("all");
-  const [query, setQuery] = useState("");
+  const [localQuery, setLocalQuery] = useState("");
+  const query = search ?? localQuery;
+  const setQuery = onSearch ?? setLocalQuery;
   const [limits, setLimits] = useState<Record<string, number>>({});
   const inv = inventory.data;
   if (!inv) return <QueryState query={inventory} what="your agents' skills" />;

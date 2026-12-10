@@ -51,3 +51,37 @@ export function librarySections(skills: readonly Skill[]) {
     ...scope, count: skills.filter(skill => inSkillScope(skill, scope.value)).length,
   }));
 }
+
+export type TopicSection = { name: string; unclassified: boolean; subsections: { name: string; skills: Skill[] }[] };
+
+/** Only saved exact-name assignments count. Never infer families or collapse installed copies. */
+export function savedSkillSections(skills: readonly Skill[], categories: unknown): TopicSection[] {
+  const sections = new Map<string | null, Map<string, Skill[]>>();
+  for (const skill of skills) {
+    const candidate = categories && typeof categories === "object" && Object.hasOwn(categories, skill.name)
+      ? (categories as Record<string, unknown>)[skill.name] : undefined;
+    const category = candidate && typeof candidate === "object" ? candidate as Record<string, unknown> : undefined;
+    const saved = typeof category?.section === "string" && category.section.trim() &&
+      typeof category?.subsection === "string" && category.subsection.trim();
+    const section = saved ? category!.section as string : null;
+    const subsection = saved ? category!.subsection as string : "Unclassified";
+    if (!sections.has(section)) sections.set(section, new Map());
+    const children = sections.get(section)!;
+    children.set(subsection, [...(children.get(subsection) ?? []), skill]);
+  }
+  return [...sections].sort(([a], [b]) => a === null ? 1 : b === null ? -1 : a.localeCompare(b))
+    .map(([name, children]) => ({ name: name ?? "Unclassified", unclassified: name === null,
+      subsections: [...children].sort(([a], [b]) => a.localeCompare(b)).map(([name, skills]) => ({ name,
+        skills: [...skills].sort((a, b) => a.name.localeCompare(b.name) || a.path.localeCompare(b.path) || a.id.localeCompare(b.id)) })) }));
+}
+
+/** Canonical copies may have multiple account links. Keep each exact path/account once. */
+export function skillLocationRows(skill: Skill) {
+  const seen = new Set<string>();
+  return (skill.locations.length ? skill.locations : [{ path: skill.path, root: skill.scope, link: false }])
+    .filter(location => {
+      const key = JSON.stringify([location.path, location.accountId ?? null]);
+      if (seen.has(key)) return false;
+      seen.add(key); return true;
+    });
+}

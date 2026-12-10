@@ -61,3 +61,46 @@ test("metadata gaps include reasons and owner guidance; server header reports ar
   const info = skill("i", "user", { problems: [{ code: "cut", severity: "info", message: "Description cut" }] });
   expect(libraryProblems([info], [], "all")[0].message).toContain("Description cut");
 });
+
+import { savedSkillSections, skillLocationRows } from "../../shared/memories/skills-library";
+import { openSkillCategorySettings, registerScreenOpener } from "../../client/memories/screens";
+
+test("saved exact-name topics retain duplicate copies, ignore stale mappings and never infer families", () => {
+  const copies = [skill("u"), skill("p", "project"), skill("family", "user", { name: "deploy-prod" }), skill("other", "user", { name: "review" })];
+  const tree = savedSkillSections(copies, { deploy: { section: "Development", subsection: "Delivery" }, absent: { section: "Stale", subsection: "Missing" } });
+  expect(tree.map(s => s.name)).toEqual(["Development", "Unclassified"]);
+  expect(tree[0].subsections[0].name).toBe("Delivery");
+  expect(tree[0].subsections[0].skills.map(s => s.id)).toEqual(["p", "u"]);
+  expect(tree[1].subsections[0].skills.map(s => s.name)).toEqual(["deploy-prod", "review"]);
+  const filtered = savedSkillSections(librarySkills(copies, "project", "APP"), { deploy: { section: "Development", subsection: "Delivery" } });
+  expect(filtered[0].subsections[0].skills.map(s => s.id)).toEqual(["p"]);
+});
+
+test("location rows preserve account paths and ids while deduplicating only identical locations", () => {
+  const a = { path: "/accounts/a/skills/deploy", accountId: "a", root: "claude-user", link: true };
+  const b = { ...a, path: "/accounts/b/skills/deploy", accountId: "b" };
+  expect(skillLocationRows(skill("u", "user", { locations: [a, b, a] }))).toEqual([a, b]);
+  expect(skillLocationRows(skill("u"))[0].path).toBe("/skills/u");
+});
+
+test("missing, malformed and inherited categories remain unclassified; saved Unclassified is distinct", () => {
+  for (const categories of [undefined, null, {}, { deploy: { section: "", subsection: "Delivery" } }, Object.create({ deploy: { section: "Inherited", subsection: "Wrong" } })]) {
+    expect(savedSkillSections([skill("u")], categories)[0].unclassified).toBe(true);
+  }
+  const tree = savedSkillSections([skill("u"), skill("x", "user", { name: "other" })], { deploy: { section: "Unclassified", subsection: "Saved topic" } });
+  expect(tree).toHaveLength(2);
+  expect(tree.map(s => s.unclassified)).toEqual([false, true]);
+});
+
+test("section search and detail origin round trip; classifier uses existing route only on capable hosts", () => {
+  const place = { tab: "skills", skillId: "sk_0123456789abcdef01234567", scope: "user", search: "deploy app", from: "sections" } as const;
+  expect(skillsLanding(skillsParams(place))).toEqual(place);
+  const calls: unknown[] = [];
+  registerScreenOpener((...args) => { calls.push(args); }, { params: true });
+  openSkillCategorySettings();
+  expect(calls).toEqual([["daemon-link", { tab: "settings", open: "agent-controls" }]]);
+  registerScreenOpener((...args) => { calls.push(args); }, { params: false });
+  openSkillCategorySettings();
+  expect(calls).toHaveLength(1);
+  registerScreenOpener(null);
+});

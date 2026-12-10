@@ -12,7 +12,7 @@ import { openScreenById, screenParamsOn } from "./screens";
 
 export type AddMode = "catalog" | "github" | "write";
 /** `tab` is a tab or Add a skill (a page under Your skills). */
-export type SkillsPlace = { tab: SkillPageId; skillId?: string; add?: AddMode; scope?: SkillLibraryScope };
+export type SkillsPlace = { tab: SkillPageId; skillId?: string; add?: AddMode; scope?: SkillLibraryScope; search?: string; from?: "sections" };
 
 const MODES: readonly AddMode[] = ["catalog", "github", "write"];
 const ID = /^sk_[0-9a-f]{24}$/;
@@ -23,7 +23,9 @@ export function skillsLanding(params: PluginScreenParams | undefined): SkillsPla
   const skillId = params?.skill && ID.test(params.skill) ? params.skill : undefined;
   const add = MODES.find((mode) => mode === params?.add);
   const scope = skillLibraryScope(params?.scope);
-  return { tab: skillId ? "skills" : add ? "add" : tab, ...(skillId ? { skillId } : {}), ...(add ? { add } : {}), ...(scope ? { scope } : {}) };
+  const search = params?.search?.slice(0, 500);
+  const from = params?.from === "sections" ? "sections" as const : undefined;
+  return { tab: skillId ? "skills" : add ? "add" : tab, ...(skillId ? { skillId } : {}), ...(add ? { add } : {}), ...(scope ? { scope } : {}), ...(search ? { search } : {}), ...(from ? { from } : {}) };
 }
 
 export function skillsParams(place: SkillsPlace): PluginScreenParams {
@@ -32,6 +34,8 @@ export function skillsParams(place: SkillsPlace): PluginScreenParams {
     ...(place.skillId ? { skill: place.skillId } : {}),
     ...(place.tab === "add" && place.add ? { add: place.add } : {}),
     ...(place.scope ? { scope: place.scope } : {}),
+    ...(place.search ? { search: place.search.slice(0, 500) } : {}),
+    ...(place.from === "sections" ? { from: place.from } : {}),
   };
 }
 

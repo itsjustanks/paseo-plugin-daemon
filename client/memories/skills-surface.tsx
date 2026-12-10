@@ -7,7 +7,7 @@ import { PLAIN, TOASTS } from "../../shared/memories/plain";
 import { scopeLabel as whereItApplies } from "../../shared/memories/scope";
 import { clockTime } from "../../shared/memories/schedule";
 import { groupFindings, groupTitle, quickSummary, type FindingGroup } from "../../shared/memories/finding-groups";
-import { libraryProblems, librarySections, SKILL_LIBRARY_SCOPES, type SkillLibraryScope } from "../../shared/memories/skills-library";
+import { libraryProblems, SKILL_LIBRARY_SCOPES, type SkillLibraryScope } from "../../shared/memories/skills-library";
 import { skillsFix, skillsFixAll } from "../../shared/memories/skill-contracts";
 import { SKILL_ADD_PAGE, SKILL_TABS, SKILLS_PLAIN as S, plainSkillFinding, plainSkillMessage, skillSubject, plainWordsFromChars, skillLitTab, type SkillTabId } from "../../shared/memories/skills-plain";
 import { QueryState } from "./data";
@@ -24,6 +24,7 @@ import { SkillsList } from "./skills-list";
 import { onSkillsPlace, skillsLanding, skillsParams, syncSkillsParams, takeSkillsPlace, type AddMode, type SkillsPlace } from "./skills-nav";
 import { SkillsResult, type SkillsResultValue } from "./skills-report";
 import { reportSidebarStatus } from "./sidebar-status";
+import { SkillsSections } from "./skills-sections";
 import { SkillsUsage } from "./skills-usage";
 import { Button, Card, Disclosure, Divider, ErrorText, HeroCard, Header, Link, Meta, NumberedStep, Notice, QuietLine, Pills, Row, Screen, SectionTitle, StatusLine, SubPageTop, TabLine, TokensProvider, useHostToast, useTokens, useUi, type Status } from "./ui";
 
@@ -63,7 +64,11 @@ function SkillsBody({ host, params, onRoute }: SkillsProps) {
   const here = skillsParams(place);
   useEffect(() => { if (params && !onRoute) syncSkillsParams(here, params); }, [JSON.stringify(here)]);
 
-  const go = (next: SkillsPlace) => { setPlace(next); onRoute?.(skillsParams(next)); };
+  const go = (next: SkillsPlace) => {
+    const destination = next.tab === "skills" || next.tab === "sections"
+      ? { scope: place.scope, search: place.search, ...next } : next;
+    setPlace(destination); onRoute?.(skillsParams(destination));
+  };
   const tabs = SKILL_TABS.map((tab) => ({ id: tab.id, icon: tab.icon, label: plain ? tab.label : tab.technical }));
   const inv = inventory.data;
   const problems = inv ? libraryProblems(inv.skills, inv.findings, "all") : [];
@@ -87,10 +92,10 @@ function SkillsBody({ host, params, onRoute }: SkillsProps) {
         <Button label="Sections" onPress={() => go({ tab: "sections" })} />
       </View>
       {place.tab === "problems" ? <SkillsProblems hostId={hostId} scope={place.scope ?? "all"} onScope={scope => go({ tab: "problems", scope })} onGo={go} /> : null}
-      {place.tab === "sections" ? <SkillsSections hostId={hostId} onGo={go} /> : null}
+      {place.tab === "sections" ? <SkillsSections hostId={hostId} scope={place.scope ?? "all"} search={place.search ?? ""} onGo={go} /> : null}
       {place.tab === "overview" ? <SkillsOverview hostId={hostId} onGo={go} /> : null}
       {place.tab === "skills" && !place.skillId && inv?.skills.length ? <TabLine action={<Button label={S.addButton} icon="Plus" onPress={() => go({ tab: "add" })} />}>{S.lines.skills}</TabLine> : null}
-      {place.tab === "skills" ? <SkillsList hostId={hostId} scope={place.scope ?? "all"} onScope={scope => go({ tab: "skills", scope })} skillId={place.skillId ?? null} onOpen={(skillId) => go({ tab: "skills", ...(skillId ? { skillId } : {}), ...(place.scope ? { scope: place.scope } : {}) })} onGo={go} /> : null}
+      {place.tab === "skills" ? <SkillsList hostId={hostId} search={place.search ?? ""} onSearch={search => go({ ...place, search })} scope={place.scope ?? "all"} onScope={scope => go({ tab: "skills", scope })} skillId={place.skillId ?? null} onOpen={(skillId) => go({ ...place, tab: !skillId && place.from === "sections" ? "sections" : "skills", skillId: skillId ?? undefined })} onGo={go} /> : null}
       {place.tab === "usage" ? <TabLine>{S.lines.usage}</TabLine> : null}
       {place.tab === "usage" ? <SkillsUsage hostId={hostId} onOpen={(skillId) => go({ tab: "skills", skillId })} /> : null}
       {place.tab === "add" ? (
@@ -216,20 +221,6 @@ function SkillsProblems({ hostId, scope, onScope, onGo }: { hostId: string; scop
     <Meta>All scopes also includes broken links and other reports that have no installed skill entry.</Meta>
     <QueryState query={inventory} what="skill problems" />
     {inv ? problems.length ? <FindingsCard detailed findings={problems} hostId={hostId} onGo={onGo} /> : <Meta>No problems reported in this scope.</Meta> : null}
-  </>;
-}
-
-function SkillsSections({ hostId, onGo }: { hostId: string; onGo: (place: SkillsPlace) => void }) {
-  const inventory = useSkillsInventory(hostId);
-  return <>
-    <SectionTitle icon="Layers">Sections</SectionTitle>
-    <Meta>Browse installed skills by scope. Topic sections are not supplied by this inventory.</Meta>
-    <QueryState query={inventory} what="skill sections" />
-    {inventory.data ? <Card padded={false}>
-      {librarySections(inventory.data.skills).map((section, index) => <Row key={section.value} first={index === 0}
-        title={`${section.label} (${section.count})`} onPress={() => onGo({ tab: "skills", scope: section.value })} />)}
-      <Row title="Addable skills" subtitle="Browse Catalog and preview files before installing" onPress={() => onGo({ tab: "add", add: "catalog" })} />
-    </Card> : null}
   </>;
 }
 
