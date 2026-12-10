@@ -5,7 +5,8 @@
 Requires Paseo 0.11.1 or newer.
 
 - Collapse anonymous provider inspection images into a revealable row on apps with public Markdown and timeline support.
-- Preserve authored comparisons, attachments and prose, and reveal original images through Paseo’s native Markdown preview.
+- Preserve authored comparisons, attachments and prose, and reveal original images through Paseo’s native
+  Markdown preview.
 
 ## 0.32.0
 
