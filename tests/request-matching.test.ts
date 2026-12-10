@@ -144,11 +144,17 @@ describe("bounded private Tools session guidance", () => {
       const { toolsSkillsDir } = await import("../server/memories/env");
       const { registerBbSkillHints } = await import("../server/memories/bb-skills");
       await mkdir(toolsSkillsDir(), { recursive: true });
+      const { readDaemon } = await import("../server/memories/daemon");
+      const aliasApi = { config: { get: async () => ({ config: { providers: { "pooled-account": { extends: "codex" } } } }) } };
+      await readDaemon(aliasApi as any, true);
       const read = vi.spyOn(fs, "readdir");
-      let callback!: (input: any) => Promise<any>;
+      let callback!: (input: any, context?: { paseo: typeof aliasApi }) => Promise<any>;
       registerBbSkillHints({ addHook: (_: string, handler: typeof callback) => { callback = handler; return () => {}; } });
       const request = { provider: "codex", purpose: "interactive", appendSystemPrompt: ["Existing provider instructions"], env: { KEEP: "value" }, tools: [{ name: "existing" }] };
       const result = await callback({ request });
+      const alias = await callback({ request: { ...request, provider: "pooled-account" } }, { paseo: aliasApi });
+      expect(alias.appendSystemPrompt).toEqual(result.appendSystemPrompt);
+      expect(await callback({ request: { ...request, provider: "unknown-account" } }, { paseo: aliasApi })).toBeUndefined();
       expect(read).not.toHaveBeenCalled();
       expect(result.appendSystemPrompt[0]).toBe(request.appendSystemPrompt[0]);
       expect(result.appendSystemPrompt[1]).toContain("When explicitly asked");
