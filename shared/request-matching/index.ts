@@ -19,7 +19,18 @@ const stop = new Set("a an the and or to of for in on with from this that is it 
 export function terms(text: string): string[] {
   return [...new Set((text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).filter(t => t.length > 2 && !stop.has(t)))].slice(0, 256);
 }
-export const byteLength = (text: string) => new TextEncoder().encode(text).length;
+// The native composer can run without the browser TextEncoder global.
+export function byteLength(text: string): number {
+  let bytes = 0;
+  for (const character of text) {
+    const code = character.codePointAt(0)!;
+    if (code <= 0x7f) bytes += 1;
+    else if (code <= 0x7ff) bytes += 2;
+    else if (code <= 0xffff) bytes += 3;
+    else bytes += 4;
+  }
+  return bytes;
+}
 /** References are data. Descriptions and skill bodies never become prompt instructions. */
 export function references(skills: readonly SkillMetadata[]): string {
   return skills.length ? "\n\nSelected skill references (review their instructions if relevant):\n" + skills.map(s => JSON.stringify({ skill: s.name, file: s.path })).join("\n") : "";

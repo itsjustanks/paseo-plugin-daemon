@@ -26,6 +26,9 @@ describe("deterministic metadata ranking", () => {
     expect(rankSkills("Deploy my Vercel applications", [...skills].reverse(), settings)).toEqual(result);
     expect(result[0].terms).toContain("vercel");
   });
+  it("counts UTF-8 on mobile including surrogate pairs and lone surrogates", () => {
+    for (const text of ["", "abc", "é", "漢", "😀", "\ud800", "✨ hello 🌏"]) expect(byteLength(text)).toBe(Buffer.byteLength(text, "utf8"));
+  });
   it("caps count and UTF-8 bytes including the reference wrapper", () => {
     const skills = Array.from({ length: 50 }, (_, i) => skill(`vercel-${i}`, "Deploy Vercel"));
     const bounded = { ...settings, maxMatches: 8, maxBytes: 256 };

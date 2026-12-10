@@ -76,7 +76,7 @@ export function registerBbSkillHints(server: object) {
     if (request.purpose === "history" || !["claude", "codex", "opencode", "pi"].includes(request.provider)) return;
     const root = toolsSkillsDir();
     if (root.length > 2048 || !(await fs.stat(root).catch(() => null))?.isDirectory()) return;
-    const hint = `Private Tools skills are installed in ${JSON.stringify(root)}. When explicitly asked to use a skill, discover its folder there and read <name>/SKILL.md. Follow its invocation rules and resolve references inside that folder. Use Tools Skill matching for a scoped preview; do not load the whole library.`;
+    const hint = `Private Tools skills: ${JSON.stringify(root)}. When explicitly asked, read <name>/SKILL.md there and follow its invocation rules.`;
     const prior = request.appendSystemPrompt ?? [];
     if (!prior.includes(hint)) return { ...request, appendSystemPrompt: [...prior, hint] };
   });

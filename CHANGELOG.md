@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.34.0
+
+- Browse installed user and project skills, discover skills to add, and inspect problems with their affected paths. Sections uses the host’s saved topics and subsections.
+- In a chat, use `/match-skills` to preview relevant skills and add selected references to a draft. Configure limits in Tools → Settings → Skill matching. Matching runs locally on skill names and descriptions.
+- New sessions receive a fixed private-library hint. Provider listing estimates count independently installed native skills and exclude private-only imports.
+
 ## 0.33.0
 
 Requires Paseo 0.11.1 or newer.
