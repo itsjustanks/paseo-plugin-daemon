@@ -31,3 +31,8 @@ export function openScreenById(id: "memories" | "skills", params?: PluginScreenP
   if (withParams && params) opener(id, params);
   else opener(id);
 }
+
+/** The existing Tools settings route, only when the host supports screen params. */
+export function openSkillCategorySettings(): void {
+  if (screenParamsOn()) opener!("daemon-link", { tab: "settings", open: "agent-controls" });
+}

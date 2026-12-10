@@ -576,9 +576,13 @@ export async function discoverSkills(paseo: Paseo | null, { refresh = false } = 
     skill.listing.codex = skill.readBy.includes("codex") && skill.state.codex !== "off" ? codexListingChars(skill.folder, skill.description, skill.skillMd) : 0;
 
     if (provenance === "tools-library") {
-      // The launch hook advertises one short name, independent of provider-native settings.
-      skill.state = { claude: "on", codex: "on" };
-      skill.listing = { claude: skill.folder.length + 2, codex: skill.folder.length + 2 };
+      // The directory hint is fixed. Only a separate native installation contributes a per-skill listing.
+      for (const provider of ["claude", "codex"] as const) {
+        if (!hasNativeRoot(skill, provider)) {
+          skill.state[provider] = "on";
+          skill.listing[provider] = 0;
+        }
+      }
     }
 
     // Turn off.
@@ -626,12 +630,12 @@ export async function discoverSkills(paseo: Paseo | null, { refresh = false } = 
   const costs: ListingCost[] = [];
   for (const account of claudeAccounts) {
     const mine = skills.filter((skill) => skill.scope !== "project" && skill.claudeAccounts.includes(account.id));
-    const chars = mine.reduce((sum, skill) => sum + claudeListingFor(skill, overrides.get(account.id) ?? {}), 0);
-    costs.push(cost("claude", account.id, account.label, mine.filter((skill) => claudeListingFor(skill, overrides.get(account.id) ?? {}) > 0).length, chars, windows.get(account.id)));
+    const chars = mine.reduce((sum, skill) => sum + claudeListingFor(skill, overrides.get(account.id) ?? {}, account.id), 0);
+    costs.push(cost("claude", account.id, account.label, mine.filter((skill) => claudeListingFor(skill, overrides.get(account.id) ?? {}, account.id) > 0).length, chars, windows.get(account.id)));
   }
   for (const account of codexAccounts) {
     const config = codexConfigs.get(account.id) ?? "";
-    const mine = skills.filter((skill) => skill.scope !== "project" && skill.codexAccounts.includes(account.id) && codexSkillEnabled(config, skill.header.name || skill.folder, skillMdPaths(skill)));
+    const mine = skills.filter((skill) => skill.scope !== "project" && skill.codexAccounts.includes(account.id) && hasNativeRoot(skill, "codex", account.id) && codexSkillEnabled(config, skill.header.name || skill.folder, skillMdPaths(skill)));
     const chars = mine.reduce((sum, skill) => sum + codexListingChars(skill.folder, skill.description, skill.skillMd), 0);
     costs.push(cost("codex", account.id, account.label, mine.length, chars, undefined));
   }
@@ -673,9 +677,13 @@ export function skillMdPaths(skill: Pick<InternalSkill, "skillMd" | "locations">
   return [...new Set([skill.skillMd, ...skill.locations.map((location) => join(location.path, "SKILL.md"))])];
 }
 
-function claudeListingFor(skill: InternalSkill, overrides: ClaudeOverrides): number {
-  if (!skill.readBy.includes("claude")) return 0;
-  if (skill.homeRoot?.kind === "tools-library") return skill.listing.claude;
+function hasNativeRoot(skill: InternalSkill, provider: "claude" | "codex", accountId?: string): boolean {
+  return skill.roots.some(root => root.kind !== "tools-library" && root.agents.includes(provider)
+    && (!accountId || !root.accountId || root.accountId === accountId));
+}
+
+function claudeListingFor(skill: InternalSkill, overrides: ClaudeOverrides, accountId: string): number {
+  if (!hasNativeRoot(skill, "claude", accountId)) return 0;
   const value = skill.homeRoot?.kind === "claude-plugin" ? undefined : overrides[skill.name];
   const state: ClaudeListing = value === "off" || value === "name-only" || value === "user-invocable-only" ? value : "on";
   return claudeListingChars(skill.name, skill.header, state);

@@ -3,7 +3,7 @@
   "description": "Superpowers for Paseo adds guest chat sharing, scoped MCP inspection, skills, machine controls and a host credential vault.",
   "private": true,
   "type": "module",
-  "version": "0.33.0",
+  "version": "0.34.0",
   "license": "MIT",
   "repository": {
     "type": "git",

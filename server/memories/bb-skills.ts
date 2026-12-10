@@ -5,6 +5,8 @@ import { ADD_LIMITS, fileKind, safeRelativePath, type PlannedFile } from "../../
 import { skillNameOk } from "../../shared/memories/skill-md";
 import { toolsSkillsDir, userHome } from "./env";
 import { sha256 } from "./files";
+import { baseCli } from "../../shared/memories/agents";
+import { readDaemon, type Paseo } from "./daemon";
 
 /** A host-local export also works on a paired computer with a hub-only BB library. */
 const libraries = (home: string) => [join(home, ".bb", "skills"), join(home, ".local", "share", "paseo-tools", "bb-library")];
@@ -68,17 +70,21 @@ export async function readBbSkill(name: string) {
 }
 
 type LaunchRequest = { provider: string; purpose?: string; appendSystemPrompt?: string[] };
-type HookHost = { addHook?(name: "agent.open.before", callback: (event: { request: LaunchRequest }) => Promise<LaunchRequest | void>): () => void };
+type HookHost = { addHook?(name: "agent.open.before", callback: (event: { request: LaunchRequest }, context?: { paseo: Paseo }) => Promise<LaunchRequest | void>): () => void };
 
 /** Optional on older daemons. A copied skill prompt also works in an already-open agent. */
 export function registerBbSkillHints(server: object) {
-  return (server as HookHost).addHook?.("agent.open.before", async ({ request }) => {
-    if (request.purpose === "history" || !["claude", "codex", "opencode", "pi"].includes(request.provider)) return;
+  return (server as HookHost).addHook?.("agent.open.before", async ({ request }, context) => {
+    if (request.purpose === "history") return;
+    const supported = ["claude", "codex", "opencode", "pi"];
+    if (!supported.includes(request.provider)) {
+      if (!context?.paseo) return;
+      const config = await readDaemon(context.paseo).catch(() => null);
+      if (!config || !supported.includes(baseCli(request.provider, config.launch))) return;
+    }
     const root = toolsSkillsDir();
-    const entries = await fs.readdir(root, { withFileTypes: true }).catch(() => []);
-    const names = entries.filter(e => e.isDirectory() && skillNameOk(e.name)).map(e => e.name).sort();
-    if (!names.length) return;
-    const hint = `Tools skills on this host: ${names.join(", ")}. When asked to use one, read ${root}/<name>/SKILL.md. Follow its invocation rules and resolve references inside that skill's folder.`;
+    if (root.length > 2048 || !(await fs.stat(root).catch(() => null))?.isDirectory()) return;
+    const hint = `Private Tools skills: ${JSON.stringify(root)}. When explicitly asked, read <name>/SKILL.md there and follow its invocation rules.`;
     const prior = request.appendSystemPrompt ?? [];
     if (!prior.includes(hint)) return { ...request, appendSystemPrompt: [...prior, hint] };
   });

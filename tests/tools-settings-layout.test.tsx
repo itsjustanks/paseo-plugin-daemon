@@ -18,7 +18,7 @@ it.each([true,false])("owns one page gutter and one card inset; actions and nest
  await act(async()=>{view=create(<ToolsSettings {...props} selected={null}/>);});
  const lists=view.root.findAllByProps({testID:"settings-navigation-list"});expect(lists).toHaveLength(3);for(const list of lists)expect(list.props.style.paddingHorizontal).toBe(12);
  const root=view.root.findAllByType("View" as any).find(n=>n.props.style?.maxWidth);expect(root?.props.style.paddingHorizontal).toBe(compact?16:24);
- const rows=view.root.findAllByType("Row" as any);expect(rows.length).toBe(13);rows[0].props.press();expect(go).toHaveBeenCalledWith("settings","composer-predictions");
+ const rows=view.root.findAllByType("Row" as any);expect(rows.length).toBe(14);view.root.findByProps({title:"Skill matching",icon:"Sparkles"}).props.press();expect(go).toHaveBeenCalledWith("settings","skill-matching");rows[0].props.press();expect(go).toHaveBeenCalledWith("settings","composer-predictions");
  await act(async()=>view.update(<ToolsSettings {...props} selected="host-workspace"/>));expect(view.root.findAllByProps({testID:"settings-navigation-list"})).toHaveLength(0);expect(view.root.findByType("HostSettings" as any).props.category).toBe("workspace");expect(view.root.findAllByType("View" as any).filter(n=>n.props.style?.maxWidth)).toHaveLength(1);
  await act(async()=>view.unmount());
 });

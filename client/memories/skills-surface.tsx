@@ -7,6 +7,7 @@ import { PLAIN, TOASTS } from "../../shared/memories/plain";
 import { scopeLabel as whereItApplies } from "../../shared/memories/scope";
 import { clockTime } from "../../shared/memories/schedule";
 import { groupFindings, groupTitle, quickSummary, type FindingGroup } from "../../shared/memories/finding-groups";
+import { libraryProblems, SKILL_LIBRARY_SCOPES, type SkillLibraryScope } from "../../shared/memories/skills-library";
 import { skillsFix, skillsFixAll } from "../../shared/memories/skill-contracts";
 import { SKILL_ADD_PAGE, SKILL_TABS, SKILLS_PLAIN as S, plainSkillFinding, plainSkillMessage, skillSubject, plainWordsFromChars, skillLitTab, type SkillTabId } from "../../shared/memories/skills-plain";
 import { QueryState } from "./data";
@@ -23,15 +24,11 @@ import { SkillsList } from "./skills-list";
 import { onSkillsPlace, skillsLanding, skillsParams, syncSkillsParams, takeSkillsPlace, type AddMode, type SkillsPlace } from "./skills-nav";
 import { SkillsResult, type SkillsResultValue } from "./skills-report";
 import { reportSidebarStatus } from "./sidebar-status";
+import { SkillsSections } from "./skills-sections";
 import { SkillsUsage } from "./skills-usage";
-import { Button, Card, Disclosure, Divider, ErrorText, HeroCard, Header, Link, Meta, NumberedStep, Notice, QuietLine, Row, Screen, SectionTitle, StatusLine, SubPageTop, TabLine, TokensProvider, useHostToast, useTokens, useUi, type Status } from "./ui";
+import { Button, Card, Disclosure, Divider, ErrorText, HeroCard, Header, Link, Meta, NumberedStep, Notice, QuietLine, Pills, Row, Screen, SectionTitle, StatusLine, SubPageTop, TabLine, TokensProvider, useHostToast, useTokens, useUi, type Status } from "./ui";
 
-/**
- * The Skills page (0.5.0): Overview · Your skills · Usage · Help. Add a skill
- * is a page under Your skills (that tab stays lit), opened from its button,
- * the Overview, the sidebar's "+" and Help. Each tab starts with its own
- * content: one plain sentence at most.
- */
+/** Skills keeps its old tabs and links; library pages sit under Your skills. */
 
 type SkillsProps = MemoriesScreenProps & { onRoute?(params: Record<string,string>): void };
 export function SkillsSurface(props: SkillsProps) {
@@ -67,25 +64,38 @@ function SkillsBody({ host, params, onRoute }: SkillsProps) {
   const here = skillsParams(place);
   useEffect(() => { if (params && !onRoute) syncSkillsParams(here, params); }, [JSON.stringify(here)]);
 
-  const go = (next: SkillsPlace) => { setPlace(next); onRoute?.(skillsParams(next)); };
+  const go = (next: SkillsPlace) => {
+    const destination = next.tab === "skills" || next.tab === "sections"
+      ? { scope: place.scope, search: place.search, ...next } : next;
+    setPlace(destination); onRoute?.(skillsParams(destination));
+  };
   const tabs = SKILL_TABS.map((tab) => ({ id: tab.id, icon: tab.icon, label: plain ? tab.label : tab.technical }));
   const inv = inventory.data;
-  const status: Status = inventory.error && !inv ? "error" : !inv ? "busy" : inv.findings.some((finding) => finding.severity === "warn") ? "attention" : "ok";
+  const problems = inv ? libraryProblems(inv.skills, inv.findings, "all") : [];
+  const status: Status = inventory.error && !inv ? "error" : !inv ? "busy" : problems.some((finding) => finding.severity === "warn") ? "attention" : "ok";
   const label = host.label ?? hostId;
   const caption = inventory.error && !inv ? S.status.cantRead(label) : !inv ? S.status.checking(label) : S.status.on(label);
   // The sidebar row's dot: something worth a look among the skills (from the list already read; no extra call).
   useEffect(() => {
     if (!inv) return;
     const tone = status === "attention" ? "attention" : null;
-    reportSidebarStatus("skills", hostId, tone, quickSummary("skills", inv.findings, tone));
+    reportSidebarStatus("skills", hostId, tone, quickSummary("skills", problems, tone));
   }, [inv, status]);
   return (
     <Screen t={t}>
       <Header title="Skills" status={status} caption={caption} trailing={<Button label={PLAIN.refresh} icon="RefreshCw" variant="ghost" onPress={() => void refresh()} loading={inventory.isFetching} />} />
       <TabBarOf tabs={tabs} active={skillLitTab(place.tab)} onSelect={(tab: SkillTabId) => go({ tab })} name="Skills sections" />
+      <View accessibilityLabel="Skills library navigation" style={{ flexDirection: "row", flexWrap: "wrap", gap: t.space.sm }}>
+        <Button label="Installed user skills" onPress={() => go({ tab: "skills", scope: "user" })} />
+        <Button label="Addable skills" onPress={() => go({ tab: "add", add: "catalog" })} />
+        <Button label={`Problems${inv ? ` (${problems.length})` : ""}`} onPress={() => go({ tab: "problems" })} />
+        <Button label="Sections" onPress={() => go({ tab: "sections" })} />
+      </View>
+      {place.tab === "problems" ? <SkillsProblems hostId={hostId} scope={place.scope ?? "all"} onScope={scope => go({ tab: "problems", scope })} onGo={go} /> : null}
+      {place.tab === "sections" ? <SkillsSections hostId={hostId} scope={place.scope ?? "all"} search={place.search ?? ""} onGo={go} /> : null}
       {place.tab === "overview" ? <SkillsOverview hostId={hostId} onGo={go} /> : null}
       {place.tab === "skills" && !place.skillId && inv?.skills.length ? <TabLine action={<Button label={S.addButton} icon="Plus" onPress={() => go({ tab: "add" })} />}>{S.lines.skills}</TabLine> : null}
-      {place.tab === "skills" ? <SkillsList hostId={hostId} skillId={place.skillId ?? null} onOpen={(skillId) => go({ tab: "skills", ...(skillId ? { skillId } : {}) })} onGo={go} /> : null}
+      {place.tab === "skills" ? <SkillsList hostId={hostId} search={place.search ?? ""} onSearch={search => go({ ...place, search })} scope={place.scope ?? "all"} onScope={scope => go({ tab: "skills", scope })} skillId={place.skillId ?? null} onOpen={(skillId) => go({ ...place, tab: !skillId && place.from === "sections" ? "sections" : "skills", skillId: skillId ?? undefined })} onGo={go} /> : null}
       {place.tab === "usage" ? <TabLine>{S.lines.usage}</TabLine> : null}
       {place.tab === "usage" ? <SkillsUsage hostId={hostId} onOpen={(skillId) => go({ tab: "skills", skillId })} /> : null}
       {place.tab === "add" ? (
@@ -158,7 +168,7 @@ function actionLabel(finding: Finding, plain: boolean): string {
   return plain ? S.show : finding.action.label;
 }
 
-export function FindingsCard({ findings, hostId, onGo }: { findings: Finding[]; hostId: string; onGo: (place: SkillsPlace) => void }) {
+export function FindingsCard({ findings, hostId, onGo, detailed = false }: { detailed?: boolean; findings: Finding[]; hostId: string; onGo: (place: SkillsPlace) => void }) {
   const t = useTokens();
   const plain = usePlain();
   const { act, busy, result, clear, fixAll, busyGroup } = useFindingAction(hostId, onGo);
@@ -166,15 +176,25 @@ export function FindingsCard({ findings, hostId, onGo }: { findings: Finding[]; 
   // One row per kind with its count and Fix all where safe (0.5.1); a kind with one item keeps its own row.
   const row = (finding: Finding, { grouped, first }: { grouped: boolean; first: boolean }) => {
     const words = plain ? plainSkillFinding(finding) : { title: finding.message, detail: finding.detail ?? "" };
-    const title = grouped && plain ? skillSubject(finding) : words.title;
-    const detail = grouped && plain ? "" : words.detail;
+    const title = detailed ? finding.message : grouped && plain ? skillSubject(finding) : words.title;
+    const detail = detailed ? finding.detail : grouped && plain ? "" : words.detail;
     return (
       <Row
         first={first}
         {...(grouped ? {} : { tone: finding.severity === "warn" ? ("attention" as const) : ("neutral" as const) })}
         title={<Text style={t.text.bodyStrong}>{title}</Text>}
-        meta={detail ? <Text style={plain ? t.text.body : t.text.caption}>{detail}</Text> : null}
-        trailing={finding.action ? <Button label={actionLabel(finding, plain)} variant="ghost" loading={busy === finding.id} onPress={() => void act(finding)} /> : null}
+        meta={<>
+          {detail ? <Text style={plain ? t.text.body : t.text.caption}>{detail}</Text> : null}
+          {detailed ? finding.sourceIds.map(id => {
+            const skill = inventory.data?.skills.find(entry => entry.id === id);
+            return skill ? <View key={id}>
+              <Link label={`Open ${skill.name} · ${whereItApplies(skill)}`} onPress={() => onGo({ tab: "skills", skillId: id })} />
+              <Meta>{skill.path}</Meta>
+              {skill.reason ? <Meta>{skill.reason}</Meta> : null}
+            </View> : null;
+          }) : null}
+        </>}
+        trailing={finding.action ? <Button label={detailed ? finding.action.label : actionLabel(finding, plain)} variant="ghost" loading={busy === finding.id} onPress={() => void act(finding)} /> : null}
       />
     );
   };
@@ -190,11 +210,25 @@ export function FindingsCard({ findings, hostId, onGo }: { findings: Finding[]; 
   );
 }
 
+function SkillsProblems({ hostId, scope, onScope, onGo }: { hostId: string; scope: SkillLibraryScope; onScope: (scope: SkillLibraryScope) => void; onGo: (place: SkillsPlace) => void }) {
+  const inventory = useSkillsInventory(hostId);
+  const inv = inventory.data;
+  const problems = inv ? libraryProblems(inv.skills, inv.findings, scope) : [];
+  return <>
+    <SectionTitle icon="CircleAlert">Problems</SectionTitle>
+    <Meta>Reported reasons and metadata gaps. Review affected copies before making a change.</Meta>
+    <Pills label="Problem scope" options={SKILL_LIBRARY_SCOPES} value={scope} onChange={onScope} />
+    <Meta>All scopes also includes broken links and other reports that have no installed skill entry.</Meta>
+    <QueryState query={inventory} what="skill problems" />
+    {inv ? problems.length ? <FindingsCard detailed findings={problems} hostId={hostId} onGo={onGo} /> : <Meta>No problems reported in this scope.</Meta> : null}
+  </>;
+}
+
 function SkillsOverview({ hostId, onGo }: { hostId: string; onGo: (place: SkillsPlace) => void }) {
   const t = useTokens();
   const plain = usePlain();
   const inventory = useSkillsInventory(hostId);
-  const inv = inventory.data;
+  const inv = useMemo(() => inventory.data ? { ...inventory.data, findings: libraryProblems(inventory.data.skills, inventory.data.findings, "all") } : undefined, [inventory.data]);
   const { act } = useFindingAction(hostId, onGo);
   // "Show me" on the hero opens the list, so a fix is always pressed where it is explained.
   const [listOpen, setListOpen] = useState(false);

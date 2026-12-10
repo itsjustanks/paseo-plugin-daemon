@@ -415,6 +415,7 @@ test("BB user skills preserve references, check the reviewed bytes and reject li
   const installed = await skillNamed(name);
   assert.ok(installed);
   assert.equal(installed.provenance, "tools-library");
+  assert.deepEqual(installed.listing, { claude: 0, codex: 0 });
   assert.ok(installed.readBy.includes("codex") && installed.readBy.includes("claude"));
   const { registerBbSkillHints } = await import("../../server/memories/bb-skills");
   type Request = { provider: string; purpose: string; appendSystemPrompt?: string[] };
@@ -423,7 +424,8 @@ test("BB user skills preserve references, check the reviewed bytes and reject li
   const request = { provider: "codex", purpose: "interactive", appendSystemPrompt: ["Prior instructions"] };
   const launch = await open({ request });
   assert.equal(launch?.appendSystemPrompt?.[0], "Prior instructions");
-  assert.ok(launch?.appendSystemPrompt?.[1]?.includes(name));
+  assert.ok(launch?.appendSystemPrompt?.[1]?.includes("Private Tools skills"));
+  assert.ok(!launch?.appendSystemPrompt?.[1]?.includes(name));
   assert.equal(await open({ request: launch! }), undefined);
   assert.equal(await open({ request: { ...request, provider: "hoplite" } }), undefined);
   assert.equal(await open({ request: { ...request, purpose: "history" } }), undefined);
