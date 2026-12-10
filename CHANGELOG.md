@@ -2,6 +2,8 @@
 
 ## 0.34.0
 
+Requires Paseo 0.11.1 or newer.
+
 - Browse installed user and project skills, discover skills to add, and inspect problems with their affected
   paths. Sections uses the host’s saved topics and subsections.
 - In a chat, use `/match-skills` to preview relevant skills and add selected references to a draft.
