@@ -9,6 +9,7 @@ import { SKILLS_PLAIN as S, sinceText, plainProvenance, plainReaders, plainSkill
 import { MD_EDITOR, TOASTS } from "../../shared/memories/plain";
 import { folderName } from "../../shared/memories/labels";
 import { SCOPE_WORDS, friendlyRef, scopeKind, scopeLabel, shadowLine, shadowsFor, type Shadow } from "../../shared/memories/scope";
+import { librarySkills, SKILL_LIBRARY_SCOPES, type SkillLibraryScope } from "../../shared/memories/skills-library";
 import { groupOf } from "./scope-view";
 import { QueryState } from "./data";
 import { SkillsResult, type SkillsResultValue } from "./skills-report";
@@ -73,7 +74,7 @@ function SkillRow({ skill, first, onOpen, shadows }: { skill: Skill; first: bool
   );
 }
 
-export function SkillsList({ hostId, skillId, onOpen, onGo }: { hostId: string; skillId: string | null; onOpen: (skillId: string | null) => void; onGo: (place: SkillsPlace) => void }) {
+export function SkillsList({ hostId, skillId, onOpen, onGo, scope = "all", onScope }: { scope?: SkillLibraryScope; onScope?: (scope: SkillLibraryScope) => void; hostId: string; skillId: string | null; onOpen: (skillId: string | null) => void; onGo: (place: SkillsPlace) => void }) {
   const t = useTokens();
   const inventory = useSkillsInventory(hostId);
   const [filter, setFilter] = useState<Filter>("all");
@@ -87,10 +88,7 @@ export function SkillsList({ hostId, skillId, onOpen, onGo }: { hostId: string; 
   }
   if (inv.skills.length === 0) return <EmptyState icon="Sparkles" title={S.hero.none.title} body={S.list.empty} action={<Button label={S.addButton} icon="Plus" variant="primary" onPress={() => onGo({ tab: "add" })} />} />;
   const words = query.trim().toLowerCase();
-  const shown = inv.skills
-    .filter((skill) => filter === "all" || skill.readBy.includes(filter))
-    .filter((skill) => words.split(/\s+/).every(term => (skill.name + " " + skill.description).toLowerCase().includes(term)))
-    .sort((a, b) => a.name.localeCompare(b.name));
+  const shown = librarySkills(inv.skills, scope, query, filter);
   // By where they apply: yours (every project), then each project's own, then those looked after elsewhere.
   const projects = [...new Set(shown.map(groupOf).filter((id) => id.startsWith("project:")))].sort((a, b) => folderName(a).localeCompare(folderName(b)));
   const groups = ["everywhere", ...projects, "other"].map((id) => ({ id, skills: shown.filter((skill) => groupOf(skill) === id) })).filter((group) => group.skills.length);
@@ -111,6 +109,8 @@ export function SkillsList({ hostId, skillId, onOpen, onGo }: { hostId: string; 
     <>
       <QueryState query={inventory} what="your agents' skills" />
       <View style={{ gap: t.space.row }}>
+        {onScope ? <Pills<SkillLibraryScope> label="Installed skill scope" options={SKILL_LIBRARY_SCOPES} value={scope} onChange={value => { onScope(value); setLimits({}); }} /> : null}
+        <Meta>{`Showing ${shown.length} of ${inv.skills.length} installed skills`}</Meta>
         <Pills<Filter>
           label={S.list.filterLabel}
           options={[

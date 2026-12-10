@@ -22,7 +22,7 @@ export type SkillTabId = (typeof SKILL_TABS)[number]["id"];
 export const SKILL_ADD_PAGE = { id: "add", icon: "Plus", label: "Add a skill", technical: "Add" } as const;
 
 /** Every place the Skills page can show. */
-export type SkillPageId = SkillTabId | "add";
+export type SkillPageId = SkillTabId | "add" | "problems" | "sections";
 
 /** Tab ids from before 0.5.0 that still arrive in links, and where they land now. */
 export const LEGACY_SKILL_TABS: Readonly<Record<string, SkillPageId>> = { guide: "help" };
@@ -30,13 +30,13 @@ export const LEGACY_SKILL_TABS: Readonly<Record<string, SkillPageId>> = { guide:
 /** A page id from a link, old ids included; undefined when it means nothing here. */
 export function skillPageFor(raw: unknown): SkillPageId | undefined {
   if (typeof raw !== "string") return undefined;
-  if (raw === SKILL_ADD_PAGE.id || SKILL_TABS.some((tab) => tab.id === raw)) return raw as SkillPageId;
+  if (raw === "problems" || raw === "sections" || raw === SKILL_ADD_PAGE.id || SKILL_TABS.some((tab) => tab.id === raw)) return raw as SkillPageId;
   return LEGACY_SKILL_TABS[raw];
 }
 
 /** The tab that stays lit: Add a skill sits under Your skills. */
 export function skillLitTab(page: SkillPageId): SkillTabId {
-  return page === "add" ? "skills" : page;
+  return page === "add" || page === "problems" || page === "sections" ? "skills" : page;
 }
 
 /** Where a skill came from, as a person would say it. */
