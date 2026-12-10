@@ -223,7 +223,7 @@ it("delivers a PIN-authenticated guest message once to the primary agent and str
     });
     const cookie = (await post("/login", { pin: create.pin })).headers.get("set-cookie")!.split(";")[0]!;
     const html = await (await fetch(base, { headers: { cookie } })).text();
-    expect(html).toContain(">Message the agent</label>");
+    expect(html).toContain(">Reply to the shared agent</label>");
     expect(html).not.toContain(">Send for review</button>");
     const field = (name: string) => new RegExp('name="' + name + '" value="([^"]+)"').exec(html)![1]!;
     const fields = { csrf: field("csrf"), messageId: field("messageId"), text: "Continue the existing chat." };
