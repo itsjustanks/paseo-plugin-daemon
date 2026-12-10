@@ -74,3 +74,25 @@ it("does not offer or install superseded plugins and preserves their inventory",
   expect(run).not.toHaveBeenCalled();
   expect((await catalog.installed()).map(item => item.id)).toEqual(["folder", "tree-sidebar"]);
 });
+
+it("offers the OmniRoute companion only to clients that request it, and uses its plugin subdirectory", async () => {
+  let installed = false;
+  const { run, catalog } = fixture(async (_, args) => {
+    if (args.includes("add")) { installed = true; return ok("{}"); }
+    return ok(JSON.stringify(installed ? [present("ai-router", true), present("zerosub", true)] : [present("zerosub", true)]));
+  });
+  expect((await catalog.list(true)).some(row => row.id === "ai-router")).toBe(false);
+  expect((await catalog.list(false, true)).find(row => row.id === "ai-router")?.state).toBe("available");
+  expect(await catalog.install("ai-router")).toEqual({ id: "ai-router", state: "running" });
+  expect(run.mock.calls.filter(([,args]) => args.includes("add")).map(([,args]) => args)).toEqual([
+    ["--home", home, "plugin", "add", "git:https://github.com/itsjustanks/paseo-plugin-ai-router.git:apps/paseo", "--json"],
+  ]);
+});
+
+it("recognizes a custom runtime ID for the router Git subdirectory without reinstalling it", async () => {
+  const { run, catalog } = fixture(async () => ok(JSON.stringify([{ ...present("router-alias", false),
+    installation: { identity: { remote: "https://github.com/itsjustanks/paseo-plugin-ai-router.git", pluginPath: "apps/paseo" } },
+  }])));
+  expect(await catalog.install("ai-router")).toEqual({ id: "ai-router", installedId: "router-alias", state: "disabled" });
+  expect(run).toHaveBeenCalledTimes(1);
+});

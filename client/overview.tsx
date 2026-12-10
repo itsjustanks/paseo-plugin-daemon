@@ -22,7 +22,7 @@ const FEATURES: Record<Exclude<TabId, "overview">, string> = {
   memories: "Account and project instructions",
   enhancements: "Sidebar views and navigation",
   recommended: "Browse and install plugins for this host",
-  zerosub: "Provider accounts and switching preferences",
+  zerosub: "ZeroSub accounts and OmniRoute models",
   help: "Setup guides and troubleshooting",
 };
 

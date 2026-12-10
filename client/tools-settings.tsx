@@ -60,7 +60,7 @@ export function ToolsSettings({ selected, go, ...props }: Props) {
         {section.routes.map(id => <ProjectRow key={id} title={SETTINGS_ROUTES[id]} icon={settingIcons[id]} theme={theme} press={() => go("settings", id)} />)}
         {section.label === "Knowledge and connections" && <>
           <ProjectRow title="Agent instructions" icon="NotebookPen" theme={theme} press={() => go("instructions")} />
-          <ProjectRow title="ZeroSub provider accounts" icon="Users" theme={theme} press={() => go("zerosub")} />
+          <ProjectRow title="Provider routing" icon="Users" theme={theme} press={() => go("zerosub")} />
         </>}
       </View></SettingsCard></SettingsSection>)}
       {hostEditor && <HostsSettings {...props} category={hostEditor} openModal={() => go("connections", "sandboxes")} />}

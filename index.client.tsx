@@ -157,7 +157,7 @@ export default function contribute(client: PluginClientContext) {
     onSelect(command) { openMainScreen(command, MAIN_SCREEN, { tab: "instructions" }); },
   });
   client.addCommandCenterItem({
-    id: "open-zerosub", title: "Manage ZeroSub", icon: "Users", context: "global",
+    id: "open-zerosub", title: "Provider routing · ZeroSub and AI Router", icon: "Users", context: "global",
     keywords: ["accounts", "subscriptions", "preferences"],
     onSelect(command) { openMainScreen(command, MAIN_SCREEN, { tab: "zerosub" }); },
   });

@@ -37,7 +37,7 @@ describe("Hosts tabs (0.11.0)", () => {
   });
 
   it("names the header after the tab", () => {
-    expect(TAB_IDS.map(id => TAB_LABELS[id])).toEqual(["Overview", "Host", "Processes", "Usage", "Storage", "Machines", "Connectors", "Secrets", "ZeroSub", "Skills", "Memories", "Agent instructions", "Help", "Enhancements", "Recommended plugins", "Settings"]);
+    expect(TAB_IDS.map(id => TAB_LABELS[id])).toEqual(["Overview", "Host", "Processes", "Usage", "Storage", "Machines", "Connectors", "Secrets", "Provider routing", "Skills", "Memories", "Agent instructions", "Help", "Enhancements", "Recommended plugins", "Settings"]);
     expect(resolveTab("machines")).toEqual({ tab: "connections", fold: null });
     expect(resolveTab("cross-daemon")).toEqual({ tab: "connections", fold: null });
     // 0.14.0: old links to Dev servers land on Workspaces.
