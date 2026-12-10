@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.36.0
+
+- Guest links now open a live conversation with the shared agent. Messages sent during a turn
+  join its queue. Owners can include related chats for reading. Existing review links retain
+  their original permissions. Creating a new link requires Paseo 0.18.2 or later.
+
 ## 0.35.0
 
 Requires Paseo 0.11.1 or newer. Interactive comparison cards require an app with HtmlFrame support.

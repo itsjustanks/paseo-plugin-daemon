@@ -3,7 +3,7 @@ import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, expect, it, vi } from "vitest";
 const fixture = vi.hoisted(() => ({
-  status: { active: false, state: "closed", url: null, prompts: [] } as any,
+  status: { active: false, directAvailable: true, state: "closed", url: null, prompts: [] } as any,
   start: vi.fn(async (_input: any) => {}),
   targets: vi.fn(async () => ({ targets: [
     { target: { kind: "native", id: "fixture-child" }, title: "Synthetic child" },
@@ -70,27 +70,23 @@ afterEach(async () => {
   cleanup?.();
   cleanup = undefined;
   cache.clear();
-  fixture.status = { active: false, state: "closed", url: null, prompts: [] };
+  fixture.status = { active: false, directAvailable: true, state: "closed", url: null, prompts: [] };
   fixture.agents = [];
   vi.clearAllMocks();
 });
 
-it("defaults to 4h and publish-only review, then includes only explicitly checked descendants", async () => {
+it("defaults to a 4h direct chat, then includes only explicitly checked descendants", async () => {
   await mountPanel();
   expect(fixture.targets).not.toHaveBeenCalled();
   expect(lookup("4 hours").props.accessibilityState.checked).toBe(true);
-  expect(lookup("Review suggestions").props["aria-checked"]).toBe(true);
-  expect(lookup("Share live conversation").props["aria-checked"]).toBe(false);
-  expect(lookup("Chat with agent").props.disabled).toBe(true);
-  expect(JSON.stringify(root!.toJSON())).toContain("Chat with agent requires current Superpowers and Paseo 0.18.2 or later.");
-  await press("Share live conversation");
+  await act(async () => root!.root.findByProps({label:"Include related chats"}).props.onPress());
   await settle();
   await press("Include Synthetic child");
   await pin();
   await act(async () => { createLink(); createLink(); });
   await settle();
   expect(fixture.start).toHaveBeenCalledExactlyOnceWith({
-    agentId: "fixture-root", pin: "123456", live: true, direct: false, lifetime: "4h", targets: [{ kind: "native", id: "fixture-child" }],
+    agentId: "fixture-root", pin: "123456", live: true, direct: true, lifetime: "4h", targets: [{ kind: "native", id: "fixture-child" }],
   });
   expect(lookup("Guest PIN").props.value).toBe("123456");
 });
@@ -171,16 +167,10 @@ it("sends direct chat to the chosen primary on the paired host and keeps the opt
   expect(rpc).not.toHaveBeenCalled();
   await press("Share chat: Synthetic primary");
   await settle();
-  expect(JSON.stringify(root!.toJSON())).toContain("Only your approval sends a guest prompt to Synthetic primary.");
   expect(fixture.start).not.toHaveBeenCalled();
   expect(fixture.targets).not.toHaveBeenCalled();
-  expect(lookup("Chat with agent").props.disabled).toBe(false);
-  expect(lookup("Review suggestions").props["aria-checked"]).toBe(true);
-  await press("Chat with agent");
+  await act(async () => root!.root.findByProps({label:"Include related chats"}).props.onPress());
   await settle();
-  expect(lookup("Chat with agent").props["aria-checked"]).toBe(true);
-  expect(lookup("Share live conversation").props).toMatchObject({ "aria-checked": true, disabled: true });
-  expect(lookup("Share live conversation").props.onPress).toBeUndefined();
   const copy = JSON.stringify(root!.toJSON());
   expect(copy).toContain("Guests send messages to the primary chat, Synthetic primary.");
   expect(copy).toContain("existing tools and permissions. Messages count toward your usage. Other included chats are view-only.");
@@ -207,21 +197,22 @@ it("sends direct chat to the chosen primary on the paired host and keeps the opt
   }]);
 });
 
-it("allows publish-only review after backing out of direct chat", async () => {
-  fixture.status.directAvailable = true;
+it("creates a live primary chat link without opening any secondary settings", async () => {
   await mountPanel();
-  await press("Chat with agent");
-  await settle();
-  await press("Include Synthetic child");
-  await press("Review suggestions");
-  expect(lookup("Share live conversation").props).toMatchObject({ "aria-checked": true, disabled: false });
-  await press("Share live conversation");
   await pin();
   await act(async () => createLink());
-  await settle();
   expect(fixture.start).toHaveBeenCalledExactlyOnceWith({
-    agentId: "fixture-root", pin: "123456", live: false, direct: false, lifetime: "4h", targets: [],
+    agentId: "fixture-root", pin: "123456", live: true, direct: true, lifetime: "4h", targets: [],
   });
+  expect(fixture.targets).not.toHaveBeenCalled();
+});
+
+it("explains unsupported hosts without creating a different type of link", async () => {
+  delete fixture.status.directAvailable;
+  await mountPanel();
+  expect(JSON.stringify(root!.toJSON())).toContain("Update Superpowers");
+  expect(root!.root.findAllByProps({label:"Create guest link"})).toHaveLength(0);
+  expect(fixture.start).not.toHaveBeenCalled();
 });
 
 it("opens a single direct chat and offers a scoped fallback if its host goes away", async () => {
@@ -232,7 +223,7 @@ it("opens a single direct chat and offers a scoped fallback if its host goes awa
   await settle();
   expect(lookup("Guest PIN")).toBeDefined();
   expect(fixture.start).not.toHaveBeenCalled();
-  await press("Share live conversation");
+  await act(async () => root!.root.findByProps({label:"Include related chats"}).props.onPress());
   await settle();
   expect(root!.root.findAllByProps({ accessibilityLabel: "Include Sibling" })).toHaveLength(0);
   await act(async () => { removePaired(); });
@@ -248,7 +239,7 @@ it("keeps the PIN and waits for an explicit retry if the public tunnel fails", a
     fixture.status = { active: true, state: "error", url: null, prompts: [], expires: 100 };
   });
   fixture.stop.mockImplementationOnce(async () => {
-    fixture.status = { active: false, state: "closed", url: null, prompts: [] };
+    fixture.status = { active: false, directAvailable: true, state: "closed", url: null, prompts: [] };
   });
   await mountPanel();
   await pin();

@@ -57,8 +57,8 @@ per-field credential release have separate controls. See [platform support and l
 
 ![Guest view of a fictional shared conversation](assets/shared-conversation.png)
 
-Choose **Chat with agent** to let PIN holders message the existing agent and read its replies.
-Choose **Review suggestions** to approve each prompt before it runs.
+Choose **Share chat** or enter `/guest`, set a PIN and create the link. Guests can read the recent
+conversation and message the same agent from their browser. Its replies appear in both places.
 
 ### Review a UI change
 

@@ -26,7 +26,6 @@ const lifetimeLabels: Record<GuestLifetime, string> = {
 };
 const reviewLabel = "Review suggestions";
 const directLabel = "Chat with agent";
-type GuestSharing = "review-published" | "review-live" | "direct";
 type WorkspaceGuestChoice = { id: string; title: string };
 type GuestRpc = PluginClientContext["rpc"];
 function useGuestOperation<I extends ZodType, O extends ZodType>(contract: PluginRpcContract<I, O>, rpc?: GuestRpc) {
@@ -111,17 +110,17 @@ function GuestChat({ agentId, host, theme, embedded, rpc, validate, primaryTitle
     mounted.current = true;
     return () => { mounted.current = false; };
   }, []);
-  const [sharing, setSharing] = useState<GuestSharing>("review-published");
+  const [showRelated, setShowRelated] = useState(false);
   const [targets, setTargets] = useState<GuestTarget[]>([]);
-  const direct = sharing === "direct";
-  const live = sharing !== "review-published";
-  const available=useQuery({queryKey:["daemon-link",host.id,agentId,"guest-targets"],queryFn:()=>listTargets({agentId}),enabled:live,staleTime:30_000,retry:false});
   const copy = useCopy();
   const [pin, setPin] = useState(""), [text, setText] = useState("");
   const [showChat, setShowChat] = useState(false);
   const [externalError, setExternalError] = useState(false);
   const view = useQuery({ queryKey: ["daemon-link", host.id, agentId, "guest"], queryFn: () => read({ agentId }), refetchInterval: q => q.state.data?.active ? 4000 : false, retry: false });
   const directAvailable = view.data?.directAvailable === true;
+  const available = useQuery({ queryKey: ["daemon-link", host.id, agentId, "guest-targets"],
+    queryFn: () => listTargets({ agentId }), enabled: showRelated && directAvailable && !view.data?.active,
+    staleTime: 30_000, retry: false });
   const action = useMutation({ mutationFn: async (f: () => Promise<unknown>) => {
     await validate?.();
     if (!mounted.current) throw Error("Sharing controls are closed.");
@@ -202,33 +201,14 @@ function GuestChat({ agentId, host, theme, embedded, rpc, validate, primaryTitle
         <Button theme={theme} label="Publish reply to guests" disabled={!text.trim() || action.isPending} onPress={() => action.mutate(async () => { await publish({ agentId, text }); setText(draft => draft === text ? "" : draft); })} />
       </>}
     </> : <>
-      <Text style={body}>Create a temporary public link for this chat. Visitors need the PIN to see what you share.</Text>
-      <SectionTitle theme={theme} icon="MessageSquare">Guest access mode</SectionTitle>
-      <View accessibilityRole="radiogroup" accessibilityLabel="Guest access mode" style={{ flexDirection: "row", flexWrap: "wrap", gap: SPACE.xs }}>
-        <Pressable accessibilityRole="radio" accessibilityLabel={reviewLabel} aria-checked={!direct}
-          onPress={() => setSharing(live ? "review-live" : "review-published")} style={choiceStyle(!direct)}>
-          <Text style={body}>{reviewLabel}</Text>
-        </Pressable>
-        <Pressable accessibilityRole="radio" accessibilityLabel={directLabel} aria-checked={direct}
-          disabled={!directAvailable} onPress={directAvailable ? () => setSharing("direct") : undefined}
-          style={[choiceStyle(direct), !directAvailable && { opacity: 0.5 }]}>
-          <Text style={body}>{directLabel}</Text>
-        </Pressable>
-      </View>
-      {!directAvailable && <Meta theme={theme}>Chat with agent requires current Superpowers and Paseo 0.18.2 or later.</Meta>}
-      {direct ? <Meta theme={theme}>
-        {primaryTitle ? `Guests send messages to the primary chat, ${primaryTitle}.` : "Guests send messages to this primary chat."} The agent uses its existing tools and permissions. Messages count toward your usage. Other included chats are view-only.
-      </Meta> : <Meta theme={theme}>{`Guests can suggest prompts. Only your approval sends a guest prompt to ${primaryTitle ?? "this chat"}.`}</Meta>}
-      <Pressable accessibilityRole="checkbox" aria-checked={live} accessibilityLabel="Share live conversation"
-        disabled={direct} onPress={direct ? undefined : () => { setSharing(live ? "review-published" : "review-live"); setTargets([]); }}
-        style={{ minHeight: 44, justifyContent: "center" }}>
-        <Text style={body}>{live ? "☑" : "☐"} Share live conversation</Text>
-      </Pressable>
-      {live && <>
-        {direct && <Meta theme={theme}>Chat with agent requires live sharing.</Meta>}
-        <Meta theme={theme}>Share recent user and assistant messages, including new replies. Tools, reasoning and files stay private. New subchats are never added automatically.</Meta>
-        {AgentChat && <Button theme={theme} label={showChat ? "Hide original chat" : "View original chat in Paseo"} onPress={() => setShowChat(!showChat)} />}
-        {showChat && AgentChat && <View style={{ height: 300 }}><AgentChat agentId={agentId} hostId={host.id} composer={false} /></View>}
+      <SectionTitle theme={theme} icon="MessageSquare">{directLabel}</SectionTitle>
+      <Text style={body}>{primaryTitle ? `Guests send messages to the primary chat, ${primaryTitle}.` : "Guests send messages to this primary chat."} Guests can read recent messages and see new replies here as they arrive.</Text>
+      <Meta theme={theme}>The agent uses its existing tools and permissions. Messages count toward your usage. Other included chats are view-only.</Meta>
+      {!directAvailable ? <Meta theme={theme}>Update Superpowers and use Paseo 0.18.2 or later on this host to create a chat link.</Meta> : <>
+      {AgentChat && <Button theme={theme} label={showChat ? "Hide original chat" : "View original chat in Paseo"} onPress={() => setShowChat(!showChat)} />}
+      {showChat && AgentChat && <View style={{ height: 300 }}><AgentChat agentId={agentId} hostId={host.id} composer={false} /></View>}
+      <Button theme={theme} label={showRelated ? "Hide related chats" : targets.length ? `Related chats (${targets.length} selected)` : "Include related chats"} onPress={() => setShowRelated(!showRelated)} />
+      {showRelated && <>
         <Meta theme={theme}>You can include up to four additional chats in total.</Meta>
         <SectionTitle theme={theme} icon="GitBranch">Include selected subchats</SectionTitle>
         {available.isPending && <Meta theme={theme}>Looking for descendants…</Meta>}
@@ -250,13 +230,14 @@ function GuestChat({ agentId, host, theme, embedded, rpc, validate, primaryTitle
       </View>
       <Meta theme={theme}>Until revoked has no scheduled expiry. The temporary URL can stop working when the sharing service or host restarts.</Meta>
       <TextInput style={field} accessibilityLabel="Guest PIN" secureTextEntry keyboardType="number-pad" value={pin} maxLength={12} onChangeText={setPin} placeholder="Choose a 6–12 digit PIN" />
-      <Button theme={theme} label="Create guest link" primary disabled={!/^\d{6,12}$/.test(pin) || action.isPending || view.isError || (direct && !directAvailable)}
+      <Button theme={theme} label="Create guest link" primary disabled={!/^\d{6,12}$/.test(pin) || action.isPending || view.isError || !directAvailable}
         onPress={() => {
-          if (creating.current || (direct && !directAvailable)) return;
+          if (creating.current || !directAvailable || !/^\d{6,12}$/.test(pin) || view.isError) return;
           creating.current = true;
-          action.mutate(() => start({ agentId, pin, live, direct, targets: live ? selectedTargets : [], lifetime }),
+          action.mutate(() => start({ agentId, pin, live: true, direct: true, targets: selectedTargets, lifetime }),
             { onSettled: () => { creating.current = false; } });
         }} />
+      </>}
     </>)}
   </>;
   return embedded ? <View style={{ gap: SPACE.md }}>{content}</View>

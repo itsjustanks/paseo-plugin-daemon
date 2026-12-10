@@ -6,11 +6,9 @@ chat, choose **Share chat** on its row or enter `/guest` in its composer.
 
 ## Invite someone
 
-1. Choose **Chat with agent** to let PIN holders send messages to the primary chat and read its replies.
-   This uses the agent’s current model, permissions and tools and can consume provider usage.
-   It requires Paseo 0.18.2 or later. Messages sent during a turn join the native queue.
-   For per-message approval, choose **Review suggestions**. In that mode you can share the live conversation
-   or publish individual replies. Up to four additional chats can be included for reading.
+1. Check the primary chat. PIN holders can read recent messages and send prompts to this agent,
+   using its existing tools, permissions and provider usage. New links require Paseo 0.18.2 or later.
+   Use **Include related chats** if you also want to share up to four conversations for reading.
 2. Choose the expiry and set a PIN of 6–12 digits.
 3. Create the link. When it’s ready, copy it and give your guest the PIN. The guest can open it
    in a browser without a Paseo account.
@@ -21,7 +19,8 @@ does not publish anything.
 
 ## Collaborate
 
-With **Chat with agent**, the guest types in the primary chat. Both you and the guest see the message
+The guest types in the primary chat. If the agent is busy, Paseo queues the message for its next turn.
+Both you and the guest see the message
 and the agent’s response in that conversation. Other shared chats are view-only. If delivery is uncertain,
 check the conversation before resending. Ending the link stops further submissions. Messages Paseo has
 already accepted remain part of the chat.
