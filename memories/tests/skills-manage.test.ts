@@ -415,6 +415,7 @@ test("BB user skills preserve references, check the reviewed bytes and reject li
   const installed = await skillNamed(name);
   assert.ok(installed);
   assert.equal(installed.provenance, "tools-library");
+  assert.deepEqual(installed.listing, { claude: 0, codex: 0 });
   assert.ok(installed.readBy.includes("codex") && installed.readBy.includes("claude"));
   const { registerBbSkillHints } = await import("../../server/memories/bb-skills");
   type Request = { provider: string; purpose: string; appendSystemPrompt?: string[] };
