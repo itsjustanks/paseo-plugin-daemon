@@ -13,7 +13,7 @@ const catalog = vi.hoisted(() => ({ list: vi.fn(), install: vi.fn() }));
 const rpc = vi.hoisted(() => ({ report: vi.fn(), preview: vi.fn(), stop: vi.fn(), other: vi.fn() }));
 vi.mock("@getpaseo/plugin/client", () => ({
   useAgent: () => null,
-  useRpc: (contract: { name: string }) => contract.name === "daemon-link.recommendations.list" ? catalog.list : contract.name === "daemon-link.recommendations.install" ? catalog.install : contract.name === "daemon-link.processes.report" ? rpc.report : contract.name === "daemon-link.processes.preview" ? rpc.preview : contract.name === "daemon-link.processes.stop" ? rpc.stop : rpc.other,
+  useRpc: (contract: { name: string }) => contract.name === "daemon-link.reviews.list" ? async () => ({items: [], hasMore: false}) : contract.name === "daemon-link.recommendations.list" ? catalog.list : contract.name === "daemon-link.recommendations.install" ? catalog.install : contract.name === "daemon-link.processes.report" ? rpc.report : contract.name === "daemon-link.processes.preview" ? rpc.preview : contract.name === "daemon-link.processes.stop" ? rpc.stop : rpc.other,
   usePaseo: () => connectorApi,
   useSettings: () => settings.state,
 }));
