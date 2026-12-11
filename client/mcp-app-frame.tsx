@@ -169,8 +169,8 @@ export function McpAppFrame(props: FrameProps) {
       <AppFrame
         ref={ref}
         html={props.html}
-        height={snapshot ? 160 : 320}
-        autoHeight={snapshot ? { min: 96, max: 480 } : undefined}
+        height={props.snapshot ? 160 : 320}
+        autoHeight={props.snapshot ? { min: 96, max: 480 } : undefined}
         scrollEnabled
         onMessage={bridge.receive}
         onError={(e) => {
