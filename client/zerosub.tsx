@@ -14,9 +14,11 @@ export function ZeroSub({ theme, compact, hostId, hostLabel, browse }: {
   theme: PluginTheme; compact: boolean; hostId: string; hostLabel?: string; browse(): void;
 }) {
   const list = useRpc(recommendedPlugins);
-  const inventory = useQuery({ queryKey: ["daemon-link", hostId, "recommended-plugins"], queryFn: async () => recommendedPlugins.output.parse(await list({})), retry: false, staleTime: 15000 });
+  const inventory = useQuery({ queryKey: ["daemon-link", hostId, "provider-routing-inventory"], queryFn: async () => recommendedPlugins.output.parse(await list({ includeAiRouter: true })), retry: false, staleTime: 15000 });
   const installation = Array.isArray(inventory.data) ? inventory.data.find(row => row?.id === "zerosub") : undefined;
   const state = installation?.state;
+  const router = inventory.data?.find(row => row.id === "ai-router");
+  const routerPath = `/h/${encodeURIComponent(hostId)}/plugin/${encodeURIComponent(router?.installedId || "ai-router")}/surface/ai-router`;
   const [error, setError] = useState("");
   const colors = theme.colors;
   return <ScrollView contentContainerStyle={{ padding: compact ? SPACE.md : SPACE.section, gap: SPACE.md }}>
@@ -51,6 +53,13 @@ export function ZeroSub({ theme, compact, hostId, hostLabel, browse }: {
       <Meta theme={theme}>{!inventory.data ? "Checking this host…" : state === "disabled" ? "Enable ZeroSub in this host’s plugin settings to open its accounts and preferences." : "ZeroSub is unavailable. Check this host’s plugin settings."}</Meta>}
     <Text accessibilityRole="header" style={{ ...TYPE.section, color: colors.foreground }}>Optional AI Router</Text>
     <Meta theme={theme}>Keep your usual Claude or Codex model for native subscriptions. On a configured host, use Allow paid Vercel fallback beside the model picker in an idle chat to route that chat through OmniRoute. Its subscription pool is managed separately.</Meta>
+    {router?.state === "running" ? <Pressable accessibilityRole="link"
+      accessibilityLabel="Open AI Router" {...(Platform?.OS === "web" ? { href: routerPath } : {
+        onPress: () => { void Linking.openURL(`paseo:/${routerPath}`).catch(() => setError("Open AI Router in this host’s plugin settings.")); }
+      })} style={{ minHeight: 44, justifyContent: "center" }}>
+      <Text style={{ ...TYPE.item, color: colors.foreground }}>Open AI Router ›</Text>
+    </Pressable> : router?.state === "available" ? <Button theme={theme} label="Find AI Router in recommended plugins" onPress={browse} /> :
+      <Meta theme={theme}>{router?.state === "disabled" ? "Enable AI Router in this host’s plugin settings." : router?.state === "installed" ? "AI Router is installed. Check its status in this host’s plugin settings." : inventory.isPending ? "Checking this host…" : "Router availability was not reported by this host."}</Meta>}
     {error ? <Text accessibilityRole="alert" style={{ ...TYPE.secondary, color: colors.foreground }}>{error}</Text> : null}
   </ScrollView>;
 }

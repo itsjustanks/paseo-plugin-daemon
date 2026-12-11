@@ -1,7 +1,9 @@
 import { defineRpc } from "@getpaseo/plugin";
 import { z } from "zod";
+import { AI_ROUTER } from "./connectors/siblings";
 
 export const recommendations = [
+  { id: AI_ROUTER.id, source: AI_ROUTER.installSource, name: AI_ROUTER.name, detail: "Connect OmniRoute and choose AI Router for individual chats." },
   { id: "genui", source: "anh-chu/genui", name: "Generative UI", detail: "Show interactive cards inside chats." },
   { id: "tree-sidebar", source: "nightwatcher314/tree-sidebar", name: "Tree Sidebar", detail: "Follow agents and their children across projects and worktrees." },
   { id: "paseo-plugin-later", source: "anh-chu/later", name: "Later", detail: "Schedule a message in the current chat with /later." },
@@ -36,7 +38,7 @@ export const installedPlugins = defineRpc({
   output: z.array(z.object({ id: z.string(), name: z.string(), description: z.string(), status: z.string() })),
 });
 export const recommendedPlugins = defineRpc({
-  name: "daemon-link.recommendations.list", input: z.object({ includeLater: z.boolean().optional() }),
+  name: "daemon-link.recommendations.list", input: z.object({ includeLater: z.boolean().optional(), includeAiRouter: z.boolean().optional() }),
   output: z.array(z.object({ id: recommendationId, state, installedId: z.string().optional() })),
 });
 export const installRecommendation = defineRpc({
