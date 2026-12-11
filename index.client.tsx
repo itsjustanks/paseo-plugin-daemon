@@ -1,3 +1,4 @@
+import { registerMcpAppResults } from "./client/mcp-app-result";
 import { registerVisualComparison } from "./client/visual-comparison";
 import { registerMatchingClient } from "./client/request-matching";
 import { registerInspectionImages } from "./client/inspection-images";
@@ -245,6 +246,7 @@ export default function contribute(client: PluginClientContext) {
   // A chip only when a chat needs attention (0.11.0). Host health at a glance is the sidebar row's dot and
   // popover; no sidebar footer item, since on every app that has one the row already shows the same thing.
   const removeChatMentions = typeof client.addAttachmentSource === "function" ? registerChatMentionComposer(client) : undefined;
+  const removeAppResults = registerMcpAppResults(client);
   const removeInspectionImages = registerInspectionImages(client);
   const removeVisualComparison = registerVisualComparison(client);
   const removePills = registerHealthPills(client);
@@ -253,7 +255,7 @@ export default function contribute(client: PluginClientContext) {
   const frame = frameScreens(tab => openMainScreen(client, MAIN_SCREEN, tab === "overview" ? {} : { tab }), openDestination);
   const closeMemories = contributeMemories(client, frame);
   const closeConnectors = contributeConnectors(client, frame);
-  return () => { removeMatching(); removeVisualComparison(); removeInspectionImages(); closeSetupSettings?.(); removeChatMentions?.(); closeSessionActions(); closeProviderNavigation(); closeBots(); removeMachinePicker?.(); removeReplyDraft?.(); void removeNestedSidebar?.(); closeMemories(); closeConnectors(); stopCrossDaemonSync(); removePills(); void removeAttachments(); };
+  return () => { removeAppResults(); removeMatching(); removeVisualComparison(); removeInspectionImages(); closeSetupSettings?.(); removeChatMentions?.(); closeSessionActions(); closeProviderNavigation(); closeBots(); removeMachinePicker?.(); removeReplyDraft?.(); void removeNestedSidebar?.(); closeMemories(); closeConnectors(); stopCrossDaemonSync(); removePills(); void removeAttachments(); };
 }
 
 /** Asks the daemon for a fresh health check; the screen, panel and sidebar dot then read it. A failure just opens the page as it is. */

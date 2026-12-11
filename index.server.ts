@@ -1,5 +1,6 @@
 import { subscriptionQuotas } from "./shared/subscription-accounts";
 import { readSubscriptionQuotas } from "./server/subscription-quotas";
+import { registerMcpApps } from "./server/mcp-apps";
 import { registerVisualCompare } from "./server/visual-compare";
 import { registerRequestMatching } from "./server/request-matching";
 import { superpowersSetupSettings } from "./shared/setup-guide";
@@ -221,6 +222,7 @@ export default function contribute(server: PluginServerContext) {
   registerVaultTransfers(server);
   const closeSecrets = registerSecrets(server);
   registerChatPages(server);
+  const closeMcpApps = registerMcpApps(server);
   registerVisualCompare(server);
   registerChatMentions(server);
   const closeGuests = registerGuestViews(server);
@@ -233,7 +235,7 @@ export default function contribute(server: PluginServerContext) {
   return () => stopActiveWork({
     cross: stopCrossDaemon, recovery: closeRecovery,
     housekeeping: () => runtime.housekeeper.close(),
-    cancel: [closeMatching, closeSecrets, closeAgentControls, closeBots, () => closeOperations?.(), () => diskBrowser.close(), closeGuests, closeMemories, closeConnectors, removeHooks, removeDefaultInstructions, removeResourceGuidance, () => { if (typeof offArchived === "function") offArchived(); }, unsubscribe,
+    cancel: [closeMcpApps, closeMatching, closeSecrets, closeAgentControls, closeBots, () => closeOperations?.(), () => diskBrowser.close(), closeGuests, closeMemories, closeConnectors, removeHooks, removeDefaultInstructions, removeResourceGuidance, () => { if (typeof offArchived === "function") offArchived(); }, unsubscribe,
       () => health.close(), () => runtime.guard?.close(), () => runtime.processes.close()],
     close: [ () => runtime.disk.close(), () => runtime.links.close(), () => runtime.peers.close(), () => runtime.transfers.close()],
   }).then(() => undefined);

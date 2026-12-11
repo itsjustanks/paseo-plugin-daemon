@@ -526,6 +526,7 @@ export const mcpHealthCached = defineRpc({
  * show what the tool takes without re-reading the schema.
  */
 export const McpToolSchema = z.object({
+  appUri: z.string().optional(),
   name: z.string(),
   title: z.string(),
   description: z.string(),

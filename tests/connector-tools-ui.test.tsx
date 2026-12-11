@@ -14,7 +14,7 @@ vi.mock("@getpaseo/plugin/client", () => ({ useComposer: () => fixture.mine, use
     const [key] = query.groupBy({ workspace: { id: group.key } });
     return { ...group, key };
   }) }));
-vi.mock("@getpaseo/plugin/client/ui", () => ({ Action: "Action" }));
+vi.mock("@getpaseo/plugin/client/ui", () => ({ Action: "Action", HtmlFrame: undefined }));
 vi.mock("@getpaseo/plugin/client/react-native", () => ({ Icon: "Icon" }));
 vi.mock("react-native", () => ({ View: "View", Text: "Text" }));
 vi.mock("../client/connectors/health", () => ({ cachedReadInterval: () => false }));
