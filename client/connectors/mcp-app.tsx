@@ -64,7 +64,7 @@ export function ConnectorApp({
   }
   if (!AppFrame) return null;
   return (
-    <View style={{ paddingHorizontal: 8 }}>
+    <View style={{ paddingHorizontal: t.space.sm }}>
       <Button
         label={app ? "Close app" : "Open app"}
         loading={waiting}
