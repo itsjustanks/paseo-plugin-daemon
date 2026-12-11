@@ -924,7 +924,7 @@ export function AgentServers({
         }
         expanded={<View style={{ gap: t.space.sm }}>
           {signIn(entry)}
-          <ScopedToolListing key={entry.listingKey ?? entry.name} name={entry.name} entry={tools} />
+          <ScopedToolListing key={entry.listingKey ?? entry.name} name={entry.name} entry={tools} appsEnabled={!off && !shadow && entry.enabled.state === "enabled"} />
         </View>}
       />
     );

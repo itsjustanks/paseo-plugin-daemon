@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.39.0
+
+Interactive MCP results open inside Paseo on clients with HtmlFrame. Connectors can open the UI
+advertised by a scoped HTTP tool, run it with explicit arguments and display its result.
+Widget-initiated tool calls show the connector, tool and arguments for approval.
+
 ## 0.38.0
 
 Requires Paseo 0.11.1 or newer.

@@ -54,10 +54,7 @@ export async function listConfiguredToolSources(
   });
 }
 
-export async function listAll(
-  paseo: PluginHandlerContext["paseo"] | null,
-  keys: Map<string, string> = new Map(),
-): Promise<McpToolsReport> {
+async function configuredSources(paseo: PluginHandlerContext["paseo"] | null) {
   const destinations = await buildDestinations(paseo);
   const defsByDest = new Map(destinations.map((dest) => [dest.id, destRead(dest)] as const));
   const sources: ToolSource[] = [];
@@ -89,6 +86,19 @@ export async function listAll(
 
   const uniqueSources = [...new Map(sources.map(source => [sourceId(source), source])).values()]
     .sort((a, b) => a.name.localeCompare(b.name) || a.source.localeCompare(b.source));
+  return { destinations, defsByDest, projectDefs, uniqueSources };
+}
+
+export async function appDefinition(paseo: PluginHandlerContext["paseo"], key: string) {
+  const { uniqueSources } = await configuredSources(paseo);
+  return uniqueSources.find(s => toolListingKey(s.scope, s.origin, s.name, s.definition) === key)?.definition;
+}
+
+export async function listAll(
+  paseo: PluginHandlerContext["paseo"] | null,
+  keys: Map<string, string> = new Map(),
+): Promise<McpToolsReport> {
+  const { destinations, defsByDest, projectDefs, uniqueSources } = await configuredSources(paseo);
   const inventory = await listConfiguredToolSources(uniqueSources, keys);
   const outcomes = new Map(inventory.map(entry => [keys.get("scope:" + entry.id), entry]));
   // Existing consumers select by name. Preserve their historical precedence,

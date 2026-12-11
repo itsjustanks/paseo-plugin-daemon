@@ -143,3 +143,5 @@ limits](docs/skill-matching.md).
 
 For shipped defaults, optional presets and host-private skills, see
 [Public defaults and host-owned preferences](docs/public-defaults.md).
+
+For supported interactive connector views, see [MCP Apps](docs/mcp-apps.md).

@@ -1,3 +1,4 @@
+import { ConnectorApp } from "./mcp-app";
 /** Cached MCP tool lists, shared by the composer chip and the surface. */
 import { useRpc } from "@getpaseo/plugin/client";
 import { Icon } from "@getpaseo/plugin/client/react-native";
@@ -99,10 +100,10 @@ export function exactToolListings(
   return { entries, unambiguous };
 }
 
-export function ScopedToolListing({ name, entry }: { name: string; entry?: McpToolInventoryEntry }) {
+export function ScopedToolListing({ name, entry, appsEnabled = true }: { name: string; entry?: McpToolInventoryEntry; appsEnabled?: boolean }) {
   const t = useTokens();
   return <Disclosure title={`Advertised tools · ${name}`}>
-    {entry ? <ServerTools entry={entry} plain /> : <Text style={t.text.caption}>Tool list unknown for this configuration.</Text>}
+    {entry ? <ServerTools entry={entry} plain appsEnabled={appsEnabled} /> : <Text style={t.text.caption}>Tool list unknown for this configuration.</Text>}
   </Disclosure>;
 }
 
@@ -189,7 +190,7 @@ export function ToolRow({ tool, first, control }: { tool: McpTool; first?: boole
 
 /** A server's tool list, or the honest reason there is none. */
 /** `plain` (0.19.0, a connector's page): just the list, no version line and no fold-out of its own; it already sits in one. */
-export function ServerTools({ entry, open = false, plain = false }: { entry: McpServerTools; open?: boolean; plain?: boolean }) {
+export function ServerTools({ entry, open = false, plain = false, appsEnabled = true }: { entry: McpServerTools; open?: boolean; plain?: boolean; appsEnabled?: boolean }) {
   const t = useTokens();
   const info = entry.serverInfo ? `${entry.serverInfo.name}${entry.serverInfo.version ? ` ${entry.serverInfo.version}` : ""}` : "";
   const facts = plain ? null : (
@@ -216,6 +217,12 @@ export function ServerTools({ entry, open = false, plain = false }: { entry: Mcp
       </View>
     );
   }
+  const listingKey = "listingKey" in entry && typeof entry.listingKey === "string" ? entry.listingKey : undefined;
+  const rows = entry.tools.map((tool, index) => <View key={tool.name}>
+    <ToolRow tool={tool} first={index === 0} />
+    {appsEnabled && listingKey && tool.appUri && !entry.stale && <ConnectorApp key={JSON.stringify([listingKey,tool.name,tool.appUri])}
+      name={entry.name} source={{listingKey,tool:tool.name,uri:tool.appUri}} />}
+  </View>);
   return (
     <View style={{ gap: t.space.sm }}>
       {facts}
@@ -228,16 +235,12 @@ export function ServerTools({ entry, open = false, plain = false }: { entry: Mcp
       ) : null}
       {plain ? (
         <Card level={2} padded={false}>
-          {entry.tools.map((tool, index) => (
-            <ToolRow key={tool.name} tool={tool} first={index === 0} />
-          ))}
+          {rows}
         </Card>
       ) : (
         <Disclosure title={toolsWord(entry)} open={open}>
           <Card level={2} padded={false}>
-            {entry.tools.map((tool, index) => (
-              <ToolRow key={tool.name} tool={tool} first={index === 0} />
-            ))}
+            {rows}
           </Card>
         </Disclosure>
       )}

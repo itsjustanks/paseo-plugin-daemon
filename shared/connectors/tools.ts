@@ -9,6 +9,7 @@
  * knowable by running its command, which this module never does. A list is
  * either what the server said or absent — never guessed.
  */
+import { APP_CAPABILITIES, toolAppUri } from "../mcp-apps";
 import type { McpServerTools, McpTool, McpToolsKind, McpToolsReport } from "./contracts";
 import { definitionTokens as definitionTokensOf } from "./meter";
 import { INITIALIZE_REQUEST, PROBE_TIMEOUT_MS, classifyProbe, describeError, fetchSameOrigin, parseJsonRpc, redactNote } from "./health";
@@ -53,10 +54,12 @@ export function shapeTool(raw: unknown): McpTool | null {
   const name = cleanText(entry.name, NAME_MAX);
   if (!name) return null;
   const { names, required } = schemaArguments(entry.inputSchema);
+  const appUri = toolAppUri(entry);
   return {
     name,
     title: cleanText(entry.title, NAME_MAX),
     description: cleanText(entry.description, DESCRIPTION_MAX),
+    ...(appUri ? { appUri } : {}),
     takesArguments: names.length > 0,
     arguments: names,
     required,
@@ -103,7 +106,7 @@ type RpcReply =
  * regardless of the accept header, so both framings are read; the stream is
  * stopped as soon as the matching envelope has arrived.
  */
-export async function readRpcReply(response: Response, id: number): Promise<{ result?: unknown; error?: unknown } | null> {
+export async function readRpcReply(response: Response, id: number, strictId = false): Promise<{ result?: unknown; error?: unknown } | null> {
   if (!response.body) return null;
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
@@ -113,16 +116,16 @@ export async function readRpcReply(response: Response, id: number): Promise<{ re
       const { value, done } = await reader.read();
       if (value) text += decoder.decode(value, { stream: true });
       if (text.length > TOOLS_MAX_BODY_BYTES) return null;
-      const found = findReply(text, id);
+      const found = findReply(text, id, false, strictId);
       if (found) return found;
-      if (done) return findReply(text, id, true);
+      if (done) return findReply(text, id, true, strictId);
     }
   } finally {
     void reader.cancel().catch(() => undefined);
   }
 }
 
-function findReply(text: string, id: number, final = false): { result?: unknown; error?: unknown } | null {
+function findReply(text: string, id: number, final = false, strictId = false): { result?: unknown; error?: unknown } | null {
   const trimmed = text.trim();
   if (!trimmed) return null;
   const candidates: string[] = [];
@@ -148,7 +151,7 @@ function findReply(text: string, id: number, final = false): { result?: unknown;
   for (const candidate of candidates) {
     const parsed = parseJsonRpc(candidate);
     if (!parsed) continue;
-    if (parsed.id === id || parsed.id === undefined) return parsed;
+    if (parsed.id === id || (!strictId && parsed.id === undefined)) return parsed;
   }
   return null;
 }
@@ -253,7 +256,8 @@ export async function listToolsMcp(
 }
 
 async function exchange(fetchImpl: FetchLike, url: string, headers: Record<string, string> | undefined, signal: AbortSignal): Promise<ListOutcome> {
-  const init = await post(fetchImpl, url, headers, null, INITIALIZE_REQUEST, signal);
+  const initialize = { ...INITIALIZE_REQUEST, params: { ...INITIALIZE_REQUEST.params, capabilities: APP_CAPABILITIES } };
+  const init = await post(fetchImpl, url, headers, null, initialize, signal);
   if (init.kind !== "rpc") return fromHttp(init);
   if (init.error !== undefined) return unavailable("unavailable", `initialize refused: ${rpcErrorText(init.error)}`);
   const serverInfo = shapeServerInfo(init.result);

@@ -74,3 +74,7 @@ providers, and features that launch work send the requested task and context to 
 agent provider. Review the permissions before enabling sharing, authorizing a remote host,
 or giving an agent access to credentials.
 [Feature sources](https://github.com/itsjustanks/paseo-superpowers/blob/main/docs/feature-sources.md)
+
+Connectors opens self-contained MCP Apps from scoped HTTP tools on clients with HtmlFrame. Owners can
+run a tool and see its interactive result, or review an action requested by the app. Embedded app
+resources in completed chat tool results can also open locally.
