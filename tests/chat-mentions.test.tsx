@@ -376,3 +376,30 @@ it("prefills the explicit control with the same normal query and leaves the orig
   expect(f.mine.addAttachment).toHaveBeenCalledOnce();
   expect(f.mine.setPrompt).not.toHaveBeenCalled();
 });
+
+it.each(["agent", "draft", "new-workspace"])("attaches to the mounted %s handle when stock scoped access returns a separate wrapper or no agent", async context => {
+  f.mine.context = context;
+  f.focused = context === "agent" ? { ...f.mine, addAttachment: vi.fn() } : undefined;
+  f.mine.prompt = "@thread:Chat two";
+  await mount();
+  await loaded();
+  await press("Attach chat: Chat two");
+  expect(f.mine.addAttachment).toHaveBeenCalledExactlyOnceWith({sourceId:"hosts",item});
+  if (f.focused) expect(f.focused.addAttachment).not.toHaveBeenCalled();
+  if (context !== "agent") expect(f.mine.setPrompt).not.toHaveBeenCalled();
+});
+
+it("discards a pending attachment when a new workspace draft unmounts", async () => {
+  f.mine.context = "new-workspace";
+  f.focused = undefined;
+  let finish!: (value: any) => void;
+  f.resolve.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+  await mount();
+  await press("Mention a chat");
+  await loaded();
+  await press("Attach chat: Chat two");
+  await act(async () => ui!.unmount());
+  ui = undefined;
+  await act(async () => finish({item}));
+  expect(f.mine.addAttachment).not.toHaveBeenCalled();
+});

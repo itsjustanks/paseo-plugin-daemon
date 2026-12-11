@@ -25,14 +25,18 @@ export function normalChatQuery(prompt: string): string | undefined {
   return /(?:^|\s)@([\p{L}\p{M}\p{N}_-]{0,200})(?![\s\S])/u.exec(prompt)?.[1];
 }
 
-/** All mutations are synchronous, guarded by a fresh public focused snapshot. */
+export function supportsChatReference(context: string) {
+  return context === "agent" || context === "draft" || context === "new-workspace";
+}
+
+/** Only attach to the original mounted composer. A creation draft has no focused agent handle. */
 export function attachChatReference(
   read: () => MentionComposer | undefined,
   origin: MentionComposer,
   item: HostsAttachmentItem,
   marker: MentionMarker | null
 ): "attached" | "duplicate" | "stale" {
-  if (read() !== origin || origin.context !== "agent") return "stale";
+  if (read() !== origin || !supportsChatReference(origin.context)) return "stale";
   if (
     origin.attachments.some(
       (value) =>
@@ -49,7 +53,7 @@ export function attachChatReference(
   });
   // addAttachment may publish a new snapshot. Never write via a stale handle or guess its identity.
   if (
-    marker &&
+    origin.context === "agent" && marker &&
     read() === origin &&
     origin.prompt === prompt &&
     prompt.slice(marker.start) === marker.text

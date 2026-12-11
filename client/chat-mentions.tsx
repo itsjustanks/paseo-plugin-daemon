@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentType } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentType } from "react";
 import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import * as sdk from "@getpaseo/plugin/client";
 import * as hostUI from "@getpaseo/plugin/client/ui";
@@ -10,6 +10,7 @@ import {
   attachChatReference,
   normalChatQuery,
   threadMarker,
+  supportsChatReference,
   type MentionComposer,
   type MentionMarker,
 } from "./chat-mentions-state";
@@ -41,6 +42,7 @@ type Hooks = {
 type Picker = {
   mode: "typed" | "manual";
   origin: MentionComposer;
+  focus: MentionComposer | undefined;
   marker: MentionMarker | null;
   query: string;
   prompt?: string;
@@ -81,7 +83,7 @@ function ChatDiscovery({ agentId, openPopover, ...props }: DiscoveryProps & Boun
               {...props}
               {...surface}
               composer={composer}
-              initialPicker={{ mode: "manual", origin: composer, marker: null, query, prompt }}
+              initialPicker={{ mode: "manual", origin: composer, focus: composer, marker: null, query, prompt }}
               closePopover={close}
             />
           );
@@ -125,14 +127,16 @@ function ChatMentions({
     request = useRef(0);
   latest.current = composer;
   current.current = picker;
+  // Paseo constructs mounted and scoped handles separately. Only the mounted handle owns this draft.
+  // Keep the scoped focus as an independent guard across an asynchronous lookup.
   const read = () => {
+    const selection = current.current;
+    if (!selection || !alive.current || latest.current !== selection.origin) return;
     try {
-      return client.composers!({ focused: true })[0];
-    } catch {
-      return undefined;
-    }
+      if (client.composers!({ focused: true })[0] === selection.focus) return selection.origin;
+    } catch { /* The destination can disappear during navigation. */ }
   };
-  useEffect(() => {
+  useLayoutEffect(() => {
     alive.current = true;
     return () => {
       alive.current = false;
@@ -144,17 +148,17 @@ function ChatMentions({
       if (composer !== focused || composer.prompt !== initialPicker?.prompt) closePopover();
       return;
     }
-    if (composer !== focused || composer.context !== "agent") {
+    if (!supportsChatReference(composer.context) || (composer.context === "agent" && !focused)) {
       setPicker(null);
       return;
     }
     const marker = threadMarker(composer.prompt);
     setPicker((previous) => {
       if (previous?.mode === "manual")
-        return previous.origin === composer ? previous : null;
+        return previous.origin === composer && previous.focus === focused ? previous : null;
       if (!marker || dismissed.current === composer.prompt) return null;
-      if (previous?.origin === composer) return previous;
-      return { mode: "typed", origin: composer, marker, query: marker.query };
+      if (previous?.origin === composer && previous.focus === focused) return previous;
+      return { mode: "typed", origin: composer, focus: focused, marker, query: marker.query };
     });
   }, [composer, focused, closePopover, initialPicker?.prompt]);
   useEffect(() => {
@@ -207,7 +211,7 @@ function ChatMentions({
     )
       return;
     try {
-      if (client.composers!({ agentId: row.id })[0] === selection.origin) {
+      if (selection.origin.context === "agent" && selection.focus && client.composers!({ agentId: row.id })[0] === selection.focus) {
         setError("You’re already in this chat");
         return;
       }
@@ -360,22 +364,23 @@ function ChatMentions({
       ? <View style={{ padding: SPACE.sm }}>{content}</View>
       : null;
   }
-  if (composer.context !== "agent") return null;
+  if (!supportsChatReference(composer.context)) return null;
   const normalQuery = normalChatQuery(composer.prompt);
   if (normalQuery === undefined && !picker && !message) return null;
   return (
     <View style={{ gap: SPACE.xs }}>
-      {normalQuery !== undefined && composer === focused && <Pressable
+      {normalQuery !== undefined && (composer.context !== "agent" || focused) && <Pressable
         accessibilityRole="button"
         accessibilityLabel="Mention a chat"
         onPress={() => {
-          const origin = read();
-          if (origin !== latest.current) return;
+          const origin = composer;
+          if (origin !== latest.current || client.composers!({ focused: true })[0] !== focused) return;
           dismissed.current = null;
           setMessage("");
           setPicker({
             mode: "manual",
             origin,
+            focus: focused,
             marker: null,
             query: normalChatQuery(origin.prompt) ?? "",
           });
