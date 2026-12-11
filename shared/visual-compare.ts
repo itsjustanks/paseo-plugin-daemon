@@ -16,6 +16,11 @@ export const comparePairSchema = z.object({
   title: z.string().trim().min(1).max(200).default("Before and after"),
   before: reviewPath,
   after: reviewPath,
+  review: z.object({
+    asIs: z.string().trim().min(1).max(600),
+    toBe: z.string().trim().min(1).max(600),
+    evidence: z.array(z.string().trim().min(1).max(400)).min(1).max(8),
+  }).strict().optional(),
 }).strict().refine(({ before, after }) => before !== after, "Comparison paths must differ.");
 
 export const compareImageRpc = defineRpc({

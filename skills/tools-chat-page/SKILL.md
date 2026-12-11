@@ -17,3 +17,7 @@ Use Chat page when the reader needs to revisit a report, prototype or decision. 
    content out of shared artifacts.
 4. Tell the reader how to revisit the page through /pages and refresh after a save. The panel has no chat-send
    bridge. Keep communication in the chat and use inline Generative UI controls for decisions.
+
+For design sign-off use the visual-design-review skill. The reader can save a comparison and its evidence to
+/pages, then record a reasoned verdict. Read decisions through tools_chat_page with action reviews. Generic
+page updates preserve these records.

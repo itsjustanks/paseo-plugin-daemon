@@ -11,7 +11,7 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock("@getpaseo/plugin/client", () => ({ useRpc: () => api.load }));
 vi.mock("@getpaseo/plugin/client/ui", () => ({ HtmlFrame: api.frame, Markdown: () => null }));
-vi.mock("../client/kit", () => ({ Button: () => null }));
+vi.mock("../client/kit", () => ({ Button: () => null, SPACE: { sm: 8 } }));
 vi.mock("../client/connectors/ui", () => ({ isDarkSurface: () => false }));
 vi.mock("react-native", () => ({ View: "View", Text: "Text" }));
 import { registerVisualComparison } from "../client/visual-comparison";

@@ -1,13 +1,14 @@
 import React, { useMemo, useState, type ComponentType } from "react";
 import { Text, View } from "react-native";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRpc, type PluginClientContext, type PluginTimelineItemProps } from "@getpaseo/plugin/client";
 import * as HostUI from "@getpaseo/plugin/client/ui";
-import { compareImageRpc } from "../shared/visual-compare";
 import { comparisonDocument } from "../shared/visual-compare-document";
 import { transformVisualComparison, visualCompareMessage, type CompareMessage } from "../shared/visual-compare-message";
 import { isDarkSurface } from "./connectors/ui";
-import { Button } from "./kit";
+import { Button, Meta, SPACE } from "./kit";
+import { saveReview, reviewCapture, reviewQueryKey } from "../shared/design-review";
+import { ReviewBrief } from "./design-reviews";
 
 const { HtmlFrame, Markdown } = HostUI as unknown as {
   Markdown?: ComponentType<{ children: string }>;
@@ -17,12 +18,18 @@ type Props = PluginTimelineItemProps<CompareMessage>;
 type Pair = Extract<CompareMessage[number], { pair: unknown }>["pair"];
 
 function Card({ agentId, host, theme, pair }: Pick<Props, "agentId" | "host" | "theme"> & { pair: Pair }) {
-  const load = useRpc(compareImageRpc);
+  const load = useRpc(reviewCapture);
   const query = useQuery({
     queryKey: ["daemon-link", "visual-comparison", host.id, agentId, pair.before, pair.after],
     queryFn: () => Promise.all([load({ agentId, path: pair.before }), load({ agentId, path: pair.after })]),
     staleTime: Infinity, gcTime: 15000, retry: false, refetchOnWindowFocus: false,
   });
+  const save = useRpc(saveReview), cache = useQueryClient();
+  const saved = useMutation({ mutationFn: async () => {
+    const [before, after] = query.data!;
+    if (!before.hash || !after.hash) throw Error("Refresh the captures before saving.");
+    return save({ agentId, pair, beforeHash: before.hash, afterHash: after.hash });
+  }, onSuccess: () => cache.invalidateQueries({ queryKey: reviewQueryKey(host.id, agentId) }) });
   const dark = isDarkSurface(theme.colors.surface0);
   const html = useMemo(() => {
     if (!query.data) return undefined;
@@ -38,8 +45,15 @@ function Card({ agentId, host, theme, pair }: Pick<Props, "agentId" | "host" | "
     </View>;
   }
   if (!html || !HtmlFrame) return <Text style={{ color: theme.colors.foregroundMuted }}>Loading comparison…</Text>;
-  return <HtmlFrame html={html} height={400} autoHeight={{ min: 180, max: 720 }}
-    onError={e => { if (e.type === "load" || e.type === "script") setFailed(true); }} />;
+  return <View style={{ gap: SPACE.sm }}><HtmlFrame html={html} height={400} autoHeight={{ min: 180, max: 720 }}
+    onError={e => { if (e.type === "load" || e.type === "script") setFailed(true); }} />
+    {pair.review && <ReviewBrief theme={theme} brief={pair.review} />}
+    {query.data?.every(image => image.hash) && (saved.isSuccess
+      ? <Meta theme={theme}>Saved. Open /pages to review the captures and record your decision.</Meta>
+      : <Button theme={theme} label="Save review to Chat page" busy={saved.isPending} onPress={() => saved.mutate()} />)}
+    {saved.error && <><Meta theme={theme}>{saved.error.message}</Meta>
+      <Button theme={theme} label="Reload captures" onPress={() => { saved.reset(); void query.refetch(); }} /></>}
+  </View>;
 }
 
 function ComparisonMessage(props: Props) {

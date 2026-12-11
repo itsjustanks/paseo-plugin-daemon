@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.40.0
+
+Requires Paseo 0.11.1 or newer. Saving a design review requires a host with Node SQLite.
+Comparison cards can now save their matched captures and evidence beside the chat page.
+Open `/pages` to record a verdict and revisit the decision history. The agent can read the latest verdict on request.
+
+Embedded MCP widgets open inline. Result links can open a fresh view through the chat’s matching HTTP connector.
+
 ## 0.39.0
 
 Requires Paseo 0.11.1 or newer. Interactive apps also require a client that provides HtmlFrame.

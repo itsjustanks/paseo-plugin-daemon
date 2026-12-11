@@ -5,6 +5,7 @@ import { usePaseo, useRpc, type PluginAgentPanelProps } from "@getpaseo/plugin/c
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { pageAuthorPrompt, prepareChatPage, readChatPage } from "../shared/chat-page";
 import { Button, Meta, Row, SectionTitle, SPACE, TYPE } from "./kit";
+import { DesignReviews } from "./design-reviews";
 import { useCopy } from "./feedback";
 
 const { HtmlFrame } = HostUI as { HtmlFrame?: ComponentType<{ html: string; height: number; autoHeight: { min: number; max: number }; onError(event: { type: string }): void }> };
@@ -29,6 +30,7 @@ function Page({ agentId, host, theme }: PluginAgentPanelProps) {
   const text = { ...TYPE.body, color: theme.colors.foreground };
   return <ScrollView contentContainerStyle={{ padding: SPACE.card, gap: SPACE.md }}>
     <SectionTitle theme={theme} icon="FileText">Chat page</SectionTitle>
+    <DesignReviews agentId={agentId} host={host} theme={theme} />
     {page.isPending && <Meta theme={theme}>Opening this chat’s page…</Meta>}
     {page.error && <Text style={text}>{page.error.message}</Text>}
     {html === null && <Meta theme={theme}>Keep a report, comparison or decision beside this conversation. Your agent can revise the same page as the work changes.</Meta>}
