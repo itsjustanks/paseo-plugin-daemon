@@ -28,7 +28,7 @@ function Actions({ theme, hostId, go }: Props) {
     <View style={{ gap: SPACE.xs }}>
       <ItemTitle theme={theme}>Switch accounts at a limit</ItemTitle>
       <Meta theme={theme}>ZeroSub can continue Claude in place. Codex continues in the destination account’s tab in the same workspace. Choose Automatic switching and Keep going after a switch in preferences.</Meta>
-      <Button theme={theme} label="Manage ZeroSub" onPress={() => go("zerosub")} />
+      <Button theme={theme} label="Manage subscription accounts" onPress={() => go("zerosub")} />
     </View>
     {plugins.isPending && <Meta theme={theme}>Checking scheduling plugins…</Meta>}
     {plugins.isError && <Button theme={theme} label="Retry scheduling plugins" disabled={plugins.isFetching} onPress={() => void plugins.refetch({ cancelRefetch: false })} />}

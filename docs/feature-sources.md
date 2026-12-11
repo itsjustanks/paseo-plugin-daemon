@@ -27,9 +27,18 @@ have different relationships to their original plugins.
   and storage browser live here. Modal is an SDK dependency. Pairing computers and deciding which can
   run work are separate setup steps. The cross-daemon adaptation is credited below.
 
+## Bundled account management
+
+Superpowers includes Kapybara’s MIT-licensed subscription engine and account controls
+from the pinned npm package `@kapybara/zerosub`. Tools → Accounts shows native Paseo
+quota windows, remaining capacity and reset times. Built-in account management adds
+provider sign-in, defaults, per-chat selection, and switching at a subscription limit.
+[Account setup and cutover](subscription-accounts.md).
+
 ## Optional companion plugins
 
-- **ZeroSub** supplies account management. Superpowers links to its host settings.
+- **Standalone ZeroSub** remains supported on hosts already using it. Superpowers detects the current owner
+  and links to its accounts and preferences.
 - **Prompt Suggestions** supplies suggested text. Superpowers can place the suggestion in an empty draft.
 - **Later**, **Usage Auto Resume** and **Generative UI** supply their own commands, retry behavior or chat
   rendering when installed. Recommended plugins lists them separately.

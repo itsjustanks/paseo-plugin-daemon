@@ -47,6 +47,7 @@ per-field credential release have separate controls. See [platform support and l
 | Chats and agents | [Chat references][mentions], [nested sidebar][sidebar], [agent controls][agents] |
 | Connectors and skills | [Composer MCP inspection](#inspect-mcp-from-a-chat), [bundled guides](skills/) |
 | Guest access | [Guest sharing guide](docs/guest-viewer.md) |
+| Subscription accounts | [Account selection, usage and switching](docs/subscription-accounts.md) |
 | Secrets | [Credential access and approvals](docs/vault/access.md) |
 | Private apps and browsers | [Technical reference][technical], [headless setup][headless] |
 

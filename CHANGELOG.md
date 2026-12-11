@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.38.0
+
+Tools → Accounts lists native Paseo quota windows and reset times. Hosts can enable
+bundled subscription management, including provider sign-in, per-chat selection and
+automatic switching on quota exhaustion. Existing standalone installations keep ownership.
+
 ## 0.37.0
 
 Requires Paseo 0.11.1 or newer. Guest queue receipts require a host with native queue subscriptions.

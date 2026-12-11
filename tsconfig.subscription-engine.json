@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "types": ["node"], "lib": ["ES2024"] },
+  "include": ["node_modules/@kapybara/zerosub/index.server.ts"]
+}
