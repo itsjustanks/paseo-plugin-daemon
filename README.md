@@ -145,3 +145,9 @@ For shipped defaults, optional presets and host-private skills, see
 [Public defaults and host-owned preferences](docs/public-defaults.md).
 
 For supported interactive connector views, see [MCP Apps](docs/mcp-apps.md).
+
+**Design sign-off.** Ask the agent for an as-is/to-be review with matched screenshots. On the comparison card
+select **Save review to Chat page**. In `/pages`, open the review to compare its saved captures, read the
+evidence, and record **Approve design** or **Request changes** with your rationale. Decisions and previous
+rounds stay with the chat. Saving requires a host with Node SQLite and Gen-UI chat storage for the original
+captures.

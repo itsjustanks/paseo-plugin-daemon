@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { constants } from "node:fs";
@@ -127,5 +128,9 @@ export async function loadComparisonImage(input: unknown, root = STORAGE_ROOT): 
 }
 
 export function registerVisualCompare(server: PluginServerContext) {
-  server.handle(compareImageRpc, (input) => loadComparisonImage(input));
+  server.handle(compareImageRpc, input => loadComparisonImage(input));
+}
+
+export function fingerprintImage({ uri }: { uri: string }) {
+  return { uri, hash: createHash("sha256").update(uri).digest("hex") };
 }

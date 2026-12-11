@@ -2,6 +2,7 @@ import { subscriptionQuotas } from "./shared/subscription-accounts";
 import { readSubscriptionQuotas } from "./server/subscription-quotas";
 import { registerMcpApps } from "./server/mcp-apps";
 import { registerVisualCompare } from "./server/visual-compare";
+import { registerDesignReviews } from "./server/design-review";
 import { registerRequestMatching } from "./server/request-matching";
 import { superpowersSetupSettings } from "./shared/setup-guide";
 import { composerPredictionsSettings } from "./shared/composer-predictions";
@@ -224,6 +225,7 @@ export default function contribute(server: PluginServerContext) {
   registerChatPages(server);
   const closeMcpApps = registerMcpApps(server);
   registerVisualCompare(server);
+  registerDesignReviews(server);
   registerChatMentions(server);
   const closeGuests = registerGuestViews(server);
   const boxes = registerSandboxes(server);

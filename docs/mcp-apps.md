@@ -11,11 +11,13 @@ apps. Each request shows the connector, tool name and exact arguments outside th
 once** sends the request. **Decline** returns a refusal to the app. Closing the view ends the
 connection. Sessions expire after ten minutes.
 
-In a conversation, a completed, qualified MCP call with a single embedded HTML app resource can show
-**Open app** beside its tool details. The view receives that call’s input and result. Historical views
-support local interactions only. Paseo’s public plugin SDK does not expose the provider-owned MCP
-session for subsequent calls. When only the tool definition links to the UI, open the app from
-Connectors. That independent session never automatically replays a historical call.
+A completed MCP call that returns one embedded HTML app renders directly in the chat. **Hide app**
+collapses it. The widget receives the original input and result and supports local interactions.
+When the result instead declares a UI resource, **Find connector app** checks the current chat’s
+connector. **Open app** reads a fresh view from the displayed connection. Previous arguments and
+results stay in the timeline. If only the tool definition advertises the UI, use the chat’s **Tools**
+control to open it in Connectors. Paseo’s public SDK does not expose the original provider-owned
+MCP session for follow-up calls.
 
 The bridge supports the MCP Apps 2026-01-26 handshake, input/result notifications and confirmed,
 same-resource tool calls from Connectors. Apps must supply self-contained HTML with the MCP Apps MIME

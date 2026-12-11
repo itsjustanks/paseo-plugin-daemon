@@ -15,11 +15,24 @@ Put the pair directly in the reply using this fence. Replace the example paths w
 
 ````markdown
 ```paseo-compare
-{"title":"Navigation · 390 px","before":"reviews/round-1/before.png","after":"reviews/round-1/after.png"}
+{
+  "title": "Navigation · 390 px",
+  "before": "reviews/round-1/before.png",
+  "after": "reviews/round-1/after.png",
+  "review": {
+    "asIs": "The project name takes two lines and pushes the action below it.",
+    "toBe": "The project name and action share one row.",
+    "evidence": ["Matched captures at 390 px in light mode.", "Keyboard activation remains unverified."]
+  }
+}
 ```
 ````
 
-The card opens in Wipe mode. The reader can also select Side by side, Overlay or Difference. Put any
-caption or decision in plain Markdown alongside the fence. Keep other interactive blocks in a separate
+The card opens in Wipe mode. The reader can also select Side by side, Overlay or Difference. Use the optional
+review fields for the observed baseline, proposed or implemented change and verified evidence. Include missing
+checks.
+The reader can save the exact pair to Chat page and record an approval or request changes under /pages.
+Read a saved verdict with tools_chat_page action reviews when resuming a review. Only report approval after it
+has been recorded. Keep other interactive blocks in a separate
 message. Use captioned images on clients without an HTML frame. Read other design skills only when
 needed for the review.

@@ -4,7 +4,11 @@ import { expect, it } from "vitest";
 import { appSessions } from "../server/mcp-apps";
 import { widgetBridge, type WidgetCall } from "../shared/mcp-app-bridge";
 import { APP_MIME, APP_CAPABILITIES } from "../shared/mcp-apps";
-import { transformMcpApp } from "../shared/mcp-app-timeline";
+import type {
+  AgentServer,
+  McpToolInventoryEntry,
+} from "../shared/connectors/contracts";
+import { currentAppSource, transformMcpApp } from "../shared/mcp-app-timeline";
 import { shapeTool } from "../shared/connectors/tools";
 
 const uri = "ui://sample/counter",
@@ -64,6 +68,72 @@ it("opens only an exact structured embedded result and preserves other rows", ()
     expect(transformMcpApp({ phase: "complete", item: other })).toBeUndefined();
   }
   expect(transformMcpApp({ phase: "streaming", item })).toBeUndefined();
+});
+
+it("recognizes structured links and requires one enabled current configuration before opening a fresh app", () => {
+  const link = {
+    type: "resource_link",
+    uri,
+    mimeType: APP_MIME,
+    name: "Counter",
+  };
+  const transform = (output: object) =>
+    transformMcpApp({
+      phase: "complete",
+      item: { ...item, detail: { type: "unknown", input, output } },
+    });
+  expect(transform({ content: [link] })?.items[0].data.uri).toBe(uri);
+  expect(transform({ ...fixture, content: [] })?.items[0].data.uri).toBe(uri);
+  expect(transform({ content: [{ type: "text", text: uri }] })).toBeUndefined();
+  expect(transform({ content: [link, link] })).toBeUndefined();
+  expect(
+    transform({ ...fixture, content: [{ ...link, uri: "ui://other/ui" }] }),
+  ).toBeUndefined();
+  const server = {
+    name: "counter",
+    scope: "project",
+    transport: "http",
+    listingKey: source.listingKey,
+    enabled: { state: "enabled" },
+  } as AgentServer;
+  const entry = {
+    ...server,
+    kind: "listed",
+    tools: [{ name: tool, appUri: uri }],
+  } as unknown as McpToolInventoryEntry;
+  for (const name of ["counter.count", "mcp__counter__count"]) {
+    expect(currentAppSource(name, uri, [server], [entry])?.source).toEqual(
+      source,
+    );
+    expect(
+      currentAppSource(name, uri, [server, server], [entry]),
+    ).toBeUndefined();
+    expect(
+      currentAppSource(name, uri, [{ ...server, shadows: ["user"] }], [entry]),
+    ).toBeUndefined();
+    expect(
+      currentAppSource(
+        name,
+        uri,
+        [{ ...server, enabled: { ...server.enabled, state: "disabled" } }],
+        [entry],
+      ),
+    ).toBeUndefined();
+    expect(
+      currentAppSource(name, uri, [server], [{ ...entry, scope: "user" }]),
+    ).toBeUndefined();
+    expect(
+      currentAppSource(
+        name,
+        uri,
+        [server],
+        [{ ...entry, listingKey: "2".repeat(64) }],
+      ),
+    ).toBeUndefined();
+    expect(
+      currentAppSource(name, "ui://other/ui", [server], [entry]),
+    ).toBeUndefined();
+  }
 });
 
 it("negotiates the app bridge, sends original data once, and keeps historical apps offline", () => {

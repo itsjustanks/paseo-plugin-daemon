@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { PluginHandlerContext } from "@getpaseo/plugin/server";
+import { designReviews } from "./design-review";
 import { chatPage, saveChatPage } from "./chat-page";
 import { paseoHome } from "./memories/env";
 import { PAGE_BYTES } from "../shared/chat-page";
@@ -27,13 +28,15 @@ export function registerChatOperations(server: object, runtime: Runtime, boxes: 
       } };
     }
     const tools = [
-      tool("tools_chat_page", "Read or save the persistent HTML page for this conversation. Read first. Pass its revision (null for a new page) when saving. The user can reopen it with /pages.", z.discriminatedUnion("action", [
+      tool("tools_chat_page", "Read or save the persistent HTML page for this conversation. Read first. Pass its revision (null for a new page) when saving. Use reviews to read saved design decisions. Reopen with /pages.", z.discriminatedUnion("action", [
         z.object({ action: z.literal("read") }),
+        z.object({ action: z.literal("reviews"), offset: z.number().int().nonnegative().default(0) }),
         z.object({ action: z.literal("save"), html: z.string().min(1).max(PAGE_BYTES), revision: z.string().length(64).nullable() }),
       ]), async (args, context) => {
         const current = (await context.paseo.agents.ref(request.agentId).refresh())?.agent;
         if (!current || current.id !== request.agentId || current.archivedAt) throw Error("Open an active chat to use its page.");
         if (args.action === "save") return saveChatPage(paseoHome(), current.id, args.html, args.revision);
+        if (args.action === "reviews") return designReviews(paseoHome()).list({ agentId: current.id, offset: args.offset });
         const { html, revision } = await chatPage(paseoHome(), current.id);
         return { html, revision };
       }),

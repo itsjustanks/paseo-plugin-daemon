@@ -11,17 +11,28 @@ import {
   type AppRow,
 } from "../shared/mcp-app-timeline";
 import { AppAction, AppFrame, McpAppFrame } from "./mcp-app-frame";
-function Result({ data, fg, bg }: { data: AppRow; fg: string; bg: string }) {
-  const [open, setOpen] = useState(false),
+import { ChatAppReference } from "./connectors/chat-app-reference";
+
+function Result(props: PluginTimelineItemProps<AppRow>) {
+  const {
+    item: { data },
+    theme,
+  } = props;
+  const fg = theme.colors.foreground,
+    bg = theme.colors.surface0;
+  const embedded = inlineApp(data.result, data.uri);
+  const [open, setOpen] = useState(Boolean(embedded)),
     [raw, setRaw] = useState(false);
-  const html = open ? inlineApp(data.result, data.uri) : null;
+  const html = open ? embedded : null;
   return (
     <View style={{ minWidth: 0, gap: 6 }}>
       <Text style={{ color: fg, fontWeight: "600" }}>{data.name}</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
         <AppAction
           color={fg}
-          label={open ? "Close app" : "Open app"}
+          label={
+            open ? "Hide app" : embedded ? "Show app" : "Find connector app"
+          }
           press={() => setOpen(!open)}
         />
         <AppAction
@@ -39,6 +50,7 @@ function Result({ data, fg, bg }: { data: AppRow; fg: string; bg: string }) {
           snapshot={data}
         />
       )}
+      {open && !embedded && <ChatAppReference {...props} />}
       {raw && (
         <Text selectable style={{ color: fg }}>
           {JSON.stringify(
@@ -51,18 +63,12 @@ function Result({ data, fg, bg }: { data: AppRow; fg: string; bg: string }) {
     </View>
   );
 }
-function AppResult({
-  host,
-  agentId,
-  item,
-  theme,
-}: PluginTimelineItemProps<AppRow>) {
+function AppResult(props: PluginTimelineItemProps<AppRow>) {
+  const { host, agentId, item } = props;
   return (
     <Result
       key={JSON.stringify([host.id, agentId, item.data.callId, item.data.uri])}
-      data={item.data}
-      fg={theme.colors.foreground}
-      bg={theme.colors.surface0}
+      {...props}
     />
   );
 }

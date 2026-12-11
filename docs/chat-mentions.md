@@ -1,6 +1,7 @@
 # Reference another chat
 
-In an existing Paseo chat, type `@` or a trailing token such as `@Expenses` to reveal **Chats**
+In the first message of a new chat or in an existing Paseo chat, type `@` or a trailing token such as
+`@Expenses` to reveal **Chats**
 above the composer. Open **Chats** to browse recent chats or search using the typed word.
 Select a result to attach its recent conversation. Review the chip and finish editing the draft.
 
@@ -20,8 +21,9 @@ and tokens such as `@file.ts` stay outside chat discovery. After selecting a cha
 the original text stays in the draft and the attachment chip carries the reference. With the explicit
 `@thread:` picker, the marker may remain if attachment insertion updates the composer snapshot.
 
-Discovery uses the public composer pill track in Paseo 0.20.2. The picker applies to existing agent
-composers with scoped access on the current host.
+Discovery uses the public composer pill track in Paseo 0.20.2. New-chat and new-workspace drafts use the
+composer’s **Mention a chat** control or the explicit
+`@thread:` picker. The attachment belongs to the draft from which you selected it.
 
 If you switch chats or edit the draft while an excerpt is loading, select the reference again in the
 intended chat. A selected attachment remains a snapshot of the source at selection time.

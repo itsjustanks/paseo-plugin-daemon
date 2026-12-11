@@ -9,18 +9,24 @@ import { paseoHome } from "./memories/env";
 const digest = (value: string | Buffer) => createHash("sha256").update(value).digest("hex");
 const missing = (e: unknown) => (e as NodeJS.ErrnoException)?.code === "ENOENT";
 
-export async function chatPage(home: string, agentId: string, prepare = false) {
+export async function chatPageDirectory(home: string, agentId: string, prepare = false) {
   let dir = await fs.realpath(home);
   const parts = ["plugin-data", "daemon-link", "pages", digest(agentId)];
-  const path = join(dir, ...parts, "index.html");
+  const path = join(dir, ...parts);
   for (const part of parts) {
     dir = join(dir, part);
     if (prepare) await fs.mkdir(dir, { mode: 0o700 }).catch(e => { if (e.code !== "EEXIST") throw e; });
     const stat = await fs.lstat(dir).catch(e => { if (!missing(e)) throw e; return null; });
-    if (!stat) return { path, html: null, revision: null };
+    if (!stat) return { path, exists: false };
     if (!stat.isDirectory() || await fs.realpath(dir) !== dir) throw Error("Page storage contains a linked or invalid directory.");
   }
-  if (prepare) return { path, html: null, revision: null };
+  return { path, exists: true };
+}
+
+export async function chatPage(home: string, agentId: string, prepare = false) {
+  const dir = await chatPageDirectory(home, agentId, prepare);
+  const path = join(dir.path, "index.html");
+  if (prepare || !dir.exists) return { path, html: null, revision: null };
   const file = await fs.open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK).catch(e => {
     if (!missing(e)) throw Error("The page could not be opened as a regular file.");
     return null;
