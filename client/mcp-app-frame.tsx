@@ -15,6 +15,7 @@ export const AppFrame = (
       ref: Ref<FrameHandle>;
       html: string;
       height: number;
+      autoHeight?: { min: number; max: number };
       scrollEnabled: boolean;
       onMessage(msg: unknown): void;
       onError(error: { type: string }): void;
@@ -168,7 +169,8 @@ export function McpAppFrame(props: FrameProps) {
       <AppFrame
         ref={ref}
         html={props.html}
-        height={320}
+        height={snapshot ? 160 : 320}
+        autoHeight={snapshot ? { min: 96, max: 480 } : undefined}
         scrollEnabled
         onMessage={bridge.receive}
         onError={(e) => {

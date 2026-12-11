@@ -1,11 +1,11 @@
 import React from "react";
 import { act,create,type ReactTestRenderer } from "react-test-renderer";
 import { expect,it,vi } from "vitest";
-const output=vi.hoisted(()=>({posted:vi.fn(),receive:(_:unknown)=>{}}));
+const output=vi.hoisted(()=>({posted:vi.fn(),sizing:vi.fn(),receive:(_:unknown)=>{}}));
 vi.mock("@getpaseo/plugin/client/ui",async()=>{
   const {forwardRef,useImperativeHandle}=await import("react");
   return {HtmlFrame:forwardRef((p:{onMessage:(m:unknown)=>void},ref)=>{
-    useImperativeHandle(ref,()=>({postMessage:output.posted}));output.receive=p.onMessage;return null;
+    output.sizing(p);useImperativeHandle(ref,()=>({postMessage:output.posted}));output.receive=p.onMessage;return null;
   })};
 });
 vi.mock("../client/connectors/ui",()=>({isDarkSurface:()=>false}));
@@ -33,4 +33,12 @@ it("opens without execution, validates arguments and sends the approved initial 
   await act(async()=>{approve();approve();});
   expect(run.mock.calls).toHaveLength(2);
   await act(async()=>tree.unmount());
+});
+
+it("sizes a historical app to its content within a bounded chat row", async () => {
+  let tree!: ReactTestRenderer;
+  await act(async () => { tree = create(<McpAppFrame html="<p>Sample</p>" label="Sample"
+    foreground="#101010" background="#fff" snapshot={{input:{},result:{content:[]}}}/>); });
+  expect(output.sizing).toHaveBeenLastCalledWith(expect.objectContaining({autoHeight:{min:96,max:480},scrollEnabled:true}));
+  await act(async () => tree.unmount());
 });
