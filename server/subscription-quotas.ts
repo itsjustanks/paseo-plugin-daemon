@@ -8,6 +8,7 @@ const report = z.object({
   id: z.string(), sourceLabel: z.string(), account: z.object({ label: z.string().nullish() }),
   report: z.object({
     status: z.enum(["available", "unavailable", "error"]),
+    observedAt: z.string().nullish(),
     windows: z.array(z.object({ label: z.string(), remainingPct: percent, usedPct: percent, resetsAt: z.string().nullish() })).optional(),
   }),
 });
@@ -20,6 +21,7 @@ export function projectQuotas(value: unknown): z.output<typeof subscriptionQuota
     if (!row) return [];
     return [{
       id: row.id, source: row.sourceLabel, label: row.account.label || row.sourceLabel, status: row.report.status,
+      observedAt: row.report.observedAt && Number.isFinite(Date.parse(row.report.observedAt)) ? row.report.observedAt : null,
       windows: (row.report.windows ?? []).map(w => ({
         label: w.label, remainingPct: w.remainingPct ?? (w.usedPct == null ? null : 100 - w.usedPct),
         resetsAt: w.resetsAt && Number.isFinite(Date.parse(w.resetsAt)) ? w.resetsAt : null,
@@ -30,10 +32,12 @@ export function projectQuotas(value: unknown): z.output<typeof subscriptionQuota
 }
 
 export function readSubscriptionQuotas(cli = new PaseoCli(), run: CliRun = runCli) {
-  return async () => {
+  return async ({ refresh = false }: { refresh?: boolean } = {}) => {
     const binary = await cli.resolve();
     if (!binary) throw new Error("Paseo CLI unavailable.");
-    const result = await run(binary, ["--home", paseoHome(), "usage", "ls", "--json"], 15_000);
+    const args = ["--home", paseoHome(), "usage", "ls", "--json"];
+    if (refresh) args.push("--refresh");
+    const result = await run(binary, args, refresh ? 45_000 : 15_000);
     if (result.code !== 0) throw new Error("This host could not read its native Paseo usage reports.");
     return projectQuotas(JSON.parse(result.stdout));
   };
