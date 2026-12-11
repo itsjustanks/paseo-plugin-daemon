@@ -2,7 +2,7 @@
 
 import { settingsRoutes, type SettingsRoute } from "./settings-routes";
 
-export const TAB_LABELS: Record<TabId, string> = { overview: "Overview", host: "Host", usage: "Usage", processes: "Processes", workspaces: "Storage", connections: "Machines", connectors: "Connectors", "env-catalog": "Secrets", skills: "Skills", memories: "Memories", instructions: "Agent instructions", help: "Help", enhancements: "Enhancements", recommended: "Recommended plugins", zerosub: "ZeroSub", settings: "Settings" };
+export const TAB_LABELS: Record<TabId, string> = { overview: "Overview", host: "Host", usage: "Usage", processes: "Processes", workspaces: "Storage", connections: "Machines", connectors: "Connectors", "env-catalog": "Secrets", skills: "Skills", memories: "Memories", instructions: "Agent instructions", help: "Help", enhancements: "Enhancements", recommended: "Recommended plugins", zerosub: "Accounts", settings: "Settings" };
 export const TAB_IDS = ["overview", "host", "processes", "usage", "workspaces", "connections", "connectors", "env-catalog", "zerosub", "skills", "memories", "instructions", "help", "enhancements", "recommended", "settings"] as const;
 export type TabId = (typeof TAB_IDS)[number];
 

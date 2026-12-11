@@ -493,7 +493,7 @@ it("shows the selected host's schedulers on demand and leaves dispatch to their 
   await press(renderer, "Scheduled follow-ups");
   await rendered(() => expect(buttons(renderer, "Copy Later command")).toHaveLength(1));
   expect(buttons(renderer, "Open Auto Resume")[0].props.href).toBe("/h/host%2Fone/plugin/resume-alias/surface/scheduled");
-  await press(renderer, "Manage ZeroSub");
+  await press(renderer, "Manage subscription accounts");
   expect(go).toHaveBeenCalledWith("zerosub");
 });
 
@@ -505,4 +505,32 @@ it("shares a labelled compact Plugins picker and selected desktop navigation",as
  await press(renderer,"Skills");expect(select).toHaveBeenCalledWith("Skill");
  await act(async()=>renderer.update(<DestinationNavigation title="Plugins" theme={theme} rail active="Skill" groups={groups} onSelect={select}/>));
  expect(buttons(renderer,"Skills")[0].props.accessibilityState.selected).toBe(true);
+});
+
+it("opens the host’s router from Provider routing without installing or changing accounts", async () => {
+  const { ZeroSub } = await import("../client/zerosub");
+  catalog.list.mockResolvedValue([
+    { id: "zerosub", state: "running" },
+    { id: "ai-router", state: "running", installedId: "router-alias" },
+  ]);
+  const { renderer } = await mount(<ZeroSub hostId="host/one" theme={theme} compact browse={vi.fn()} />);
+  await rendered(() => expect(buttons(renderer, "Open AI Router")).toHaveLength(1));
+  expect(buttons(renderer, "Open AI Router")[0].props.href).toBe("/h/host%2Fone/plugin/router-alias/surface/ai-router");
+  expect(buttons(renderer, "Provider accounts")[0].props.href).toBe("/h/host%2Fone/plugin/zerosub/surface/accounts");
+  expect(catalog.install).not.toHaveBeenCalled();
+});
+
+it("shows stock quota windows without either optional integration and never changes a route", async () => {
+  catalog.list.mockResolvedValue([]);
+  rpc.other.mockResolvedValue({ accounts: Array.from({ length: 5 }, (_, i) => ({
+    id: String(i), source: "Stock CLI", label: "Subscription " + (i + 1), status: "available",
+    windows: [{ label: "Week", remainingPct: i === 0 ? null : 75, resetsAt: null }],
+  })) });
+  const { renderer } = await mount(<ToolsFrame theme={theme} hostId="demo" compact tab="zerosub" go={vi.fn()}>{null}</ToolsFrame>);
+  await rendered(() => expect(text(renderer.toJSON())).toContain("Remaining quota unknown"));
+  expect(text(renderer.toJSON())).toContain("75% left");
+  expect(text(renderer.toJSON())).not.toContain("Subscription 5");
+  await press(renderer, "Show all 5 accounts");
+  expect(text(renderer.toJSON())).toContain("Subscription 5");
+  expect(catalog.install).not.toHaveBeenCalled();
 });

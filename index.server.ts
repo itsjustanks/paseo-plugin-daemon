@@ -1,3 +1,5 @@
+import { subscriptionQuotas } from "./shared/subscription-accounts";
+import { readSubscriptionQuotas } from "./server/subscription-quotas";
 import { registerVisualCompare } from "./server/visual-compare";
 import { registerRequestMatching } from "./server/request-matching";
 import { superpowersSetupSettings } from "./shared/setup-guide";
@@ -107,7 +109,7 @@ export default function contribute(server: PluginServerContext) {
   adoptToolSettings();
   const catalog = createRecommendations();
   server.handle(installedPlugins, () => catalog.installed());
-  server.handle(recommendedPlugins, ({ includeLater }) => catalog.list(includeLater));
+  server.handle(recommendedPlugins, ({ includeLater, includeAiRouter }) => catalog.list(includeLater, includeAiRouter));
   server.handle(installRecommendation, ({ id }) => catalog.install(id));
   const diskBrowser = createDiskBrowser();
   server.handle(diskBrowseRoots, () => diskBrowser.roots());
@@ -225,6 +227,7 @@ export default function contribute(server: PluginServerContext) {
   const boxes = registerSandboxes(server);
   const closeOperations = registerChatOperations(server, runtime, boxes);
   registerZeroSubUsage(server);
+  server.handle(subscriptionQuotas, readSubscriptionQuotas());
   const closeMemories = contributeMemories(server);
   const closeConnectors = contributeConnectors(server);
   return () => stopActiveWork({

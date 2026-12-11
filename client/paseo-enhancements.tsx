@@ -8,6 +8,7 @@ import type { PluginTheme } from "@getpaseo/plugin";
 import { useRpc } from "@getpaseo/plugin/client";
 import { Button, Card, Field, Link, RADIUS, Row, SPACE, TYPE } from "./kit";
 import { openExternal } from "./web";
+import { AI_ROUTER } from "../shared/connectors/siblings";
 import { recommendations, offeredRecommendations, supersededRecommendations, recommendedPlugins, installRecommendation, type RecommendationId } from "../shared/recommendations";
 
 type Props = { theme: PluginTheme; compact: boolean; hostId: string; hostLabel?: string };
@@ -32,7 +33,7 @@ export function RecommendedPlugins({ theme, compact, hostId, hostLabel }: Props)
   const [review, setReview] = useState<RecommendationId | null>(null);
   const [notice, setNotice] = useState("");
   const inventory = useQuery({
-    queryKey: ["daemon-link", hostId, "recommended-plugins-with-later"], queryFn: async () => recommendedPlugins.output.parse(await list({ includeLater: true })), retry: false, staleTime: 15000,
+    queryKey: ["daemon-link", hostId, "recommended-plugins-with-router-and-later"], queryFn: async () => recommendedPlugins.output.parse(await list({ includeLater: true, includeAiRouter: true })), retry: false, staleTime: 15000,
   });
   const matches = offeredRecommendations.filter(item => (item.name + " " + item.detail).toLowerCase().includes(search.trim().toLowerCase()));
   const action = useMutation({
@@ -69,7 +70,7 @@ export function RecommendedPlugins({ theme, compact, hostId, hostLabel }: Props)
             status:<Text style={{...TYPE.secondary,color:colors.foregroundMuted}}>{status}</Text>,
           }} />
           <Row>
-            <Link theme={theme} label="Registry" accessibilityLabel={`View ${item.name} in the registry`} onPress={() => { void openExternal(`https://paseo.sh/plugins/${item.source}`).catch(() => setNotice("Could not open the registry.")); }} />
+            <Link theme={theme} label={item.id === AI_ROUTER.id ? "Repository" : "Registry"} accessibilityLabel={item.id === AI_ROUTER.id ? `View ${item.name} repository` : `View ${item.name} in the registry`} onPress={() => { void openExternal(item.id === AI_ROUTER.id ? AI_ROUTER.repoUrl : `https://paseo.sh/plugins/${item.source}`).catch(() => setNotice("Could not open the plugin source.")); }} />
             {state === "available" && !inventory.isError && review !== item.id &&
               <Button theme={theme} label="Install" accessibilityLabel={`Install ${item.name}`} disabled={action.isPending} onPress={() => { setNotice(""); setReview(item.id); }} />}
           </Row>

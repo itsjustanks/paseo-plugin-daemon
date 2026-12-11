@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.38.0
+
+Requires Paseo 0.11.1 or newer.
+
+Tools → Accounts displays quota windows and reset times from native Paseo usage reports.
+Existing ZeroSub installations retain account selection and switching. The page explains
+how to opt individual chats into AI Router’s paid fallback.
+
 ## 0.37.0
 
 Requires Paseo 0.11.1 or newer. Guest queue receipts require a host with native queue subscriptions.

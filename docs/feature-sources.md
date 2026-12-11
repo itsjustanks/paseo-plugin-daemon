@@ -27,9 +27,16 @@ have different relationships to their original plugins.
   and storage browser live here. Modal is an SDK dependency. Pairing computers and deciding which can
   run work are separate setup steps. The cross-daemon adaptation is credited below.
 
+## Account capacity
+
+Tools → Accounts reads the current host’s native Paseo usage reports for remaining
+quota and reset times. [Account routing](subscription-accounts.md) explains the optional
+subscription manager and gateway.
+
 ## Optional companion plugins
 
-- **ZeroSub** supplies account management. Superpowers links to its host settings.
+- **Standalone ZeroSub** remains supported on hosts already using it. Superpowers detects the current owner
+  and links to its accounts and preferences.
 - **Prompt Suggestions** supplies suggested text. Superpowers can place the suggestion in an empty draft.
 - **Later**, **Usage Auto Resume** and **Generative UI** supply their own commands, retry behavior or chat
   rendering when installed. Recommended plugins lists them separately.
