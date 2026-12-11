@@ -1,31 +1,26 @@
 # Subscription accounts
 
-Open **Tools → Accounts** on the host that runs the chat. Account capacity reads
-Paseo’s native usage reports. Expand the list for additional accounts or refresh
-to read the host’s current snapshot. Unknown windows stay unlabelled as to capacity.
+Open **Tools → Accounts** on the host running the chat. Expand the list to see
+additional quota windows and reset times. **Refresh reports** rereads the host’s
+native Paseo snapshot. An unavailable reading is displayed as unknown. This screen
+works with the stock Paseo CLI and does not require an account manager or gateway.
 
-**Enable built-in accounts**, then reload Superpowers from Paseo’s plugin settings.
-Open **Provider accounts** to sign in, review quota windows and choose defaults.
-Use the composer’s Account control or `/account <name>` to pin a chat. Use
-`/account default` to follow the host default. **Switching preferences** controls
-automatic switching, continuing after a limit and usage-balanced placement.
-Codex continuity depends on the provider’s session storage and your switching
-preferences. Review the destination chat when the account control offers a handoff.
+## Native Claude and Codex
 
-The account engine and UI ship with Superpowers from Kapybara’s MIT-licensed
-[ZeroSub package](https://github.com/kapybara-org/zerosub). Runtime services use
-Paseo and the provider CLIs. The host keeps its account registry, usage readings,
-and provider credential homes in their existing locations.
+Choose the native provider and model in the composer. If you have installed
+[ZeroSub](https://github.com/kapybara-org/zerosub), its account picker and
+`/account` select the subscription for that chat. Tools links to its account
+screen and preferences. Leave automatic reset redemption off to wait for the
+normal reset or use another subscription.
 
-## Switching an existing host
+ZeroSub’s per-account proxy forwards network traffic. Its custom API base URL is
+a separate setting for compatible API-key accounts.
 
-Standalone ZeroSub retains ownership while enabled. Finish any account moves or
-sign-ins, disable standalone ZeroSub in Paseo, then enable built-in accounts and
-reload Superpowers. On first activation Superpowers seeds its switching preferences
-from the standard ZeroSub installation. Automatic reset spending, ChatGPT credits
-and paid API fallback start off in the seeded settings. A custom installation ID
-keeps its preferences separately. Existing Superpowers preferences take precedence.
+## Paid fallback for one chat
 
-To switch back, turn off built-in accounts, reload Superpowers and enable standalone
-ZeroSub. Registry and account homes stay available. AI Router’s **Allow paid Vercel
-fallback** remains a separate per-chat control.
+With the optional [AI Router](https://github.com/itsjustanks/paseo-plugin-ai-router)
+configured, **Allow paid Vercel fallback** beside the model picker reopens that idle
+chat on the host’s verified OmniRoute combo. The two subscription routes must
+report exhaustion before the combo advances to Vercel. Only accounts enrolled in
+OmniRoute participate. Installing this Accounts screen grants no chat permission
+to use the gateway, changes no provider launcher and redeems no resets.

@@ -1,4 +1,3 @@
-import { registerSubscriptionControls } from "./client/subscription-accounts";
 import { registerVisualComparison } from "./client/visual-comparison";
 import { registerMatchingClient } from "./client/request-matching";
 import { registerInspectionImages } from "./client/inspection-images";
@@ -54,7 +53,6 @@ export default function contribute(client: PluginClientContext) {
   const removeReplyDraft = registerReplyDraft(client);
   const removeMatching = registerMatchingClient(client);
   const removeMachinePicker = registerMachinePicker(client, () => openMainScreen(client, MAIN_SCREEN, { tab: "connections", open: "add-machine" }), openCopy);
-  const closeSubscriptions = registerSubscriptionControls(client);
   const closeBots = registerBots(client);
   const removeNestedSidebar = registerNestedSidebar(client);
   registerChatThemes(client);
@@ -255,7 +253,7 @@ export default function contribute(client: PluginClientContext) {
   const frame = frameScreens(tab => openMainScreen(client, MAIN_SCREEN, tab === "overview" ? {} : { tab }), openDestination);
   const closeMemories = contributeMemories(client, frame);
   const closeConnectors = contributeConnectors(client, frame);
-  return () => { closeSubscriptions(); removeMatching(); removeVisualComparison(); removeInspectionImages(); closeSetupSettings?.(); removeChatMentions?.(); closeSessionActions(); closeProviderNavigation(); closeBots(); removeMachinePicker?.(); removeReplyDraft?.(); void removeNestedSidebar?.(); closeMemories(); closeConnectors(); stopCrossDaemonSync(); removePills(); void removeAttachments(); };
+  return () => { removeMatching(); removeVisualComparison(); removeInspectionImages(); closeSetupSettings?.(); removeChatMentions?.(); closeSessionActions(); closeProviderNavigation(); closeBots(); removeMachinePicker?.(); removeReplyDraft?.(); void removeNestedSidebar?.(); closeMemories(); closeConnectors(); stopCrossDaemonSync(); removePills(); void removeAttachments(); };
 }
 
 /** Asks the daemon for a fresh health check; the screen, panel and sidebar dot then read it. A failure just opens the page as it is. */

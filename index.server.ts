@@ -1,3 +1,5 @@
+import { subscriptionQuotas } from "./shared/subscription-accounts";
+import { readSubscriptionQuotas } from "./server/subscription-quotas";
 import { registerVisualCompare } from "./server/visual-compare";
 import { registerRequestMatching } from "./server/request-matching";
 import { superpowersSetupSettings } from "./shared/setup-guide";
@@ -33,9 +35,6 @@ import { registerSecrets } from "./server/secrets-integration";
 import { registerVaultTransfers } from "./server/vault-transfer";
 import { registerEnvCatalogue } from "./server/env-catalog";
 import { registerSandboxes } from "./server/sandboxes";
-import { subscriptionQuotas } from "./shared/subscription-accounts";
-import { readSubscriptionQuotas } from "./server/subscription-quotas";
-import { registerSubscriptionAccounts } from "./server/subscription-accounts";
 import { registerZeroSubUsage } from "./server/zerosub-usage";
 import { adoptToolSettings } from "./server/adopt-tool-settings";
 import contributeMemories from "./server/memories/entry";
@@ -227,15 +226,14 @@ export default function contribute(server: PluginServerContext) {
   const closeGuests = registerGuestViews(server);
   const boxes = registerSandboxes(server);
   const closeOperations = registerChatOperations(server, runtime, boxes);
-  const stopSubscriptions = registerSubscriptionAccounts(server);
-  server.handle(subscriptionQuotas, readSubscriptionQuotas());
   registerZeroSubUsage(server);
+  server.handle(subscriptionQuotas, readSubscriptionQuotas());
   const closeMemories = contributeMemories(server);
   const closeConnectors = contributeConnectors(server);
   return () => stopActiveWork({
     cross: stopCrossDaemon, recovery: closeRecovery,
     housekeeping: () => runtime.housekeeper.close(),
-    cancel: [stopSubscriptions, closeMatching, closeSecrets, closeAgentControls, closeBots, () => closeOperations?.(), () => diskBrowser.close(), closeGuests, closeMemories, closeConnectors, removeHooks, removeDefaultInstructions, removeResourceGuidance, () => { if (typeof offArchived === "function") offArchived(); }, unsubscribe,
+    cancel: [closeMatching, closeSecrets, closeAgentControls, closeBots, () => closeOperations?.(), () => diskBrowser.close(), closeGuests, closeMemories, closeConnectors, removeHooks, removeDefaultInstructions, removeResourceGuidance, () => { if (typeof offArchived === "function") offArchived(); }, unsubscribe,
       () => health.close(), () => runtime.guard?.close(), () => runtime.processes.close()],
     close: [ () => runtime.disk.close(), () => runtime.links.close(), () => runtime.peers.close(), () => runtime.transfers.close()],
   }).then(() => undefined);

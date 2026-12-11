@@ -27,13 +27,11 @@ have different relationships to their original plugins.
   and storage browser live here. Modal is an SDK dependency. Pairing computers and deciding which can
   run work are separate setup steps. The cross-daemon adaptation is credited below.
 
-## Bundled account management
+## Account capacity
 
-Superpowers includes Kapybara’s MIT-licensed subscription engine and account controls
-from the pinned npm package `@kapybara/zerosub`. Tools → Accounts shows native Paseo
-quota windows, remaining capacity and reset times. Built-in account management adds
-provider sign-in, defaults, per-chat selection, and switching at a subscription limit.
-[Account setup and cutover](subscription-accounts.md).
+Tools → Accounts reads the current host’s native Paseo usage reports for remaining
+quota and reset times. [Account routing](subscription-accounts.md) explains the optional
+subscription manager and gateway.
 
 ## Optional companion plugins
 

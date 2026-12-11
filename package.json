@@ -17,7 +17,7 @@
     "node": ">=20.19.4"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.browser.json && tsc --noEmit -p tsconfig.bots.json && tsc --noEmit -p tsconfig.subscription-engine.json",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.browser.json && tsc --noEmit -p tsconfig.bots.json",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:watch": "vitest",
@@ -56,7 +56,6 @@
     "@bufbuild/protobuf": "2.17.0",
     "@getpaseo/plugin": "0.11.1",
     "@getpaseo/relay": "0.7.2",
-    "@kapybara/zerosub": "1.35.0",
     "@modelcontextprotocol/sdk": "1.30.0",
     "esbuild": "0.28.2",
     "modal": "0.12.0",

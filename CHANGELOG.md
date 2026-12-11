@@ -2,9 +2,9 @@
 
 ## 0.38.0
 
-Tools → Accounts lists native Paseo quota windows and reset times. Hosts can enable
-bundled subscription management, including provider sign-in, per-chat selection and
-automatic switching on quota exhaustion. Existing standalone installations keep ownership.
+Tools → Accounts displays quota windows and reset times from native Paseo usage reports.
+Existing ZeroSub installations retain account selection and switching. The page explains
+how to opt individual chats into AI Router’s paid fallback.
 
 ## 0.37.0
 
